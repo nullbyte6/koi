@@ -10,3 +10,4 @@
 - Redesign the conversation with speech bubbles, the Inter font at 14px and the Windows accent color.
 - Add persistent memory in `~/.rum/db/memory.sqlite3` with full-text search, reminders, and undo for file, memory and reminder changes.
 - Keep the application data in `~/.rum`, split into `db`, `log` and `backups`.
+- Add web search through DuckDuckGo, asking for approval before every search.

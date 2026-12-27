@@ -15,6 +15,7 @@ use serde_json::{Map, Value, json};
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::store::{Memory, Reminder, ReminderState, Store};
 use crate::undo::{self, Change};
+use crate::web;
 
 /// Longest text returned to the model by a single tool call, in bytes.
 const MAX_OUTPUT_BYTES: usize = 16_000;
@@ -52,6 +53,7 @@ pub enum Action {
     CreateReminder { content: String, due_at: String },
     CancelReminder { id: i64 },
     UndoLastChange,
+    WebSearch { query: String },
 }
 
 impl Action {
@@ -96,6 +98,9 @@ impl Action {
                 id: integer_argument(arguments, "id")?,
             }),
             "undo_last_change" => Ok(Self::UndoLastChange),
+            "web_search" => Ok(Self::WebSearch {
+                query: text_argument(arguments, "query")?,
+            }),
             _ => Err(format!("unknown tool: {name}")),
         }
     }
@@ -115,6 +120,7 @@ impl Action {
             | Self::CancelReminder { .. }
             | Self::UndoLastChange => Risk::Write,
             Self::RunCommand { .. } => Risk::Execute,
+            Self::WebSearch { .. } => Risk::Network,
         }
     }
 
@@ -126,6 +132,7 @@ impl Action {
                 | Self::ReadFile { .. }
                 | Self::SearchFiles { .. }
                 | Self::RunCommand { .. }
+                | Self::WebSearch { .. }
         )
     }
 
@@ -157,6 +164,7 @@ impl Action {
                 _ => format!("Cancelar el recordatorio n.º {id}"),
             },
             Self::UndoLastChange => "Deshacer el último cambio".to_string(),
+            Self::WebSearch { query } => format!("Buscar en la web (DuckDuckGo): «{query}»"),
         }
     }
 
@@ -176,6 +184,7 @@ impl Action {
             Self::CreateReminder { content, due_at } => create_reminder(store, content, due_at),
             Self::CancelReminder { id } => cancel_reminder(store, *id),
             Self::UndoLastChange => undo::undo_last(store, &environment.backups),
+            Self::WebSearch { query } => web::search(query).await.map(truncate),
         }
     }
 }
@@ -232,7 +241,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "remember",
-            "Save a fact for future conversations. Set pinned to false for details only needed on request.",
+            "Save a lasting fact about the user, only when they ask you to remember it or state it about themselves. Never use it for reminders, events or your own actions. Set pinned to false for details only needed on request.",
             &[("content", "string"), ("pinned", "boolean")],
             &["content"],
         ),
@@ -270,6 +279,12 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Revert the last file, memory or reminder change. Commands cannot be undone.",
             &[],
             &[],
+        ),
+        definition(
+            "web_search",
+            "Search the web for current information. The user must approve each search.",
+            &[("query", "string")],
+            &["query"],
         ),
     ]
 }

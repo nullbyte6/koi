@@ -9,6 +9,7 @@ pub enum Risk {
     Read,
     Write,
     Execute,
+    Network,
 }
 
 /// What must happen before a tool call runs.
@@ -24,7 +25,7 @@ pub fn evaluate(risk: Risk, tainted: bool) -> Verdict {
     match risk {
         Risk::Read => Verdict::Allow,
         Risk::Write if !tainted => Verdict::Allow,
-        Risk::Write | Risk::Execute => Verdict::Ask,
+        Risk::Write | Risk::Execute | Risk::Network => Verdict::Ask,
     }
 }
 

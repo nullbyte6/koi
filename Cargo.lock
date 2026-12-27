@@ -4169,6 +4169,7 @@ version = "0.1.0"
 dependencies = [
  "dirs",
  "ollama-rs",
+ "reqwest",
  "rusqlite",
  "schemars",
  "serde",
