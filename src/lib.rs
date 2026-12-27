@@ -1,6 +1,8 @@
 //! Rumbo core library, independent from any user interface.
 
+pub mod agent;
 pub mod audit;
 pub mod chat;
 pub mod permissions;
+pub mod server;
 pub mod tools;

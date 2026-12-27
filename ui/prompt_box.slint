@@ -1,0 +1,130 @@
+//! Prompt field that grows with its text and holds the send button.
+
+import { Palette } from "std-widgets.slint";
+
+/// Square button with an arrow to send, or a square to stop.
+component SendButton inherits Rectangle {
+    in property <bool> busy;
+
+    callback clicked();
+
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: touch.has-hover ? #d9734d : #c6603c;
+
+    accessible-role: button;
+    accessible-label: root.busy ? "Detener" : "Enviar";
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    if !root.busy: Path {
+        width: 30px;
+        height: 30px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M 12 20 L 12 5 M 5 12 L 12 5 L 19 12";
+        stroke: white;
+        stroke-width: 3px;
+    }
+
+    if root.busy: Rectangle {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        background: white;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Rounded box where Enter sends and Shift+Enter starts a new line.
+export component PromptBox inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <bool> busy;
+    in property <length> max-text-height;
+
+    callback send();
+    callback stop();
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    height: layout.preferred-height;
+    border-radius: 28px;
+    border-width: 1px;
+    border-color: Palette.border;
+    background: Palette.alternate-background;
+
+    layout := HorizontalLayout {
+        padding: 14px;
+        padding-left: 24px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+
+            scroller := Flickable {
+                height: min(max(input.preferred-height, 40px), root.max-text-height);
+                content-width: self.width;
+                content-height: max(input.preferred-height, self.height);
+
+                input := TextInput {
+                    width: scroller.width;
+                    height: scroller.content-height;
+                    color: Palette.foreground;
+                    single-line: false;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+
+                    key-pressed(event) => {
+                        if (event.text == Key.Return && !event.modifiers.shift) {
+                            root.send();
+                            return accept;
+                        }
+                        return reject;
+                    }
+
+                    cursor-position-changed(position) => {
+                        if (position.y + scroller.content-y < 0px) {
+                            scroller.content-y = -position.y;
+                        } else if (position.y + scroller.content-y > scroller.height - 40px) {
+                            scroller.content-y = scroller.height - position.y - 40px;
+                        }
+                    }
+                }
+
+                if input.text == "": Text {
+                    width: scroller.width;
+                    height: scroller.height;
+                    accessible-role: none;
+                    text: "Escribe un mensaje";
+                    color: Palette.foreground.with-alpha(0.5);
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: end;
+
+            SendButton {
+                busy: root.busy;
+                clicked => {
+                    if (root.busy) {
+                        root.stop();
+                    } else {
+                        root.send();
+                    }
+                }
+            }
+        }
+    }
+}

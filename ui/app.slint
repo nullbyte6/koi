@@ -1,6 +1,7 @@
 //! Main chat window of Rumbo.
 
-import { Button, LineEdit, ScrollView, Palette } from "std-widgets.slint";
+import { Button, ScrollView, Palette } from "std-widgets.slint";
+import { PromptBox } from "prompt_box.slint";
 
 /// One message shown in the conversation.
 export struct ChatEntry {
@@ -9,27 +10,35 @@ export struct ChatEntry {
     from-user: bool,
 }
 
-/// Window with the conversation, the prompt field and the send or stop button.
+/// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
     in property <[ChatEntry]> entries;
     in property <bool> busy;
     in property <string> error-text;
-    in-out property <string> prompt;
+    in property <string> confirmation;
+    in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
     callback stop();
+    callback answer(bool);
 
     title: "Rumbo";
-    preferred-width: 720px;
-    preferred-height: 640px;
-    min-width: 420px;
-    min-height: 360px;
+    default-font-size: 28px;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 640px;
+    min-height: 480px;
 
     VerticalLayout {
-        padding: 12px;
-        spacing: 8px;
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        padding: 16px;
+        spacing: 12px;
 
         conversation := ScrollView {
+            vertical-stretch: 1;
             content-width: self.visible-width;
 
             changed content-height => {
@@ -38,15 +47,15 @@ export component AppWindow inherits Window {
 
             VerticalLayout {
                 alignment: start;
-                spacing: 8px;
+                spacing: 12px;
 
                 for entry in root.entries: Rectangle {
                     background: entry.from-user ? Palette.alternate-background : transparent;
-                    border-radius: 8px;
+                    border-radius: 12px;
 
                     VerticalLayout {
-                        padding: 8px;
-                        spacing: 4px;
+                        padding: 12px;
+                        spacing: 6px;
 
                         Text {
                             text: entry.author;
@@ -69,34 +78,79 @@ export component AppWindow inherits Window {
             text: root.error-text;
             color: #e5484d;
             wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+
+        if root.confirmation != "": HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: root.width / 2;
+                border-radius: 16px;
+                border-width: 2px;
+                border-color: #c6603c;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "Rumbo pide permiso";
+                        font-weight: 700;
+                    }
+
+                    ScrollView {
+                        height: min(detail.preferred-height, 240px);
+                        content-width: self.visible-width;
+
+                        VerticalLayout {
+                            detail := Text {
+                                text: root.confirmation;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 12px;
+
+                        Button {
+                            text: "Rechazar";
+                            clicked => {
+                                root.answer(false);
+                            }
+                        }
+
+                        Button {
+                            text: "Permitir";
+                            clicked => {
+                                root.answer(true);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         HorizontalLayout {
-            spacing: 8px;
+            alignment: center;
 
-            prompt-field := LineEdit {
-                placeholder-text: "Escribe un mensaje";
-                text <=> root.prompt;
-                accepted => {
+            prompt-box := PromptBox {
+                width: max(root.width / 3, 420px);
+                max-text-height: 320px;
+                busy: root.busy;
+                send => {
                     root.send();
                 }
-            }
-
-            Button {
-                text: root.busy ? "Detener" : "Enviar";
-                primary: !root.busy;
-                clicked => {
-                    if (root.busy) {
-                        root.stop();
-                    } else {
-                        root.send();
-                    }
+                stop => {
+                    root.stop();
                 }
             }
         }
     }
 
     init => {
-        prompt-field.focus();
+        prompt-box.focus-input();
     }
 }

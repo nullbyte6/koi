@@ -4,3 +4,6 @@
 
 - Add the chat core: conversation history and streamed replies from `qwen3.5:4b` through `ollama-rs`.
 - Add the Slint chat window with a prompt field, a stop button, automatic scrolling and error messages.
+- Add file and PowerShell tools limited to `Documents\Rumbo`, with permission rules, approval panel, backups before overwriting and a SQLite audit log.
+- Start `ollama serve` in the background when the app opens and Ollama is not running.
+- Update the window: maximized, larger text, a centered prompt box that grows with its text and holds the send button.
