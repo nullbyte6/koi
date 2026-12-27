@@ -20,6 +20,7 @@ export component AppWindow inherits Window {
     callback stop();
     callback answer(bool);
     callback undo();
+    callback zoom(int);
 
     property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
     property <length> prompt-width: max(root.width / 3, 420px);
@@ -32,129 +33,150 @@ export component AppWindow inherits Window {
     min-width: 640px;
     min-height: 480px;
 
-    VerticalLayout {
+    FocusScope {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        padding: 16px;
-        spacing: 12px;
 
-        conversation := ScrollView {
-            vertical-stretch: 1;
-            content-width: self.visible-width;
-
-            changed content-height => {
-                self.content-y = min(0px, self.visible-height - self.content-height);
-            }
-
-            VerticalLayout {
-                alignment: start;
-
-                HorizontalLayout {
-                    alignment: center;
-
-                    VerticalLayout {
-                        width: root.column-width;
-                        spacing: 14px;
-
-                        for entry in root.entries: Message {
-                            entry: entry;
-                            column-width: root.column-width;
-                        }
-                    }
+        capture-key-pressed(event) => {
+            if (event.modifiers.control) {
+                if (event.text == "+" || event.text == "=") {
+                    root.zoom(1);
+                    return accept;
+                }
+                if (event.text == "-") {
+                    root.zoom(-1);
+                    return accept;
+                }
+                if (event.text == "0") {
+                    root.zoom(0);
+                    return accept;
                 }
             }
+            return reject;
         }
 
-        if root.error-text != "": Text {
-            text: root.error-text;
-            color: #e5484d;
-            wrap: word-wrap;
-            horizontal-alignment: center;
-        }
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
 
-        if root.confirmation != "": HorizontalLayout {
-            alignment: center;
+            conversation := ScrollView {
+                vertical-stretch: 1;
+                content-width: self.visible-width;
 
-            Rectangle {
-                width: root.column-width;
-                border-radius: 14px;
-                border-width: 1px;
-                border-color: Palette.accent-background;
+                changed content-height => {
+                    self.content-y = min(0px, self.visible-height - self.content-height);
+                }
 
                 VerticalLayout {
-                    padding: 16px;
-                    spacing: 12px;
-
-                    Text {
-                        text: "Rumbo pide permiso";
-                        font-weight: 700;
-                    }
-
-                    ScrollView {
-                        height: min(detail.preferred-height, 160px);
-                        content-width: self.visible-width;
-
-                        VerticalLayout {
-                            detail := Text {
-                                text: root.confirmation;
-                                wrap: word-wrap;
-                            }
-                        }
-                    }
+                    alignment: start;
 
                     HorizontalLayout {
-                        alignment: end;
+                        alignment: center;
+
+                        VerticalLayout {
+                            width: root.column-width;
+                            spacing: 14px;
+
+                            for entry in root.entries: Message {
+                                entry: entry;
+                                column-width: root.column-width;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if root.error-text != "": Text {
+                text: root.error-text;
+                color: #e5484d;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+
+            if root.confirmation != "": HorizontalLayout {
+                alignment: center;
+
+                Rectangle {
+                    width: root.column-width;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Palette.accent-background;
+
+                    VerticalLayout {
+                        padding: 16px;
                         spacing: 12px;
 
-                        Button {
-                            text: "Rechazar";
-                            clicked => {
-                                root.answer(false);
+                        Text {
+                            text: "Rumbo pide permiso";
+                            font-weight: 700;
+                        }
+
+                        ScrollView {
+                            height: min(detail.preferred-height, 160px);
+                            content-width: self.visible-width;
+
+                            VerticalLayout {
+                                detail := Text {
+                                    text: root.confirmation;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
 
-                        Button {
-                            text: "Permitir";
-                            primary: true;
-                            clicked => {
-                                root.answer(true);
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 12px;
+
+                            Button {
+                                text: "Rechazar";
+                                clicked => {
+                                    root.answer(false);
+                                }
+                            }
+
+                            Button {
+                                text: "Permitir";
+                                primary: true;
+                                clicked => {
+                                    root.answer(true);
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        if root.can-undo && !root.busy: HorizontalLayout {
-            alignment: center;
+            if root.can-undo && !root.busy: HorizontalLayout {
+                alignment: center;
+
+                HorizontalLayout {
+                    width: root.prompt-width;
+                    alignment: end;
+
+                    Button {
+                        text: "Deshacer último cambio";
+                        clicked => {
+                            root.undo();
+                        }
+                    }
+                }
+            }
 
             HorizontalLayout {
-                width: root.prompt-width;
-                alignment: end;
+                alignment: center;
 
-                Button {
-                    text: "Deshacer último cambio";
-                    clicked => {
-                        root.undo();
+                prompt-box := PromptBox {
+                    width: root.prompt-width;
+                    max-text-height: 200px;
+                    busy: root.busy;
+                    send => {
+                        root.send();
                     }
-                }
-            }
-        }
-
-        HorizontalLayout {
-            alignment: center;
-
-            prompt-box := PromptBox {
-                width: root.prompt-width;
-                max-text-height: 200px;
-                busy: root.busy;
-                send => {
-                    root.send();
-                }
-                stop => {
-                    root.stop();
+                    stop => {
+                        root.stop();
+                    }
                 }
             }
         }

@@ -11,3 +11,4 @@
 - Add persistent memory in `~/.rum/db/memory.sqlite3` with full-text search, reminders, and undo for file, memory and reminder changes.
 - Keep the application data in `~/.rum`, split into `db`, `log` and `backups`.
 - Add web search through DuckDuckGo, asking for approval before every search.
+- Zoom the whole interface with Ctrl +, Ctrl - and Ctrl 0, remembered in `~/.rum/json/config.json`, and always open maximized.

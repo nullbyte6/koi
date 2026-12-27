@@ -1,19 +1,26 @@
 //! Rumbo desktop application: connects the Slint window to the core library.
 
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
+mod display;
+
+use std::cell::RefCell;
 use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use rumbo::agent::Agent;
 use rumbo::audit::AuditLog;
 use rumbo::chat::{Conversation, ReplyEvent};
+use rumbo::settings::Settings;
 use rumbo::store::{Memory, Store};
 use rumbo::tools::Environment;
 use rumbo::undo;
+use slint::winit_030::winit::event::WindowEvent as WinitEvent;
+use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
@@ -35,6 +42,7 @@ struct Application {
     agent: Arc<Agent>,
     store: Arc<Store>,
     workspace: PathBuf,
+    settings_path: PathBuf,
 }
 
 /// State shared between the window callbacks and the reply events.
@@ -52,6 +60,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         agent,
         store,
         workspace,
+        settings_path,
     } = create_application()?;
     let pinned: Vec<Memory> = store.pinned_memories()?;
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
@@ -79,9 +88,60 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_answer(&window, session);
 
     window.show()?;
-    window.window().set_maximized(true);
+    place_window(&window, settings_path)?;
     slint::run_event_loop()?;
     Ok(())
+}
+
+/// Opens the window maximized and keeps its zoom, which the user changes from the keyboard.
+fn place_window(window: &AppWindow, settings_path: PathBuf) -> Result<(), Box<dyn Error>> {
+    let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(Settings::load(&settings_path)));
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let zoomed: Rc<RefCell<Settings>> = settings.clone();
+    window.on_zoom(move |direction: i32| {
+        let Some(window) = window_handle.upgrade() else {
+            return;
+        };
+        let mut settings: std::cell::RefMut<'_, Settings> = zoomed.borrow_mut();
+        settings.step_zoom(direction);
+        display::apply_zoom(window.window(), settings.zoom);
+        if let Err(error) = settings.save(&settings_path) {
+            window.set_error_text(format!("No se pudo guardar el zoom: {error}").into());
+        }
+    });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    slint::spawn_local(async move {
+        let Some(window) = window_handle.upgrade() else {
+            return;
+        };
+        if let Err(error) = display::open_maximized(window.window()).await {
+            window.set_error_text(format!("No se pudo maximizar la ventana: {error}").into());
+        }
+        display::apply_zoom(window.window(), settings.borrow().zoom);
+        keep_zoom_across_monitors(&window, settings);
+    })?;
+    Ok(())
+}
+
+/// Applies the zoom again after a monitor change resets the scale of the window.
+fn keep_zoom_across_monitors(window: &AppWindow, settings: Rc<RefCell<Settings>>) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window
+        .window()
+        .on_winit_window_event(move |_: &slint::Window, event: &WinitEvent| {
+            if matches!(event, WinitEvent::ScaleFactorChanged { .. }) {
+                let window_handle: Weak<AppWindow> = window_handle.clone();
+                let settings: Rc<RefCell<Settings>> = settings.clone();
+                slint::Timer::single_shot(Duration::ZERO, move || {
+                    if let Some(window) = window_handle.upgrade() {
+                        display::apply_zoom(window.window(), settings.borrow().zoom);
+                    }
+                });
+            }
+            EventResult::Propagate
+        });
 }
 
 /// Starts Ollama in the background and reports a failure in the window.
@@ -119,6 +179,7 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
         agent: Arc::new(Agent::new(environment, audit)),
         store,
         workspace,
+        settings_path: data.join("json").join("config.json"),
     })
 }
 
