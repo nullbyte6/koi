@@ -2,13 +2,10 @@
 
 import { Button, ScrollView, Palette } from "std-widgets.slint";
 import { PromptBox } from "prompt_box.slint";
+import { ChatEntry, EntryKind, Message } from "message.slint";
+import "../assets/fonts/Inter-VariableFont.ttf";
 
-/// One message shown in the conversation.
-export struct ChatEntry {
-    author: string,
-    content: string,
-    from-user: bool,
-}
+export { ChatEntry, EntryKind }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -22,8 +19,11 @@ export component AppWindow inherits Window {
     callback stop();
     callback answer(bool);
 
+    property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
+
     title: "Rumbo";
-    default-font-size: 28px;
+    default-font-family: "Inter";
+    default-font-size: 14px;
     preferred-width: 1280px;
     preferred-height: 800px;
     min-width: 640px;
@@ -47,27 +47,17 @@ export component AppWindow inherits Window {
 
             VerticalLayout {
                 alignment: start;
-                spacing: 12px;
 
-                for entry in root.entries: Rectangle {
-                    background: entry.from-user ? Palette.alternate-background : transparent;
-                    border-radius: 12px;
+                HorizontalLayout {
+                    alignment: center;
 
                     VerticalLayout {
-                        padding: 12px;
-                        spacing: 6px;
+                        width: root.column-width;
+                        spacing: 14px;
 
-                        Text {
-                            text: entry.author;
-                            font-weight: 700;
-                        }
-
-                        TextInput {
-                            text: entry.content;
-                            color: Palette.foreground;
-                            read-only: true;
-                            single-line: false;
-                            wrap: word-wrap;
+                        for entry in root.entries: Message {
+                            entry: entry;
+                            column-width: root.column-width;
                         }
                     }
                 }
@@ -85,10 +75,10 @@ export component AppWindow inherits Window {
             alignment: center;
 
             Rectangle {
-                width: root.width / 2;
-                border-radius: 16px;
-                border-width: 2px;
-                border-color: #c6603c;
+                width: root.column-width;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: Palette.accent-background;
 
                 VerticalLayout {
                     padding: 16px;
@@ -100,7 +90,7 @@ export component AppWindow inherits Window {
                     }
 
                     ScrollView {
-                        height: min(detail.preferred-height, 240px);
+                        height: min(detail.preferred-height, 160px);
                         content-width: self.visible-width;
 
                         VerticalLayout {
@@ -124,6 +114,7 @@ export component AppWindow inherits Window {
 
                         Button {
                             text: "Permitir";
+                            primary: true;
                             clicked => {
                                 root.answer(true);
                             }
@@ -138,7 +129,7 @@ export component AppWindow inherits Window {
 
             prompt-box := PromptBox {
                 width: max(root.width / 3, 420px);
-                max-text-height: 320px;
+                max-text-height: 200px;
                 busy: root.busy;
                 send => {
                     root.send();

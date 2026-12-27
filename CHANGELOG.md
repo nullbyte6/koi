@@ -7,3 +7,4 @@
 - Add file and PowerShell tools limited to `Documents\Rumbo`, with permission rules, approval panel, backups before overwriting and a SQLite audit log.
 - Start `ollama serve` in the background when the app opens and Ollama is not running.
 - Update the window: maximized, larger text, a centered prompt box that grows with its text and holds the send button.
+- Redesign the conversation with speech bubbles, the Inter font at 14px and the Windows accent color.

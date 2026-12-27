@@ -18,7 +18,7 @@ use tokio::task::JoinHandle;
 
 slint::include_modules!();
 
-/// Name shown above the model's replies.
+/// Name of the application and of its folders.
 const ASSISTANT_NAME: &str = "Rumbo";
 
 /// State shared between the window callbacks and the reply events.
@@ -112,7 +112,7 @@ fn connect_send(
             return;
         }
 
-        push_entry(&window, "Tú", prompt.clone(), true);
+        push_entry(&window, EntryKind::User, prompt.clone());
         window.set_prompt(SharedString::new());
         window.set_error_text(SharedString::new());
         window.set_busy(true);
@@ -176,7 +176,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             session.conversation.append_reply(&chunk);
             append_reply(window, &chunk);
         }
-        ReplyEvent::Activity(text) => push_entry(window, "Herramienta", text.into(), false),
+        ReplyEvent::Activity(text) => push_entry(window, EntryKind::Tool, text.into()),
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
             window.set_confirmation(request.description.into());
@@ -201,14 +201,10 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
 }
 
 /// Adds a message at the end of the conversation shown in the window.
-fn push_entry(window: &AppWindow, author: &str, content: SharedString, from_user: bool) {
+fn push_entry(window: &AppWindow, kind: EntryKind, content: SharedString) {
     let entries: ModelRc<ChatEntry> = window.get_entries();
     if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
-        model.push(ChatEntry {
-            author: author.into(),
-            content,
-            from_user,
-        });
+        model.push(ChatEntry { kind, content });
     }
 }
 
@@ -218,13 +214,13 @@ fn append_reply(window: &AppWindow, chunk: &str) {
     let last_row: Option<usize> = entries.row_count().checked_sub(1);
     let last_reply: Option<(usize, ChatEntry)> = last_row
         .and_then(|row: usize| entries.row_data(row).map(|entry: ChatEntry| (row, entry)))
-        .filter(|(_, entry): &(usize, ChatEntry)| entry.author == ASSISTANT_NAME);
+        .filter(|(_, entry): &(usize, ChatEntry)| entry.kind == EntryKind::Assistant);
 
     match last_reply {
         Some((row, mut entry)) => {
             entry.content.push_str(chunk);
             entries.set_row_data(row, entry);
         }
-        None => push_entry(window, ASSISTANT_NAME, chunk.into(), false),
+        None => push_entry(window, EntryKind::Assistant, chunk.into()),
     }
 }
