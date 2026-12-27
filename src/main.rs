@@ -18,7 +18,6 @@ use rumbo::chat::{Conversation, ReplyEvent};
 use rumbo::settings::Settings;
 use rumbo::store::{Memory, Store};
 use rumbo::tools::Environment;
-use rumbo::undo;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
@@ -73,7 +72,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
-    window.set_can_undo(undo::is_available(&store));
     connect_send(
         &window,
         session.clone(),
@@ -81,7 +79,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         store.clone(),
         runtime.handle().clone(),
     );
-    connect_undo(&window, session.clone(), agent.clone(), store.clone());
     watch_reminders(&window, store, runtime.handle());
     connect_stop(&window, session.clone());
     start_server(&window, agent.clone(), runtime.handle());
@@ -211,34 +208,6 @@ fn watch_reminders(window: &AppWindow, store: Arc<Store>, runtime: &Handle) {
     });
 }
 
-/// Reverts the newest change when the user presses the undo button.
-fn connect_undo(
-    window: &AppWindow,
-    session: Arc<Mutex<Session>>,
-    agent: Arc<Agent>,
-    store: Arc<Store>,
-) {
-    let window_handle: Weak<AppWindow> = window.as_weak();
-    window.on_undo(move || {
-        let Some(window) = window_handle.upgrade() else {
-            return;
-        };
-        if window.get_busy() {
-            return;
-        }
-        match agent.undo_last() {
-            Ok(summary) => {
-                lock(&session)
-                    .conversation
-                    .add_note(format!("El usuario pulsó Deshacer: {summary}"));
-                push_entry(&window, EntryKind::Tool, summary.into());
-            }
-            Err(message) => window.set_error_text(message.into()),
-        }
-        window.set_can_undo(undo::is_available(&store));
-    });
-}
-
 /// Locks the session, which stays usable even if another holder panicked.
 fn lock(session: &Mutex<Session>) -> MutexGuard<'_, Session> {
     session
@@ -279,16 +248,13 @@ fn connect_send(
         let messages: Vec<_> = state.conversation.begin_turn(&prompt, &now);
         let events_window: Weak<AppWindow> = window_handle.clone();
         let events_session: Arc<Mutex<Session>> = session.clone();
-        let events_store: Arc<Store> = store.clone();
         let agent: Arc<Agent> = agent.clone();
 
         state.task = Some(runtime.spawn(async move {
             let on_event = move |event: ReplyEvent| {
                 let session: Arc<Mutex<Session>> = events_session.clone();
-                let store: Arc<Store> = events_store.clone();
                 let _ = events_window.upgrade_in_event_loop(move |window: AppWindow| {
                     apply_event(&window, &mut lock(&session), turn, event);
-                    window.set_can_undo(undo::is_available(&store));
                 });
             };
             agent.reply(messages, on_event).await;

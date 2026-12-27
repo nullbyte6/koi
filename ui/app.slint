@@ -13,13 +13,11 @@ export component AppWindow inherits Window {
     in property <bool> busy;
     in property <string> error-text;
     in property <string> confirmation;
-    in property <bool> can-undo;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
     callback stop();
     callback answer(bool);
-    callback undo();
     callback zoom(int);
 
     property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
@@ -59,6 +57,7 @@ export component AppWindow inherits Window {
 
         VerticalLayout {
             padding: 16px;
+            padding-bottom: 48px;
             spacing: 12px;
 
             conversation := ScrollView {
@@ -143,22 +142,6 @@ export component AppWindow inherits Window {
                                     root.answer(true);
                                 }
                             }
-                        }
-                    }
-                }
-            }
-
-            if root.can-undo && !root.busy: HorizontalLayout {
-                alignment: center;
-
-                HorizontalLayout {
-                    width: root.prompt-width;
-                    alignment: end;
-
-                    Button {
-                        text: "Deshacer último cambio";
-                        clicked => {
-                            root.undo();
                         }
                     }
                 }

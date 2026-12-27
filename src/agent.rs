@@ -16,7 +16,6 @@ use crate::chat::{ConfirmationRequest, ReplyEvent};
 use crate::permissions::{Verdict, evaluate};
 use crate::server::OllamaServer;
 use crate::tools::{self, Action, Environment};
-use crate::undo;
 
 /// Model used for general conversation.
 const MODEL_NAME: &str = "qwen3.5:4b";
@@ -49,21 +48,6 @@ impl Agent {
     /// Starts the model server if it is not running yet.
     pub async fn start_server(&self) -> Result<(), String> {
         self.server.ensure_running().await
-    }
-
-    /// Reverts the newest change at the user's request.
-    pub fn undo_last(&self) -> Result<String, String> {
-        let entry: i64 = self
-            .audit
-            .record("undo_last_change", "{}", "user")
-            .map_err(|error: rusqlite::Error| format!("el registro falló: {error}"))?;
-        let outcome: Result<String, String> =
-            undo::undo_last(&self.environment.store, &self.environment.backups);
-        let result: &str = match &outcome {
-            Ok(text) | Err(text) => text,
-        };
-        let _ = self.audit.finish(entry, result);
-        outcome
     }
 
     /// Answers the conversation, reporting progress through `on_event`.

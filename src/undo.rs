@@ -41,11 +41,6 @@ pub fn record(store: &Store, change: &Change) -> Result<(), String> {
         .map_err(|error: rusqlite::Error| error.to_string())
 }
 
-/// Whether there is something to revert.
-pub fn is_available(store: &Store) -> bool {
-    matches!(store.last_change(), Ok(Some(_)))
-}
-
 /// Reverts the newest change and describes what was done.
 ///
 /// A file edited after the change is left untouched and the entry is discarded.

@@ -12,3 +12,4 @@
 - Keep the application data in `~/.rum`, split into `db`, `log` and `backups`.
 - Add web search through DuckDuckGo, asking for approval before every search.
 - Zoom the whole interface with Ctrl +, Ctrl - and Ctrl 0, remembered in `~/.rum/json/config.json`, and always open maximized.
+- Remove the undo button and lift the prompt box away from the bottom edge.

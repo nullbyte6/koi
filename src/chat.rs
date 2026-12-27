@@ -27,7 +27,6 @@ pub struct ConfirmationRequest {
 pub struct Conversation {
     history: Vec<ChatMessage>,
     pending_reply: String,
-    notes: Vec<String>,
 }
 
 impl Conversation {
@@ -54,25 +53,16 @@ impl Conversation {
         Self {
             history: vec![ChatMessage::system(instructions)],
             pending_reply: String::new(),
-            notes: Vec::new(),
         }
-    }
-
-    /// Tells the model something that happened outside the conversation, with the next prompt.
-    pub fn add_note(&mut self, note: String) {
-        self.notes.push(note);
     }
 
     /// Adds the user prompt and returns the messages to send to the model.
     ///
     /// `now` travels with the prompt so that the system instructions never change.
     pub fn begin_turn(&mut self, prompt: &str, now: &str) -> Vec<ChatMessage> {
-        let mut context: String = format!("[Fecha y hora actuales: {now}]");
-        for note in self.notes.drain(..) {
-            context.push_str(&format!("\n[{note}]"));
-        }
-        self.history
-            .push(ChatMessage::user(format!("{context}\n\n{prompt}")));
+        self.history.push(ChatMessage::user(format!(
+            "[Fecha y hora actuales: {now}]\n\n{prompt}"
+        )));
         self.history.clone()
     }
 
