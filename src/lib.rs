@@ -5,4 +5,6 @@ pub mod audit;
 pub mod chat;
 pub mod permissions;
 pub mod server;
+pub mod store;
 pub mod tools;
+pub mod undo;

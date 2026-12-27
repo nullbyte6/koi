@@ -13,9 +13,10 @@ use tokio_stream::StreamExt;
 
 use crate::audit::AuditLog;
 use crate::chat::{ConfirmationRequest, ReplyEvent};
-use crate::permissions::{Risk, Verdict, evaluate};
+use crate::permissions::{Verdict, evaluate};
 use crate::server::OllamaServer;
 use crate::tools::{self, Action, Environment};
+use crate::undo;
 
 /// Model used for general conversation.
 const MODEL_NAME: &str = "qwen3.5:4b";
@@ -48,6 +49,21 @@ impl Agent {
     /// Starts the model server if it is not running yet.
     pub async fn start_server(&self) -> Result<(), String> {
         self.server.ensure_running().await
+    }
+
+    /// Reverts the newest change at the user's request.
+    pub fn undo_last(&self) -> Result<String, String> {
+        let entry: i64 = self
+            .audit
+            .record("undo_last_change", "{}", "user")
+            .map_err(|error: rusqlite::Error| format!("el registro falló: {error}"))?;
+        let outcome: Result<String, String> =
+            undo::undo_last(&self.environment.store, &self.environment.backups);
+        let result: &str = match &outcome {
+            Ok(text) | Err(text) => text,
+        };
+        let _ = self.audit.finish(entry, result);
+        outcome
     }
 
     /// Answers the conversation, reporting progress through `on_event`.
@@ -90,7 +106,7 @@ impl Agent {
         let name: &str = &call.function.name;
         let arguments: String = call.function.arguments.to_string();
         let parsed: Result<Action, String> =
-            Action::parse(name, &call.function.arguments, &self.environment.workspace);
+            Action::parse(name, &call.function.arguments, &self.environment);
         let action: Action = match parsed {
             Ok(action) => action,
             Err(error) => {
@@ -109,12 +125,12 @@ impl Agent {
             return "error: the user denied this call".to_string();
         }
 
-        on_event(ReplyEvent::Activity(action.describe()));
+        on_event(ReplyEvent::Activity(action.describe(&self.environment)));
         let result: String = match action.execute(&self.environment).await {
             Ok(output) => output,
             Err(error) => format!("error: {error}"),
         };
-        if !matches!(action.risk(), Risk::Write) {
+        if action.brings_external_content() {
             self.tainted.store(true, Ordering::Relaxed);
         }
         if let Err(error) = self.audit.finish(entry, &result) {
@@ -134,7 +150,7 @@ impl Agent {
         let (answer, approval): (oneshot::Sender<bool>, oneshot::Receiver<bool>) =
             oneshot::channel();
         on_event(ReplyEvent::Confirm(ConfirmationRequest {
-            description: action.describe(),
+            description: action.describe(&self.environment),
             answer,
         }));
         if approval.await.unwrap_or(false) {

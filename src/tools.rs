@@ -5,13 +5,16 @@ use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::Arc;
+use std::time::Duration;
 
 use ollama_rs::generation::tools::{ToolFunctionInfo, ToolInfo, ToolType};
-use schemars::{Schema, json_schema};
-use serde_json::{Map, Value};
+use schemars::Schema;
+use serde_json::{Map, Value, json};
 
 use crate::permissions::{Risk, resolve_in_workspace};
+use crate::store::{Memory, Reminder, ReminderState, Store};
+use crate::undo::{self, Change};
 
 /// Longest text returned to the model by a single tool call, in bytes.
 const MAX_OUTPUT_BYTES: usize = 16_000;
@@ -28,10 +31,11 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Folders the tools work with.
+/// Folders and database the tools work with.
 pub struct Environment {
     pub workspace: PathBuf,
     pub backups: PathBuf,
+    pub store: Arc<Store>,
 }
 
 /// A validated tool call, with its paths already resolved inside the workspace.
@@ -41,13 +45,20 @@ pub enum Action {
     SearchFiles { query: String },
     WriteFile { path: PathBuf, content: String },
     RunCommand { command: String },
+    SearchMemory { query: String },
+    Remember { content: String, pinned: bool },
+    Forget { id: i64 },
+    ListReminders,
+    CreateReminder { content: String, due_at: String },
+    CancelReminder { id: i64 },
+    UndoLastChange,
 }
 
 impl Action {
     /// Validates the name and arguments received from the model.
-    pub fn parse(name: &str, arguments: &Value, workspace: &Path) -> Result<Self, String> {
+    pub fn parse(name: &str, arguments: &Value, environment: &Environment) -> Result<Self, String> {
         let path = |key: &str| -> Result<PathBuf, String> {
-            resolve_in_workspace(workspace, &text_argument(arguments, key)?)
+            resolve_in_workspace(&environment.workspace, &text_argument(arguments, key)?)
         };
         match name {
             "list_directory" => Ok(Self::ListDirectory {
@@ -66,6 +77,25 @@ impl Action {
             "run_command" => Ok(Self::RunCommand {
                 command: text_argument(arguments, "command")?,
             }),
+            "search_memory" => Ok(Self::SearchMemory {
+                query: text_argument(arguments, "query")?,
+            }),
+            "remember" => Ok(Self::Remember {
+                content: text_argument(arguments, "content")?,
+                pinned: arguments.get("pinned").and_then(Value::as_bool) != Some(false),
+            }),
+            "forget" => Ok(Self::Forget {
+                id: integer_argument(arguments, "id")?,
+            }),
+            "list_reminders" => Ok(Self::ListReminders),
+            "create_reminder" => Ok(Self::CreateReminder {
+                content: text_argument(arguments, "content")?,
+                due_at: due_time(arguments, &environment.store)?,
+            }),
+            "cancel_reminder" => Ok(Self::CancelReminder {
+                id: integer_argument(arguments, "id")?,
+            }),
+            "undo_last_change" => Ok(Self::UndoLastChange),
             _ => Err(format!("unknown tool: {name}")),
         }
     }
@@ -73,16 +103,34 @@ impl Action {
     /// Risk level used by the permission rules.
     pub fn risk(&self) -> Risk {
         match self {
-            Self::ListDirectory { .. } | Self::ReadFile { .. } | Self::SearchFiles { .. } => {
-                Risk::Read
-            }
-            Self::WriteFile { .. } => Risk::Write,
+            Self::ListDirectory { .. }
+            | Self::ReadFile { .. }
+            | Self::SearchFiles { .. }
+            | Self::SearchMemory { .. }
+            | Self::ListReminders => Risk::Read,
+            Self::WriteFile { .. }
+            | Self::Remember { .. }
+            | Self::Forget { .. }
+            | Self::CreateReminder { .. }
+            | Self::CancelReminder { .. }
+            | Self::UndoLastChange => Risk::Write,
             Self::RunCommand { .. } => Risk::Execute,
         }
     }
 
+    /// Whether the result can carry text written by someone other than the user.
+    pub fn brings_external_content(&self) -> bool {
+        matches!(
+            self,
+            Self::ListDirectory { .. }
+                | Self::ReadFile { .. }
+                | Self::SearchFiles { .. }
+                | Self::RunCommand { .. }
+        )
+    }
+
     /// Exact description of the effect, shown to the user.
-    pub fn describe(&self) -> String {
+    pub fn describe(&self, environment: &Environment) -> String {
         match self {
             Self::ListDirectory { path } => format!("Listar {}", display_path(path)),
             Self::ReadFile { path } => format!("Leer {}", display_path(path)),
@@ -91,17 +139,43 @@ impl Action {
                 format!("Escribir {}\n\n{content}", display_path(path))
             }
             Self::RunCommand { command } => format!("Ejecutar en PowerShell\n\n{command}"),
+            Self::SearchMemory { query } => format!("Consultar la memoria: «{query}»"),
+            Self::Remember { content, .. } => format!("Recordar: {content}"),
+            Self::Forget { id } => match environment.store.memory(*id) {
+                Ok(Some(memory)) => format!("Olvidar: {}", memory.content),
+                _ => format!("Olvidar el recuerdo n.º {id}"),
+            },
+            Self::ListReminders => "Consultar los recordatorios".to_string(),
+            Self::CreateReminder { content, due_at } => {
+                format!("Recordatorio para {due_at}: {content}")
+            }
+            Self::CancelReminder { id } => match environment.store.pending_reminder(*id) {
+                Ok(Some(reminder)) => format!(
+                    "Cancelar el recordatorio de {}: {}",
+                    reminder.due_at, reminder.content
+                ),
+                _ => format!("Cancelar el recordatorio n.º {id}"),
+            },
+            Self::UndoLastChange => "Deshacer el último cambio".to_string(),
         }
     }
 
     /// Runs the call. Permission must have been granted beforehand.
     pub async fn execute(&self, environment: &Environment) -> Result<String, String> {
+        let store: &Store = &environment.store;
         match self {
             Self::ListDirectory { path } => list_directory(path),
             Self::ReadFile { path } => read_file(path),
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
-            Self::WriteFile { path, content } => write_file(path, content, &environment.backups),
+            Self::WriteFile { path, content } => write_file(path, content, environment),
             Self::RunCommand { command } => run_command(command, &environment.workspace).await,
+            Self::SearchMemory { query } => search_memory(store, query),
+            Self::Remember { content, pinned } => remember(store, content, *pinned),
+            Self::Forget { id } => forget(store, *id),
+            Self::ListReminders => list_reminders(store),
+            Self::CreateReminder { content, due_at } => create_reminder(store, content, due_at),
+            Self::CancelReminder { id } => cancel_reminder(store, *id),
+            Self::UndoLastChange => undo::undo_last(store, &environment.backups),
         }
     }
 }
@@ -125,73 +199,141 @@ impl Drop for ProcessTreeGuard {
 
 /// Definitions sent to the model with every request.
 pub fn definitions() -> Vec<ToolInfo> {
-    let path: Schema = json_schema!({
-        "type": "object",
-        "properties": { "path": { "type": "string" } },
-        "required": ["path"]
-    });
-    let query: Schema = json_schema!({
-        "type": "object",
-        "properties": { "query": { "type": "string" } },
-        "required": ["query"]
-    });
-    let path_and_content: Schema = json_schema!({
-        "type": "object",
-        "properties": { "path": { "type": "string" }, "content": { "type": "string" } },
-        "required": ["path", "content"]
-    });
-    let command: Schema = json_schema!({
-        "type": "object",
-        "properties": { "command": { "type": "string" } },
-        "required": ["command"]
-    });
     vec![
         definition(
             "list_directory",
             "List a folder of the workspace. Use '.' for its root.",
-            path.clone(),
+            &[("path", "string")],
+            &["path"],
         ),
-        definition("read_file", "Read a text file of the workspace.", path),
+        definition(
+            "read_file",
+            "Read a text file of the workspace.",
+            &[("path", "string")],
+            &["path"],
+        ),
         definition(
             "search_files",
             "Find text in file names and file contents of the workspace.",
-            query,
+            &[("query", "string")],
+            &["query"],
         ),
         definition(
             "write_file",
             "Create or replace a text file of the workspace with the full content.",
-            path_and_content,
+            &[("path", "string"), ("content", "string")],
+            &["path", "content"],
         ),
         definition(
             "run_command",
             "Run a PowerShell command in the workspace. The user must approve it.",
-            command,
+            &[("command", "string")],
+            &["command"],
+        ),
+        definition(
+            "remember",
+            "Save a fact for future conversations. Set pinned to false for details only needed on request.",
+            &[("content", "string"), ("pinned", "boolean")],
+            &["content"],
+        ),
+        definition(
+            "search_memory",
+            "Search the facts saved in earlier conversations.",
+            &[("query", "string")],
+            &["query"],
+        ),
+        definition(
+            "forget",
+            "Delete a saved fact by its id.",
+            &[("id", "integer")],
+            &["id"],
+        ),
+        definition(
+            "create_reminder",
+            "Remind the user later. Give either in_minutes, or at as 'YYYY-MM-DD HH:MM' in local time.",
+            &[
+                ("content", "string"),
+                ("in_minutes", "integer"),
+                ("at", "string"),
+            ],
+            &["content"],
+        ),
+        definition("list_reminders", "List the pending reminders.", &[], &[]),
+        definition(
+            "cancel_reminder",
+            "Cancel a pending reminder by its id.",
+            &[("id", "integer")],
+            &["id"],
+        ),
+        definition(
+            "undo_last_change",
+            "Revert the last file, memory or reminder change. Commands cannot be undone.",
+            &[],
+            &[],
         ),
     ]
 }
 
-/// Builds one function definition.
-fn definition(name: &str, description: &str, parameters: Schema) -> ToolInfo {
+/// Builds one function definition from its `(name, type)` parameters.
+fn definition(
+    name: &str,
+    description: &str,
+    parameters: &[(&str, &str)],
+    required: &[&str],
+) -> ToolInfo {
+    let properties: Map<String, Value> = parameters
+        .iter()
+        .map(|(parameter, kind): &(&str, &str)| (parameter.to_string(), json!({ "type": kind })))
+        .collect();
+    let mut schema: Map<String, Value> = Map::new();
+    schema.insert("type".to_string(), json!("object"));
+    schema.insert("properties".to_string(), Value::Object(properties));
+    schema.insert("required".to_string(), json!(required));
     ToolInfo {
         tool_type: ToolType::Function,
         function: ToolFunctionInfo {
             name: name.to_string(),
             description: description.to_string(),
-            parameters,
+            parameters: Schema::from(schema),
         },
     }
 }
 
 /// Extracts a required string argument.
 fn text_argument(arguments: &Value, key: &str) -> Result<String, String> {
-    let object: &Map<String, Value> = arguments
-        .as_object()
-        .ok_or_else(|| "arguments must be an object".to_string())?;
-    object
+    arguments
         .get(key)
         .and_then(Value::as_str)
         .map(str::to_string)
         .ok_or_else(|| format!("missing string argument: {key}"))
+}
+
+/// Extracts a required integer argument, also accepting it written as text.
+fn integer_argument(arguments: &Value, key: &str) -> Result<i64, String> {
+    arguments
+        .get(key)
+        .and_then(|value: &Value| {
+            value
+                .as_i64()
+                .or_else(|| value.as_str().and_then(|text: &str| text.parse().ok()))
+        })
+        .ok_or_else(|| format!("missing integer argument: {key}"))
+}
+
+/// Resolves when a reminder is due from `in_minutes` or `at`.
+fn due_time(arguments: &Value, store: &Store) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    if let Ok(minutes) = integer_argument(arguments, "in_minutes")
+        && minutes > 0
+    {
+        return store.time_after(minutes).map_err(database);
+    }
+    let text: String =
+        text_argument(arguments, "at").map_err(|_: String| "give in_minutes or at".to_string())?;
+    store
+        .future_time(&text)
+        .map_err(database)?
+        .ok_or_else(|| format!("'{text}' is not a future time written as YYYY-MM-DD HH:MM"))
 }
 
 /// Path without the verbatim prefix that canonicalization adds on Windows.
@@ -300,32 +442,116 @@ fn search_file(path: &Path, workspace: &Path, needle: &str, matches: &mut Vec<St
 }
 
 /// Writes a file, keeping a copy of the previous version when there is one.
-fn write_file(path: &Path, content: &str, backups: &Path) -> Result<String, String> {
-    if path.is_file() {
-        back_up(path, backups)
+fn write_file(path: &Path, content: &str, environment: &Environment) -> Result<String, String> {
+    let backup: Option<PathBuf> = if path.is_file() {
+        let copy: PathBuf = undo::back_up(path, &environment.backups)
             .map_err(|error: std::io::Error| format!("backup failed, not written: {error}"))?;
-    }
+        Some(copy)
+    } else {
+        None
+    };
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error: std::io::Error| error.to_string())?;
     }
     fs::write(path, content).map_err(|error: std::io::Error| error.to_string())?;
-    Ok(format!("written: {}", display_path(path)))
+    let change: Change = Change::FileWritten {
+        path: path.to_path_buf(),
+        backup,
+        content: content.to_string(),
+    };
+    let summary: String = format!("written: {}", display_path(path));
+    Ok(journaled(&environment.store, &change, summary))
 }
 
-/// Copies a file into the backup folder under a timestamped name.
-fn back_up(path: &Path, backups: &Path) -> std::io::Result<()> {
-    let timestamp: u128 = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis();
-    let name: String = path
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into_owned();
-    fs::create_dir_all(backups)?;
-    fs::copy(path, backups.join(format!("{timestamp}-{name}")))?;
-    Ok(())
+/// Records a finished change, warning in the result if it cannot be undone later.
+fn journaled(store: &Store, change: &Change, summary: String) -> String {
+    match undo::record(store, change) {
+        Ok(()) => summary,
+        Err(error) => format!("{summary} (it cannot be undone: {error})"),
+    }
+}
+
+/// Saves a fact.
+fn remember(store: &Store, content: &str, pinned: bool) -> Result<String, String> {
+    let id: i64 = store
+        .add_memory(content, pinned)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let summary: String = format!("remembered with id {id}");
+    Ok(journaled(store, &Change::MemoryAdded { id }, summary))
+}
+
+/// Lists the saved facts that match a query.
+fn search_memory(store: &Store, query: &str) -> Result<String, String> {
+    let memories: Vec<Memory> = store
+        .search_memories(query)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    if memories.is_empty() {
+        return Ok("no matches".to_string());
+    }
+    let lines: Vec<String> = memories
+        .iter()
+        .map(|memory: &Memory| format!("{}: {}", memory.id, memory.content))
+        .collect();
+    Ok(truncate(lines.join("\n")))
+}
+
+/// Deletes a fact, keeping it in the journal.
+fn forget(store: &Store, id: i64) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    let memory: Memory = store
+        .memory(id)
+        .map_err(database)?
+        .ok_or_else(|| format!("there is no memory with id {id}"))?;
+    store.delete_memory(id).map_err(database)?;
+    let change: Change = Change::MemoryRemoved {
+        id,
+        content: memory.content,
+        pinned: memory.pinned,
+    };
+    Ok(journaled(store, &change, format!("forgotten: {id}")))
+}
+
+/// Schedules a reminder.
+fn create_reminder(store: &Store, content: &str, due_at: &str) -> Result<String, String> {
+    let id: i64 = store
+        .add_reminder(content, due_at)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let summary: String = format!("reminder {id} set for {due_at}");
+    Ok(journaled(store, &Change::ReminderAdded { id }, summary))
+}
+
+/// Lists the pending reminders.
+fn list_reminders(store: &Store) -> Result<String, String> {
+    let reminders: Vec<Reminder> = store
+        .pending_reminders()
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    if reminders.is_empty() {
+        return Ok("no pending reminders".to_string());
+    }
+    let lines: Vec<String> = reminders
+        .iter()
+        .map(|reminder: &Reminder| {
+            format!(
+                "{}: {} - {}",
+                reminder.id, reminder.due_at, reminder.content
+            )
+        })
+        .collect();
+    Ok(truncate(lines.join("\n")))
+}
+
+/// Cancels a pending reminder.
+fn cancel_reminder(store: &Store, id: i64) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    store
+        .pending_reminder(id)
+        .map_err(database)?
+        .ok_or_else(|| format!("there is no pending reminder with id {id}"))?;
+    store
+        .set_reminder_state(id, ReminderState::Cancelled)
+        .map_err(database)?;
+    let summary: String = format!("cancelled: {id}");
+    Ok(journaled(store, &Change::ReminderCancelled { id }, summary))
 }
 
 /// Runs a PowerShell command and returns its exit code and output.

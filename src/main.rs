@@ -6,11 +6,14 @@ use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use rumbo::agent::Agent;
 use rumbo::audit::AuditLog;
 use rumbo::chat::{Conversation, ReplyEvent};
+use rumbo::store::{Memory, Store};
 use rumbo::tools::Environment;
+use rumbo::undo;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
@@ -20,6 +23,19 @@ slint::include_modules!();
 
 /// Name of the application and of its folders.
 const ASSISTANT_NAME: &str = "Rumbo";
+
+/// Folder in the user's home that holds all the application data.
+const DATA_FOLDER: &str = ".rum";
+
+/// Pause between checks for due reminders.
+const REMINDER_CHECK_INTERVAL: Duration = Duration::from_secs(10);
+
+/// Long-lived parts of the application, created before the window.
+struct Application {
+    agent: Arc<Agent>,
+    store: Arc<Store>,
+    workspace: PathBuf,
+}
 
 /// State shared between the window callbacks and the reply events.
 struct Session {
@@ -32,9 +48,14 @@ struct Session {
 /// Opens the window and runs it until the user closes it.
 fn main() -> Result<(), Box<dyn Error>> {
     let runtime: Runtime = Runtime::new()?;
-    let (agent, workspace): (Arc<Agent>, PathBuf) = create_agent()?;
+    let Application {
+        agent,
+        store,
+        workspace,
+    } = create_application()?;
+    let pinned: Vec<Memory> = store.pinned_memories()?;
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
-        conversation: Conversation::new(&workspace),
+        conversation: Conversation::new(&workspace, &pinned),
         turn: 0,
         task: None,
         confirmation: None,
@@ -43,12 +64,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
+    window.set_can_undo(undo::is_available(&store));
     connect_send(
         &window,
         session.clone(),
         agent.clone(),
+        store.clone(),
         runtime.handle().clone(),
     );
+    connect_undo(&window, session.clone(), agent.clone(), store.clone());
+    watch_reminders(&window, store, runtime.handle());
     connect_stop(&window, session.clone());
     start_server(&window, agent.clone(), runtime.handle());
     connect_answer(&window, session);
@@ -71,21 +96,86 @@ fn start_server(window: &AppWindow, agent: Arc<Agent>, runtime: &Handle) {
     });
 }
 
-/// Prepares the workspace and data folders and returns the agent with its workspace.
-fn create_agent() -> Result<(Arc<Agent>, PathBuf), Box<dyn Error>> {
+/// Prepares the workspace and data folders and opens the databases.
+fn create_application() -> Result<Application, Box<dyn Error>> {
     let documents: PathBuf = dirs::document_dir().ok_or("Documents folder not found")?;
-    let local_data: PathBuf = dirs::data_local_dir().ok_or("local data folder not found")?;
+    let home: PathBuf = dirs::home_dir().ok_or("home folder not found")?;
     let workspace: PathBuf = documents.join(ASSISTANT_NAME);
-    let data: PathBuf = local_data.join(ASSISTANT_NAME);
+    let data: PathBuf = home.join(DATA_FOLDER);
+    let databases: PathBuf = data.join("db");
+    let logs: PathBuf = data.join("log");
     fs::create_dir_all(&workspace)?;
-    fs::create_dir_all(&data)?;
+    fs::create_dir_all(&databases)?;
+    fs::create_dir_all(&logs)?;
 
-    let audit: AuditLog = AuditLog::open(&data.join("audit.db"))?;
+    let audit: AuditLog = AuditLog::open(&logs.join("audit.sqlite3"))?;
+    let store: Arc<Store> = Arc::new(Store::open(&databases.join("memory.sqlite3"))?);
     let environment: Environment = Environment {
         workspace: fs::canonicalize(&workspace)?,
         backups: data.join("backups"),
+        store: store.clone(),
     };
-    Ok((Arc::new(Agent::new(environment, audit)), workspace))
+    Ok(Application {
+        agent: Arc::new(Agent::new(environment, audit)),
+        store,
+        workspace,
+    })
+}
+
+/// Shows each reminder in the conversation when it becomes due.
+///
+/// Reminders that expired while the application was closed appear at startup.
+fn watch_reminders(window: &AppWindow, store: Arc<Store>, runtime: &Handle) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    runtime.spawn(async move {
+        loop {
+            match store.take_due_reminders() {
+                Ok(reminders) => {
+                    for reminder in reminders {
+                        let text: String = format!("{}\n{}", reminder.content, reminder.due_at);
+                        let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
+                            push_entry(&window, EntryKind::Reminder, text.into());
+                        });
+                    }
+                }
+                Err(error) => {
+                    let text: String = format!("No se pudieron leer los recordatorios: {error}");
+                    let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
+                        window.set_error_text(text.into());
+                    });
+                }
+            }
+            tokio::time::sleep(REMINDER_CHECK_INTERVAL).await;
+        }
+    });
+}
+
+/// Reverts the newest change when the user presses the undo button.
+fn connect_undo(
+    window: &AppWindow,
+    session: Arc<Mutex<Session>>,
+    agent: Arc<Agent>,
+    store: Arc<Store>,
+) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window.on_undo(move || {
+        let Some(window) = window_handle.upgrade() else {
+            return;
+        };
+        if window.get_busy() {
+            return;
+        }
+        match agent.undo_last() {
+            Ok(summary) => {
+                lock(&session)
+                    .conversation
+                    .add_note(format!("El usuario pulsó Deshacer: {summary}"));
+                push_entry(&window, EntryKind::Tool, summary.into());
+            }
+            Err(message) => window.set_error_text(message.into()),
+        }
+        window.set_can_undo(undo::is_available(&store));
+    });
 }
 
 /// Locks the session, which stays usable even if another holder panicked.
@@ -100,6 +190,7 @@ fn connect_send(
     window: &AppWindow,
     session: Arc<Mutex<Session>>,
     agent: Arc<Agent>,
+    store: Arc<Store>,
     runtime: Handle,
 ) {
     let window_handle: Weak<AppWindow> = window.as_weak();
@@ -117,19 +208,26 @@ fn connect_send(
         window.set_error_text(SharedString::new());
         window.set_busy(true);
 
+        let now: String = match store.now_description() {
+            Ok(now) => now,
+            Err(error) => format!("desconocida ({error})"),
+        };
         let mut state: MutexGuard<'_, Session> = lock(&session);
         state.turn += 1;
         let turn: u64 = state.turn;
-        let messages: Vec<_> = state.conversation.begin_turn(&prompt);
+        let messages: Vec<_> = state.conversation.begin_turn(&prompt, &now);
         let events_window: Weak<AppWindow> = window_handle.clone();
         let events_session: Arc<Mutex<Session>> = session.clone();
+        let events_store: Arc<Store> = store.clone();
         let agent: Arc<Agent> = agent.clone();
 
         state.task = Some(runtime.spawn(async move {
             let on_event = move |event: ReplyEvent| {
                 let session: Arc<Mutex<Session>> = events_session.clone();
+                let store: Arc<Store> = events_store.clone();
                 let _ = events_window.upgrade_in_event_loop(move |window: AppWindow| {
                     apply_event(&window, &mut lock(&session), turn, event);
+                    window.set_can_undo(undo::is_available(&store));
                 });
             };
             agent.reply(messages, on_event).await;

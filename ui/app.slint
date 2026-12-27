@@ -13,13 +13,16 @@ export component AppWindow inherits Window {
     in property <bool> busy;
     in property <string> error-text;
     in property <string> confirmation;
+    in property <bool> can-undo;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
     callback stop();
     callback answer(bool);
+    callback undo();
 
     property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
+    property <length> prompt-width: max(root.width / 3, 420px);
 
     title: "Rumbo";
     default-font-family: "Inter";
@@ -124,11 +127,27 @@ export component AppWindow inherits Window {
             }
         }
 
+        if root.can-undo && !root.busy: HorizontalLayout {
+            alignment: center;
+
+            HorizontalLayout {
+                width: root.prompt-width;
+                alignment: end;
+
+                Button {
+                    text: "Deshacer último cambio";
+                    clicked => {
+                        root.undo();
+                    }
+                }
+            }
+        }
+
         HorizontalLayout {
             alignment: center;
 
             prompt-box := PromptBox {
-                width: max(root.width / 3, 420px);
+                width: root.prompt-width;
                 max-text-height: 200px;
                 busy: root.busy;
                 send => {
