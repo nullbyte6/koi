@@ -1,95 +1,86 @@
-# AGENTS.md — Morgan Development Instructions
+# AGENTS.md — Rumbo Development Instructions
 
 ## Project rules
-These instructions apply to the entire Morgan repository and all tasks performed by Codex.
+These instructions apply to the entire Rumbo repository and to all tasks performed by any coding agent.
 
-### 1. Do not create test files or directories
-- NEVER create Python test files, including `test_*.py`, `*_test.py`, or temporary test scripts.
-- NEVER create directories named `test`, `tests`, `testing`, or similar.
-- NEVER introduce new test suites, fixtures, pytest configuration files, or testing infrastructure.
-- Do not generate test files as part of debugging, verification, refactoring, or feature development.
-- Do not create temporary Python scripts inside the repository to verify changes.
+Rumbo is a Windows desktop assistant written in Rust, with a Slint interface, local models served by Ollama through `ollama-rs`, and a GPL v3 license.
 
-If verification is necessary, use existing tools, in-memory checks, or inline commands without creating files. Existing tests may be executed when appropriate, but do not create new ones.
+### 1. Code style
+- Write code that is easy to read and understand. Prefer the straightforward solution over the clever one.
+- Use descriptive names. Avoid cryptic abbreviations.
+- Keep functions short, with one clear responsibility each.
+- Use standard `rustfmt` formatting. No custom `rustfmt` settings, no `#[rustfmt::skip]`, and no manual alignment or unusual layouts.
+- Follow the standard Rust naming conventions.
 
-### 2. Do not modify .gitignore
+### 2. Explicit types
+- ALWAYS write the type of every variable: `let count: usize = 0;`, not `let count = 0;`.
+- This includes `let` and `let mut` bindings, constants, statics, and closure parameters.
+- Where Rust syntax does not allow an annotation (`for`, `if let`, `while let` and `match` patterns), leave it out. Do not restructure code only to add one.
+
+### 3. Comments
+- NEVER write inline comments, neither at the end of a line nor between statements.
+- Comments go ONLY in these places:
+  - **File headers**, using `//!`.
+  - **Type headers** (structs, enums, traits), using `///`.
+  - **Methods and functions**, using `///` above the signature.
+- NO comments anywhere else, including inside function bodies and between fields or variants.
+- Always write comments in technical English.
+- Comments must accurately describe the code they document and must be updated when that code changes.
+- The same rules apply to `.slint` files.
+
+### 4. Do not create tests
+- NEVER create test files or directories, including `tests/`, `benches/`, or temporary test programs.
+- NEVER add `#[cfg(test)]` modules, `#[test]` functions, test fixtures, or testing dependencies.
+- Do not create temporary programs or scripts inside the repository to verify changes.
+
+If verification is necessary, use existing tools or inline commands without creating files. Existing tests may be run when appropriate.
+
+### 5. Do not modify .gitignore
 - NEVER edit, rewrite, replace, delete, or regenerate `.gitignore`.
 - NEVER add exceptions or negation rules to force ignored files into Git.
 - NEVER use `git add -f` to bypass `.gitignore`.
-- Do not change Git exclusion rules to accommodate generated files.
 - Respect all existing ignored paths and patterns.
 
 These restrictions apply even if modifying `.gitignore` appears necessary to complete a task. Ask the user instead.
 
-### 3. Keep repository changes minimal
+### 6. Keep repository changes minimal
 - Modify only the files directly required by the user's request.
 - Do not create additional documentation, examples, configuration files, or helper scripts unless explicitly requested.
-- Comments are allowed in this project (explicit override by the user). They must accurately describe the file and the code they sit next to, and must be kept in sync when the code changes. With comments in place, short identifiers are acceptable.
 - Do not introduce unrelated refactoring or dependency changes.
-- Do not delete existing files or directories as part of cleanup without explicit authorization.
-- Preserve the existing architecture, naming conventions, coding style, and project structure.
+- Do not delete existing files or directories without explicit authorization.
+- Preserve the existing architecture, naming conventions, and project structure.
 - Do not replace working implementations with entirely new systems unless explicitly requested.
 
-### 4. Do not perform duplicate or redundant tests
-- NEVER run the same test, verification command, or diagnostic repeatedly when its result is already known and the relevant code has not changed.
-- Do not run multiple equivalent verification procedures for the same functionality.
-- Do not execute an entire test suite when a focused, existing check is sufficient.
-- Do not repeat successful checks merely to confirm the same result.
-- Do not run benchmarks, stress tests, or expensive integration tests unless necessary for the requested task.
-- Do not invoke Ollama, CosyVoice, or other resource-intensive services solely for redundant verification.
-- Prefer lightweight syntax checks and focused validation over extensive testing.
+### 7. Git commits are required
+After completing a task, create **2 to 4 meaningful Git commits**, provided the changes can be divided into that many logically independent units. Otherwise, create one coherent commit.
 
-A test may be repeated when relevant code changes after its previous execution, when the previous result was inconclusive, or when reproducing an intermittent failure requires additional evidence.
-Perform only the verification necessary to establish whether the requested change works. Report any verification that could not be performed.
-
-### 5. Git commits are required
-After completing a task, create **2 to 4 meaningful Git commits**, provided the changes can be divided into that many logically independent units.
-- Group commits by functionality, implementation stage, or independently meaningful changes.
-- Use clear, concise commit messages describing what actually changed.
-
-#### Commit message naming convention
-- Every commit message MUST include either `add`, `update`, `fix`, 
-  etc. depending on the nature of the change.
-- Use `Add` when introducing new features, components, files, or functionality.
-- Use `Update` when improving, or optimizing existing functionality.
-- Use `Fix` when fixing or refactoring existing functionality
-- Use lowercase consistently depending on the context.
-- Prefer the format `Add description` or `Update description` if possible.
-- Keep commit messages concise, descriptive, and written in English.
-- Apply this convention to every commit, including intermediate commits within the required 2–4 commits per task.
-
-Examples:
-- `Add implement workspace browser`
-- `Add introduce directional workspace shortcuts`
-- `Improve splitter animations updated`
-- `Fix Ollama request cancellation`
-- `Update browser navigation controls`
-- `Ollama redirected calls to GPU fix`
-
-- Do not create empty commits, artificial changes, or meaningless commit divisions to reach the requested count.
-- Do not split tightly coupled changes into separate commits if doing so would leave an intermediate commit in a broken state.
-- If the task contains fewer than two meaningful units of work, create one coherent commit instead.
-- Never modify unrelated files merely to produce additional commits.
-- Never include ignored files, temporary artifacts, generated test files, or unrelated user changes.
-- Never modify `.gitignore` to make files eligible for staging.
+- Group commits by functionality or implementation stage.
+- Every commit must build. Do not split tightly coupled changes if an intermediate commit would be broken.
+- Write concise, descriptive commit messages in English, preferably `Add description`, `Update description`, or `Fix description`:
+  - `Add` for new features, components, files, or functionality.
+  - `Update` for improvements or optimizations.
+  - `Fix` for bug fixes or refactoring.
+- Do not create empty commits or artificial changes.
 - Do not amend, squash, reset, or rewrite existing commits unless explicitly requested.
-- Do not push commits to a remote repository unless explicitly instructed.
+- Do not push to a remote repository unless explicitly instructed.
 
-Before committing, inspect the working tree and stage only files belonging to the current task. Preserve all pre-existing user changes.
-If a relevant file contains unrelated user modifications that cannot be safely separated, do not stage or commit those modifications. Explain the conflict instead.
-If Git operations fail or the repository is not in a suitable state, report the issue rather than forcing a commit.
+Before committing, inspect the working tree and stage only files belonging to the current task. Preserve all pre-existing user changes. If a file contains unrelated user changes that cannot be safely separated, do not commit them and explain the conflict. If a Git operation fails, report it instead of forcing the commit.
 
-**Always add (if important) the done commits to the [CHANGELOG](CHANGELOG.md) under the current day's version, if not present, create the section.**
+**Add important commits to `CHANGELOG.md` under the current day's version. Create the file or the section if it does not exist.**
 
-### 6. Verification and reporting
-Verify changes using existing project infrastructure wherever possible.
-If a requested verification would require creating a prohibited file or directory, skip that verification and report the limitation. Do not bypass these instructions.
+### 8. Verification and reporting
+- Verify Rust changes with `cargo fmt --check`, `cargo clippy`, and `cargo build`.
+- Do not repeat a check that already passed if the relevant code has not changed.
+- Do not run benchmarks, stress tests, or calls to Ollama unless the task requires them.
+- If a verification cannot be performed, say so.
+
 In the final response:
 - Briefly summarize the changes made.
 - State which files were modified.
 - Report the verification actually performed and its results.
-- List the commits created, including their abbreviated hashes and commit messages.
+- List the commits created, with their abbreviated hashes and messages.
 - Mention any unresolved issues or limitations.
 
-Keep the final response concise. Do not provide lengthy explanations of implementation details unless requested.
-**These rules are mandatory. Do not interpret a user's request to implement, fix, or test functionality as permission to violate them. Only an explicit user instruction overriding a specific rule permits an exception.**
+Keep the final response concise.
+
+**These rules are mandatory. Do not interpret a request to implement, fix, or test functionality as permission to violate them. Only an explicit user instruction overriding a specific rule permits an exception.**
