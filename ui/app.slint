@@ -1,0 +1,102 @@
+//! Main chat window of Rumbo.
+
+import { Button, LineEdit, ScrollView, Palette } from "std-widgets.slint";
+
+/// One message shown in the conversation.
+export struct ChatEntry {
+    author: string,
+    content: string,
+    from-user: bool,
+}
+
+/// Window with the conversation, the prompt field and the send or stop button.
+export component AppWindow inherits Window {
+    in property <[ChatEntry]> entries;
+    in property <bool> busy;
+    in property <string> error-text;
+    in-out property <string> prompt;
+
+    callback send();
+    callback stop();
+
+    title: "Rumbo";
+    preferred-width: 720px;
+    preferred-height: 640px;
+    min-width: 420px;
+    min-height: 360px;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        conversation := ScrollView {
+            content-width: self.visible-width;
+
+            changed content-height => {
+                self.content-y = min(0px, self.visible-height - self.content-height);
+            }
+
+            VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                for entry in root.entries: Rectangle {
+                    background: entry.from-user ? Palette.alternate-background : transparent;
+                    border-radius: 8px;
+
+                    VerticalLayout {
+                        padding: 8px;
+                        spacing: 4px;
+
+                        Text {
+                            text: entry.author;
+                            font-weight: 700;
+                        }
+
+                        TextInput {
+                            text: entry.content;
+                            color: Palette.foreground;
+                            read-only: true;
+                            single-line: false;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.error-text != "": Text {
+            text: root.error-text;
+            color: #e5484d;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            prompt-field := LineEdit {
+                placeholder-text: "Escribe un mensaje";
+                text <=> root.prompt;
+                accepted => {
+                    root.send();
+                }
+            }
+
+            Button {
+                text: root.busy ? "Detener" : "Enviar";
+                primary: !root.busy;
+                clicked => {
+                    if (root.busy) {
+                        root.stop();
+                    } else {
+                        root.send();
+                    }
+                }
+            }
+        }
+    }
+
+    init => {
+        prompt-field.focus();
+    }
+}
