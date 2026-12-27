@@ -1,6 +1,7 @@
 //! Speech bubbles and notices shown in the conversation.
 
 import { Palette } from "std-widgets.slint";
+import { IconButton, Icon } from "icons.slint";
 
 /// Who or what produced a message.
 export enum EntryKind {
@@ -8,12 +9,16 @@ export enum EntryKind {
     assistant,
     tool,
     reminder,
+    voice,
 }
 
 /// One message shown in the conversation.
 export struct ChatEntry {
     kind: EntryKind,
     content: string,
+    waveform: [float],
+    duration: string,
+    note: int,
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content.
@@ -79,10 +84,98 @@ component Avatar inherits Rectangle {
     }
 }
 
+/// Voice note with a play button, its waveform and the transcript below.
+component VoiceNote inherits Rectangle {
+    in property <ChatEntry> entry;
+    in property <bool> playing;
+
+    callback toggle();
+
+    width: 340px;
+    height: layout.preferred-height;
+    border-radius: 18px;
+    border-bottom-right-radius: 6px;
+    background: Palette.accent-background;
+
+    layout := VerticalLayout {
+        padding: 10px;
+        padding-left: 12px;
+        padding-right: 16px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            IconButton {
+                label: root.playing ? "Parar nota de voz" : "Escuchar nota de voz";
+                clicked => {
+                    root.toggle();
+                }
+
+                if !root.playing: Icon {
+                    commands: "M 8 5 L 19 12 L 8 19 Z";
+                    color: Palette.accent-foreground;
+                    fill: Palette.accent-foreground;
+                }
+
+                if root.playing: Icon {
+                    commands: "M 8 6 L 8 18 M 16 6 L 16 18";
+                    color: Palette.accent-foreground;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+
+                for peak[index] in root.entry.waveform: Rectangle {
+                    x: index * parent.width / root.entry.waveform.length;
+                    y: (parent.height - self.height) / 2;
+                    width: max(2px, parent.width / root.entry.waveform.length - 2px);
+                    height: max(3px, peak * 28px);
+                    border-radius: self.width / 2;
+                    background: Palette.accent-foreground;
+                }
+            }
+
+            Text {
+                text: root.entry.duration;
+                color: Palette.accent-foreground;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+
+        TextInput {
+            width: root.width - 28px;
+            text: root.entry.content;
+            color: Palette.accent-foreground.with-alpha(0.75);
+            font-size: 12px;
+            read-only: true;
+            single-line: false;
+            wrap: word-wrap;
+        }
+    }
+}
+
 /// One row of the conversation, laid out according to its author.
 export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
     in property <length> column-width;
+    in property <int> playing-note;
+
+    callback toggle-playback(int);
+
+    if root.entry.kind == EntryKind.voice: HorizontalLayout {
+        alignment: end;
+
+        VoiceNote {
+            entry: root.entry;
+            playing: root.playing-note == root.entry.note;
+            toggle => {
+                root.toggle-playback(root.entry.note);
+            }
+        }
+    }
 
     if root.entry.kind == EntryKind.user: HorizontalLayout {
         alignment: end;

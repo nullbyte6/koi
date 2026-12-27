@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod display;
+mod voice;
 
 use std::cell::RefCell;
 use std::error::Error;
@@ -13,11 +14,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use rumbo::agent::Agent;
+use rumbo::audio::Clip;
 use rumbo::audit::AuditLog;
 use rumbo::chat::{Conversation, ReplyEvent};
 use rumbo::settings::Settings;
 use rumbo::store::{Memory, Store};
 use rumbo::tools::Environment;
+use rumbo::transcribe::Transcriber;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
@@ -42,6 +45,97 @@ struct Application {
     store: Arc<Store>,
     workspace: PathBuf,
     settings_path: PathBuf,
+    model_path: PathBuf,
+}
+
+/// What a turn needs to reach the model, shared by typed and spoken messages.
+#[derive(Clone)]
+struct Conversing {
+    session: Arc<Mutex<Session>>,
+    agent: Arc<Agent>,
+    store: Arc<Store>,
+    runtime: Handle,
+}
+
+impl Conversing {
+    /// Runtime that runs the background work.
+    fn runtime(&self) -> &Handle {
+        &self.runtime
+    }
+
+    /// Marks the window busy and returns the number of the new turn.
+    fn open_turn(&self, window: &AppWindow) -> u64 {
+        window.set_error_text(SharedString::new());
+        window.set_busy(true);
+        let mut state: MutexGuard<'_, Session> = lock(&self.session);
+        state.turn += 1;
+        state.turn
+    }
+
+    /// Sends `prompt` to the model and shows the reply as it arrives.
+    fn reply_to(&self, window: &AppWindow, prompt: &str, turn: u64) {
+        let now: String = match self.store.now_description() {
+            Ok(now) => now,
+            Err(error) => format!("desconocida ({error})"),
+        };
+        let mut state: MutexGuard<'_, Session> = lock(&self.session);
+        let messages: Vec<_> = state.conversation.begin_turn(prompt, &now);
+        let events_window: Weak<AppWindow> = window.as_weak();
+        let events_session: Arc<Mutex<Session>> = self.session.clone();
+        let agent: Arc<Agent> = self.agent.clone();
+
+        state.task = Some(self.runtime.spawn(async move {
+            let on_event = move |event: ReplyEvent| {
+                let session: Arc<Mutex<Session>> = events_session.clone();
+                let _ = events_window.upgrade_in_event_loop(move |window: AppWindow| {
+                    apply_event(&window, &mut lock(&session), turn, event);
+                });
+            };
+            agent.reply(messages, on_event).await;
+        }));
+    }
+
+    /// Transcribes the voice note shown at `row` and replies to what it says.
+    fn answer_note(
+        &self,
+        window: &AppWindow,
+        row: usize,
+        clip: Clip,
+        transcriber: Arc<Transcriber>,
+    ) {
+        let turn: u64 = self.open_turn(window);
+        let conversing: Self = self.clone();
+        let window_handle: Weak<AppWindow> = window.as_weak();
+        let task: JoinHandle<()> = self.runtime.spawn_blocking(move || {
+            let transcript: Result<String, String> = transcriber.transcribe(&clip);
+            let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
+                let entries: ModelRc<ChatEntry> = window.get_entries();
+                if let Some(mut entry) = entries.row_data(row) {
+                    entry.content = match &transcript {
+                        Ok(text) if !text.is_empty() => text.into(),
+                        _ => "Sin transcripción".into(),
+                    };
+                    entries.set_row_data(row, entry);
+                }
+                let is_current: bool = lock(&conversing.session).turn == turn && window.get_busy();
+                if !is_current {
+                    return;
+                }
+                match transcript {
+                    Ok(text) if !text.is_empty() => conversing.reply_to(&window, &text, turn),
+                    Ok(_) => {
+                        window.set_error_text("No se entendió nada en la nota de voz".into());
+                        finish_turn(&window, &mut lock(&conversing.session));
+                    }
+                    Err(message) => {
+                        window.set_error_text(format!("No se pudo transcribir: {message}").into());
+                        finish_turn(&window, &mut lock(&conversing.session));
+                    }
+                }
+            });
+        });
+        lock(&self.session).task = Some(task);
+    }
 }
 
 /// State shared between the window callbacks and the reply events.
@@ -60,6 +154,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         store,
         workspace,
         settings_path,
+        model_path,
     } = create_application()?;
     let pinned: Vec<Memory> = store.pinned_memories()?;
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
@@ -72,13 +167,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
-    connect_send(
-        &window,
-        session.clone(),
-        agent.clone(),
-        store.clone(),
-        runtime.handle().clone(),
-    );
+    let conversing: Conversing = Conversing {
+        session: session.clone(),
+        agent: agent.clone(),
+        store: store.clone(),
+        runtime: runtime.handle().clone(),
+    };
+    connect_send(&window, conversing.clone());
+    voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
     connect_stop(&window, session.clone());
     start_server(&window, agent.clone(), runtime.handle());
@@ -177,6 +273,7 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
         store,
         workspace,
         settings_path: data.join("json").join("config.json"),
+        model_path: data.join("models").join("ggml-small.bin"),
     })
 }
 
@@ -216,49 +313,21 @@ fn lock(session: &Mutex<Session>) -> MutexGuard<'_, Session> {
 }
 
 /// Starts a new turn when the user sends a prompt.
-fn connect_send(
-    window: &AppWindow,
-    session: Arc<Mutex<Session>>,
-    agent: Arc<Agent>,
-    store: Arc<Store>,
-    runtime: Handle,
-) {
+fn connect_send(window: &AppWindow, conversing: Conversing) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window.on_send(move || {
         let Some(window) = window_handle.upgrade() else {
             return;
         };
         let prompt: SharedString = window.get_prompt().trim().into();
-        if prompt.is_empty() || window.get_busy() {
+        if prompt.is_empty() || window.get_busy() || window.get_voice_mode() != VoiceMode::Idle {
             return;
         }
 
         push_entry(&window, EntryKind::User, prompt.clone());
         window.set_prompt(SharedString::new());
-        window.set_error_text(SharedString::new());
-        window.set_busy(true);
-
-        let now: String = match store.now_description() {
-            Ok(now) => now,
-            Err(error) => format!("desconocida ({error})"),
-        };
-        let mut state: MutexGuard<'_, Session> = lock(&session);
-        state.turn += 1;
-        let turn: u64 = state.turn;
-        let messages: Vec<_> = state.conversation.begin_turn(&prompt, &now);
-        let events_window: Weak<AppWindow> = window_handle.clone();
-        let events_session: Arc<Mutex<Session>> = session.clone();
-        let agent: Arc<Agent> = agent.clone();
-
-        state.task = Some(runtime.spawn(async move {
-            let on_event = move |event: ReplyEvent| {
-                let session: Arc<Mutex<Session>> = events_session.clone();
-                let _ = events_window.upgrade_in_event_loop(move |window: AppWindow| {
-                    apply_event(&window, &mut lock(&session), turn, event);
-                });
-            };
-            agent.reply(messages, on_event).await;
-        }));
+        let turn: u64 = conversing.open_turn(&window);
+        conversing.reply_to(&window, &prompt, turn);
     });
 }
 
@@ -329,9 +398,8 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
 ///
 /// The first paragraph names the action; the rest, if any, is shown word for word.
 fn show_confirmation(window: &AppWindow, description: &str) {
-    let (action, detail): (&str, &str) = description
-        .split_once("\n\n")
-        .unwrap_or((description, ""));
+    let (action, detail): (&str, &str) =
+        description.split_once("\n\n").unwrap_or((description, ""));
     window.set_confirmation_action(action.into());
     window.set_confirmation(detail.into());
 }
@@ -340,7 +408,11 @@ fn show_confirmation(window: &AppWindow, description: &str) {
 fn push_entry(window: &AppWindow, kind: EntryKind, content: SharedString) {
     let entries: ModelRc<ChatEntry> = window.get_entries();
     if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
-        model.push(ChatEntry { kind, content });
+        model.push(ChatEntry {
+            kind,
+            content,
+            ..ChatEntry::default()
+        });
     }
 }
 

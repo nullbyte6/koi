@@ -2,11 +2,11 @@
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { PermissionCard } from "permission.slint";
-import { PromptBox } from "prompt_box.slint";
+import { PromptBox, VoiceMode } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { ChatEntry, EntryKind }
+export { ChatEntry, EntryKind, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -15,12 +15,25 @@ export component AppWindow inherits Window {
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
+    in property <VoiceMode> voice-mode;
+    in property <[float]> levels;
+    in property <string> recording-time;
+    in property <int> playing-note: -1;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
     callback stop();
     callback answer(bool);
     callback zoom(int);
+    callback record-note();
+    callback dictate();
+    callback finish-recording();
+    callback cancel-recording();
+    callback toggle-playback(int);
+
+    public function focus-prompt() {
+        prompt-box.focus-input();
+    }
 
     property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
     property <length> prompt-width: max(root.width / 3, 420px);
@@ -83,6 +96,10 @@ export component AppWindow inherits Window {
                             for entry in root.entries: Message {
                                 entry: entry;
                                 column-width: root.column-width;
+                            playing-note: root.playing-note;
+                            toggle-playback(note) => {
+                                root.toggle-playback(note);
+                            }
                             }
                         }
                     }
@@ -116,6 +133,21 @@ export component AppWindow inherits Window {
                     width: root.prompt-width;
                     max-text-height: 200px;
                     busy: root.busy;
+                mode: root.voice-mode;
+                levels: root.levels;
+                recording-time: root.recording-time;
+                record-note => {
+                    root.record-note();
+                }
+                dictate => {
+                    root.dictate();
+                }
+                finish-recording => {
+                    root.finish-recording();
+                }
+                cancel-recording => {
+                    root.cancel-recording();
+                }
                     send => {
                         root.send();
                     }
