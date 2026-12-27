@@ -1,0 +1,141 @@
+//! Card that asks the user to approve a tool call.
+
+import { ScrollView, Palette } from "std-widgets.slint";
+
+/// Rounded text button, filled with the accent color when it is the affirmative choice.
+component ChoiceButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> filled;
+
+    callback clicked();
+
+    width: caption.preferred-width + 36px;
+    height: 34px;
+    border-radius: 10px;
+    border-width: root.filled ? 0px : 1px;
+    border-color: Palette.foreground.with-alpha(0.2);
+    background: root.filled
+        ? (touch.has-hover ? Palette.accent-background.with-alpha(0.85) : Palette.accent-background)
+        : (touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent);
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    caption := Text {
+        text: root.label;
+        color: root.filled ? Palette.accent-foreground : Palette.foreground;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Shows what is about to happen, word for word, with the two possible answers.
+export component PermissionCard inherits Rectangle {
+    in property <string> action;
+    in property <string> detail;
+
+    callback answer(bool);
+
+    height: layout.preferred-height;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: Palette.accent-background;
+    background: Palette.alternate-background;
+
+    layout := VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: 15px;
+                background: Palette.accent-background;
+
+                Text {
+                    text: "R";
+                    color: Palette.accent-foreground;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                Text {
+                    text: "Rumbo pide permiso";
+                    font-weight: 600;
+                }
+
+                Text {
+                    text: root.action;
+                    color: Palette.foreground.with-alpha(0.6);
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if root.detail != "": Rectangle {
+            height: min(code.preferred-height, 160px) + 20px;
+            border-radius: 10px;
+            background: Palette.foreground.with-alpha(0.07);
+
+            ScrollView {
+                x: 12px;
+                y: 10px;
+                width: parent.width - 24px;
+                height: parent.height - 20px;
+                content-width: self.visible-width;
+
+                VerticalLayout {
+                    alignment: start;
+
+                    code := TextInput {
+                        text: root.detail;
+                        color: Palette.foreground;
+                        font-family: "Consolas";
+                        read-only: true;
+                        single-line: false;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 10px;
+
+            ChoiceButton {
+                label: "Rechazar";
+                clicked => {
+                    root.answer(false);
+                }
+            }
+
+            ChoiceButton {
+                label: "Permitir";
+                filled: true;
+                clicked => {
+                    root.answer(true);
+                }
+            }
+        }
+    }
+}

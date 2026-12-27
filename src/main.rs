@@ -287,7 +287,7 @@ fn connect_answer(window: &AppWindow, session: Arc<Mutex<Session>>) {
         if let Some(answer) = lock(&session).confirmation.take() {
             let _ = answer.send(approved);
         }
-        window.set_confirmation(SharedString::new());
+        show_confirmation(&window, "");
     });
 }
 
@@ -304,7 +304,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Activity(text) => push_entry(window, EntryKind::Tool, text.into()),
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
-            window.set_confirmation(request.description.into());
+            show_confirmation(window, &request.description);
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::Finished => finish_turn(window, session),
@@ -321,8 +321,19 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.conversation.end_turn();
     session.task = None;
     session.confirmation = None;
-    window.set_confirmation(SharedString::new());
+    show_confirmation(window, "");
     window.set_busy(false);
+}
+
+/// Shows the approval card for a description, or hides it if the description is empty.
+///
+/// The first paragraph names the action; the rest, if any, is shown word for word.
+fn show_confirmation(window: &AppWindow, description: &str) {
+    let (action, detail): (&str, &str) = description
+        .split_once("\n\n")
+        .unwrap_or((description, ""));
+    window.set_confirmation_action(action.into());
+    window.set_confirmation(detail.into());
 }
 
 /// Adds a message at the end of the conversation shown in the window.

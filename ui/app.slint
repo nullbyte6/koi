@@ -1,6 +1,7 @@
 //! Main chat window of Rumbo.
 
-import { Button, ScrollView, Palette } from "std-widgets.slint";
+import { ScrollView, Palette } from "std-widgets.slint";
+import { PermissionCard } from "permission.slint";
 import { PromptBox } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
@@ -13,6 +14,7 @@ export component AppWindow inherits Window {
     in property <bool> busy;
     in property <string> error-text;
     in property <string> confirmation;
+    in property <string> confirmation-action;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
@@ -94,55 +96,15 @@ export component AppWindow inherits Window {
                 horizontal-alignment: center;
             }
 
-            if root.confirmation != "": HorizontalLayout {
+            if root.confirmation-action != "": HorizontalLayout {
                 alignment: center;
 
-                Rectangle {
+                PermissionCard {
                     width: root.column-width;
-                    border-radius: 14px;
-                    border-width: 1px;
-                    border-color: Palette.accent-background;
-
-                    VerticalLayout {
-                        padding: 16px;
-                        spacing: 12px;
-
-                        Text {
-                            text: "Rumbo pide permiso";
-                            font-weight: 700;
-                        }
-
-                        ScrollView {
-                            height: min(detail.preferred-height, 160px);
-                            content-width: self.visible-width;
-
-                            VerticalLayout {
-                                detail := Text {
-                                    text: root.confirmation;
-                                    wrap: word-wrap;
-                                }
-                            }
-                        }
-
-                        HorizontalLayout {
-                            alignment: end;
-                            spacing: 12px;
-
-                            Button {
-                                text: "Rechazar";
-                                clicked => {
-                                    root.answer(false);
-                                }
-                            }
-
-                            Button {
-                                text: "Permitir";
-                                primary: true;
-                                clicked => {
-                                    root.answer(true);
-                                }
-                            }
-                        }
+                    action: root.confirmation-action;
+                    detail: root.confirmation;
+                    answer(approved) => {
+                        root.answer(approved);
                     }
                 }
             }
