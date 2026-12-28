@@ -3,6 +3,7 @@
 use std::io::Write;
 use std::net::{SocketAddr, TcpStream};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -20,29 +21,60 @@ const MIN_SENTENCE: usize = 12;
 /// Marker that opens and closes a block of code, which is never read aloud.
 const CODE_FENCE: &str = "```";
 
+/// Which voice speaks and the factor applied to its samples.
+#[derive(Clone)]
+pub struct VoiceOutput {
+    pub voice: String,
+    pub level: f32,
+}
+
 /// Handle to the voice server. Every call returns at once, and nothing is said
 /// while the server is not running.
 #[derive(Clone)]
 pub struct Speaker {
     messages: Sender<Value>,
+    output: Arc<Mutex<VoiceOutput>>,
 }
 
 impl Speaker {
     /// Starts the thread that talks to the server.
-    pub fn start() -> Self {
+    pub fn start(output: VoiceOutput) -> Self {
         let (messages, queued): (Sender<Value>, Receiver<Value>) = mpsc::channel();
         thread::spawn(move || deliver(queued));
-        Self { messages }
+        Self {
+            messages,
+            output: Arc::new(Mutex::new(output)),
+        }
+    }
+
+    /// Changes how the sentences queued from now on sound.
+    pub fn set_output(&self, output: VoiceOutput) {
+        *self.lock_output() = output;
     }
 
     /// Queues a sentence to be spoken.
     pub fn say(&self, text: String) {
-        let _ = self.messages.send(json!({"type": "speak", "text": text}));
+        let output: VoiceOutput = self.lock_output().clone();
+        let _ = self.messages.send(json!({
+            "type": "speak",
+            "text": text,
+            "voice": output.voice,
+            "level": output.level,
+        }));
     }
 
     /// Silences whatever is being said.
     pub fn stop(&self) {
         let _ = self.messages.send(json!({"type": "stop"}));
+    }
+
+    /// Locks the voice output, which stays usable even if another holder panicked.
+    fn lock_output(&self) -> MutexGuard<'_, VoiceOutput> {
+        self.output
+            .lock()
+            .unwrap_or_else(|poisoned: PoisonError<MutexGuard<'_, VoiceOutput>>| {
+                poisoned.into_inner()
+            })
     }
 }
 

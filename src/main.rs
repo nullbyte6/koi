@@ -19,7 +19,7 @@ use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::chat::{Conversation, ReplyEvent};
 use koi::settings::Settings;
-use koi::speech::{Sentences, Speaker};
+use koi::speech::{Sentences, Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
@@ -190,6 +190,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         sentences: Sentences::default(),
     }));
 
+    let settings: Settings = Settings::load(&settings_path);
+
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
@@ -201,7 +203,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         agent: agent.clone(),
         store: store.clone(),
         runtime: runtime.handle().clone(),
-        speaker: Speaker::start(),
+        speaker: Speaker::start(VoiceOutput {
+            voice: settings.voice.clone(),
+            level: settings.voice_level(),
+        }),
     };
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
@@ -211,16 +216,19 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_answer(&window, session);
 
     window.show()?;
-    place_window(&window, settings_path)?;
+    let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
+    place_window(&window, settings, settings_path)?;
     let _commas: Timer = commas::animate(&window);
     slint::run_event_loop()?;
     Ok(())
 }
 
 /// Opens the window maximized and keeps its zoom, which the user changes from the keyboard.
-fn place_window(window: &AppWindow, settings_path: PathBuf) -> Result<(), Box<dyn Error>> {
-    let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(Settings::load(&settings_path)));
-
+fn place_window(
+    window: &AppWindow,
+    settings: Rc<RefCell<Settings>>,
+    settings_path: PathBuf,
+) -> Result<(), Box<dyn Error>> {
     let window_handle: Weak<AppWindow> = window.as_weak();
     let zoomed: Rc<RefCell<Settings>> = settings.clone();
     window.on_zoom(move |direction: i32| {

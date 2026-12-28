@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::slider::SliderRange;
+
 /// Smallest interface zoom, in percent.
 const MIN_ZOOM: u32 = 70;
 
@@ -17,10 +19,50 @@ const DEFAULT_ZOOM: u32 = 100;
 /// Change applied by one zoom step, in percent.
 const ZOOM_STEP: u32 = 10;
 
+/// Voice used until the user chooses another one.
+const DEFAULT_VOICE: &str = "voice-01.wav";
+
+/// Volume of the voice, in percent.
+pub const VOLUME: SliderRange = SliderRange {
+    minimum: 0,
+    maximum: 100,
+    step: 5,
+    default: 100,
+};
+
+/// Gain applied to the voice on top of its volume, in decibels.
+pub const GAIN: SliderRange = SliderRange {
+    minimum: -12,
+    maximum: 12,
+    step: 1,
+    default: 0,
+};
+
 /// Preferences that persist between sessions.
+///
+/// The accent is the name of a color chosen in the application, or `None` to follow
+/// the accent color of Windows.
 #[derive(Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
     pub zoom: u32,
+    pub voice: String,
+    pub volume: i32,
+    pub gain: i32,
+    pub accent: Option<String>,
+}
+
+impl Default for Settings {
+    /// Preferences of an untouched installation.
+    fn default() -> Self {
+        Self {
+            zoom: DEFAULT_ZOOM,
+            voice: DEFAULT_VOICE.to_string(),
+            volume: VOLUME.default,
+            gain: GAIN.default,
+            accent: None,
+        }
+    }
 }
 
 impl Settings {
@@ -29,10 +71,19 @@ impl Settings {
         let stored: Option<Self> = fs::read_to_string(path)
             .ok()
             .and_then(|text: String| serde_json::from_str(&text).ok());
-        let zoom: u32 = stored.map_or(DEFAULT_ZOOM, |settings: Self| settings.zoom);
+        let settings: Self = stored.unwrap_or_default();
         Self {
-            zoom: zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            zoom: settings.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            volume: VOLUME.snap(settings.volume),
+            gain: GAIN.snap(settings.gain),
+            ..settings
         }
+    }
+
+    /// Factor that the volume and the gain apply to the samples of the voice.
+    pub fn voice_level(&self) -> f32 {
+        let volume: f32 = self.volume as f32 / VOLUME.maximum as f32;
+        volume * 10f32.powf(self.gain as f32 / 20.0)
     }
 
     /// Writes the file, creating its folder if needed.

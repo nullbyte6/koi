@@ -1,7 +1,8 @@
 """Koi voice server: speaks the sentences received over a local socket with Fun-CosyVoice3.
 
 Every line sent to the server is a JSON object. {"type": "speak", "text": "..."} queues a
-sentence and {"type": "stop"} silences the current reply and starts a new one.
+sentence, optionally with the "voice" file that says it and the "level" that scales its
+samples, and {"type": "stop"} silences the current reply and starts a new one.
 """
 import ctypes
 import gc
@@ -39,7 +40,8 @@ HOST: str = "127.0.0.1"
 PORT: int = 18766
 MODEL_PATH: Path = Path(os.environ.get(
     "KOI_VOICE_MODEL", str(VOICE_DIRECTORY / "models" / "Fun-CosyVoice3-0.5B")))
-REFERENCE: Path = VOICE_DIRECTORY / "voices" / os.environ.get("KOI_VOICE", "voice-01.wav")
+VOICES_DIRECTORY: Path = VOICE_DIRECTORY / "voices"
+DEFAULT_VOICE: str = os.environ.get("KOI_VOICE", "voice-01.wav")
 REFERENCE_LANGUAGE: str = "spanish"
 END_OF_PROMPT: str = "<|endofprompt|>"
 INSTRUCTION: str = "You are a helpful assistant. Please speak in {language}." + END_OF_PROMPT
@@ -66,6 +68,11 @@ def clean_markdown(text: str) -> str:
     text = re.sub(r"(?m)^\s*(?:#{1,6}|>|[-+*]|\d+[.)])\s+", "", text)
     text = re.sub(r"[*_~|]+", "", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def play_level(samples: np.ndarray, level: float) -> np.ndarray:
+    """Scale the samples of the voice, keeping them inside the range of the output."""
+    return np.clip(samples * level, -1.0, 1.0).astype(np.float32)
 
 
 def release_memory() -> None:
@@ -100,21 +107,23 @@ class Voice:
         self.model: AutoModel = AutoModel(
             model_dir=str(MODEL_PATH), fp16=True, text_frontend=False)
         self.sample_rate: int = self.model.sample_rate
-        self.instructed_language: str | None = None
+        self.instructed_languages: dict[str, str] = {}
         self._tune()
-        self._load_speaker()
+        self._load_speaker(DEFAULT_VOICE)
         self._warm_up()
         self.reply: Reply = Reply()
         self.lock: threading.Lock = threading.Lock()
-        self.sentences: queue.Queue[tuple[Reply, str]] = queue.Queue()
+        self.sentences: queue.Queue[tuple[Reply, str, str]] = queue.Queue()
+        self.level: float = 1.0
         self.audio: queue.Queue[tuple[Reply, np.ndarray]] = queue.Queue(maxsize=4)
         threading.Thread(target=self._synthesis_loop, daemon=True).start()
         threading.Thread(target=self._playback_loop, daemon=True).start()
 
-    def speak(self, text: str) -> None:
+    def speak(self, text: str, voice: str, level: float) -> None:
         """Queue one sentence of the current reply."""
         with self.lock:
-            self.sentences.put((self.reply, text))
+            self.level = max(0.0, level)
+            self.sentences.put((self.reply, text, voice))
 
     def stop(self) -> None:
         """Silence the current reply and start a new one."""
@@ -140,41 +149,51 @@ class Voice:
         SpeechNumbers().observe(WARMUP_SENTENCES[1])
         for sentence in WARMUP_SENTENCES:
             for _ in self.model.inference_zero_shot(
-                    sentence, "", "", zero_shot_spk_id=SPEAKER,
+                    sentence, "", "", zero_shot_spk_id=self._speaker_id(DEFAULT_VOICE),
                     stream=True, text_frontend=False):
                 pass
 
-    def _load_speaker(self) -> None:
-        """Register the reference voice, reusing its cached features."""
-        transcript: str = REFERENCE.with_suffix(".txt").read_text(encoding="utf-8-sig").strip()
+    def _speaker_id(self, voice: str) -> str:
+        """Name under which the features of a voice are registered."""
+        return f"{SPEAKER}-{Path(voice).stem}"
+
+    def _load_speaker(self, voice: str) -> str:
+        """Register a reference voice, reusing its cached features, and return its name."""
+        name: str = self._speaker_id(voice)
+        if name in self.model.frontend.spk2info:
+            return name
+        reference: Path = VOICES_DIRECTORY / voice
+        transcript: str = reference.with_suffix(".txt").read_text(encoding="utf-8-sig").strip()
         prompt: str = INSTRUCTION.format(language=REFERENCE_LANGUAGE) + transcript
-        identity: str = repr((REFERENCE.name, REFERENCE.stat().st_mtime_ns, prompt, str(MODEL_PATH)))
+        identity: str = repr((reference.name, reference.stat().st_mtime_ns, prompt, str(MODEL_PATH)))
         digest: str = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
         cache: Path = SPEAKER_CACHE / f"{digest}.pt"
         if cache.is_file():
-            self.model.frontend.spk2info[SPEAKER] = torch.load(
+            self.model.frontend.spk2info[name] = torch.load(
                 cache, map_location="cpu", weights_only=True)
         else:
-            self.model.add_zero_shot_spk(prompt, str(REFERENCE), SPEAKER)
+            self.model.add_zero_shot_spk(prompt, str(reference), name)
             cache.parent.mkdir(parents=True, exist_ok=True)
-            torch.save(self.model.frontend.spk2info[SPEAKER], cache)
+            torch.save(self.model.frontend.spk2info[name], cache)
         self.model.frontend.release_reference_sessions()
         gc.collect()
+        return name
 
-    def _speaker_for(self, language: str | None) -> str:
-        """Return the speaker that pronounces `language`, preparing it if needed."""
+    def _speaker_for(self, voice: str, language: str | None) -> str:
+        """Return the speaker that pronounces `language` with `voice`, preparing it if needed."""
+        name: str = self._load_speaker(voice)
         if language is None or language.casefold() == REFERENCE_LANGUAGE:
-            return SPEAKER
-        instructed: str = SPEAKER + "-instruct"
-        if language != self.instructed_language:
-            speaker: dict = dict(self.model.frontend.spk2info[SPEAKER])
+            return name
+        instructed: str = name + "-instruct"
+        if language != self.instructed_languages.get(name):
+            speaker: dict = dict(self.model.frontend.spk2info[name])
             speaker.pop("llm_prompt_speech_token", None)
             speaker.pop("llm_prompt_speech_token_len", None)
             instruction: str = INSTRUCTION.format(language=language)
             speaker["prompt_text"], speaker["prompt_text_len"] = (
                 self.model.frontend._extract_text_token(instruction))
             self.model.frontend.spk2info[instructed] = speaker
-            self.instructed_language = language
+            self.instructed_languages[name] = language
         return instructed
 
     def _synthesis_loop(self) -> None:
@@ -182,15 +201,16 @@ class Voice:
         while True:
             reply: Reply
             text: str
-            reply, text = self.sentences.get()
+            voice: str
+            reply, text, voice = self.sentences.get()
             if reply.cancelled.is_set():
                 continue
             try:
-                self._synthesize(reply, text)
+                self._synthesize(reply, text, voice)
             except Exception:
                 logger.exception("Could not synthesize a sentence")
 
-    def _synthesize(self, reply: Reply, sentence: str) -> None:
+    def _synthesize(self, reply: Reply, sentence: str, voice: str) -> None:
         """Queue the audio of one sentence, preceded by a natural pause."""
         text: str = clean_markdown(sentence)
         if not any(character.isalnum() for character in text):
@@ -212,7 +232,7 @@ class Voice:
         phrases: list[str] = split_paragraph(
             text, tokenize, language,
             token_max_n=80, token_min_n=60, merge_len=20, comma_split=False)
-        speaker: str = self._speaker_for(reply.numbers.name)
+        speaker: str = self._speaker_for(voice, reply.numbers.name)
         for phrase in phrases:
             for chunk in self.model.inference_zero_shot(
                     phrase, "", "", zero_shot_spk_id=speaker,
@@ -252,7 +272,7 @@ class Voice:
             for start in range(0, len(samples), frame):
                 if reply.cancelled.is_set():
                     break
-                stream.write(samples[start:start + frame])
+                stream.write(play_level(samples[start:start + frame], self.level))
 
 
 def handle_client(voice: Voice, client: socket.socket) -> None:
@@ -266,7 +286,10 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
             for line in lines:
                 message: dict = json.loads(line)
                 if message["type"] == "speak":
-                    voice.speak(str(message["text"]))
+                    voice.speak(
+                        str(message["text"]),
+                        Path(str(message.get("voice", DEFAULT_VOICE))).name,
+                        float(message.get("level", 1.0)))
                     spoke = True
                 elif message["type"] == "stop":
                     voice.stop()
