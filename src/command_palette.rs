@@ -77,6 +77,7 @@ const COMMANDS: &[Command] = &[
             }
         },
     ),
+    command("Where did I leave off?", "¿Dónde me quedé?", catch_up),
     command("Attach files", "Adjuntar archivos", |window, _| {
         window.invoke_attach()
     }),
@@ -245,6 +246,23 @@ const COMMANDS: &[Command] = &[
         }
     }),
 ];
+
+/// Asks Koi where the user left off, keeping what was being written in the prompt.
+fn catch_up(window: &AppWindow, _: &Context) {
+    if window.get_busy() || window.get_voice_mode() != VoiceMode::Idle {
+        return;
+    }
+    let spanish: bool = window.global::<Preferences>().get_language_index() == 1;
+    let question: &str = if spanish {
+        "¿Dónde me quedé?"
+    } else {
+        "Where did I leave off?"
+    };
+    let draft: SharedString = window.get_prompt();
+    window.set_prompt(question.into());
+    window.invoke_send();
+    window.set_prompt(draft);
+}
 
 /// Turns one of the switches of the settings on or off.
 fn flip(window: &AppWindow, switch: Switch, on: bool) {
