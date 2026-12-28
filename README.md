@@ -64,9 +64,6 @@ To open any folder with `koi .`, run `cargo install --path .`.
 
 ### Voice (optional)
 
-- **Speech recognition:** save
-  [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin)
-  in `%USERPROFILE%\.koi\models\`.
 - **Spoken replies:** put Fun-CosyVoice3-0.5B in
   `%USERPROFILE%\.koi\models\Fun-CosyVoice3-0.5B`, then run:
 
