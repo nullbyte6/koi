@@ -364,6 +364,24 @@ export component Sidebar inherits Rectangle {
     property <length> panel-width: 280px;
     property <float> rail-fill: max(root.label-opacity, root.reveal);
 
+    /// Expands the rail or collapses it, as its menu button does.
+    public function toggle-rail() {
+        root.expanded = !root.expanded;
+    }
+
+    /// Picks the section at `number`, counted from 1 in the order of the rail.
+    public function pick-section(number: int) {
+        if (number == 1) {
+            root.toggle-section(Section.settings);
+        } else if (number == 2) {
+            root.toggle-section(Section.memories);
+        } else if (number == 3) {
+            root.toggle-section(Section.danger-zone);
+        } else if (number == 4) {
+            root.toggle-section(Section.about);
+        }
+    }
+
     animate width-shown, label-opacity, reveal {
         duration: 250ms;
         easing: ease-in-out;
@@ -456,7 +474,7 @@ export component Sidebar inherits Rectangle {
             y: 12px;
             label: root.expanded ? "Collapse the sidebar" : "Expand the sidebar";
             clicked => {
-                root.expanded = !root.expanded;
+                root.toggle-rail();
             }
 
             Icon {
