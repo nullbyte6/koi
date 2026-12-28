@@ -27,7 +27,7 @@ export component AppWindow inherits Window {
     in property <[string]> attachments;
     in property <string> folder;
     in property <string> branch;
-    in property <float> context-used: 0.32;
+    in property <float> context-used;
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
@@ -277,7 +277,7 @@ export component AppWindow inherits Window {
                 }
             }
 
-            if root.context-low: HorizontalLayout {
+            if root.context-low && !root.busy: HorizontalLayout {
                 alignment: center;
 
                 ContextWarning {

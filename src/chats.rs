@@ -12,7 +12,10 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::runtime::Handle;
 
 use crate::attach;
-use crate::{AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen};
+use crate::{
+    AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen,
+    show_context,
+};
 
 /// Longest title of a chat, in characters.
 const TITLE_LENGTH: usize = 48;
@@ -26,7 +29,13 @@ pub struct Keeper {
 
 impl Keeper {
     /// Saves the chat on screen, giving it an identifier and a title the first time.
-    pub fn keep(&self, window: &AppWindow, chat: &mut Option<i64>, conversation: &Conversation) {
+    pub fn keep(
+        &self,
+        window: &AppWindow,
+        chat: &mut Option<i64>,
+        conversation: &Conversation,
+        context_tokens: u64,
+    ) {
         let lines: Vec<Line> = window.get_entries().iter().map(line).collect();
         let Some(request) = lines
             .iter()
@@ -39,6 +48,7 @@ impl Keeper {
             lines,
             messages: conversation.turns().to_vec(),
             tainted: self.agent.is_tainted(),
+            context_tokens,
         };
         let saved: Result<(), String> = serde_json::to_string(&transcript)
             .map_err(|error: serde_json::Error| error.to_string())
@@ -152,6 +162,8 @@ pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path:
     let mut session: MutexGuard<'_, Session> = lock(&conversing.session);
     session.turn += 1;
     session.chat = None;
+    session.context_tokens = 0;
+    show_context(window, 0);
     session.attachments.clear();
     attach::show(window, &session.attachments);
     session.conversation.replace_memories(workspace, &pinned);
@@ -223,6 +235,8 @@ impl History {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.chat = Some(id);
         session.conversation.resume(transcript.messages);
+        session.context_tokens = transcript.context_tokens;
+        show_context(window, transcript.context_tokens);
         self.conversing.agent.set_tainted(transcript.tainted);
         show(window, &transcript.lines);
         window

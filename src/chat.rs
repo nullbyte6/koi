@@ -5,9 +5,16 @@ use std::path::Path;
 use ollama_rs::generation::chat::{ChatMessage, MessageRole};
 use tokio::sync::oneshot;
 
+use crate::attachments;
 use crate::media::Screen;
 use crate::store::Memory;
 use crate::style::Style;
+
+/// Most characters that a fork takes from the earlier chat.
+const CARRIED_CHARS: usize = 16_000;
+
+/// Longest part of each message that a fork takes.
+const CARRIED_MESSAGE_CHARS: usize = 4_000;
 
 /// Progress of a reply that is being generated.
 pub enum ReplyEvent {
@@ -18,6 +25,7 @@ pub enum ReplyEvent {
     HandOver,
     Screen(Screen),
     StepAside(bool),
+    ContextUsed(u64),
     Finished,
     Failed(String),
 }
@@ -103,6 +111,30 @@ impl Conversation {
         self.history.truncate(1);
         self.history.extend(messages);
         self.pending_reply.clear();
+    }
+
+    /// What a fork takes with it: the latest messages of the user and the model, without
+    /// the contents of attached files or the calls and results of tools.
+    pub fn carried_over(&self) -> Vec<ChatMessage> {
+        let mut carried: Vec<ChatMessage> = Vec::new();
+        let mut size: usize = 0;
+        for message in self.turns().iter().rev() {
+            let spoken: bool = matches!(message.role, MessageRole::User | MessageRole::Assistant);
+            if !spoken || message.content.is_empty() {
+                continue;
+            }
+            let content: String = attachments::without_contents(&message.content)
+                .chars()
+                .take(CARRIED_MESSAGE_CHARS)
+                .collect();
+            size += content.len();
+            if size > CARRIED_CHARS {
+                break;
+            }
+            carried.push(ChatMessage::new(message.role.clone(), content));
+        }
+        carried.reverse();
+        carried
     }
 
     /// Adds the user prompt and returns the messages to send to the model.

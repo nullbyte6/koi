@@ -19,6 +19,12 @@ const MAX_TEXT_BYTES: usize = 24 * 1024;
 /// Extensions of the pictures that the model can look at.
 const PICTURE_EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "gif", "bmp"];
 
+/// How the line that introduces an attached text file starts.
+const FILE_HEADING: &str = "Attached file ";
+
+/// How the line that names an attached picture starts.
+const PICTURE_HEADING: &str = "Attached picture ";
+
 /// What an attached file holds.
 pub enum Content {
     Text(String),
@@ -65,16 +71,29 @@ pub fn compose(prompt: &str, attachments: Vec<Attachment>) -> (String, Vec<Image
     for attachment in attachments {
         match attachment.content {
             Content::Text(content) => text.push_str(&format!(
-                "\n\nAttached file {}:\n```\n{content}\n```",
+                "\n\n{FILE_HEADING}{}:\n```\n{content}\n```",
                 attachment.path
             )),
             Content::Picture(picture) => {
-                text.push_str(&format!("\n\nAttached picture {}", attachment.path));
+                text.push_str(&format!("\n\n{PICTURE_HEADING}{}", attachment.path));
                 pictures.push(picture);
             }
         }
     }
     (text, pictures)
+}
+
+/// A composed message with the names of its files in place of what they hold.
+pub fn without_contents(message: &str) -> String {
+    let Some((prompt, files)) = message.split_once(&format!("\n\n{FILE_HEADING}")) else {
+        return message.to_string();
+    };
+    let names: Vec<&str> = files
+        .lines()
+        .filter(|line: &&str| line.starts_with(FILE_HEADING) || line.starts_with(PICTURE_HEADING))
+        .collect();
+    let first: &str = files.lines().next().unwrap_or_default();
+    format!("{prompt}\n\n{FILE_HEADING}{first}\n{}", names.join("\n"))
 }
 
 /// Decodes a picture and prepares it for the model.

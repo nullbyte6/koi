@@ -8,6 +8,7 @@ mod chats;
 mod command_palette;
 mod display;
 mod fish;
+mod fork;
 mod memories;
 mod narrator;
 mod screen;
@@ -22,7 +23,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use koi::agent::Agent;
+use koi::agent::{Agent, CONTEXT_TOKENS};
 use koi::attachments::{self, Attachment};
 use koi::audio::Clip;
 use koi::audit::AuditLog;
@@ -200,6 +201,7 @@ struct Session {
     keeper: chats::Keeper,
     mode: Mode,
     attachments: Vec<Attachment>,
+    context_tokens: u64,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -243,6 +245,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
         mode: settings.mode,
         attachments: Vec::new(),
+        context_tokens: 0,
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -292,6 +295,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     show_app_icon(&window);
     command_palette::connect(&window);
     attach::connect(&window, conversing.clone(), workspace.clone());
+    fork::connect(&window, conversing.clone(), workspace.clone());
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
@@ -572,6 +576,10 @@ fn apply_event(
         }
         ReplyEvent::Screen(change) => screen::present(window, change),
         ReplyEvent::StepAside(_) => {}
+        ReplyEvent::ContextUsed(tokens) => {
+            session.context_tokens = tokens;
+            show_context(window, tokens);
+        }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::HandOver => {
             session.sentences.restart();
@@ -602,13 +610,21 @@ fn say_rest(session: &mut Session, speaker: &Speaker) {
 /// Closes the current turn and lets the user write again.
 fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.conversation.end_turn();
-    session
-        .keeper
-        .keep(window, &mut session.chat, &session.conversation);
+    session.keeper.keep(
+        window,
+        &mut session.chat,
+        &session.conversation,
+        session.context_tokens,
+    );
     session.task = None;
     session.confirmation = None;
     show_confirmation(window, "");
     window.set_busy(false);
+}
+
+/// Shows how much of the context of the model the chat takes.
+fn show_context(window: &AppWindow, tokens: u64) {
+    window.set_context_used(tokens as f32 / CONTEXT_TOKENS as f32);
 }
 
 /// Shows the approval card for a description, or hides it if the description is empty.

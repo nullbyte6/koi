@@ -2,6 +2,10 @@
 
 ## v26.12 - 2026-12-28
 
+- Add forking a chat that is running out of context: a new one starts at once with what was said,
+  without the attached files or the results of tools. The earlier chat stays in the history.
+- Update the context pill to show what the chat really takes of the model's context, as counted
+  by Ollama and saved with the chat. From 80%, Koi proposes to continue in another chat.
 - Add attaching text files and pictures to a message with the + button, shown as pills that
   remove them when pressed. A chat with attachments asks before running commands.
 - Update the context ring to use the accent color.

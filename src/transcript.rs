@@ -25,4 +25,6 @@ pub struct Transcript {
     pub lines: Vec<Line>,
     pub messages: Vec<ChatMessage>,
     pub tainted: bool,
+    #[serde(default)]
+    pub context_tokens: u64,
 }

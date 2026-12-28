@@ -26,6 +26,9 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
   other formats, such as PDF, are not supported yet.
 - **Where it is.** Below the prompt, Koi shows the folder it works in and, inside a git
   repository, the branch.
+- **Context.** A ring shows how much of the model's context the chat takes. From 80%, Koi
+  proposes a new chat or a fork, which keeps what was said and leaves behind the attached files
+  and the results of tools.
 - **Open anything.** Finds and opens programs, folders and files anywhere on the PC by name.
 - **Screen.** Looks at your main screen when you ask it to.
 - **Web.** Searches DuckDuckGo and shows photos and videos inside the window.

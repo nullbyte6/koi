@@ -366,15 +366,22 @@ async fn request_answer(
     let mut stream: ChatMessageResponseStream =
         response.map_err(|error: ollama_rs::error::OllamaError| error.to_string())?;
     let mut answer: ChatMessage = ChatMessage::assistant(String::new());
+    let mut context_tokens: Option<u64> = None;
 
     while let Some(item) = stream.next().await {
         let part: ChatMessageResponse =
             item.map_err(|error: ollama_rs::error::OllamaError| error.to_string())?;
+        if let Some(totals) = part.final_data {
+            context_tokens = Some(totals.prompt_eval_count + totals.eval_count);
+        }
         answer.tool_calls.extend(part.message.tool_calls);
         if !part.message.content.is_empty() {
             answer.content.push_str(&part.message.content);
             on_event(ReplyEvent::Chunk(part.message.content));
         }
+    }
+    if let Some(tokens) = context_tokens {
+        on_event(ReplyEvent::ContextUsed(tokens));
     }
     Ok(answer)
 }
