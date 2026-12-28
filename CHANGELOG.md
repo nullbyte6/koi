@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Add Ctrl + Alt + C to slide the chat away and leave only the commas, which now follow a perfect circle.
 - Add two animated commas, centered and in the gray and accent colors, that show when Koi listens, thinks, replies, asks for permission, fails or reminds.
 - Update the name from Rumbo to Koi, moving `~/.rum` to `~/.koi` and `Documents\Rumbo` to `Documents\Koi` on first start.
 - Speak replies sentence by sentence through the voice server, falling silent on stop, a new message or a recording.

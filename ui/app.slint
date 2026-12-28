@@ -35,6 +35,24 @@ export component AppWindow inherits Window {
     callback cancel-recording();
     callback toggle-playback(int);
 
+    property <bool> chat-hidden;
+
+    /// Slides the chat away to leave only the commas, or brings it back.
+    function toggle-chat() {
+        root.chat-hidden = !root.chat-hidden;
+        if (root.chat-hidden) {
+            keys.focus();
+        } else {
+            prompt-box.focus-input();
+        }
+    }
+
+    changed confirmation-action => {
+        if (root.chat-hidden && root.confirmation-action != "") {
+            root.toggle-chat();
+        }
+    }
+
     public function focus-prompt() {
         prompt-box.focus-input();
     }
@@ -51,13 +69,18 @@ export component AppWindow inherits Window {
     min-width: 640px;
     min-height: 480px;
 
-    FocusScope {
+    keys := FocusScope {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
 
         capture-key-pressed(event) => {
+            if (event.modifiers.control && event.modifiers.alt
+                    && (event.text == "c" || event.text == "C")) {
+                root.toggle-chat();
+                return accept;
+            }
             if (event.modifiers.control) {
                 if (event.text == "+" || event.text == "=") {
                     root.zoom(1);
@@ -80,20 +103,27 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2;
             width: root.commas-size;
             height: root.commas-size;
-            opacity: root.entries.length == 0 ? 1 : 0.25;
+            opacity: root.chat-hidden || root.entries.length == 0 ? 1 : 0.25;
             first: root.first-comma;
             second: root.second-comma;
             tone: root.comma-tone;
 
             animate opacity {
-                duration: 300ms;
+                duration: 450ms;
             }
         }
 
         VerticalLayout {
+            y: root.chat-hidden ? root.height : 0px;
+            height: root.height;
             padding: 16px;
             padding-bottom: 48px;
             spacing: 12px;
+
+            animate y {
+                duration: 450ms;
+                easing: ease-in-out;
+            }
 
             conversation := ScrollView {
                 vertical-stretch: 1;
