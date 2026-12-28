@@ -36,10 +36,11 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Folders and database the tools work with.
+/// Folders and files the tools work with.
 pub struct Environment {
     pub workspace: PathBuf,
     pub backups: PathBuf,
+    pub apps_cache: PathBuf,
     pub store: Arc<Store>,
 }
 
@@ -140,7 +141,10 @@ impl Action {
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
             "open" => Ok(Self::Open {
-                target: launch::resolve(&text_argument(arguments, "name")?)?,
+                target: launch::resolve(
+                    &text_argument(arguments, "name")?,
+                    &environment.apps_cache,
+                )?,
             }),
             _ => Err(format!("unknown tool: {name}")),
         }

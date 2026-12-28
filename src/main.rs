@@ -16,7 +16,7 @@ mod voice;
 use std::cell::RefCell;
 use std::error::Error;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -25,6 +25,7 @@ use koi::agent::Agent;
 use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::chat::{Conversation, ReplyEvent};
+use koi::launch;
 use koi::settings::Settings;
 use koi::speech::{Sentences, Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
@@ -198,6 +199,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         settings_path,
         model_path,
     } = create_application()?;
+    let cache: PathBuf = apps_cache(&data);
+    runtime.spawn_blocking(move || launch::refresh_programs(&cache));
     let pinned: Vec<Memory> = store.pinned_memories()?;
     let settings: Settings = Settings::load(&settings_path);
     let mut conversation: Conversation = Conversation::new(&workspace, &pinned);
@@ -341,6 +344,11 @@ fn start_server(window: &AppWindow, agent: Arc<Agent>, runtime: &Handle) {
     });
 }
 
+/// File that remembers where the programs, folders and files to open are.
+fn apps_cache(data: &Path) -> PathBuf {
+    data.join("json").join("apps.json")
+}
+
 /// Prepares the workspace and data folders and opens the databases.
 fn create_application() -> Result<Application, Box<dyn Error>> {
     let documents: PathBuf = dirs::document_dir().ok_or("Documents folder not found")?;
@@ -358,6 +366,7 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
     let environment: Environment = Environment {
         workspace: fs::canonicalize(&workspace)?,
         backups: data.join("backups"),
+        apps_cache: apps_cache(&data),
         store: store.clone(),
     };
     Ok(Application {

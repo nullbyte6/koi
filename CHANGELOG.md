@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Update opening to remember installed programs and found folders in `.koi/json/apps.json`,
+  refreshed at startup.
 - Add opening programs, folders and files anywhere on the PC by their name, searching
   subfolders for them.
 - Update the animation to stop while the window is minimized, and to draw every other frame

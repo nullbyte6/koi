@@ -1,10 +1,13 @@
 //! Finds programs, folders and files anywhere on the PC and opens them.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
 
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -23,6 +26,41 @@ const SKIPPED_FOLDERS: [&str; 5] = [
     "target",
     "windows",
 ];
+
+/// Installed program, as the Start menu knows it.
+#[derive(Serialize, Deserialize)]
+struct Program {
+    name: String,
+    id: String,
+}
+
+/// What earlier searches found, stored as JSON so that they are not repeated.
+///
+/// `paths` maps a requested name, in lowercase, to the folder or file it led to.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Cache {
+    programs: Vec<Program>,
+    paths: BTreeMap<String, PathBuf>,
+}
+
+impl Cache {
+    /// Reads the file, starting empty if it is missing or unreadable.
+    fn load(file: &Path) -> Self {
+        fs::read_to_string(file)
+            .ok()
+            .and_then(|text: String| serde_json::from_str(&text).ok())
+            .unwrap_or_default()
+    }
+
+    /// Writes the file, creating its folder if needed.
+    fn save(&self, file: &Path) -> std::io::Result<()> {
+        if let Some(folder) = file.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        fs::write(file, serde_json::to_string_pretty(self)?)
+    }
+}
 
 /// Something that can be opened.
 pub enum Target {
@@ -76,9 +114,10 @@ impl Matches {
 
 /// Resolves a name or a full path into the single thing it refers to.
 ///
-/// Installed programs are looked up before folders and files. When the name fits several
-/// things, the error lists them so that one can be asked for by its full path.
-pub fn resolve(requested: &str) -> Result<Target, String> {
+/// The cache file answers first; the PC is only asked for what it does not know. Installed
+/// programs come before folders and files. When the name fits several things, the error
+/// lists them so that one can be asked for by its full path.
+pub fn resolve(requested: &str, cache_file: &Path) -> Result<Target, String> {
     let requested: &str = requested.trim().trim_matches('"');
     if requested.is_empty() {
         return Err("give the name of what to open".to_string());
@@ -92,12 +131,38 @@ pub fn resolve(requested: &str) -> Result<Target, String> {
     }
 
     let wanted: String = requested.to_lowercase();
-    let mut matches: Matches = Matches::default();
-    match_programs(&wanted, &mut matches)?;
+    let mut cache: Cache = Cache::load(cache_file);
+    let mut matches: Matches = match_programs(&wanted, &cache.programs);
+    if matches.exact.is_empty() {
+        if let Some(known) = cache
+            .paths
+            .get(&wanted)
+            .filter(|known: &&PathBuf| known.exists())
+        {
+            return Ok(Target::at(known.clone()));
+        }
+        cache.programs = installed_programs()?;
+        matches = match_programs(&wanted, &cache.programs);
+    }
     if matches.exact.is_empty() {
         match_paths(&wanted, &mut matches);
     }
-    choose(requested, matches)
+    let target: Result<Target, String> = choose(requested, matches);
+    if let Ok(Target::Folder(found) | Target::File(found)) = &target {
+        cache.paths.insert(wanted, found.clone());
+    }
+    let _: std::io::Result<()> = cache.save(cache_file);
+    target
+}
+
+/// Brings the cached list of installed programs up to date.
+pub fn refresh_programs(cache_file: &Path) -> Result<(), String> {
+    let programs: Vec<Program> = installed_programs()?;
+    let mut cache: Cache = Cache::load(cache_file);
+    cache.programs = programs;
+    cache
+        .save(cache_file)
+        .map_err(|error: std::io::Error| error.to_string())
 }
 
 /// Picks the only match, or explains why there is not exactly one.
@@ -124,8 +189,8 @@ fn choose(requested: &str, matches: Matches) -> Result<Target, String> {
     }
 }
 
-/// Matches the programs of the Start menu, including those from the Microsoft Store.
-fn match_programs(wanted: &str, matches: &mut Matches) -> Result<(), String> {
+/// Asks Windows for the programs of the Start menu, including those from the Microsoft Store.
+fn installed_programs() -> Result<Vec<Program>, String> {
     let script: &str = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; \
         Get-StartApps | ForEach-Object { $_.Name + [char]9 + $_.AppID }";
     let output: Output = Command::new("powershell.exe")
@@ -133,15 +198,26 @@ fn match_programs(wanted: &str, matches: &mut Matches) -> Result<(), String> {
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|error: std::io::Error| error.to_string())?;
-    for line in String::from_utf8_lossy(&output.stdout).lines() {
-        if let Some((name, id)) = line.split_once('\t') {
-            matches.offer(wanted, &[name], || Target::Program {
-                name: name.to_string(),
-                id: id.to_string(),
-            });
-        }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line: &str| line.split_once('\t'))
+        .map(|(name, id): (&str, &str)| Program {
+            name: name.to_string(),
+            id: id.to_string(),
+        })
+        .collect())
+}
+
+/// Matches the programs whose name fits `wanted`, which is in lowercase.
+fn match_programs(wanted: &str, programs: &[Program]) -> Matches {
+    let mut matches: Matches = Matches::default();
+    for program in programs {
+        matches.offer(wanted, &[&program.name], || Target::Program {
+            name: program.name.clone(),
+            id: program.id.clone(),
+        });
     }
-    Ok(())
+    matches
 }
 
 /// Matches folders and files level by level, from the home folder and every drive.
