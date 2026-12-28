@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Update the voice server to start speaking in about 0.6 s on a Radeon RX 9070 XT, with shorter first chunks, fewer flow steps and a warm-up.
 - Add Ctrl + Alt + C to slide the chat away and leave only the commas, which now follow a perfect circle.
 - Add two animated commas, centered and in the gray and accent colors, that show when Koi listens, thinks, replies, asks for permission, fails or reminds.
 - Update the name from Rumbo to Koi, moving `~/.rum` to `~/.koi` and `Documents\Rumbo` to `Documents\Koi` on first start.

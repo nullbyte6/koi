@@ -17,6 +17,8 @@ import threading
 from functools import partial
 from pathlib import Path
 
+os.environ.setdefault("MIOPEN_FIND_MODE", "FAST")
+
 import numpy as np
 import sounddevice as sd
 import torch
@@ -44,6 +46,13 @@ SPEAKER_CACHE: Path = Path.home() / ".koi" / "voice_cache"
 SPEAKER: str = "koi"
 KANA: re.Pattern[str] = re.compile(r"[\u3040-\u30ff]")
 PLAYBACK_FRAME_SECONDS: float = 0.04
+FIRST_CHUNK_TOKENS: int = 15
+FLOW_STEPS: int = 6
+WARMUP_SENTENCES: tuple[str, ...] = (
+    "Sure, I can do that.",
+    "I found three files in your documents folder, and the newest one changed today.",
+    "Claro, mañana a las nueve te lo recuerdo sin falta.",
+)
 
 logger: logging.Logger = logging.getLogger("koi.voice")
 
@@ -74,8 +83,10 @@ class Voice:
         self.model: AutoModel = AutoModel(
             model_dir=str(MODEL_PATH), fp16=True, text_frontend=False)
         self.sample_rate: int = self.model.sample_rate
-        self.prompt: str = self._load_speaker()
         self.instructed_language: str | None = None
+        self._tune()
+        self._load_speaker()
+        self._warm_up()
         self.reply: Reply = Reply()
         self.lock: threading.Lock = threading.Lock()
         self.sentences: queue.Queue[tuple[Reply, str]] = queue.Queue()
@@ -94,8 +105,30 @@ class Voice:
             self.reply.cancelled.set()
             self.reply = Reply()
 
-    def _load_speaker(self) -> str:
-        """Register the reference voice, reusing its cached features, and return its prompt."""
+    def _tune(self) -> None:
+        """Trade a little flow precision and a shorter first chunk for faster speech."""
+        self.model.model.token_hop_len = FIRST_CHUNK_TOKENS
+        self.model.model.token_max_hop_len = 4 * FIRST_CHUNK_TOKENS
+        decoder: torch.nn.Module = self.model.model.flow.decoder
+        forward: partial = partial(decoder.forward)
+
+        def fewer_steps(*args: object, **options: object) -> object:
+            options["n_timesteps"] = FLOW_STEPS
+            return forward(*args, **options)
+
+        decoder.forward = fewer_steps
+
+    def _warm_up(self) -> None:
+        """Synthesize unheard sentences so that the first reply does not pay the cold start."""
+        SpeechNumbers().observe(WARMUP_SENTENCES[1])
+        for sentence in WARMUP_SENTENCES:
+            for _ in self.model.inference_zero_shot(
+                    sentence, "", "", zero_shot_spk_id=SPEAKER,
+                    stream=True, text_frontend=False):
+                pass
+
+    def _load_speaker(self) -> None:
+        """Register the reference voice, reusing its cached features."""
         transcript: str = REFERENCE.with_suffix(".txt").read_text(encoding="utf-8-sig").strip()
         prompt: str = INSTRUCTION.format(language=REFERENCE_LANGUAGE) + transcript
         identity: str = repr((REFERENCE.name, REFERENCE.stat().st_mtime_ns, prompt, str(MODEL_PATH)))
@@ -110,7 +143,6 @@ class Voice:
             torch.save(self.model.frontend.spk2info[SPEAKER], cache)
         self.model.frontend.release_reference_sessions()
         gc.collect()
-        return prompt
 
     def _speaker_for(self, language: str | None) -> str:
         """Return the speaker that pronounces `language`, preparing it if needed."""
