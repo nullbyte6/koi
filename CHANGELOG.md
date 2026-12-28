@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Update the voice selector to a dropdown drawn with the colors of the application.
 - Add a danger zone to the sidebar that deletes memories, logs or everything Koi keeps, after a confirmation.
 - Add a sidebar that slides in from the menu button, with the voice, the accent color (Windows by default), and volume and gain sliders.
 - Add voice, volume and gain preferences, which the voice server obeys once it is restarted.

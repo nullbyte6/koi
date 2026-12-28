@@ -2,6 +2,7 @@
 
 import { Palette, ScrollView } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
+import { Dropdown } from "dropdown.slint";
 import { ChoiceButton } from "permission.slint";
 import { LabeledSlider, SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
@@ -135,10 +136,11 @@ component SettingsPage inherits VerticalLayout {
         wrap: word-wrap;
     }
 
-    for voice[index] in Preferences.voices: OptionRow {
-        label: voice;
-        selected: index == Preferences.voice-index;
-        clicked => {
+    if Preferences.voices.length > 0: Dropdown {
+        label: "Voice";
+        options: Preferences.voices;
+        selected: Preferences.voice-index;
+        chosen(index) => {
             Preferences.choose-voice(index);
         }
     }

@@ -1,0 +1,117 @@
+//! Field that shows the chosen option and opens the list of the others.
+
+import { Palette } from "std-widgets.slint";
+import { Icon } from "icons.slint";
+import { Theme } from "theme.slint";
+
+/// One entry of the open list, marked with the accent color when it is the chosen one.
+component Entry inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+
+    callback clicked();
+
+    height: 32px;
+    border-radius: 8px;
+    border-width: root.selected ? 1px : 0px;
+    border-color: Theme.accent;
+    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.selected;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+
+        Text {
+            text: root.label;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Dropdown drawn with the colors of the application. A `selected` of -1 shows nothing.
+export component Dropdown inherits Rectangle {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> selected;
+
+    callback chosen(int);
+
+    height: 36px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Palette.foreground.with-alpha(0.2);
+    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.selected >= 0 ? root.options[root.selected] : "";
+    accessible-action-default => {
+        list.show();
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.selected >= 0 ? root.options[root.selected] : "";
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Icon {
+                commands: "M 0 0 M 24 24 M 6 9 L 12 15 L 18 9";
+                color: Theme.gray;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            list.show();
+        }
+    }
+
+    list := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: root.width;
+
+        Rectangle {
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Palette.border;
+            background: Palette.alternate-background;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+
+                for option[index] in root.options: Entry {
+                    label: option;
+                    selected: index == root.selected;
+                    clicked => {
+                        root.chosen(index);
+                    }
+                }
+            }
+        }
+    }
+}
