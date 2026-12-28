@@ -14,6 +14,7 @@ use schemars::Schema;
 use serde_json::{Map, Value, json};
 
 use crate::capture;
+use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::store::{Memory, Reminder, ReminderState, Store};
@@ -61,6 +62,7 @@ pub enum Action {
     ShowFiles { path: PathBuf },
     ControlVideo { command: VideoCommand },
     LookAtScreen,
+    Open { target: Target },
 }
 
 /// What a call gives back to the model.
@@ -137,6 +139,9 @@ impl Action {
                 },
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
+            "open" => Ok(Self::Open {
+                target: launch::resolve(&text_argument(arguments, "name")?)?,
+            }),
             _ => Err(format!("unknown tool: {name}")),
         }
     }
@@ -160,6 +165,10 @@ impl Action {
             Self::RunCommand { .. } => Risk::Execute,
             Self::WebSearch { .. } | Self::ShowMedia { .. } => Risk::Network,
             Self::LookAtScreen => Risk::Screen,
+            Self::Open {
+                target: Target::Folder(_),
+            } => Risk::Write,
+            Self::Open { .. } => Risk::Execute,
         }
     }
 
@@ -219,6 +228,7 @@ impl Action {
             Self::LookAtScreen => "Look at your screen\n\nKoi steps aside, takes one picture of \
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
+            Self::Open { target } => format!("Open\n\n{}", target.label()),
         }
     }
 
@@ -268,6 +278,7 @@ impl Action {
                 Ok("done".to_string())
             }
             Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
+            Self::Open { target } => launch::open(target),
         }
     }
 }
@@ -403,6 +414,13 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Act on the video on screen. action is 'play', 'pause' or 'close'.",
             &[("action", "string")],
             &["action"],
+        ),
+        definition(
+            "open",
+            "Open a program, folder or file anywhere on this PC. name is what the user calls it, \
+             or its full path. Subfolders are searched for it. If nothing is found, try its English name.",
+            &[("name", "string")],
+            &["name"],
         ),
         definition(
             "look_at_screen",

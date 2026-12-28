@@ -35,7 +35,8 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
     answering, only when the user asks to act on their files, run a command, save or recall \
     a memory or a reminder, to be shown something ('show me', 'enséñame') or to see photos or \
     videos, to play, pause or close a video, to look something up on the web or know current \
-    events, to look at their screen or something on it, or when the \
+    events, to look at their screen or something on it, to open a program, folder or \
+    file, or when the \
     task needs several steps, code, maths or a plan. Never call it for greetings, small talk, \
     jokes, opinions, feelings or general knowledge: answer those yourself.";
 

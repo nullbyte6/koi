@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add opening programs, folders and files anywhere on the PC by their name, searching
+  subfolders for them.
 - Update the animation to stop while the window is minimized, and to draw every other frame
   while the koi rests in a window without the focus.
 - Update the drawing of the koi to fade each path on its own, without redrawing a texture as
