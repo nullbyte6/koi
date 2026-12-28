@@ -358,6 +358,7 @@ export component Sidebar inherits Rectangle {
     property <float> label-opacity: root.expanded ? 1 : 0;
     property <float> reveal: root.panel-open ? 1 : 0;
     property <length> panel-width: 280px;
+    property <float> rail-fill: max(root.label-opacity, root.reveal);
 
     animate width-shown, label-opacity, reveal {
         duration: 250ms;
@@ -423,7 +424,7 @@ export component Sidebar inherits Rectangle {
     rail := Rectangle {
         x: root.on-right ? root.width - self.width : 0px;
         width: root.width-shown;
-        background: Palette.alternate-background;
+        background: Palette.alternate-background.with-alpha(root.rail-fill);
 
         TouchArea { }
 
@@ -431,6 +432,7 @@ export component Sidebar inherits Rectangle {
             x: root.on-right ? 0px : parent.width - 1px;
             width: 1px;
             background: Palette.border;
+            opacity: root.rail-fill;
         }
 
         IconButton {
