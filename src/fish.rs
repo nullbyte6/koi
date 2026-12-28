@@ -449,13 +449,15 @@ impl Animation {
         self.ripple(window, step, time);
     }
 
-    /// Whether this frame can be skipped: the window is minimized, or the koi rests
+    /// Whether this frame can be skipped: the window is out of sight, or the koi rests
     /// in a window without the focus and was drawn a moment ago.
     fn can_wait(&self, window: &AppWindow, now: Instant) -> bool {
         let (minimized, focused): (bool, bool) = window
             .window()
             .with_winit_window(|native: &WinitWindow| {
-                (native.is_minimized() == Some(true), native.has_focus())
+                let unseen: bool =
+                    native.is_minimized() == Some(true) || native.is_visible() == Some(false);
+                (unseen, native.has_focus())
             })
             .unwrap_or((false, true));
         let background: bool = !focused && self.mood == Mood::Resting;

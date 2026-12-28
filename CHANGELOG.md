@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add an icon in the notification area: closing the window now leaves Koi running there, with
+  its shortcut, reminders and routines. Its menu opens the window or the mini one and quits.
 - Add the commands of the palette: chats, voice, the sections of the sidebar, zoom, settings,
   folders and more, searched in English or Spanish and shown with their shortcuts.
 - Add a mini window with the koi over the other applications, opened and closed from anywhere

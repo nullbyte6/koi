@@ -397,3 +397,12 @@ msgstr "Grabar una nota de voz"
 
 msgid "Open the whole window"
 msgstr "Abrir la ventana completa"
+
+msgid "Open Koi"
+msgstr "Abrir Koi"
+
+msgid "Mini window"
+msgstr "Mini ventana"
+
+msgid "Quit Koi"
+msgstr "Salir de Koi"

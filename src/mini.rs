@@ -12,13 +12,10 @@ use slint::winit_030::winit::dpi::{PhysicalPosition, PhysicalSize};
 use slint::winit_030::winit::monitor::MonitorHandle;
 use slint::winit_030::winit::platform::windows::WindowExtWindows;
 use slint::winit_030::winit::window::Window as WinitWindow;
-use slint::{
-    CloseRequestResponse, ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer,
-    TimerMode, Weak,
-};
+use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, Weak};
 
 use crate::fish::{self, Animation};
-use crate::{AppWindow, ChatEntry, EntryKind, MiniWindow, Theme, VoiceMode};
+use crate::{AppWindow, ChatEntry, EntryKind, MiniWindow, Theme, VoiceMode, tray};
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
 const SIDE_GAP: u32 = 24;
@@ -163,10 +160,7 @@ impl Mini {
     fn expand(&self) {
         self.hide();
         if let Some(main) = self.main.upgrade() {
-            main.window().set_minimized(false);
-            main.window()
-                .with_winit_window(|native: &WinitWindow| native.focus_window());
-            main.invoke_focus_prompt();
+            tray::reveal(&main);
         }
     }
 
@@ -183,9 +177,13 @@ impl Mini {
             if self.hidden_for_capture.get() {
                 self.hide();
             }
-            main.window().set_minimized(true);
+            if !tray::is_hidden(&main) {
+                main.window().set_minimized(true);
+            }
         } else {
-            main.window().set_minimized(self.main_was_minimized.get());
+            if !tray::is_hidden(&main) {
+                main.window().set_minimized(self.main_was_minimized.get());
+            }
             if self.hidden_for_capture.take() {
                 self.show();
             }
@@ -296,8 +294,7 @@ fn register_shortcut(window: &AppWindow) -> Result<GlobalHotKeyManager, global_h
     Ok(manager)
 }
 
-/// Creates the mini window and its shortcut. Closing the main window ends Koi even if
-/// the mini one is showing.
+/// Creates the mini window and its shortcut.
 pub fn connect(
     window: &AppWindow,
     speaker: Speaker,
@@ -318,11 +315,6 @@ pub fn connect(
     window.on_toggle_mini(move || shared.toggle());
 
     window.on_step_aside(move |aside: bool| mini.step_aside(aside));
-
-    window.window().on_close_requested(|| {
-        let _ = slint::quit_event_loop();
-        CloseRequestResponse::HideWindow
-    });
 
     match register_shortcut(window) {
         Ok(manager) => Ok(Some(manager)),

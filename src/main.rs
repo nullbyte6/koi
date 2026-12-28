@@ -18,6 +18,7 @@ mod ripples;
 mod routines_page;
 mod screen;
 mod sidebar;
+mod tray;
 mod voice;
 
 use std::cell::RefCell;
@@ -52,6 +53,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, Vec
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
+use tray_icon::TrayIcon;
 
 slint::include_modules!();
 
@@ -221,7 +223,7 @@ fn show_app_icon(window: &AppWindow) {
     }
 }
 
-/// Opens the window and runs it until the user closes it.
+/// Opens the window and runs it until the user quits.
 fn main() -> Result<(), Box<dyn Error>> {
     let runtime: Runtime = Runtime::new()?;
     let Application {
@@ -324,6 +326,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> = mini::connect(&window, speaker.clone())?;
+    let _tray: Option<TrayIcon> = tray::connect(&window);
     let _listener: Timer =
         voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
@@ -334,7 +337,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let ripples: Ripples = Ripples::default();
     place_window(&window, settings, settings_path, ripples.clone())?;
     let _fish: Timer = fish::animate(&window, speaker, ripples);
-    slint::run_event_loop()?;
+    slint::run_event_loop_until_quit()?;
     Ok(())
 }
 

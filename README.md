@@ -22,6 +22,8 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Memory and reminders** that last between chats.
 - **Your way:** English or Spanish, personality, accent color and accessibility options.
 
+Closing the window leaves Koi in the notification area; quit it from the menu of its icon.
+
 ## Permissions
 
 Models and voice run locally; only web searches and media reach the internet. In **Ask** mode,

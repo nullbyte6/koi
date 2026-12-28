@@ -68,6 +68,8 @@ export component AppWindow inherits Window {
     callback toggle-playback(int);
     callback toggle-mini();
     callback step-aside(bool);
+    callback relabel-tray();
+    out property <[string]> tray-labels: [@tr("Open Koi"), @tr("Mini window"), @tr("Quit Koi")];
 
     property <bool> messages-hidden;
     property <bool> palette-open;
@@ -195,6 +197,10 @@ export component AppWindow inherits Window {
     property <bool> contrasted: Theme.high-contrast;
     changed contrasted => {
         Palette.color-scheme = self.contrasted ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    changed tray-labels => {
+        root.relabel-tray();
     }
 
     background: Theme.background;
