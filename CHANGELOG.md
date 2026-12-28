@@ -2,7 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
-- Fix the voice server not being found when Koi is installed with `cargo install`.
+- Fix the voice server not being found when Koi is installed, by reading it from `~/.koi/voice`.
 - Update the voice server to stay running after Koi closes, so that later starts speak at once.
 - Update the voice server to load in about 20 s with less memory, and to leave RAM while it is idle.
 - Start the voice server with the application, without a console window.

@@ -25,7 +25,7 @@ const MODEL_VARIABLE: &str = "KOI_VOICE_MODEL";
 /// installed. Everything the server prints goes to `voice.log` inside the data folder.
 pub fn start(data: &Path) -> Result<(), String> {
     let python: PathBuf = data.join("venv").join("Scripts").join("python.exe");
-    let Some(script) = server_script() else {
+    let Some(script) = server_script(data) else {
         return Ok(());
     };
     if !python.is_file() || is_listening() {
@@ -63,13 +63,13 @@ fn open_log(folder: &Path) -> Result<File, String> {
     File::create(folder.join("voice.log")).map_err(describe)
 }
 
-/// Finds `voice/server.py` next to the executable or in one of the folders above it,
-/// falling back to the sources Koi was built from, as after `cargo install`.
-fn server_script() -> Option<PathBuf> {
+/// Finds `voice/server.py` next to the executable or in one of the folders above it, as
+/// in the sources, and otherwise in the data folder, where an installed Koi keeps it.
+fn server_script(data: &Path) -> Option<PathBuf> {
     let executable: PathBuf = std::env::current_exe().ok()?;
     executable
         .ancestors()
-        .chain([Path::new(env!("CARGO_MANIFEST_DIR"))])
+        .chain([data])
         .map(|folder: &Path| folder.join("voice").join("server.py"))
         .find(|script: &PathBuf| script.is_file())
 }
