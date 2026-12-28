@@ -1,4 +1,4 @@
-//! Gathers where the user left off: the state of a folder, what is pending and the latest chats.
+//! Gathers where the user left off: the state of a project, what is pending and the latest chats.
 
 use std::fs;
 use std::os::windows::process::CommandExt;
@@ -6,8 +6,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, SystemTime};
 
+use crate::folder;
 use crate::store::{ChatSummary, Reminder, Store, Task};
 use crate::tools::{CREATE_NO_WINDOW, is_hidden};
+
+/// Name of the file, among the other JSON data, that remembers the last project.
+pub const PROJECT_FILE: &str = "project.json";
 
 /// Most entries visited while looking for recently changed files.
 const MAX_VISITED_ENTRIES: usize = 5_000;
@@ -27,16 +31,39 @@ const MAX_CHATS: usize = 5;
 /// Folders whose content is generated or downloaded rather than written by the user.
 const GENERATED_FOLDERS: [&str; 2] = ["target", "node_modules"];
 
-/// Describes the folder, the pending tasks and reminders and the latest chats, without
-/// changing anything.
-pub fn gather(store: &Store, folder: &Path) -> Result<String, String> {
+/// Keeps the folder as the last project, when it belongs to a git repository.
+pub fn remember_project(folder: &Path, memory: &Path) -> Result<(), String> {
+    if folder::branch(folder).is_none() {
+        return Ok(());
+    }
+    let encoded: String =
+        serde_json::to_string(folder).map_err(|error: serde_json::Error| error.to_string())?;
+    if let Some(parent) = memory.parent() {
+        fs::create_dir_all(parent).map_err(|error: std::io::Error| error.to_string())?;
+    }
+    fs::write(memory, encoded).map_err(|error: std::io::Error| error.to_string())
+}
+
+/// The folder if it belongs to a git repository, or else the last project remembered.
+pub fn project(folder: &Path, memory: &Path) -> Option<PathBuf> {
+    if folder::branch(folder).is_some() {
+        return Some(folder.to_path_buf());
+    }
+    let encoded: String = fs::read_to_string(memory).ok()?;
+    let remembered: PathBuf = serde_json::from_str(&encoded).ok()?;
+    folder::branch(&remembered).map(|_: String| remembered)
+}
+
+/// Describes the project, the pending tasks and reminders and the latest chats, without
+/// changing anything. Loose files outside a project say little, so none are listed then.
+pub fn gather(store: &Store, project: Option<&Path>) -> Result<String, String> {
     let now: String = store
         .time_after(0)
         .map_err(|error: rusqlite::Error| error.to_string())?;
     let sections: [String; 6] = [
         format!("Now: {now}"),
-        git_section(folder),
-        files_section(folder),
+        project.map(project_section).unwrap_or_default(),
+        project.map(files_section).unwrap_or_default(),
         tasks_section(store, &now)?,
         reminders_section(store, &now)?,
         chats_section(store)?,
@@ -57,8 +84,8 @@ fn section(title: &str, lines: Vec<String>) -> String {
     }
 }
 
-/// Branch, uncommitted changes and latest commits, when the folder is in a repository.
-fn git_section(folder: &Path) -> String {
+/// Path, branch, uncommitted changes and latest commits of the project.
+fn project_section(folder: &Path) -> String {
     let status: Vec<String> = git(folder, &["status", "--short", "--branch"], MAX_STATUS_LINES);
     let commits: Vec<String> = git(
         folder,
@@ -66,6 +93,7 @@ fn git_section(folder: &Path) -> String {
         MAX_STATUS_LINES,
     );
     let mut parts: Vec<String> = vec![
+        format!("Project: {}", folder.display()),
         section("Git status (branch, then uncommitted changes)", status),
         section("Latest commits", commits),
     ];

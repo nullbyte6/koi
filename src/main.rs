@@ -38,6 +38,7 @@ use koi::agent::{Agent, CONTEXT_TOKENS};
 use koi::attachments::{self, Attachment};
 use koi::audio::Clip;
 use koi::audit::AuditLog;
+use koi::catch_up;
 use koi::chat::{Conversation, ReplyEvent};
 use koi::folder;
 use koi::launch;
@@ -468,6 +469,10 @@ fn create_application(argument: Option<PathBuf>) -> Result<Application, Box<dyn 
     let logs: PathBuf = data.join("log");
     fs::create_dir_all(&databases)?;
     fs::create_dir_all(&logs)?;
+    let project_file: PathBuf = data.join("json").join(catch_up::PROJECT_FILE);
+    if let Err(error) = catch_up::remember_project(&workspace, &project_file) {
+        eprintln!("Could not remember the project: {error}");
+    }
 
     let audit: AuditLog = AuditLog::open(&logs.join("audit.sqlite3"))?;
     let store: Arc<Store> = Arc::new(Store::open(&databases.join("memory.sqlite3"))?);

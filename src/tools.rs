@@ -121,7 +121,7 @@ pub enum Action {
     },
     LookAtScreen,
     CatchUp {
-        path: PathBuf,
+        project: Option<PathBuf>,
     },
     Open {
         target: Target,
@@ -223,10 +223,16 @@ impl Action {
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
             "catch_up" => Ok(Self::CatchUp {
-                path: resolve_in_workspace(
-                    &environment.workspace,
-                    &text_argument(arguments, "path").unwrap_or_else(|_: String| ".".to_string()),
-                )?,
+                project: catch_up::project(
+                    &resolve_in_workspace(
+                        &environment.workspace,
+                        &text_argument(arguments, "path")
+                            .unwrap_or_else(|_: String| ".".to_string()),
+                    )?,
+                    &environment
+                        .apps_cache
+                        .with_file_name(catch_up::PROJECT_FILE),
+                ),
             }),
             "open" => Ok(Self::Open {
                 target: launch::resolve(
@@ -350,7 +356,10 @@ impl Action {
             Self::LookAtScreen => "Look at your screen\n\nKoi steps aside, takes one picture of \
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
-            Self::CatchUp { path } => format!("Catch up on {}", display_path(path)),
+            Self::CatchUp { project } => match project {
+                Some(project) => format!("Catch up on {}", display_path(project)),
+                None => "Catch up on your tasks and chats".to_string(),
+            },
             Self::Open { target } => format!("Open\n\n{}", target.label()),
         }
     }
@@ -410,7 +419,7 @@ impl Action {
                 Ok("done".to_string())
             }
             Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
-            Self::CatchUp { path } => catch_up::gather(store, path).map(truncate),
+            Self::CatchUp { project } => catch_up::gather(store, project.as_deref()).map(truncate),
             Self::Open { target } => launch::open(target),
         }
     }
@@ -600,7 +609,7 @@ pub fn definitions() -> Vec<ToolInfo> {
             "catch_up",
             "See where the user left off: git changes and recent files of a folder, pending \
              tasks and reminders and the latest chats. path is a folder of the workspace and \
-             defaults to its root.",
+             defaults to its root. Outside a git repository, the last project opened is used.",
             &[("path", "string")],
             &[],
         ),
