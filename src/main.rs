@@ -25,6 +25,7 @@ use koi::agent::Agent;
 use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::chat::{Conversation, ReplyEvent};
+use koi::folder;
 use koi::launch;
 use koi::settings::Settings;
 use koi::speech::{Sentences, Speaker, VoiceOutput};
@@ -36,15 +37,12 @@ use koi::voice_server;
 use sidebar::Folders;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel, Weak};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
 slint::include_modules!();
-
-/// Name of the application and of its folders.
-const ASSISTANT_NAME: &str = "Koi";
 
 /// Folder in the user's home that holds all the application data.
 const DATA_FOLDER: &str = ".koi";
@@ -52,11 +50,15 @@ const DATA_FOLDER: &str = ".koi";
 /// Pause between checks for due reminders.
 const REMINDER_CHECK_INTERVAL: Duration = Duration::from_secs(10);
 
+/// Pause between checks of the branch shown below the prompt.
+const BRANCH_CHECK_INTERVAL: Duration = Duration::from_secs(2);
+
 /// Long-lived parts of the application, created before the window.
 struct Application {
     agent: Arc<Agent>,
     store: Arc<Store>,
     workspace: PathBuf,
+    folder_error: Option<String>,
     data: PathBuf,
     settings_path: PathBuf,
     model_path: PathBuf,
@@ -195,6 +197,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         agent,
         store,
         workspace,
+        folder_error,
         data,
         settings_path,
         model_path,
@@ -224,6 +227,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
+    if let Some(message) = folder_error {
+        window.set_error_text(message.into());
+    }
+    let _branch: Timer = show_folder(&window, workspace.clone());
     if let Err(message) = voice_server::start(&data) {
         window.set_error_text(message.into());
     }
@@ -349,15 +356,37 @@ fn apps_cache(data: &Path) -> PathBuf {
     data.join("json").join("apps.json")
 }
 
-/// Prepares the workspace and data folders and opens the databases.
+/// Shows the folder Koi works in and keeps its branch up to date while the timer lives.
+fn show_folder(window: &AppWindow, workspace: PathBuf) -> Timer {
+    window.set_folder(folder::name(&workspace).into());
+    show_branch(window, &workspace);
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let timer: Timer = Timer::default();
+    timer.start(TimerMode::Repeated, BRANCH_CHECK_INTERVAL, move || {
+        if let Some(window) = window_handle.upgrade() {
+            show_branch(&window, &workspace);
+        }
+    });
+    timer
+}
+
+/// Shows the branch checked out in the folder, or none outside a repository.
+fn show_branch(window: &AppWindow, workspace: &Path) {
+    window.set_branch(folder::branch(workspace).unwrap_or_default().into());
+}
+
+/// Prepares the data folders, chooses the folder to work in and opens the databases.
 fn create_application() -> Result<Application, Box<dyn Error>> {
-    let documents: PathBuf = dirs::document_dir().ok_or("Documents folder not found")?;
     let home: PathBuf = dirs::home_dir().ok_or("home folder not found")?;
-    let workspace: PathBuf = documents.join(ASSISTANT_NAME);
+    let argument: Option<PathBuf> = std::env::args_os().nth(1).map(PathBuf::from);
+    let (workspace, folder_error): (PathBuf, Option<String>) = match folder::opened(argument, &home)
+    {
+        Ok(workspace) => (workspace, None),
+        Err(message) => (home.clone(), Some(message)),
+    };
     let data: PathBuf = home.join(DATA_FOLDER);
     let databases: PathBuf = data.join("db");
     let logs: PathBuf = data.join("log");
-    fs::create_dir_all(&workspace)?;
     fs::create_dir_all(&databases)?;
     fs::create_dir_all(&logs)?;
 
@@ -373,6 +402,7 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
         agent: Arc::new(Agent::new(environment, audit)),
         store,
         workspace,
+        folder_error,
         settings_path: data.join("json").join("config.json"),
         model_path: data.join("models").join("ggml-small.bin"),
         data,

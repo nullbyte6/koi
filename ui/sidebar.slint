@@ -528,7 +528,7 @@ component DangerPage inherits VerticalLayout {
 
     ErasureCard {
         label: @tr("Delete everything");
-        explanation: @tr("Memories, reminders, logs, file backups, settings and the chat history. Your files in Documents\\Koi and the installed models stay.");
+        explanation: @tr("Memories, reminders, logs, file backups, settings and the chat history. Your files and the installed models stay.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.everything);

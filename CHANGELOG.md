@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-28
 
+- Add `koi <folder>`, such as `koi .`, to open Koi in a folder. Without one it opens in the home
+  folder, and the file tools and commands work there instead of in `Documents\Koi`.
+- Update the file search to skip hidden folders and those that start with a dot.
 - Add the layout for working on files: a button to attach, pills with the folder, the branch
   and the used context, and a warning when the context runs low. Attaching, forking and measuring
   the context do not work yet.

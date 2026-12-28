@@ -41,7 +41,7 @@ pub fn connect(
         fact("Speech to text", &format!("Whisper ({whisper})")),
         fact("Voice model", VOICE_MODEL),
         fact("Data folder", &data.display().to_string()),
-        fact("Documents folder", &workspace.display().to_string()),
+        fact("Working folder", &workspace.display().to_string()),
     ];
     let about: AboutKoi<'_> = window.global::<AboutKoi>();
     about.set_application(ModelRc::new(VecModel::from(application)));

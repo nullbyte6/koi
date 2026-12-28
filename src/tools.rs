@@ -2,6 +2,7 @@
 
 use std::fs::{self, File};
 use std::io::Read;
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
@@ -35,6 +36,9 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Windows file attribute of hidden files and folders.
+const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
 
 /// Folders and files the tools work with.
 pub struct Environment {
@@ -543,7 +547,7 @@ fn read_file(path: &Path) -> Result<String, String> {
     Ok(truncate(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-/// Searches names and contents without following links.
+/// Searches names and contents without following links or entering hidden folders.
 fn search_files(workspace: &Path, query: &str) -> String {
     let needle: String = query.to_lowercase();
     let mut matches: Vec<String> = Vec::new();
@@ -560,7 +564,7 @@ fn search_files(workspace: &Path, query: &str) -> String {
             let Ok(file_type) = entry.file_type() else {
                 continue;
             };
-            if file_type.is_dir() {
+            if file_type.is_dir() && !is_hidden(&entry) {
                 folders.push(entry.path());
             } else if file_type.is_file() {
                 search_file(&entry.path(), workspace, &needle, &mut matches);
@@ -573,6 +577,14 @@ fn search_files(workspace: &Path, query: &str) -> String {
     } else {
         truncate(matches.join("\n"))
     }
+}
+
+/// Whether the folder is hidden, as `AppData` is, or starts with a dot, as `.git` does.
+fn is_hidden(entry: &fs::DirEntry) -> bool {
+    entry.file_name().to_string_lossy().starts_with('.')
+        || entry.metadata().is_ok_and(|metadata: fs::Metadata| {
+            metadata.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0
+        })
 }
 
 /// Adds the name match or the first matching line of one file.

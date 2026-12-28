@@ -67,8 +67,8 @@ msgstr "Denegar"
 msgid "Dictate"
 msgstr "Dictar"
 
-msgid "Documents folder"
-msgstr "Carpeta de documentos"
+msgid "Working folder"
+msgstr "Carpeta de trabajo"
 
 msgid "Edit"
 msgstr "Editar"
@@ -121,8 +121,8 @@ msgstr "Sonido"
 msgid "Memories"
 msgstr "Recuerdos"
 
-msgid "Memories, reminders, logs, file backups, settings and the chat history. Your files in Documents\\Koi and the installed models stay."
-msgstr "Recuerdos, recordatorios, registros, copias de archivos, ajustes y el historial de chats. Tus archivos en Documents\\Koi y los modelos instalados se conservan."
+msgid "Memories, reminders, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "Recuerdos, recordatorios, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
 
 msgid "Memory"
 msgstr "Recuerdo"

@@ -19,8 +19,8 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
   web searches and requests with several steps.
 - **Voice.** Voice notes and dictation with Whisper, spoken replies with Fun-CosyVoice3, and
   barge-in: say "Koi" to silence it and talk.
-- **Files and commands.** Lists, reads, searches and writes files in `Documents\Koi`, and runs
-  PowerShell commands.
+- **Files and commands.** Lists, reads, searches and writes files in the folder it was opened
+  in, and runs PowerShell commands.
 - **Open anything.** Finds and opens programs, folders and files anywhere on the PC by name.
 - **Screen.** Looks at your main screen when you ask it to.
 - **Web.** Searches DuckDuckGo and shows photos and videos inside the window.
@@ -37,7 +37,7 @@ The application decides what a tool may do, not the model:
 
 | Action | Ask mode | Automatic mode |
 | --- | --- | --- |
-| Read the workspace, memories and reminders | Runs | Runs |
+| Read the working folder, memories and reminders | Runs | Runs |
 | Write files, memories and reminders, open folders | Asks | Runs |
 | Search the web and show web media | Asks | Runs |
 | Run commands, open programs and files | Asks | Runs, but asks after reading external content |
@@ -46,8 +46,9 @@ The application decides what a tool may do, not the model:
 Every tool call is recorded in an audit log, and file, memory and reminder changes can be undone.
 
 > [!WARNING]
-> The file tools stay inside `Documents\Koi`, but a PowerShell command is not sandboxed: it can
-> reach anything your user can. Read commands before approving them, and use Automatic mode with
+> The file tools stay inside the working folder, which is your whole home folder unless you open
+> another one, and reading never asks. A PowerShell command is not sandboxed: it can reach
+> anything your user can. Read commands before approving them, and use Automatic mode with
 > care.
 
 ## Requirements
@@ -86,6 +87,22 @@ cargo run --release
 ```
 
 Koi starts Ollama by itself if it is not running.
+
+### Open a folder from the terminal
+
+Install the `koi` command:
+
+```powershell
+cargo install --path .
+```
+
+Then open Koi in the current folder:
+
+```powershell
+koi .
+```
+
+Without a folder, Koi opens in your home folder.
 
 ### Speech recognition (optional)
 
@@ -133,7 +150,6 @@ installed Koi looks for it in `%USERPROFILE%\.koi\voice`.
 
 | Path | Content |
 | --- | --- |
-| `Documents\Koi` | Workspace for the file tools |
 | `%USERPROFILE%\.koi\json` | Settings (`config.json`) and found programs and folders (`apps.json`) |
 | `%USERPROFILE%\.koi\db` | Chats, memories and reminders |
 | `%USERPROFILE%\.koi\log` | Audit and voice server logs |
