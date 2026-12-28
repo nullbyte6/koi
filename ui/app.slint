@@ -35,23 +35,7 @@ export component AppWindow inherits Window {
     callback cancel-recording();
     callback toggle-playback(int);
 
-    property <bool> chat-hidden;
-
-    /// Slides the chat away to leave only the commas, or brings it back.
-    function toggle-chat() {
-        root.chat-hidden = !root.chat-hidden;
-        if (root.chat-hidden) {
-            keys.focus();
-        } else {
-            prompt-box.focus-input();
-        }
-    }
-
-    changed confirmation-action => {
-        if (root.chat-hidden && root.confirmation-action != "") {
-            root.toggle-chat();
-        }
-    }
+    property <bool> messages-hidden;
 
     public function focus-prompt() {
         prompt-box.focus-input();
@@ -59,7 +43,7 @@ export component AppWindow inherits Window {
 
     property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
     property <length> prompt-width: max(root.width / 3, 420px);
-    property <length> commas-size: min(320px, root.height * 0.4);
+    property <length> commas-size: min(272px, root.height * 0.34);
 
     title: "Koi";
     default-font-family: "Inter";
@@ -76,9 +60,9 @@ export component AppWindow inherits Window {
         height: root.height;
 
         capture-key-pressed(event) => {
-            if (event.modifiers.control && event.modifiers.alt
+            if (event.modifiers.control && event.modifiers.shift
                     && (event.text == "c" || event.text == "C")) {
-                root.toggle-chat();
+                root.messages-hidden = !root.messages-hidden;
                 return accept;
             }
             if (event.modifiers.control) {
@@ -103,7 +87,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2;
             width: root.commas-size;
             height: root.commas-size;
-            opacity: root.chat-hidden || root.entries.length == 0 ? 1 : 0.25;
+            opacity: root.messages-hidden || root.entries.length == 0 ? 1 : 0.25;
             first: root.first-comma;
             second: root.second-comma;
             tone: root.comma-tone;
@@ -114,42 +98,46 @@ export component AppWindow inherits Window {
         }
 
         VerticalLayout {
-            y: root.chat-hidden ? root.height : 0px;
-            height: root.height;
             padding: 16px;
             padding-bottom: 48px;
             spacing: 12px;
 
-            animate y {
-                duration: 450ms;
-                easing: ease-in-out;
-            }
-
-            conversation := ScrollView {
+            Rectangle {
                 vertical-stretch: 1;
-                content-width: self.visible-width;
+                clip: true;
 
-                changed content-height => {
-                    self.content-y = min(0px, self.visible-height - self.content-height);
-                }
+                conversation := ScrollView {
+                    y: root.messages-hidden ? parent.height : 0px;
+                    height: parent.height;
 
-                VerticalLayout {
-                    alignment: start;
+                    animate y {
+                        duration: 450ms;
+                        easing: ease-in-out;
+                    }
+                    content-width: self.visible-width;
 
-                    HorizontalLayout {
-                        alignment: center;
+                    changed content-height => {
+                        self.content-y = min(0px, self.visible-height - self.content-height);
+                    }
 
-                        VerticalLayout {
-                            width: root.column-width;
-                            spacing: 14px;
+                    VerticalLayout {
+                        alignment: start;
 
-                            for entry in root.entries: Message {
-                                entry: entry;
-                                column-width: root.column-width;
-                            playing-note: root.playing-note;
-                            toggle-playback(note) => {
-                                root.toggle-playback(note);
-                            }
+                        HorizontalLayout {
+                            alignment: center;
+
+                            VerticalLayout {
+                                width: root.column-width;
+                                spacing: 14px;
+
+                                for entry in root.entries: Message {
+                                    entry: entry;
+                                    column-width: root.column-width;
+                                playing-note: root.playing-note;
+                                toggle-playback(note) => {
+                                    root.toggle-playback(note);
+                                }
+                                }
                             }
                         }
                     }
