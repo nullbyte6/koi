@@ -19,10 +19,20 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Voice:** dictation, voice notes and spoken replies. Say "Koi" to interrupt it.
 - **Your PC:** works with files, runs PowerShell, opens programs and looks at your screen.
 - **Web:** searches DuckDuckGo and shows photos and videos.
-- **Memory and reminders** that last between chats.
+- **Memory and reminders** that last between chats; reminders arrive as Windows notifications.
+- **Routines:** ask for something once and Koi does it at the time and days you choose.
+- **Always at hand:** a mini window over your other apps, and a command palette for everything.
 - **Your way:** English or Spanish, personality, accent color and accessibility options.
 
-Closing the window leaves Koi in the notification area; quit it from the menu of its icon.
+## Running in the background
+
+Closing the window leaves Koi in the notification area, where the mini window shortcut,
+reminders and routines keep working. Click its icon to open it again, or quit from its menu.
+Starting Koi again shows the one already running; `koi <folder>` with another folder replaces
+it, unless it is busy.
+
+Routines run only while Koi is running, start in a new chat and follow the same permissions as
+your messages. One missed while Koi was closed runs on the next start.
 
 ## Permissions
 
@@ -68,8 +78,8 @@ To open any folder with `koi .`, run `cargo install --path .`.
 
 ## Keyboard shortcuts
 
-`Ctrl` + `Shift` + `K` mini window, from anywhere · `Ctrl` + `K` command palette · `Ctrl` + `N` new chat · `Ctrl` + `H` history ·
-`Ctrl` + `B` sidebar
+`Ctrl` + `Shift` + `K` mini window, from anywhere · `Ctrl` + `K` command palette ·
+`Ctrl` + `N` new chat · `Ctrl` + `H` history · `Ctrl` + `B` sidebar · `Ctrl` + `B`, `6` routines
 
 ## More
 

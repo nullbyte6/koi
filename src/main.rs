@@ -10,6 +10,7 @@ mod command_palette;
 mod display;
 mod fish;
 mod fork;
+mod instance;
 mod memories;
 mod mini;
 mod narrator;
@@ -50,6 +51,7 @@ use sidebar::Folders;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
+use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
@@ -226,6 +228,13 @@ fn show_app_icon(window: &AppWindow) {
 /// Opens the window and runs it until the user quits.
 fn main() -> Result<(), Box<dyn Error>> {
     let runtime: Runtime = Runtime::new()?;
+    let argument: Option<PathBuf> = std::env::args_os().nth(1).map(PathBuf::from);
+    let pipe: Option<NamedPipeServer> = match runtime.block_on(instance::claim(argument.as_deref()))
+    {
+        instance::Claim::Only(server) => Some(server),
+        instance::Claim::HandedOver => return Ok(()),
+        instance::Claim::Unknown => None,
+    };
     let Application {
         agent,
         store,
@@ -234,7 +243,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         data,
         settings_path,
         model_path,
-    } = create_application()?;
+    } = create_application(argument)?;
     let cache: PathBuf = apps_cache(&data);
     runtime.spawn_blocking(move || launch::refresh_programs(&cache));
     let pinned: Vec<Memory> = store.pinned_memories()?;
@@ -327,6 +336,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> = mini::connect(&window, speaker.clone())?;
     let _tray: Option<TrayIcon> = tray::connect(&window);
+    if let Some(server) = pipe {
+        instance::serve(&window, server, runtime.handle(), workspace.clone());
+    }
     let _listener: Timer =
         voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
@@ -442,9 +454,8 @@ fn show_branch(window: &AppWindow, workspace: &Path) {
 }
 
 /// Prepares the data folders, chooses the folder to work in and opens the databases.
-fn create_application() -> Result<Application, Box<dyn Error>> {
+fn create_application(argument: Option<PathBuf>) -> Result<Application, Box<dyn Error>> {
     let home: PathBuf = dirs::home_dir().ok_or("home folder not found")?;
-    let argument: Option<PathBuf> = std::env::args_os().nth(1).map(PathBuf::from);
     let (workspace, folder_error): (PathBuf, Option<String>) = match folder::opened(argument, &home)
     {
         Ok(workspace) => (workspace, None),

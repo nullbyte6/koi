@@ -4,6 +4,8 @@
 
 - Add a security policy that asks to report vulnerabilities privately.
 - Add a code of conduct.
+- Update starting Koi while it is already running to show that one. `koi <folder>` with another
+  folder replaces it, unless it is busy.
 - Add an icon in the notification area: closing the window now leaves Koi running there, with
   its shortcut, reminders and routines. Its menu opens the window or the mini one and quits.
 - Add the commands of the palette: chats, voice, the sections of the sidebar, zoom, settings,
