@@ -12,6 +12,7 @@ use ollama_rs::generation::tools::{ToolFunctionInfo, ToolInfo, ToolType};
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
+use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::store::{Memory, Reminder, ReminderState, Store};
 use crate::undo::{self, Change};
@@ -54,6 +55,17 @@ pub enum Action {
     CancelReminder { id: i64 },
     UndoLastChange,
     WebSearch { query: String },
+    ShowMedia { query: String },
+    ShowFiles { path: PathBuf },
+    ControlVideo { command: VideoCommand },
+}
+
+/// What can be asked of the video on screen.
+#[derive(Clone, Copy)]
+pub enum VideoCommand {
+    Play,
+    Pause,
+    Close,
 }
 
 impl Action {
@@ -101,6 +113,20 @@ impl Action {
             "web_search" => Ok(Self::WebSearch {
                 query: text_argument(arguments, "query")?,
             }),
+            "show_media" => Ok(Self::ShowMedia {
+                query: text_argument(arguments, "query")?,
+            }),
+            "show_files" => Ok(Self::ShowFiles {
+                path: path("path")?,
+            }),
+            "control_video" => Ok(Self::ControlVideo {
+                command: match text_argument(arguments, "action")?.as_str() {
+                    "play" => VideoCommand::Play,
+                    "pause" => VideoCommand::Pause,
+                    "close" => VideoCommand::Close,
+                    other => return Err(format!("unknown action: {other}")),
+                },
+            }),
             _ => Err(format!("unknown tool: {name}")),
         }
     }
@@ -112,7 +138,9 @@ impl Action {
             | Self::ReadFile { .. }
             | Self::SearchFiles { .. }
             | Self::SearchMemory { .. }
-            | Self::ListReminders => Risk::Read,
+            | Self::ListReminders
+            | Self::ShowFiles { .. }
+            | Self::ControlVideo { .. } => Risk::Read,
             Self::WriteFile { .. }
             | Self::Remember { .. }
             | Self::Forget { .. }
@@ -120,7 +148,7 @@ impl Action {
             | Self::CancelReminder { .. }
             | Self::UndoLastChange => Risk::Write,
             Self::RunCommand { .. } => Risk::Execute,
-            Self::WebSearch { .. } => Risk::Network,
+            Self::WebSearch { .. } | Self::ShowMedia { .. } => Risk::Network,
         }
     }
 
@@ -133,6 +161,8 @@ impl Action {
                 | Self::SearchFiles { .. }
                 | Self::RunCommand { .. }
                 | Self::WebSearch { .. }
+                | Self::ShowMedia { .. }
+                | Self::ShowFiles { .. }
         )
     }
 
@@ -165,11 +195,24 @@ impl Action {
             },
             Self::UndoLastChange => "Undo the last change".to_string(),
             Self::WebSearch { query } => format!("Search the web (DuckDuckGo): “{query}”"),
+            Self::ShowMedia { query } => {
+                format!("Search photos and videos (DuckDuckGo, Wikimedia Commons): “{query}”")
+            }
+            Self::ShowFiles { path } => format!("Show {}", display_path(path)),
+            Self::ControlVideo { command } => match command {
+                VideoCommand::Play => "Resume the video".to_string(),
+                VideoCommand::Pause => "Pause the video".to_string(),
+                VideoCommand::Close => "Close the video".to_string(),
+            },
         }
     }
 
     /// Runs the call. Permission must have been granted beforehand.
-    pub async fn execute(&self, environment: &Environment) -> Result<String, String> {
+    pub async fn execute(
+        &self,
+        environment: &Environment,
+        show: impl Fn(Screen),
+    ) -> Result<String, String> {
         let store: &Store = &environment.store;
         match self {
             Self::ListDirectory { path } => list_directory(path),
@@ -185,8 +228,33 @@ impl Action {
             Self::CancelReminder { id } => cancel_reminder(store, *id),
             Self::UndoLastChange => undo::undo_last(store, &environment.backups),
             Self::WebSearch { query } => web::search(query).await.map(truncate),
+            Self::ShowMedia { query } => Ok(put_on_screen(media::search(query).await?, show)),
+            Self::ShowFiles { path } => Ok(put_on_screen(media::files(path)?, show)),
+            Self::ControlVideo { command } => {
+                show(match command {
+                    VideoCommand::Play => Screen::Play,
+                    VideoCommand::Pause => Screen::Pause,
+                    VideoCommand::Close => Screen::Close,
+                });
+                Ok("done".to_string())
+            }
         }
     }
+}
+
+/// Shows the items and tells the model what the user is now looking at.
+fn put_on_screen(items: Vec<media::MediaItem>, show: impl Fn(Screen)) -> String {
+    let titles: Vec<&str> = items
+        .iter()
+        .map(|item: &media::MediaItem| item.title.as_str())
+        .collect();
+    let summary: String = format!(
+        "These are now on screen, where the user can click them. Do not list them or give \
+         links.\n{}",
+        titles.join("\n")
+    );
+    show(Screen::Show(items));
+    truncate(summary)
 }
 
 /// Kills a process and everything it started, unless disarmed first.
@@ -285,6 +353,26 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Search the web for current information. The user must approve each search.",
             &[("query", "string")],
             &["query"],
+        ),
+        definition(
+            "show_media",
+            "Put photos and videos about a subject on the user's screen. Use it when they want \
+             to see something or when pictures would answer better than words. Always call it when \
+             they ask you to show them something, or for photos or videos.",
+            &[("query", "string")],
+            &["query"],
+        ),
+        definition(
+            "show_files",
+            "Put the images and videos of a folder or file of the workspace on screen.",
+            &[("path", "string")],
+            &["path"],
+        ),
+        definition(
+            "control_video",
+            "Act on the video on screen. action is 'play', 'pause' or 'close'.",
+            &[("action", "string")],
+            &["action"],
         ),
     ]
 }

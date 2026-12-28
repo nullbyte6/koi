@@ -537,6 +537,8 @@ export component Sidebar inherits Rectangle {
     callback new-chat();
 
     out property <length> rail-width: 58px;
+    out property <length> covered-width: root.width-shown - root.rail-width
+        + root.panel-width * root.reveal;
 
     property <bool> expanded;
     property <bool> panel-open;

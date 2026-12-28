@@ -14,9 +14,10 @@ import { CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
 import { ChatItem, Chats } from "history.slint";
+import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, Narrator, Preferences, SliderLimits, Switch, Theme, VoiceMode }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, MediaCard, Narrator, Preferences, Screen, SliderLimits, Switch, Theme, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -88,7 +89,16 @@ export component AppWindow inherits Window {
         }
     }
 
-    property <length> column-width: max(root.content-width / 2, min(root.content-width - 32px, 720px));
+    property <length> card-width: max(96px, min(220px, (root.content-width - 420px) / 2 - 32px));
+    property <length> margins: Screen.items.length > 0 ? 2 * root.card-width + 64px : 32px;
+    property <length> column-width: max(min(root.content-width / 2, root.content-width - root.margins),
+        min(root.content-width - root.margins, 720px));
+
+    out property <length> video-x: viewer.absolute-position.x + viewer.frame-x;
+    out property <length> video-y: viewer.absolute-position.y + viewer.frame-y;
+    out property <length> video-width: viewer.frame-width;
+    out property <length> video-height: viewer.frame-height;
+    out property <bool> video-covered: root.palette-open || root.confirmation-action != "";
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> commas-size: min(272px, root.height * 0.34);
 
@@ -298,6 +308,22 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+        }
+
+        CardColumns {
+            x: main.x;
+            y: 0px;
+            width: root.content-width;
+            height: parent.height - 96px;
+            card-width: root.card-width;
+        }
+
+        viewer := Viewer {
+            x: main.x + (root.sidebar-on-right ? 0px : sidebar.covered-width);
+            y: 0px;
+            width: root.content-width - sidebar.covered-width;
+            height: parent.height;
+            visible: Screen.open >= 0 && root.confirmation-action == "";
         }
 
         sidebar := Sidebar {

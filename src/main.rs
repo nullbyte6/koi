@@ -9,6 +9,7 @@ mod commas;
 mod display;
 mod memories;
 mod narrator;
+mod screen;
 mod sidebar;
 mod voice;
 
@@ -244,6 +245,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     memories::connect(&window, conversing.clone(), workspace.clone());
     chats::connect(&window, conversing.clone(), workspace.clone());
     narrator::connect(&window, settings.clone(), conversing.speaker.clone());
+    screen::connect(&window, runtime.handle().clone(), data.clone());
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),
@@ -477,6 +479,7 @@ fn apply_event(
             session.confirmation = Some(request.answer);
             show_confirmation(window, &request.description);
         }
+        ReplyEvent::Screen(change) => screen::present(window, change),
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::HandOver => {
             session.sentences.restart();

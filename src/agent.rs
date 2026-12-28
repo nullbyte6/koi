@@ -30,7 +30,9 @@ const HAND_OVER_TOOL: &str = "use_agent_mode";
 /// When the small model must pass a request on.
 const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
     answering, only when the user asks to act on their files, run a command, save or recall \
-    a memory or a reminder, look something up on the web or know current events, or when the \
+    a memory or a reminder, to be shown something ('show me', 'enséñame') or to see photos or \
+    videos, to play, pause or close a video, to look something up on the web or know current \
+    events, or when the \
     task needs several steps, code, maths or a plan. Never call it for greetings, small talk, \
     jokes, opinions, feelings or general knowledge: answer those yourself.";
 
@@ -200,7 +202,12 @@ impl Agent {
         }
 
         on_event(ReplyEvent::Activity(action.describe(&self.environment)));
-        let result: String = match action.execute(&self.environment).await {
+        let result: String = match action
+            .execute(&self.environment, |screen| {
+                on_event(ReplyEvent::Screen(screen))
+            })
+            .await
+        {
             Ok(output) => output,
             Err(error) => format!("error: {error}"),
         };

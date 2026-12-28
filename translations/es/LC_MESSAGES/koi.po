@@ -294,3 +294,9 @@ msgstr "Conversación"
 
 msgid "Agent"
 msgstr "Agente"
+
+msgid "Put away the pictures"
+msgstr "Recoger las imágenes"
+
+msgid "Close"
+msgstr "Cerrar"

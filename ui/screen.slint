@@ -1,0 +1,210 @@
+//! Photos and videos on screen: cards on both sides of the conversation and the viewer
+//! that enlarges one of them.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton } from "icons.slint";
+import { Narrator } from "narrator.slint";
+
+/// One photo or video as its card shows it.
+export struct MediaCard {
+    title: string,
+    picture: image,
+    video: bool,
+    duration: string,
+}
+
+/// What is on screen and what the user asks to do with it. `open` is the enlarged card.
+export global Screen {
+    in property <[MediaCard]> items;
+    in property <int> open: -1;
+    in property <image> large;
+
+    callback enlarge(int);
+    callback shrink();
+    callback dismiss();
+}
+
+/// Picture of one item, which slides in from its side and enlarges when clicked.
+component Card inherits Rectangle {
+    in property <MediaCard> card;
+    in property <int> index;
+    in property <length> slide;
+
+    property <bool> arrived;
+    property <float> presence: root.arrived ? 1 : 0;
+
+    animate presence {
+        duration: 420ms;
+        easing: cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+
+    Timer {
+        interval: 20ms + root.index * 90ms;
+        running: !root.arrived;
+        triggered => {
+            root.arrived = true;
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.card.title;
+    accessible-action-default => {
+        Screen.enlarge(root.index);
+    }
+
+    Rectangle {
+        x: root.slide * (1 - root.presence);
+        opacity: root.presence;
+        background: Theme.surface;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: touch.has-hover ? Theme.accent : Theme.border;
+
+        VerticalLayout {
+            padding: 6px;
+            spacing: 4px;
+
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: 8px;
+                clip: true;
+                background: Theme.background;
+
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.card.picture;
+                    image-fit: cover;
+                }
+
+                if root.card.video: Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 15px;
+                    background: Theme.accent;
+
+                    Icon {
+                        width: 16px;
+                        height: 16px;
+                        commands: "M 0 0 M 24 24 M 8 5 L 19 12 L 8 19 Z";
+                        color: Theme.accent-foreground;
+                    }
+                }
+            }
+
+            Text {
+                height: 14px;
+                text: root.card.duration != "" ? root.card.duration + " · " + root.card.title
+                    : root.card.title;
+                color: Theme.gray;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+
+        touch := TouchArea {
+            changed has-hover => {
+                if (self.has-hover) {
+                    Narrator.announce(root.card.title);
+                }
+            }
+            clicked => {
+                Screen.enlarge(root.index);
+            }
+        }
+    }
+}
+
+/// Up to three cards on each side. It takes no clicks outside the cards.
+export component CardColumns inherits Rectangle {
+    in property <length> card-width;
+
+    property <length> card-height: min(root.card-width * 0.625 + 30px, (root.height - 32px) / 3);
+
+    for card[index] in Screen.items: Card {
+        x: mod(index, 2) == 0 ? 16px : root.width - self.width - 16px;
+        y: 16px + floor(index / 2) * (root.card-height + 8px);
+        width: root.card-width;
+        height: root.card-height;
+        card: card;
+        index: index;
+        slide: (mod(index, 2) == 0 ? 1 : -1) * (root.width / 2 - root.card-width);
+    }
+
+    if Screen.items.length > 0: IconButton {
+        x: root.width - self.width - 16px;
+        y: 16px + ceil(Screen.items.length / 2) * (root.card-height + 8px);
+        label: @tr("Put away the pictures");
+        clicked => {
+            Screen.dismiss();
+        }
+
+        Icon {
+            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+            color: Theme.gray;
+        }
+    }
+}
+
+/// The enlarged item. A video is drawn by the web view laid over the frame.
+export component Viewer inherits Rectangle {
+    property <bool> video: Screen.open >= 0 && Screen.items[Screen.open].video;
+    property <length> frame-limit: root.height - 96px;
+
+    out property <length> frame-width: max(160px, min(root.width - 48px, root.frame-limit * 16 / 9));
+    out property <length> frame-height: root.frame-width * 9 / 16;
+    out property <length> frame-x: (root.width - root.frame-width) / 2;
+    out property <length> frame-y: 24px;
+
+    background: Theme.background.with-alpha(0.92);
+
+    TouchArea {
+        clicked => {
+            Screen.shrink();
+        }
+    }
+
+    Rectangle {
+        x: root.frame-x;
+        y: root.frame-y;
+        width: root.frame-width;
+        height: root.frame-height;
+        background: Theme.surface;
+        border-radius: 12px;
+        clip: true;
+
+        if !root.video: Image {
+            width: parent.width;
+            height: parent.height;
+            source: Screen.large;
+            image-fit: contain;
+        }
+    }
+
+    HorizontalLayout {
+        x: root.frame-x;
+        y: root.frame-y + root.frame-height + 12px;
+        width: root.frame-width;
+        height: 32px;
+        spacing: 8px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: Screen.open >= 0 ? Screen.items[Screen.open].title : "";
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        IconButton {
+            label: @tr("Close");
+            clicked => {
+                Screen.shrink();
+            }
+
+            Icon {
+                commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+                color: Theme.foreground;
+            }
+        }
+    }
+}
