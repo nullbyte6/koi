@@ -221,11 +221,6 @@ const COMMANDS: &[Command] = &[
         choose_accent(window, 5)
     }),
     command(
-        "Choose the working folder",
-        "Elegir la carpeta de trabajo",
-        |window, _| window.invoke_choose_folder(),
-    ),
-    command(
         "Open the working folder",
         "Abrir la carpeta de trabajo",
         |window, context| open_folder(window, &context.workspace),
