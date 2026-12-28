@@ -1,9 +1,9 @@
-# AGENTS.md — Rumbo Development Instructions
+# AGENTS.md — Koi Development Instructions
 
 ## Project rules
-These instructions apply to the entire Rumbo repository and to all tasks performed by any coding agent.
+These instructions apply to the entire Koi repository and to all tasks performed by any coding agent.
 
-Rumbo is a Windows desktop assistant written in Rust, with a Slint interface, local models served by Ollama through `ollama-rs`, and a GPL v3 license.
+Koi is a Windows desktop assistant written in Rust, with a Slint interface, local models served by Ollama through `ollama-rs`, and a GPL v3 license.
 
 ### 1. Code style
 - Write code that is easy to read and understand. Prefer the straightforward solution over the clever one.
