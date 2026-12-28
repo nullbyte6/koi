@@ -15,6 +15,7 @@ use schemars::Schema;
 use serde_json::{Map, Value, json};
 
 use crate::capture;
+use crate::catch_up;
 use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
@@ -36,7 +37,7 @@ const MAX_SEARCH_MATCHES: usize = 50;
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Windows process creation flag that prevents a console window from appearing.
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Windows file attribute of hidden files and folders.
 const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
@@ -119,6 +120,9 @@ pub enum Action {
         command: VideoCommand,
     },
     LookAtScreen,
+    CatchUp {
+        path: PathBuf,
+    },
     Open {
         target: Target,
     },
@@ -218,6 +222,12 @@ impl Action {
                 },
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
+            "catch_up" => Ok(Self::CatchUp {
+                path: resolve_in_workspace(
+                    &environment.workspace,
+                    &text_argument(arguments, "path").unwrap_or_else(|_: String| ".".to_string()),
+                )?,
+            }),
             "open" => Ok(Self::Open {
                 target: launch::resolve(
                     &text_argument(arguments, "name")?,
@@ -239,7 +249,8 @@ impl Action {
             | Self::ListTasks
             | Self::ListRoutines
             | Self::ShowFiles { .. }
-            | Self::ControlVideo { .. } => Risk::Read,
+            | Self::ControlVideo { .. }
+            | Self::CatchUp { .. } => Risk::Read,
             Self::WriteFile { .. }
             | Self::Remember { .. }
             | Self::Forget { .. }
@@ -272,6 +283,7 @@ impl Action {
                 | Self::ShowMedia { .. }
                 | Self::ShowFiles { .. }
                 | Self::LookAtScreen
+                | Self::CatchUp { .. }
         )
     }
 
@@ -338,6 +350,7 @@ impl Action {
             Self::LookAtScreen => "Look at your screen\n\nKoi steps aside, takes one picture of \
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
+            Self::CatchUp { path } => format!("Catch up on {}", display_path(path)),
             Self::Open { target } => format!("Open\n\n{}", target.label()),
         }
     }
@@ -397,6 +410,7 @@ impl Action {
                 Ok("done".to_string())
             }
             Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
+            Self::CatchUp { path } => catch_up::gather(store, path).map(truncate),
             Self::Open { target } => launch::open(target),
         }
     }
@@ -583,6 +597,14 @@ pub fn definitions() -> Vec<ToolInfo> {
             &["name"],
         ),
         definition(
+            "catch_up",
+            "See where the user left off: git changes and recent files of a folder, pending \
+             tasks and reminders and the latest chats. path is a folder of the workspace and \
+             defaults to its root.",
+            &[("path", "string")],
+            &[],
+        ),
+        definition(
             "look_at_screen",
             "Take a picture of the user's screen to see what they are looking at. The user must \
              approve each picture.",
@@ -747,8 +769,8 @@ fn search_files(workspace: &Path, query: &str) -> String {
     }
 }
 
-/// Whether the folder is hidden, as `AppData` is, or starts with a dot, as `.git` does.
-fn is_hidden(entry: &fs::DirEntry) -> bool {
+/// Whether the entry is hidden, as `AppData` is, or starts with a dot, as `.git` does.
+pub(crate) fn is_hidden(entry: &fs::DirEntry) -> bool {
     entry.file_name().to_string_lossy().starts_with('.')
         || entry.metadata().is_ok_and(|metadata: fs::Metadata| {
             metadata.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0

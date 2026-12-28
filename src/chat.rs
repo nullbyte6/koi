@@ -59,6 +59,10 @@ impl Conversation {
              For things to do, with or without a date, use create_task, and complete_task \
              once the user says one is done. \
              When the user wants something done repeatedly at a set time, call create_routine. \
+             When the user asks where they left off or to catch up, call catch_up and answer in \
+             at most three short lines: what was left unfinished, what is due and what you \
+             would do next, ending by asking whether to go on with it. Leave out what is not \
+             useful. \
              When the user asks to see something, or for photos or videos, call show_media; \
              to pause, resume or close the video, call control_video. \
              When the user asks about something on their screen, call look_at_screen. \

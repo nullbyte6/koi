@@ -1,5 +1,10 @@
 # Changelog
 
+## v26.12 - 2026-12-29
+
+- Add asking Koi where you left off: it reads the git changes and recent files of a folder,
+  your pending tasks and reminders and the latest chats, and says what to go on with.
+
 ## v26.12 - 2026-12-28
 
 - Add gold to the accent colors.

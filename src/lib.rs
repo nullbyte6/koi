@@ -5,6 +5,7 @@ pub mod attachments;
 pub mod audio;
 pub mod audit;
 pub mod capture;
+pub mod catch_up;
 pub mod chat;
 pub mod folder;
 pub mod launch;
