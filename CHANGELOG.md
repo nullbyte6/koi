@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the sidebar to join Memories and Routines in a Home section, with one subsection for
+  each.
 - Add a security policy that asks to report vulnerabilities privately.
 - Add a code of conduct.
 - Update starting Koi while it is already running to show that one. `koi <folder>` with another

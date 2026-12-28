@@ -89,10 +89,15 @@ component Caption inherits Text {
 /// Part of the sidebar whose content is shown in the panel.
 enum Section {
     settings,
-    memories,
+    home,
     danger-zone,
     about,
     history,
+}
+
+/// Subsection of the home section.
+enum HomeTab {
+    memories,
     routines,
 }
 
@@ -160,10 +165,11 @@ component SectionRow inherits Rectangle {
     }
 }
 
-/// Full-width row that can be picked, marked with the accent color when selected.
+/// Row that can be picked, marked with the accent color when selected.
 component OptionRow inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
+    in property <TextHorizontalAlignment> text-alignment: left;
 
     callback clicked();
 
@@ -186,6 +192,7 @@ component OptionRow inherits Rectangle {
 
         Text {
             text: root.label;
+            horizontal-alignment: root.text-alignment;
             vertical-alignment: center;
         }
     }
@@ -569,6 +576,7 @@ export component Sidebar inherits Rectangle {
     property <bool> expanded;
     property <bool> panel-open;
     property <Section> section;
+    property <HomeTab> home-tab: HomeTab.memories;
     property <length> width-shown: root.expanded ? 190px : root.rail-width;
     property <float> label-opacity: root.expanded ? 1 : 0;
     property <float> reveal: root.panel-open ? 1 : 0;
@@ -580,12 +588,13 @@ export component Sidebar inherits Rectangle {
         root.expanded = !root.expanded;
     }
 
-    /// Picks the section at `number`, counted from 1 in the order of the rail.
+    /// Picks the section of the keyboard shortcut `number`. 2 and 6 open the home section
+    /// at its memories and at its routines.
     public function pick-section(number: int) {
         if (number == 1) {
             root.toggle-section(Section.settings);
         } else if (number == 2) {
-            root.toggle-section(Section.memories);
+            root.toggle-home(HomeTab.memories);
         } else if (number == 3) {
             root.toggle-section(Section.danger-zone);
         } else if (number == 4) {
@@ -593,13 +602,34 @@ export component Sidebar inherits Rectangle {
         } else if (number == 5) {
             root.toggle-section(Section.history);
         } else if (number == 6) {
-            root.toggle-section(Section.routines);
+            root.toggle-home(HomeTab.routines);
         }
     }
 
     animate width-shown, label-opacity, reveal {
         duration: 250ms;
         easing: ease-in-out;
+    }
+
+    function refresh-home() {
+        Memories.refresh();
+        Routines.refresh();
+    }
+
+    /// Shows the subsection `tab` of the home section, which must be open.
+    function show-home-tab(tab: HomeTab) {
+        root.home-tab = tab;
+        root.refresh-home();
+    }
+
+    /// Opens the home section at `tab`, or closes it when it already shows that subsection.
+    function toggle-home(tab: HomeTab) {
+        if (root.panel-open && root.section == Section.home && root.home-tab != tab) {
+            root.show-home-tab(tab);
+        } else {
+            root.home-tab = tab;
+            root.toggle-section(Section.home);
+        }
     }
 
     function toggle-section(chosen: Section) {
@@ -609,11 +639,8 @@ export component Sidebar inherits Rectangle {
         } else {
             root.section = chosen;
             root.panel-open = true;
-            if (chosen == Section.memories) {
-                Memories.refresh();
-            }
-            if (chosen == Section.routines) {
-                Routines.refresh();
+            if (chosen == Section.home) {
+                root.refresh-home();
             }
             if (chosen == Section.history) {
                 Chats.refresh();
@@ -648,12 +675,38 @@ export component Sidebar inherits Rectangle {
 
                 Text {
                     text: root.section == Section.settings ? @tr("Settings")
-                        : root.section == Section.memories ? @tr("Memories")
-                        : root.section == Section.routines ? @tr("Routines")
+                        : root.section == Section.home ? @tr("Home")
                         : root.section == Section.danger-zone ? @tr("Danger zone")
                         : root.section == Section.history ? @tr("History") : @tr("About");
                     font-size: 16px;
                     font-weight: 600;
+                }
+            }
+
+            if root.section == Section.home: HorizontalLayout {
+                padding-top: 12px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 6px;
+
+                OptionRow {
+                    horizontal-stretch: 1;
+                    label: @tr("Memories");
+                    text-alignment: center;
+                    selected: root.home-tab == HomeTab.memories;
+                    clicked => {
+                        root.show-home-tab(HomeTab.memories);
+                    }
+                }
+
+                OptionRow {
+                    horizontal-stretch: 1;
+                    label: @tr("Routines");
+                    text-alignment: center;
+                    selected: root.home-tab == HomeTab.routines;
+                    clicked => {
+                        root.show-home-tab(HomeTab.routines);
+                    }
                 }
             }
 
@@ -666,9 +719,11 @@ export component Sidebar inherits Rectangle {
 
                     if root.section == Section.settings: SettingsPage { }
 
-                    if root.section == Section.memories: MemoriesPage { }
+                    if root.section == Section.home && root.home-tab == HomeTab.memories:
+                        MemoriesPage { }
 
-                    if root.section == Section.routines: RoutinesPage { }
+                    if root.section == Section.home && root.home-tab == HomeTab.routines:
+                        RoutinesPage { }
 
                     if root.section == Section.about: AboutPage { }
 
@@ -742,31 +797,18 @@ export component Sidebar inherits Rectangle {
             x: 8px;
             y: 138px;
             width: parent.width - 16px;
-            label: @tr("Memories");
-            icon: "M 6 3 L 18 3 L 18 21 L 12 16 L 6 21 Z";
+            label: @tr("Home");
+            icon: "M 3 11 L 12 3 L 21 11 M 5 9.5 L 5 21 L 19 21 L 19 9.5 M 10 21 L 10 15 L 14 15 L 14 21";
             label-opacity: root.label-opacity;
-            selected: root.panel-open && root.section == Section.memories;
+            selected: root.panel-open && root.section == Section.home;
             clicked => {
-                root.toggle-section(Section.memories);
+                root.toggle-section(Section.home);
             }
         }
 
         SectionRow {
             x: 8px;
             y: 176px;
-            width: parent.width - 16px;
-            label: @tr("Routines");
-            icon: "M 4 12 A 8 8 0 0 1 18 7 M 18 3 L 18 7 L 14 7 M 20 12 A 8 8 0 0 1 6 17 M 6 21 L 6 17 L 10 17";
-            label-opacity: root.label-opacity;
-            selected: root.panel-open && root.section == Section.routines;
-            clicked => {
-                root.toggle-section(Section.routines);
-            }
-        }
-
-        SectionRow {
-            x: 8px;
-            y: 214px;
             width: parent.width - 16px;
             label: @tr("Danger zone");
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
@@ -779,7 +821,7 @@ export component Sidebar inherits Rectangle {
 
         SectionRow {
             x: 8px;
-            y: 252px;
+            y: 214px;
             width: parent.width - 16px;
             label: @tr("About");
             icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12 8";

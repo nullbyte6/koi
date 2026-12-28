@@ -217,6 +217,9 @@ msgstr "Escribe un mensaje"
 msgid "New Chat"
 msgstr "Nuevo chat"
 
+msgid "Home"
+msgstr "Inicio"
+
 msgid "History"
 msgstr "Historial"
 
