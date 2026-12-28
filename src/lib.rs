@@ -5,6 +5,7 @@ pub mod audio;
 pub mod audit;
 pub mod capture;
 pub mod chat;
+pub mod launch;
 pub mod media;
 pub mod permissions;
 pub mod server;
