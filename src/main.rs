@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod about;
+mod attach;
 mod chats;
 mod command_palette;
 mod display;
@@ -22,6 +23,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use koi::agent::Agent;
+use koi::attachments::{self, Attachment};
 use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::chat::{Conversation, ReplyEvent};
@@ -34,6 +36,7 @@ use koi::style::Mode;
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::voice_server;
+use ollama_rs::generation::images::Image;
 use sidebar::Folders;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -99,12 +102,28 @@ impl Conversing {
 
     /// Sends `prompt` to the model and shows the reply as it arrives.
     fn reply_to(&self, window: &AppWindow, prompt: &str, turn: u64) {
+        self.reply_with_pictures(window, prompt, Vec::new(), turn);
+    }
+
+    /// Sends `prompt` and some pictures, which the chat does not keep, to the model.
+    fn reply_with_pictures(
+        &self,
+        window: &AppWindow,
+        prompt: &str,
+        pictures: Vec<Image>,
+        turn: u64,
+    ) {
         let now: String = match self.store.now_description() {
             Ok(now) => now,
             Err(error) => format!("unknown ({error})"),
         };
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
-        let messages: Vec<_> = state.conversation.begin_turn(prompt, &now);
+        let mut messages: Vec<_> = state.conversation.begin_turn(prompt, &now);
+        if let Some(message) = messages.last_mut()
+            && !pictures.is_empty()
+        {
+            message.images = Some(pictures);
+        }
         let mode: Mode = state.mode;
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
@@ -180,6 +199,7 @@ struct Session {
     chat: Option<i64>,
     keeper: chats::Keeper,
     mode: Mode,
+    attachments: Vec<Attachment>,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -222,6 +242,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             runtime: runtime.handle().clone(),
         },
         mode: settings.mode,
+        attachments: Vec::new(),
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -270,6 +291,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     show_app_icon(&window);
     command_palette::connect(&window);
+    attach::connect(&window, conversing.clone(), workspace.clone());
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
@@ -452,15 +474,39 @@ fn connect_send(window: &AppWindow, conversing: Conversing) {
             return;
         };
         let prompt: SharedString = window.get_prompt().trim().into();
-        if prompt.is_empty() || window.get_busy() || window.get_voice_mode() != VoiceMode::Idle {
+        if window.get_busy() || window.get_voice_mode() != VoiceMode::Idle {
+            return;
+        }
+        let attached: Vec<Attachment> = std::mem::take(&mut lock(&conversing.session).attachments);
+        if prompt.is_empty() && attached.is_empty() {
             return;
         }
 
-        push_entry(&window, EntryKind::User, prompt.clone());
+        push_entry(&window, EntryKind::User, shown_message(&prompt, &attached));
         window.set_prompt(SharedString::new());
+        attach::show(&window, &[]);
+        if !attached.is_empty() {
+            conversing.agent.set_tainted(true);
+        }
         let turn: u64 = conversing.open_turn(&window);
-        conversing.reply_to(&window, &prompt, turn);
+        let (text, pictures): (String, Vec<Image>) = attachments::compose(&prompt, attached);
+        conversing.reply_with_pictures(&window, &text, pictures, turn);
     });
+}
+
+/// The message as the conversation shows it: the text and the names of its files.
+fn shown_message(prompt: &str, attached: &[Attachment]) -> SharedString {
+    let names: Vec<&str> = attached
+        .iter()
+        .map(|attachment: &Attachment| attachment.name.as_str())
+        .collect();
+    if names.is_empty() {
+        prompt.into()
+    } else if prompt.is_empty() {
+        format!("+ {}", names.join(", ")).into()
+    } else {
+        format!("{prompt}\n\n+ {}", names.join(", ")).into()
+    }
 }
 
 /// Cancels the reply in progress when the user presses the stop button.

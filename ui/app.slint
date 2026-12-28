@@ -24,6 +24,7 @@ export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, EntryKind
 export component AppWindow inherits Window {
     in property <[ChatEntry]> entries;
     in property <bool> busy;
+    in property <[string]> attachments;
     in property <string> folder;
     in property <string> branch;
     in property <float> context-used: 0.32;
@@ -43,6 +44,7 @@ export component AppWindow inherits Window {
 
     callback send();
     callback attach();
+    callback remove-attachment(int);
     callback choose-folder();
     callback fork();
     callback stop();
@@ -296,8 +298,12 @@ export component AppWindow inherits Window {
                     width: root.prompt-width;
                     max-text-height: 200px;
                     busy: root.busy;
+                    attachments: root.attachments;
                     attach => {
                         root.attach();
+                    }
+                    remove-attachment(index) => {
+                        root.remove-attachment(index);
                     }
                     automatic: Preferences.automatic;
                     choose-automatic(on) => {

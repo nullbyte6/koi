@@ -11,6 +11,7 @@ use koi::transcript::{Author, Line, Transcript};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::runtime::Handle;
 
+use crate::attach;
 use crate::{AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen};
 
 /// Longest title of a chat, in characters.
@@ -151,6 +152,8 @@ pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path:
     let mut session: MutexGuard<'_, Session> = lock(&conversing.session);
     session.turn += 1;
     session.chat = None;
+    session.attachments.clear();
+    attach::show(window, &session.attachments);
     session.conversation.replace_memories(workspace, &pinned);
     session.conversation.resume(Vec::new());
     conversing.agent.set_tainted(false);

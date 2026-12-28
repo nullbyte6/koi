@@ -21,6 +21,11 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
   barge-in: say "Koi" to silence it and talk.
 - **Files and commands.** Lists, reads, searches and writes files in the folder it was opened
   in, and runs PowerShell commands.
+- **Attachments.** The `+` button adds up to 8 text files and pictures, from any folder, to a
+  message. Press one of them to remove it. Only the first 24 KB of a text file are sent, and
+  other formats, such as PDF, are not supported yet.
+- **Where it is.** Below the prompt, Koi shows the folder it works in and, inside a git
+  repository, the branch.
 - **Open anything.** Finds and opens programs, folders and files anywhere on the PC by name.
 - **Screen.** Looks at your main screen when you ask it to.
 - **Web.** Searches DuckDuckGo and shows photos and videos inside the window.
@@ -40,7 +45,7 @@ The application decides what a tool may do, not the model:
 | Read the working folder, memories and reminders | Runs | Runs |
 | Write files, memories and reminders, open folders | Asks | Runs |
 | Search the web and show web media | Asks | Runs |
-| Run commands, open programs and files | Asks | Runs, but asks after reading external content |
+| Run commands, open programs and files | Asks | Runs, but asks after reading external content, attachments included |
 | Look at the screen | Asks | **Asks** |
 
 Every tool call is recorded in an audit log, and file, memory and reminder changes can be undone.

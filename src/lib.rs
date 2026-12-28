@@ -1,6 +1,7 @@
 //! Koi core library, independent from any user interface.
 
 pub mod agent;
+pub mod attachments;
 pub mod audio;
 pub mod audit;
 pub mod capture;

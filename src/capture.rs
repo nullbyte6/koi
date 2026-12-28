@@ -21,11 +21,16 @@ pub fn main_screen() -> Result<Image, String> {
         .into_iter()
         .find(|monitor: &Monitor| monitor.is_primary().unwrap_or(false))
         .ok_or("the main screen was not found")?;
-    let mut picture: DynamicImage = DynamicImage::ImageRgba8(
+    let picture: DynamicImage = DynamicImage::ImageRgba8(
         monitor
             .capture_image()
             .map_err(|error: XCapError| error.to_string())?,
     );
+    encode(picture)
+}
+
+/// Turns a picture into the PNG that the model receives, shrunk if it is very large.
+pub fn encode(mut picture: DynamicImage) -> Result<Image, String> {
     if picture.width().max(picture.height()) > MAX_PICTURE_SIDE {
         picture = picture.resize(MAX_PICTURE_SIDE, MAX_PICTURE_SIDE, FilterType::Triangle);
     }

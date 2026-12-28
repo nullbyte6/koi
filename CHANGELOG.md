@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add attaching text files and pictures to a message with the + button, shown as pills that
+  remove them when pressed. A chat with attachments asks before running commands.
 - Update the context ring to use the accent color.
 - Add `koi <folder>`, such as `koi .`, to open Koi in a folder. Without one it opens in the home
   folder, and the file tools and commands work there instead of in `Documents\Koi`.

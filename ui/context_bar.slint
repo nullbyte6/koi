@@ -7,7 +7,7 @@ import { Theme } from "theme.slint";
 
 /// Rounded label that can be pressed. The icon or drawing placed inside it goes before
 /// its text.
-component Pill inherits Rectangle {
+export component Pill inherits Rectangle {
     in property <string> text;
     in property <string> label: root.text;
     in property <bool> highlighted;

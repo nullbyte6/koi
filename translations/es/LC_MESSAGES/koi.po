@@ -327,3 +327,6 @@ msgstr "Forkear chat"
 
 msgid "New chat"
 msgstr "Nuevo chat"
+
+msgid "Remove {}"
+msgstr "Quitar {}"
