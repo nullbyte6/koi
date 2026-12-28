@@ -22,10 +22,18 @@ pub struct Block {
     pub height: usize,
 }
 
+impl Block {
+    /// Whether the cell at a column and a row lies in the rectangle.
+    fn contains(&self, x: usize, y: usize) -> bool {
+        (self.left..self.left + self.width).contains(&x)
+            && (self.top..self.top + self.height).contains(&y)
+    }
+}
+
 /// The water, as a grid of cells with the height of the surface in each of them.
 ///
-/// The cells around the grid and the outline of the wall never move, so waves bounce
-/// off them.
+/// The cells around the grid and those of the wall never move, so waves bounce off them
+/// and there is no water inside the wall.
 #[derive(Default)]
 pub struct Water {
     width: usize,
@@ -51,9 +59,11 @@ impl Water {
         }
     }
 
-    /// Places the wall whose outline reflects the waves on both of its sides.
+    /// Places the wall that reflects the waves, flattening the water it covers.
     pub fn set_wall(&mut self, wall: Block) {
         self.wall = wall;
+        flatten(&mut self.current, self.width, wall);
+        flatten(&mut self.previous, self.width, wall);
     }
 
     /// Flattens the whole surface.
@@ -62,13 +72,17 @@ impl Water {
         self.previous.fill(0.0);
     }
 
-    /// Pushes the surface down around a cell, deepest in the middle.
+    /// Pushes the surface down around a cell, deepest in the middle. A drop that falls
+    /// on the wall is lost.
     pub fn drop_at(&mut self, column: f32, row: f32, radius: f32, force: f32) {
+        if self.wall.contains(column as usize, row as usize) {
+            return;
+        }
         let columns: std::ops::Range<usize> = inner_range(column, radius, self.width);
         for y in inner_range(row, radius, self.height) {
             for x in columns.clone() {
                 let distance: f32 = (x as f32 - column).hypot(y as f32 - row);
-                if distance < radius {
+                if distance < radius && !self.wall.contains(x, y) {
                     let dent: f32 = (distance / radius * std::f32::consts::PI).cos() + 1.0;
                     self.current[y * self.width + x] -= force * dent / 2.0;
                 }
@@ -91,7 +105,7 @@ impl Water {
                 highest = highest.max(next.abs()).max(self.current[cell].abs());
             }
         }
-        self.hold_wall();
+        flatten(&mut self.previous, self.width, self.wall);
         std::mem::swap(&mut self.current, &mut self.previous);
         highest > STILL
     }
@@ -99,7 +113,9 @@ impl Water {
     /// Paints the glints in one color into `pixels`, four bytes of RGBA for each cell.
     pub fn paint(&self, color: [u8; 3], pixels: &mut [u8]) {
         for (cell, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let opacity: f32 = (self.slope(cell).abs() * GLINT).min(BRIGHTEST);
+            let walled: bool = self.wall.contains(cell % self.width, cell / self.width);
+            let slope: f32 = if walled { 0.0 } else { self.slope(cell) };
+            let opacity: f32 = (slope.abs() * GLINT).min(BRIGHTEST);
             pixel[..3].copy_from_slice(&color);
             pixel[3] = (opacity * 255.0) as u8;
         }
@@ -114,22 +130,14 @@ impl Water {
         self.current[cell - 1] - self.current[cell + 1] + self.current[cell - self.width]
             - self.current[cell + self.width]
     }
+}
 
-    /// Keeps the outline of the wall motionless.
-    fn hold_wall(&mut self) {
-        let Block {
-            left,
-            top,
-            width,
-            height,
-        } = self.wall;
-        let right: usize = (left + width).min(self.width);
-        let bottom: usize = (top + height).min(self.height);
-        for y in top..bottom {
-            for x in left..right {
-                if x == left || y == top || x + 1 == right || y + 1 == bottom {
-                    self.previous[y * self.width + x] = 0.0;
-                }
+/// Levels the cells of a grid of the given width that lie in a block.
+fn flatten(heights: &mut [f32], width: usize, block: Block) {
+    for (y, row) in heights.chunks_mut(width.max(1)).enumerate() {
+        for (x, height) in row.iter_mut().enumerate() {
+            if block.contains(x, y) {
+                *height = 0.0;
             }
         }
     }

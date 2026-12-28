@@ -80,6 +80,7 @@ impl Ripples {
         let mut pool: RefMut<'_, Pool> = self.0.borrow_mut();
         let (columns, rows): (usize, usize) = grid(window);
         pool.water.resize(columns, rows);
+        pool.water.set_wall(prompt_box(window));
         pool.water
             .drop_at(point.0 / CELL, point.1 / CELL, radius, force);
         if !pool.timer.running() {
@@ -162,14 +163,19 @@ fn grid(window: &AppWindow) -> (usize, usize) {
     )
 }
 
-/// Cells taken by the prompt box, against which the waves bounce.
+/// Cells taken by the prompt box, against which the waves bounce. They reach half a
+/// cell past it, so the stretched picture leaves no glint inside.
 fn prompt_box(window: &AppWindow) -> Block {
-    let cells = |length: f32| -> usize { (length / CELL).round().max(0.0) as usize };
+    let start = |edge: f32| -> usize { (edge / CELL - 0.5).floor().max(0.0) as usize };
+    let end = |edge: f32| -> usize { (edge / CELL + 0.5).ceil().max(0.0) as usize };
+    let (x, y): (f32, f32) = (window.get_prompt_box_x(), window.get_prompt_box_y());
+    let left: usize = start(x);
+    let top: usize = start(y);
     Block {
-        left: cells(window.get_prompt_box_x()),
-        top: cells(window.get_prompt_box_y()),
-        width: cells(window.get_prompt_box_width()),
-        height: cells(window.get_prompt_box_height()),
+        left,
+        top,
+        width: end(x + window.get_prompt_box_width()).saturating_sub(left),
+        height: end(y + window.get_prompt_box_height()).saturating_sub(top),
     }
 }
 
