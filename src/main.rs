@@ -170,6 +170,14 @@ struct Session {
     sentences: Sentences,
 }
 
+/// Gives the window the icon drawn when the application was compiled.
+fn show_app_icon(window: &AppWindow) {
+    let drawing: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/icon.svg"));
+    if let Ok(icon) = slint::Image::load_from_svg_data(drawing) {
+        window.set_app_icon(icon);
+    }
+}
+
 /// Opens the window and runs it until the user closes it.
 fn main() -> Result<(), Box<dyn Error>> {
     let runtime: Runtime = Runtime::new()?;
@@ -230,6 +238,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         folders,
         conversing.clone(),
     );
+    show_app_icon(&window);
     command_palette::connect(&window);
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());

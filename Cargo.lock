@@ -2716,6 +2716,7 @@ dependencies = [
  "dirs",
  "ollama-rs",
  "reqwest",
+ "resvg",
  "rusqlite",
  "schemars",
  "serde",

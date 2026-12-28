@@ -58,6 +58,7 @@ export component AppWindow inherits Window {
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> commas-size: min(272px, root.height * 0.34);
 
+    in property <image> app-icon;
     property <bool> contrasted: Theme.high-contrast;
     changed contrasted => {
         Palette.color-scheme = self.contrasted ? ColorScheme.dark : ColorScheme.unknown;
@@ -65,7 +66,7 @@ export component AppWindow inherits Window {
 
     background: Theme.background;
     title: "Koi";
-    icon: @image-url("../assets/icon.png");
+    icon: root.app-icon;
     default-font-family: "Inter";
     default-font-size: 14px;
     preferred-width: 1280px;
