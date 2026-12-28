@@ -1,0 +1,60 @@
+//! Page of the sidebar with the version of Koi, its models and the computer it runs on.
+
+import { Theme } from "theme.slint";
+
+/// One named fact.
+export struct Fact {
+    name: string,
+    value: string,
+}
+
+/// Facts about the application, which are known at once, and about the computer,
+/// which arrive after `refresh` asks for them.
+export global AboutKoi {
+    in property <[Fact]> application;
+    in property <[Fact]> computer;
+
+    callback refresh();
+}
+
+/// Name in small gray letters above its value.
+component FactRow inherits VerticalLayout {
+    in property <Fact> fact;
+
+    spacing: 2px;
+
+    Text {
+        text: root.fact.name;
+        color: Theme.gray;
+        font-size: 12px;
+    }
+
+    Text {
+        text: root.fact.value;
+        wrap: word-wrap;
+    }
+}
+
+/// Both lists of facts.
+export component AboutPage inherits VerticalLayout {
+    spacing: 12px;
+
+    for fact in AboutKoi.application: FactRow {
+        fact: fact;
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.gray.with-alpha(0.4);
+    }
+
+    if AboutKoi.computer.length == 0: Text {
+        text: "Reading the system details…";
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    for fact in AboutKoi.computer: FactRow {
+        fact: fact;
+    }
+}

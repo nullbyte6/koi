@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Add an About page with the version of Koi, its models and the details of the computer.
 - Add a Memories page to create, edit and delete what Koi remembers.
 - Update the danger zone icon to a trash can.
 - Fix the leftovers of the former name: the initial of the assistant is now K, and old folders are no longer moved on start.

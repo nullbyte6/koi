@@ -2,6 +2,7 @@
 
 #![windows_subsystem = "windows"]
 
+mod about;
 mod commas;
 mod display;
 mod memories;
@@ -206,6 +207,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         }),
     };
     let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
+    about::connect(
+        &window,
+        runtime.handle().clone(),
+        &model_path,
+        &data,
+        &workspace,
+    );
     memories::connect(&window, conversing.clone(), workspace.clone());
     let folders: Folders = Folders {
         data,

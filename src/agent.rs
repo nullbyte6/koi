@@ -18,10 +18,10 @@ use crate::server::OllamaServer;
 use crate::tools::{self, Action, Environment};
 
 /// Model used for general conversation.
-const MODEL_NAME: &str = "qwen3.5:4b";
+pub const MODEL_NAME: &str = "qwen3.5:4b";
 
 /// Context window requested from Ollama, in tokens.
-const CONTEXT_TOKENS: u64 = 32_768;
+pub const CONTEXT_TOKENS: u64 = 32_768;
 
 /// Most model requests allowed within one turn.
 const MAX_STEPS: usize = 8;
