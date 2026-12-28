@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add gold to the accent colors.
 - Add a custom accent color, chosen with a color picker or from a palette of 8 rows and 16
   columns.
 - Add a player for the song or video that any application is playing on Windows, with its

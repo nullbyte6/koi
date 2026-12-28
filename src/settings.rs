@@ -46,7 +46,7 @@ pub struct Accent {
 }
 
 /// Accent colors offered besides the one of Windows, in the order of their hex codes.
-pub const ACCENTS: [Accent; 6] = [
+pub const ACCENTS: [Accent; 7] = [
     Accent {
         name: "Teal",
         rgb: [13, 148, 136],
@@ -62,6 +62,10 @@ pub const ACCENTS: [Accent; 6] = [
     Accent {
         name: "Purple",
         rgb: [124, 58, 237],
+    },
+    Accent {
+        name: "Gold",
+        rgb: [202, 138, 4],
     },
     Accent {
         name: "Orange",

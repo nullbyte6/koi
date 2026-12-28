@@ -217,14 +217,17 @@ const COMMANDS: &[Command] = &[
     command("Accent: purple", "Acento: morado", |window, _| {
         choose_accent(window, 3)
     }),
-    command("Accent: orange", "Acento: naranja", |window, _| {
+    command("Accent: gold", "Acento: dorado", |window, _| {
         choose_accent(window, 4)
     }),
-    command("Accent: pink", "Acento: rosa", |window, _| {
+    command("Accent: orange", "Acento: naranja", |window, _| {
         choose_accent(window, 5)
     }),
-    command("Accent: custom", "Acento: personalizado", |window, _| {
+    command("Accent: pink", "Acento: rosa", |window, _| {
         choose_accent(window, 6)
+    }),
+    command("Accent: custom", "Acento: personalizado", |window, _| {
+        choose_accent(window, 7)
     }),
     command(
         "Open the working folder",
