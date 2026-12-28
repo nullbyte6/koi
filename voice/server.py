@@ -3,6 +3,9 @@
 Every line sent to the server is a JSON object. {"type": "speak", "text": "..."} queues a
 sentence, optionally with the "voice" file that says it and the "level" that scales its
 samples, and {"type": "stop"} silences the current reply and starts a new one.
+
+The server writes back {"type": "voice", "playing": true} when the voice starts to sound and
+the same with false once it has been quiet for a moment.
 """
 import ctypes
 import gc
@@ -50,6 +53,7 @@ SPEAKER: str = "koi"
 KANA: re.Pattern[str] = re.compile(r"[\u3040-\u30ff]")
 PLAYBACK_FRAME_SECONDS: float = 0.04
 IDLE_SECONDS: float = 30.0
+QUIET_SECONDS: float = 0.5
 FIRST_CHUNK_TOKENS: int = 15
 FLOW_STEPS: int = 6
 WARMUP_SENTENCES: tuple[str, ...] = (
@@ -113,6 +117,7 @@ class Voice:
         self._warm_up()
         self.reply: Reply = Reply()
         self.lock: threading.Lock = threading.Lock()
+        self.listeners: set[socket.socket] = set()
         self.sentences: queue.Queue[tuple[Reply, str, str]] = queue.Queue()
         self.level: float = 1.0
         self.audio: queue.Queue[tuple[Reply, np.ndarray]] = queue.Queue(maxsize=4)
@@ -130,6 +135,15 @@ class Voice:
         with self.lock:
             self.reply.cancelled.set()
             self.reply = Reply()
+
+    def _report(self, playing: bool) -> None:
+        """Tell every client whether the voice is sounding."""
+        line: bytes = (json.dumps({"type": "voice", "playing": playing}) + "\n").encode("utf-8")
+        for listener in list(self.listeners):
+            try:
+                listener.sendall(line)
+            except OSError:
+                self.listeners.discard(listener)
 
     def _tune(self) -> None:
         """Trade a little flow precision and a shorter first chunk for faster speech."""
@@ -258,17 +272,26 @@ class Voice:
             samplerate=self.sample_rate, channels=1, dtype="float32", latency="low")
         stream.start()
         released: bool = False
+        playing: bool = False
         while True:
             reply: Reply
             samples: np.ndarray
             try:
-                reply, samples = self.audio.get(timeout=IDLE_SECONDS)
+                reply, samples = self.audio.get(
+                    timeout=QUIET_SECONDS if playing else IDLE_SECONDS)
             except queue.Empty:
+                if playing:
+                    playing = False
+                    self._report(False)
+                    continue
                 if not released and self.sentences.empty():
                     release_memory()
                     released = True
                 continue
             released = False
+            if not playing and not reply.cancelled.is_set() and samples.any():
+                playing = True
+                self._report(True)
             for start in range(0, len(samples), frame):
                 if reply.cancelled.is_set():
                     break
@@ -281,6 +304,7 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
     Whatever the client asked to say is silenced when it leaves.
     """
     spoke: bool = False
+    voice.listeners.add(client)
     with client, client.makefile("r", encoding="utf-8") as lines:
         try:
             for line in lines:
@@ -296,6 +320,7 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
         except (OSError, ValueError, KeyError, TypeError) as error:
             logger.warning("Client dropped: %s", error)
         finally:
+            voice.listeners.discard(client)
             if spoke:
                 voice.stop()
 

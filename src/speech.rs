@@ -1,7 +1,9 @@
-//! Spoken replies: cuts the streamed text into sentences and sends them to the voice server.
+//! Spoken replies: cuts the streamed text into sentences, sends them to the voice server
+//! and hears from it when the voice is sounding.
 
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -39,17 +41,21 @@ pub struct Speaker {
     messages: Sender<Value>,
     output: Arc<Mutex<VoiceOutput>>,
     named_at: Arc<Mutex<Option<Instant>>>,
+    playing: Arc<AtomicBool>,
 }
 
 impl Speaker {
     /// Starts the thread that talks to the server.
     pub fn start(output: VoiceOutput) -> Self {
         let (messages, queued): (Sender<Value>, Receiver<Value>) = mpsc::channel();
-        thread::spawn(move || deliver(queued));
+        let playing: Arc<AtomicBool> = Arc::default();
+        let heard: Arc<AtomicBool> = playing.clone();
+        thread::spawn(move || deliver(queued, heard));
         Self {
             messages,
             output: Arc::new(Mutex::new(output)),
             named_at: Arc::default(),
+            playing,
         }
     }
 
@@ -83,7 +89,13 @@ impl Speaker {
 
     /// Silences whatever is being said.
     pub fn stop(&self) {
+        self.playing.store(false, Ordering::Relaxed);
         let _ = self.messages.send(json!({"type": "stop"}));
+    }
+
+    /// Whether the server says that the voice is sounding right now.
+    pub fn is_playing(&self) -> bool {
+        self.playing.load(Ordering::Relaxed)
     }
 
     /// Whether Koi said its own name a moment ago, so hearing it is not a call.
@@ -106,7 +118,7 @@ impl Speaker {
 }
 
 /// Writes each message to the server, reconnecting when the connection was lost.
-fn deliver(queued: Receiver<Value>) {
+fn deliver(queued: Receiver<Value>, playing: Arc<AtomicBool>) {
     let address: SocketAddr = SocketAddr::from(([127, 0, 0, 1], PORT));
     let mut connection: Option<TcpStream> = None;
     for message in queued {
@@ -118,12 +130,28 @@ fn deliver(queued: Receiver<Value>) {
             continue;
         }
         connection = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).ok();
+        if let Some(Ok(reading)) = connection.as_ref().map(TcpStream::try_clone) {
+            let heard: Arc<AtomicBool> = playing.clone();
+            thread::spawn(move || listen(reading, &heard));
+        }
         if let Some(stream) = connection.as_mut()
             && stream.write_all(line.as_bytes()).is_err()
         {
             connection = None;
         }
     }
+}
+
+/// Notes what the server says about the voice until the connection closes.
+fn listen(connection: TcpStream, playing: &AtomicBool) {
+    for line in BufReader::new(connection).lines().map_while(Result::ok) {
+        if let Ok(message) = serde_json::from_str::<Value>(&line)
+            && message["type"] == "voice"
+        {
+            playing.store(message["playing"] == true, Ordering::Relaxed);
+        }
+    }
+    playing.store(false, Ordering::Relaxed);
 }
 
 /// Collects a streamed reply and hands it out one sentence at a time.
