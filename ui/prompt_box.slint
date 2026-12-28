@@ -1,123 +1,28 @@
-//! Prompt field that grows with its text, attaches files, records voice and holds the send
-//! button.
+//! Prompt field that grows with its text and holds the widgets placed inside it.
 
 import { Theme } from "theme.slint";
-import { Desk, DragHandle, Widget } from "desk.slint";
 import { IconButton, Icon } from "icons.slint";
-import { Narrator } from "narrator.slint";
 import { Pill } from "context_bar.slint";
-
-/// What the prompt box is doing with the microphone.
-export enum VoiceMode {
-    idle,
-    note,
-    dictation,
-    transcribing,
-}
-
-/// Four bars that stand for recording a voice note.
-component VisualizerIcon inherits Rectangle {
-    width: 18px;
-    height: 18px;
-
-    for bar[index] in [8px, 16px, 12px, 6px]: Rectangle {
-        x: 1px + index * 4.5px;
-        y: (parent.height - self.height) / 2;
-        width: 2.5px;
-        height: bar;
-        border-radius: 1.25px;
-        background: Theme.accent-foreground;
-    }
-}
-
-/// Switch without a caption between asking before a tool acts, with a hand, and acting
-/// at once, with a bolt.
-component PermissionSwitch inherits Rectangle {
-    in property <bool> automatic;
-    property <string> label: @tr("Act without asking");
-
-    callback choose(bool);
-
-    width: 62px;
-    height: 34px;
-
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.automatic;
-    accessible-action-default => {
-        root.choose(!root.automatic);
-    }
-
-    Rectangle {
-        height: 32px;
-        border-radius: 16px;
-        background: Theme.background;
-
-        Rectangle {
-            x: root.automatic ? parent.width - self.width - 3px : 3px;
-            width: 26px;
-            height: 26px;
-            border-radius: 13px;
-            background: root.automatic ? Theme.accent : Theme.gray;
-
-            animate x {
-                duration: 250ms;
-                easing: cubic-bezier(0.65, 0, 0.35, 1);
-            }
-
-            animate background {
-                duration: 250ms;
-            }
-
-            Icon {
-                width: 16px;
-                height: 16px;
-                stroke-width: 1.5px;
-                color: root.automatic ? Theme.accent-foreground : Theme.background;
-                commands: root.automatic
-                    ? "M 13 2 L 4 14 L 11 14 L 10 22 L 20 9 L 13 9 Z"
-                    : "M 8 13 L 8 6 C 8 4 11 4 11 6 L 11 11 L 11 4 C 11 2 14 2 14 4 L 14 11 L 14 5 C 14 3 17 3 17 5 L 17 12 L 17 8 C 17 6 20 6 20 8 L 20 15 C 20 19 17 22 13 22 C 10 22 8 21 7 19 L 4 14 C 3 12 5 11 6 12 Z";
-            }
-        }
-    }
-
-    touch := TouchArea {
-        changed has-hover => {
-            if (self.has-hover) {
-                Narrator.announce(root.label);
-            }
-        }
-        clicked => {
-            root.choose(!root.automatic);
-        }
-    }
-}
+import { Desk, DragHandle, Placed, VoiceMode, Widget, WidgetGroup, WidgetState } from "desk.slint";
 
 /// Rounded box where Enter sends and Shift+Enter starts a new line.
 export component PromptBox inherits Rectangle {
     in-out property <string> text <=> input.text;
-    in property <bool> busy;
     in property <length> max-text-height;
-    in property <VoiceMode> mode;
+    in property <WidgetState> state;
+    in property <[Placed]> start-widgets;
+    in property <[Placed]> end-widgets;
     in property <[float]> levels;
     in property <string> recording-time;
-    in property <bool> automatic;
     in property <[string]> attachments;
 
+    property <VoiceMode> mode: root.state.mode;
     property <bool> recording: root.mode == VoiceMode.note || root.mode == VoiceMode.dictation;
-    property <bool> has-message: input.text != "" || root.attachments.length > 0;
-    property <bool> starts-note: !root.busy && !root.recording && !root.has-message;
 
-    callback attach();
+    callback activated(Widget);
     callback remove-attachment(int);
     callback send();
-    callback stop();
-    callback record-note();
-    callback dictate();
-    callback finish-recording();
     callback cancel-recording();
-    callback choose-automatic(bool);
 
     public function focus-input() {
         input.focus();
@@ -170,19 +75,14 @@ export component PromptBox inherits Rectangle {
             padding: 8px;
             spacing: 8px;
 
-            if root.mode == VoiceMode.idle: VerticalLayout {
+            VerticalLayout {
                 alignment: end;
 
-                IconButton {
-                    label: @tr("Attach files");
-                    clicked => {
-                        root.attach();
-                    }
-
-                    Icon {
-                        commands: "M 12 5 L 12 19 M 5 12 L 19 12";
-                        color: Theme.foreground;
-                        stroke-width: 1px;
+                WidgetGroup {
+                    items: root.start-widgets;
+                    state: root.state;
+                    activated(widget) => {
+                        root.activated(widget);
                     }
                 }
             }
@@ -281,74 +181,21 @@ export component PromptBox inherits Rectangle {
                         color: Theme.gray;
                         vertical-alignment: center;
                     }
-                }
-            }
 
-            if root.mode == VoiceMode.idle: VerticalLayout {
-                alignment: end;
-
-                PermissionSwitch {
-                    automatic: root.automatic;
-                    choose(on) => {
-                        root.choose-automatic(on);
+                    if Desk.arranging: DragHandle {
+                        widget: Widget.prompt;
                     }
                 }
             }
 
-            if root.mode == VoiceMode.idle: VerticalLayout {
+            VerticalLayout {
                 alignment: end;
 
-                IconButton {
-                    label: @tr("Dictate");
-                    clicked => {
-                        root.dictate();
-                    }
-
-                    Icon {
-                        commands: "M 9 6 C 9 2 15 2 15 6 L 15 11 C 15 15 9 15 9 11 Z M 6 11 C 6 19 18 19 18 11 M 12 17 L 12 21";
-                        color: Theme.foreground;
-                        stroke-width: 1px;
-                    }
-                }
-            }
-
-            if root.mode != VoiceMode.transcribing: VerticalLayout {
-                alignment: end;
-
-                IconButton {
-                    filled: true;
-                    label: root.busy && !root.recording ? @tr("Stop")
-                        : root.mode == VoiceMode.dictation ? @tr("Finish dictation")
-                        : root.starts-note ? @tr("Record voice note") : @tr("Send");
-                    clicked => {
-                        if (root.recording) {
-                            root.finish-recording();
-                        } else if (root.busy) {
-                            root.stop();
-                        } else if (root.starts-note) {
-                            root.record-note();
-                        } else {
-                            root.send();
-                        }
-                    }
-
-                    if root.starts-note: VisualizerIcon { }
-
-                    if root.mode == VoiceMode.note || (!root.recording && !root.busy && root.has-message): Icon {
-                        commands: "M 12 20 L 12 5 M 5 12 L 12 5 L 19 12";
-                        color: Theme.accent-foreground;
-                    }
-
-                    if root.mode == VoiceMode.dictation: Icon {
-                        commands: "M 5 13 L 10 18 L 19 7";
-                        color: Theme.accent-foreground;
-                    }
-
-                    if root.busy && !root.recording: Rectangle {
-                        width: 12px;
-                        height: 12px;
-                        border-radius: 3px;
-                        background: Theme.accent-foreground;
+                WidgetGroup {
+                    items: root.end-widgets;
+                    state: root.state;
+                    activated(widget) => {
+                        root.activated(widget);
                     }
                 }
             }

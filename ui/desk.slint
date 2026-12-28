@@ -1,10 +1,47 @@
-//! Arranging of the widgets while Alt is held: shared state, drag handles and the grid.
+//! Widgets that can be arranged while Alt is held: their shared state, the groups that
+//! show them, their drag handles and the grids.
 
+import { ContextRing, Pill } from "context_bar.slint";
+import { Icon, IconButton } from "icons.slint";
+import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
+
+/// What the prompt box is doing with the microphone.
+export enum VoiceMode {
+    idle,
+    note,
+    dictation,
+    transcribing,
+}
 
 /// Widget that can be arranged.
 export enum Widget {
     prompt,
+    attach,
+    permissions,
+    dictate,
+    send,
+    folder,
+    branch,
+    context,
+}
+
+/// A widget placed in a cell, which may be switched off.
+export struct Placed {
+    widget: Widget,
+    enabled: bool,
+}
+
+/// What the widgets show.
+export struct WidgetState {
+    mode: VoiceMode,
+    busy: bool,
+    has-message: bool,
+    automatic: bool,
+    folder: string,
+    branch: string,
+    context-used: float,
+    context-low: bool,
 }
 
 /// Placement of the widgets and the drag in progress.
@@ -17,8 +54,11 @@ export global Desk {
     in-out property <int> releases;
     in property <int> column: 1;
     in property <int> row: 2;
+    in property <[Placed]> start-widgets;
+    in property <[[Placed]]> cells;
 
     callback place(Widget, int, int);
+    callback toggle(Widget);
     callback keep();
 
     /// Starts arranging.
@@ -55,8 +95,244 @@ export component DragHandle inherits TouchArea {
         if (event.kind == PointerEventKind.up && Desk.dragging) {
             Desk.dragging = false;
             Desk.releases += 1;
+        } else if (event.kind == PointerEventKind.up) {
+            Desk.toggle(self.widget);
         } else if (event.kind == PointerEventKind.cancel) {
             Desk.dragging = false;
+        }
+    }
+}
+
+/// Four bars that stand for recording a voice note.
+component VisualizerIcon inherits Rectangle {
+    width: 18px;
+    height: 18px;
+
+    for bar[index] in [8px, 16px, 12px, 6px]: Rectangle {
+        x: 1px + index * 4.5px;
+        y: (parent.height - self.height) / 2;
+        width: 2.5px;
+        height: bar;
+        border-radius: 1.25px;
+        background: Theme.accent-foreground;
+    }
+}
+
+/// Switch without a caption between asking before a tool acts, with a hand, and acting
+/// at once, with a bolt.
+component PermissionSwitch inherits Rectangle {
+    in property <bool> automatic;
+    property <string> label: @tr("Act without asking");
+
+    callback choose(bool);
+
+    width: 62px;
+    height: 34px;
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.automatic;
+    accessible-action-default => {
+        root.choose(!root.automatic);
+    }
+
+    Rectangle {
+        height: 32px;
+        border-radius: 16px;
+        background: Theme.background;
+
+        Rectangle {
+            x: root.automatic ? parent.width - self.width - 3px : 3px;
+            width: 26px;
+            height: 26px;
+            border-radius: 13px;
+            background: root.automatic ? Theme.accent : Theme.gray;
+
+            animate x {
+                duration: 250ms;
+                easing: cubic-bezier(0.65, 0, 0.35, 1);
+            }
+
+            animate background {
+                duration: 250ms;
+            }
+
+            Icon {
+                width: 16px;
+                height: 16px;
+                stroke-width: 1.5px;
+                color: root.automatic ? Theme.accent-foreground : Theme.background;
+                commands: root.automatic
+                    ? "M 13 2 L 4 14 L 11 14 L 10 22 L 20 9 L 13 9 Z"
+                    : "M 8 13 L 8 6 C 8 4 11 4 11 6 L 11 11 L 11 4 C 11 2 14 2 14 4 L 14 11 L 14 5 C 14 3 17 3 17 5 L 17 12 L 17 8 C 17 6 20 6 20 8 L 20 15 C 20 19 17 22 13 22 C 10 22 8 21 7 19 L 4 14 C 3 12 5 11 6 12 Z";
+            }
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.choose(!root.automatic);
+        }
+    }
+}
+
+/// One widget, dimmed when switched off and then shown only while arranging.
+component WidgetView inherits Rectangle {
+    in property <Placed> placed;
+    in property <WidgetState> state;
+
+    property <bool> shown: root.placed.enabled || Desk.arranging;
+    property <Widget> widget: root.placed.widget;
+    property <bool> idle: root.state.mode == VoiceMode.idle;
+    property <bool> recording: root.state.mode == VoiceMode.note
+        || root.state.mode == VoiceMode.dictation;
+    property <bool> starts-note: !root.state.busy && !root.recording && !root.state.has-message;
+
+    callback activated(Widget);
+
+    width: content.preferred-width > 0px ? content.preferred-width + 6px : 0px;
+    min-height: content.preferred-height;
+
+    content := HorizontalLayout {
+        x: 3px;
+        y: (parent.height - self.height) / 2;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        opacity: root.placed.enabled ? 1 : 0.35;
+
+        if root.shown && root.idle && root.widget == Widget.attach: IconButton {
+            label: @tr("Attach files");
+            clicked => {
+                root.activated(root.widget);
+            }
+
+            Icon {
+                commands: "M 12 5 L 12 19 M 5 12 L 19 12";
+                color: Theme.foreground;
+                stroke-width: 1px;
+            }
+        }
+
+        if root.shown && root.idle && root.widget == Widget.permissions: PermissionSwitch {
+            automatic: root.state.automatic;
+            choose => {
+                root.activated(root.widget);
+            }
+        }
+
+        if root.shown && root.idle && root.widget == Widget.dictate: IconButton {
+            label: @tr("Dictate");
+            clicked => {
+                root.activated(root.widget);
+            }
+
+            Icon {
+                commands: "M 9 6 C 9 2 15 2 15 6 L 15 11 C 15 15 9 15 9 11 Z M 6 11 C 6 19 18 19 18 11 M 12 17 L 12 21";
+                color: Theme.foreground;
+                stroke-width: 1px;
+            }
+        }
+
+        if root.shown && root.state.mode != VoiceMode.transcribing
+                && root.widget == Widget.send: IconButton {
+            filled: true;
+            label: root.state.busy && !root.recording ? @tr("Stop")
+                : root.state.mode == VoiceMode.dictation ? @tr("Finish dictation")
+                : root.starts-note ? @tr("Record voice note") : @tr("Send");
+            clicked => {
+                root.activated(root.widget);
+            }
+
+            if root.starts-note: VisualizerIcon { }
+
+            if root.state.mode == VoiceMode.note
+                    || (!root.recording && !root.state.busy && root.state.has-message): Icon {
+                commands: "M 12 20 L 12 5 M 5 12 L 12 5 L 19 12";
+                color: Theme.accent-foreground;
+            }
+
+            if root.state.mode == VoiceMode.dictation: Icon {
+                commands: "M 5 13 L 10 18 L 19 7";
+                color: Theme.accent-foreground;
+            }
+
+            if root.state.busy && !root.recording: Rectangle {
+                width: 12px;
+                height: 12px;
+                border-radius: 3px;
+                background: Theme.accent-foreground;
+            }
+        }
+
+        if root.shown && root.widget == Widget.folder: Pill {
+            text: root.state.folder;
+            label: @tr("Folder: {}", root.state.folder);
+            clicked => {
+                root.activated(root.widget);
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                Icon {
+                    width: 18px;
+                    stroke-width: 1.4px;
+                    color: Theme.gray;
+                    commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
+                }
+            }
+        }
+
+        if root.shown && root.state.branch != "" && root.widget == Widget.branch: Pill {
+            text: root.state.branch;
+            label: @tr("Branch: {}", root.state.branch);
+
+            VerticalLayout {
+                alignment: center;
+
+                Icon {
+                    width: 18px;
+                    stroke-width: 1.4px;
+                    color: Theme.gray;
+                    commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
+                }
+            }
+        }
+
+        if root.shown && root.widget == Widget.context: Pill {
+            text: @tr("{}% context", round(root.state.context-used * 100));
+            highlighted: root.state.context-low;
+
+            ContextRing {
+                used: root.state.context-used;
+                tint: Theme.accent;
+            }
+        }
+    }
+
+    if Desk.arranging: DragHandle {
+        widget: root.widget;
+    }
+}
+
+/// Widgets placed in the same cell, side by side.
+export component WidgetGroup inherits HorizontalLayout {
+    in property <[Placed]> items;
+    in property <WidgetState> state;
+
+    callback activated(Widget);
+
+    for placed in root.items: WidgetView {
+        placed: placed;
+        state: root.state;
+        activated(widget) => {
+            root.activated(widget);
         }
     }
 }
@@ -78,8 +354,9 @@ component DashedLine inherits Rectangle {
 export component LayoutGrid inherits Rectangle {
     in property <int> target-column;
     in property <int> target-row;
+    in property <bool> highlighted;
 
-    if Desk.dragging: Rectangle {
+    if Desk.dragging && root.highlighted: Rectangle {
         x: root.target-column * root.width / 3;
         y: root.target-row * root.height / 3;
         width: root.width / 3;
@@ -100,5 +377,50 @@ export component LayoutGrid inherits Rectangle {
         y: (index + 1) * root.height / 3;
         width: root.width;
         height: 1px;
+    }
+}
+
+/// Grid of three by three cells around the prompt box, where the other widgets go.
+export component WidgetGrid inherits Rectangle {
+    in property <length> box-x;
+    in property <length> box-y;
+    in property <length> box-width;
+    in property <length> box-height;
+    in property <int> target-column;
+    in property <int> target-row;
+    in property <bool> highlighted;
+
+    property <length> reach: 56px;
+    property <length> left: root.box-x - root.reach;
+    property <length> top: root.box-y - root.reach;
+    property <length> span-width: root.box-width + 2 * root.reach;
+    property <length> span-height: root.box-height + 2 * root.reach;
+
+    if Desk.dragging && root.highlighted: Rectangle {
+        x: root.target-row == 1
+            ? (root.target-column == 0 ? root.left
+                : root.target-column == 1 ? root.box-x : root.box-x + root.box-width)
+            : root.box-x + root.target-column * root.box-width / 3;
+        y: root.target-row == 0 ? root.top
+            : root.target-row == 1 ? root.box-y : root.box-y + root.box-height;
+        width: root.target-row == 1
+            ? (root.target-column == 1 ? root.box-width : root.reach) : root.box-width / 3;
+        height: root.target-row == 1 ? root.box-height : root.reach;
+        background: Theme.accent.with-alpha(0.12);
+    }
+
+    for line in [root.box-y, root.box-y + root.box-height]: DashedLine {
+        x: root.left;
+        y: line;
+        width: root.span-width;
+        height: 1px;
+    }
+
+    for line in [root.box-x, root.box-x + root.box-width]: DashedLine {
+        x: line;
+        y: root.top;
+        width: 1px;
+        height: root.span-height;
+        vertical: true;
     }
 }

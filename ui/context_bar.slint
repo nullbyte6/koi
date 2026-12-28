@@ -1,5 +1,4 @@
-//! Pills with the folder, the branch and the used context of a chat, and the warning
-//! shown when the context runs low.
+//! Pill, ring of the used context and the warning shown when the context runs low.
 
 import { Icon } from "icons.slint";
 import { Narrator } from "narrator.slint";
@@ -59,7 +58,7 @@ export component Pill inherits Rectangle {
 }
 
 /// Ring that fills clockwise with the used fraction of the context.
-component ContextRing inherits Rectangle {
+export component ContextRing inherits Rectangle {
     in property <float> used;
     in property <brush> tint;
 
@@ -97,70 +96,6 @@ component ContextRing inherits Rectangle {
             radius-y: 5.75;
             large-arc: root.sweep > 180deg;
             sweep: true;
-        }
-    }
-}
-
-/// Row with the folder and branch at the start and the used context at the end. The
-/// branch is hidden outside a git repository.
-export component ContextBar inherits HorizontalLayout {
-    in property <string> folder;
-    in property <string> branch;
-    in property <float> context-used;
-    in property <bool> context-low;
-
-    callback choose-folder();
-
-    padding-left: 6px;
-    padding-right: 6px;
-    spacing: 6px;
-
-    Pill {
-        text: root.folder;
-        label: @tr("Folder: {}", root.folder);
-        clicked => {
-            root.choose-folder();
-        }
-
-        VerticalLayout {
-            alignment: center;
-
-            Icon {
-                width: 18px;
-                stroke-width: 1.4px;
-                color: Theme.gray;
-                commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
-            }
-        }
-    }
-
-    if root.branch != "": Pill {
-        text: root.branch;
-        label: @tr("Branch: {}", root.branch);
-
-        VerticalLayout {
-            alignment: center;
-
-            Icon {
-                width: 18px;
-                stroke-width: 1.4px;
-                color: Theme.gray;
-                commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
-            }
-        }
-    }
-
-    Rectangle {
-        horizontal-stretch: 1;
-    }
-
-    Pill {
-        text: @tr("{}% context", round(root.context-used * 100));
-        highlighted: root.context-low;
-
-        ContextRing {
-            used: root.context-used;
-            tint: Theme.accent;
         }
     }
 }

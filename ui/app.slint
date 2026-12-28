@@ -3,7 +3,7 @@
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard } from "permission.slint";
-import { PromptBox, VoiceMode } from "prompt_box.slint";
+import { PromptBox } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import { AccentChoice, Erasure, Preferences, Sidebar } from "sidebar.slint";
 import { SliderLimits } from "slider.slint";
@@ -13,10 +13,10 @@ import { Memories, MemoryItem } from "memories.slint";
 import { CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
-import { ContextBar, ContextWarning } from "context_bar.slint";
+import { ContextWarning } from "context_bar.slint";
 import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
-import { Desk, LayoutGrid, Widget } from "desk.slint";
+import { Desk, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState } from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
 export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, Narrator, Preferences, Screen, SliderLimits, Switch, Theme, VoiceMode, Widget }
@@ -66,12 +66,63 @@ export component AppWindow inherits Window {
     property <bool> context-low: root.context-used >= 0.8;
 
     property <int> releases: Desk.releases;
-    property <int> target-column: max(0, min(2,
+    property <length> box-x: prompt-box.absolute-position.x - main.x;
+    property <length> box-y: prompt-box.absolute-position.y;
+    property <length> drag-x: Desk.pointer-x - main.x - root.box-x;
+    property <length> drag-y: Desk.pointer-y - root.box-y;
+    property <int> widget-row: root.drag-y < 0px ? 0 : root.drag-y > prompt-box.height ? 2 : 1;
+    property <int> widget-column: root.widget-row == 1
+        ? (root.drag-x < 0px ? 0 : root.drag-x > prompt-box.width ? 2 : 1)
+        : max(0, min(2, floor(root.drag-x / (prompt-box.width / 3))));
+    property <int> window-column: max(0, min(2,
         floor((Desk.pointer-x - main.x) / (main.width / 3))));
-    property <int> target-row: max(0, min(2, floor(Desk.pointer-y / (main.height / 3))));
+    property <int> window-row: max(0, min(2, floor(Desk.pointer-y / (main.height / 3))));
+    property <int> target-column: Desk.dragged == Widget.prompt
+        ? root.window-column : root.widget-column;
+    property <int> target-row: Desk.dragged == Widget.prompt ? root.window-row : root.widget-row;
+    property <WidgetState> widget-state: {
+        mode: root.voice-mode,
+        busy: root.busy,
+        has-message: prompt-box.text != "" || root.attachments.length > 0,
+        automatic: Preferences.automatic,
+        folder: root.folder,
+        branch: root.branch,
+        context-used: root.context-used,
+        context-low: root.context-low,
+    };
 
     changed releases => {
         Desk.place(Desk.dragged, root.target-column, root.target-row);
+    }
+
+    /// Sends the message, unless the chat on screen is leaving.
+    function submit() {
+        if (!Chats.leaving) {
+            root.send();
+        }
+    }
+
+    /// Does what the pressed widget is for.
+    function activate(widget: Widget) {
+        if (widget == Widget.attach) {
+            root.attach();
+        } else if (widget == Widget.permissions) {
+            Preferences.flip(Switch.automatic, !Preferences.automatic);
+        } else if (widget == Widget.dictate) {
+            root.dictate();
+        } else if (widget == Widget.folder) {
+            root.choose-folder();
+        } else if (widget == Widget.send) {
+            if (root.voice-mode == VoiceMode.note || root.voice-mode == VoiceMode.dictation) {
+                root.finish-recording();
+            } else if (root.busy) {
+                root.stop();
+            } else if (prompt-box.text == "" && root.attachments.length == 0) {
+                root.record-note();
+            } else {
+                root.submit();
+            }
+        }
     }
 
     public function focus-prompt() {
@@ -327,63 +378,127 @@ export component AppWindow inherits Window {
                 }
             }
 
-            composer := VerticalLayout {
+            composer := GridLayout {
                 x: Desk.column == 0 ? 16px
                     : Desk.column == 1 ? (parent.width - self.width) / 2
                     : parent.width - self.width - 16px;
                 y: Desk.row == 0 ? 16px
                     : Desk.row == 1 ? (parent.height - self.height) / 2
                     : parent.height - self.height - 16px;
-                width: root.prompt-width;
+                width: self.preferred-width;
                 height: self.preferred-height;
-                spacing: 12px;
+
+                HorizontalLayout {
+                    row: 0;
+                    col: 1;
+                    width: prompt-box.width;
+                    padding-bottom: 8px;
+
+                    WidgetGroup {
+                        items: Desk.cells[0];
+                        state: root.widget-state;
+                        activated(widget) => {
+                            root.activate(widget);
+                        }
+                    }
+
+                    Rectangle { }
+
+                    WidgetGroup {
+                        items: Desk.cells[1];
+                        state: root.widget-state;
+                        activated(widget) => {
+                            root.activate(widget);
+                        }
+                    }
+
+                    Rectangle { }
+
+                    WidgetGroup {
+                        items: Desk.cells[2];
+                        state: root.widget-state;
+                        activated(widget) => {
+                            root.activate(widget);
+                        }
+                    }
+                }
+
+                left-widgets := WidgetGroup {
+                    row: 1;
+                    col: 0;
+                    items: Desk.cells[3];
+                    state: root.widget-state;
+                    activated(widget) => {
+                        root.activate(widget);
+                    }
+                }
 
                 prompt-box := PromptBox {
+                    row: 1;
+                    col: 1;
+                    width: min(root.prompt-width, root.content-width - 32px
+                        - left-widgets.preferred-width - right-widgets.preferred-width);
                     max-text-height: 200px;
-                    busy: root.busy;
+                    state: root.widget-state;
+                    start-widgets: Desk.start-widgets;
+                    end-widgets: Desk.cells[4];
                     attachments: root.attachments;
-                    attach => {
-                        root.attach();
+                    activated(widget) => {
+                        root.activate(widget);
                     }
                     remove-attachment(index) => {
                         root.remove-attachment(index);
-                    }
-                    automatic: Preferences.automatic;
-                    choose-automatic(on) => {
-                        Preferences.flip(Switch.automatic, on);
-                    }
-                    mode: root.voice-mode;
-                    levels: root.levels;
-                    recording-time: root.recording-time;
-                    record-note => {
-                        root.record-note();
-                    }
-                    dictate => {
-                        root.dictate();
-                    }
-                    finish-recording => {
-                        root.finish-recording();
                     }
                     cancel-recording => {
                         root.cancel-recording();
                     }
                     send => {
-                        if (!Chats.leaving) {
-                            root.send();
-                        }
-                    }
-                    stop => {
-                        root.stop();
+                        root.submit();
                     }
                 }
 
-                ContextBar {
-                    folder: root.folder;
-                    branch: root.branch;
-                    context-used: root.context-used;
-                    context-low: root.context-low;
-                    choose-folder => {
-                        root.choose-folder();
+                right-widgets := WidgetGroup {
+                    row: 1;
+                    col: 2;
+                    items: Desk.cells[5];
+                    state: root.widget-state;
+                    activated(widget) => {
+                        root.activate(widget);
+                    }
+                }
+
+                HorizontalLayout {
+                    row: 2;
+                    col: 1;
+                    width: prompt-box.width;
+                    padding-top: 8px;
+
+                    WidgetGroup {
+                        items: Desk.cells[6];
+                        state: root.widget-state;
+                        activated(widget) => {
+                            root.activate(widget);
+                        }
+                    }
+
+                    Rectangle { }
+
+                    WidgetGroup {
+                        items: Desk.cells[7];
+                        state: root.widget-state;
+                        activated(widget) => {
+                            root.activate(widget);
+                        }
+                    }
+
+                    Rectangle { }
+
+                    WidgetGroup {
+                        items: Desk.cells[8];
+                        state: root.widget-state;
+                        activated(widget) => {
+                            root.activate(widget);
+                        }
                     }
                 }
             }
@@ -410,8 +525,23 @@ export component AppWindow inherits Window {
             y: 0px;
             width: main.width;
             height: parent.height;
-            target-column: root.target-column;
-            target-row: root.target-row;
+            target-column: root.window-column;
+            target-row: root.window-row;
+            highlighted: Desk.dragged == Widget.prompt;
+        }
+
+        if Desk.arranging: WidgetGrid {
+            x: main.x;
+            y: 0px;
+            width: main.width;
+            height: parent.height;
+            box-x: root.box-x;
+            box-y: root.box-y;
+            box-width: prompt-box.width;
+            box-height: prompt-box.height;
+            target-column: root.widget-column;
+            target-row: root.widget-row;
+            highlighted: Desk.dragged != Widget.prompt;
         }
 
         sidebar := Sidebar {

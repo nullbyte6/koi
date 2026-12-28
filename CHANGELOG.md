@@ -4,6 +4,8 @@
 
 - Add moving the prompt box while Alt is held, to one of the nine cells of a dashed grid,
   saved in `.koi/json/layout.json`.
+- Add moving the buttons and pills around or inside the prompt box while Alt is held, and
+  switching them off with a click.
 - Add forking a chat that is running out of context: a new one starts at once with what was said,
   without the attached files or the results of tools. The earlier chat stays in the history.
 - Update the context pill to show what the chat really takes of the model's context, as counted
