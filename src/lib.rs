@@ -8,6 +8,7 @@ pub mod capture;
 pub mod chat;
 pub mod folder;
 pub mod launch;
+pub mod layout;
 pub mod media;
 pub mod permissions;
 pub mod server;

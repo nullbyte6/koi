@@ -2,6 +2,7 @@
 //! button.
 
 import { Theme } from "theme.slint";
+import { Desk, DragHandle, Widget } from "desk.slint";
 import { IconButton, Icon } from "icons.slint";
 import { Narrator } from "narrator.slint";
 import { Pill } from "context_bar.slint";
@@ -128,6 +129,10 @@ export component PromptBox inherits Rectangle {
     border-color: root.recording ? Theme.accent : Theme.border;
     background: Theme.surface;
 
+    if Desk.arranging: DragHandle {
+        widget: Widget.prompt;
+    }
+
     column := VerticalLayout {
         if root.attachments.length > 0: Flickable {
             height: 36px;
@@ -213,6 +218,7 @@ export component PromptBox inherits Rectangle {
                         content-height: max(input.preferred-height, self.height);
 
                         input := TextInput {
+                            enabled: !Desk.arranging;
                             width: scroller.width;
                             height: scroller.content-height;
                             color: Theme.foreground;

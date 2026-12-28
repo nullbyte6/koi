@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod about;
+mod arrange;
 mod attach;
 mod chats;
 mod command_palette;
@@ -281,6 +282,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     chats::connect(&window, conversing.clone(), workspace.clone());
     narrator::connect(&window, settings.clone(), conversing.speaker.clone());
     screen::connect(&window, runtime.handle().clone(), data.clone());
+    arrange::connect(&window, data.join("json").join("layout.json"));
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),
@@ -341,17 +343,23 @@ fn place_window(
             window.set_error_text(format!("Could not maximize the window: {error}").into());
         }
         display::apply_zoom(window.window(), settings.borrow().zoom);
-        keep_zoom_across_monitors(&window, settings);
+        watch_window_events(&window, settings);
     })?;
     Ok(())
 }
 
-/// Applies the zoom again after a monitor change resets the scale of the window.
-fn keep_zoom_across_monitors(window: &AppWindow, settings: Rc<RefCell<Settings>>) {
+/// Applies the zoom again after a monitor change resets the scale of the window, and ends
+/// the arranging when the window loses the focus, as the release of Alt is then lost.
+fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window
         .window()
         .on_winit_window_event(move |_: &slint::Window, event: &WinitEvent| {
+            if matches!(event, WinitEvent::Focused(false))
+                && let Some(window) = window_handle.upgrade()
+            {
+                window.global::<Desk>().invoke_stop();
+            }
             if matches!(event, WinitEvent::ScaleFactorChanged { .. }) {
                 let window_handle: Weak<AppWindow> = window_handle.clone();
                 let settings: Rc<RefCell<Settings>> = settings.clone();
