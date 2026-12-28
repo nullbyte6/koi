@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add a security policy that asks to report vulnerabilities privately.
 - Add a code of conduct.
 - Add an icon in the notification area: closing the window now leaves Koi running there, with
   its shortcut, reminders and routines. Its menu opens the window or the mini one and quits.
