@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Fix the leftovers of the former name: the initial of the assistant is now K, and old folders are no longer moved on start.
 - Update the collapsed sidebar to a transparent background.
 - Update the sidebar to a rail of icons that stays visible, with the chosen section in its own panel.
 - Update the voice selector to a dropdown drawn with the colors of the application.
