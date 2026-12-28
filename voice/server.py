@@ -1,0 +1,233 @@
+"""Koi voice server: speaks the sentences received over a local socket with Fun-CosyVoice3.
+
+Every line sent to the server is a JSON object. {"type": "speak", "text": "..."} queues a
+sentence and {"type": "stop"} silences the current reply and starts a new one.
+"""
+import gc
+import hashlib
+import json
+import logging
+import os
+import queue
+import re
+import shutil
+import socket
+import sys
+import threading
+from functools import partial
+from pathlib import Path
+
+import numpy as np
+import sounddevice as sd
+import torch
+
+VOICE_DIRECTORY: Path = Path(__file__).resolve().parent
+sys.path.insert(0, str(VOICE_DIRECTORY))
+sys.path.insert(0, str(VOICE_DIRECTORY / "third_party" / "Matcha-TTS"))
+
+from cosyvoice.cli.cosyvoice import AutoModel
+from cosyvoice.utils.frontend_utils import contains_chinese, split_paragraph
+
+from naturalness import Naturalizer
+from prosody import ProsodyTracker
+from speech_text import SpeechNumbers, prepare_speech
+
+HOST: str = "127.0.0.1"
+PORT: int = 18766
+MODEL_PATH: Path = Path(os.environ.get(
+    "KOI_VOICE_MODEL", str(VOICE_DIRECTORY / "models" / "Fun-CosyVoice3-0.5B")))
+REFERENCE: Path = VOICE_DIRECTORY / "voices" / os.environ.get("KOI_VOICE", "voice-01.wav")
+REFERENCE_LANGUAGE: str = "spanish"
+END_OF_PROMPT: str = "<|endofprompt|>"
+INSTRUCTION: str = "You are a helpful assistant. Please speak in {language}." + END_OF_PROMPT
+SPEAKER_CACHE: Path = Path.home() / ".koi" / "voice_cache"
+SPEAKER: str = "koi"
+KANA: re.Pattern[str] = re.compile(r"[\u3040-\u30ff]")
+PLAYBACK_FRAME_SECONDS: float = 0.04
+
+logger: logging.Logger = logging.getLogger("koi.voice")
+
+
+def clean_markdown(text: str) -> str:
+    """Remove the Markdown formatting that should not be read aloud."""
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"!?\[([^]]*)]\([^)]+\)", r"\1", text)
+    text = re.sub(r"(?m)^\s*(?:#{1,6}|>|[-+*]|\d+[.)])\s+", "", text)
+    text = re.sub(r"[*_~|]+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+class Reply:
+    """Speech state that lasts for one reply of the assistant."""
+
+    def __init__(self) -> None:
+        self.cancelled: threading.Event = threading.Event()
+        self.numbers: SpeechNumbers = SpeechNumbers()
+        self.naturalizer: Naturalizer = Naturalizer()
+        self.prosody: ProsodyTracker = ProsodyTracker()
+
+
+class Voice:
+    """Synthesizes queued sentences in one thread and plays them in another."""
+
+    def __init__(self) -> None:
+        self.model: AutoModel = AutoModel(
+            model_dir=str(MODEL_PATH), fp16=True, text_frontend=False)
+        self.sample_rate: int = self.model.sample_rate
+        self.prompt: str = self._load_speaker()
+        self.instructed_language: str | None = None
+        self.reply: Reply = Reply()
+        self.lock: threading.Lock = threading.Lock()
+        self.sentences: queue.Queue[tuple[Reply, str]] = queue.Queue()
+        self.audio: queue.Queue[tuple[Reply, np.ndarray]] = queue.Queue(maxsize=4)
+        threading.Thread(target=self._synthesis_loop, daemon=True).start()
+        threading.Thread(target=self._playback_loop, daemon=True).start()
+
+    def speak(self, text: str) -> None:
+        """Queue one sentence of the current reply."""
+        with self.lock:
+            self.sentences.put((self.reply, text))
+
+    def stop(self) -> None:
+        """Silence the current reply and start a new one."""
+        with self.lock:
+            self.reply.cancelled.set()
+            self.reply = Reply()
+
+    def _load_speaker(self) -> str:
+        """Register the reference voice, reusing its cached features, and return its prompt."""
+        transcript: str = REFERENCE.with_suffix(".txt").read_text(encoding="utf-8-sig").strip()
+        prompt: str = INSTRUCTION.format(language=REFERENCE_LANGUAGE) + transcript
+        identity: str = repr((REFERENCE.name, REFERENCE.stat().st_mtime_ns, prompt, str(MODEL_PATH)))
+        digest: str = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+        cache: Path = SPEAKER_CACHE / f"{digest}.pt"
+        if cache.is_file():
+            self.model.frontend.spk2info[SPEAKER] = torch.load(
+                cache, map_location="cpu", weights_only=True)
+        else:
+            self.model.add_zero_shot_spk(prompt, str(REFERENCE), SPEAKER)
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            torch.save(self.model.frontend.spk2info[SPEAKER], cache)
+        self.model.frontend.release_reference_sessions()
+        gc.collect()
+        return prompt
+
+    def _speaker_for(self, language: str | None) -> str:
+        """Return the speaker that pronounces `language`, preparing it if needed."""
+        if language is None or language.casefold() == REFERENCE_LANGUAGE:
+            return SPEAKER
+        instructed: str = SPEAKER + "-instruct"
+        if language != self.instructed_language:
+            speaker: dict = dict(self.model.frontend.spk2info[SPEAKER])
+            speaker.pop("llm_prompt_speech_token", None)
+            speaker.pop("llm_prompt_speech_token_len", None)
+            instruction: str = INSTRUCTION.format(language=language)
+            speaker["prompt_text"], speaker["prompt_text_len"] = (
+                self.model.frontend._extract_text_token(instruction))
+            self.model.frontend.spk2info[instructed] = speaker
+            self.instructed_language = language
+        return instructed
+
+    def _synthesis_loop(self) -> None:
+        """Turn queued sentences into audio until the server closes."""
+        while True:
+            reply: Reply
+            text: str
+            reply, text = self.sentences.get()
+            if reply.cancelled.is_set():
+                continue
+            try:
+                self._synthesize(reply, text)
+            except Exception:
+                logger.exception("Could not synthesize a sentence")
+
+    def _synthesize(self, reply: Reply, sentence: str) -> None:
+        """Queue the audio of one sentence, preceded by a natural pause."""
+        text: str = clean_markdown(sentence)
+        if not any(character.isalnum() for character in text):
+            return
+        reply.numbers.observe(text)
+        text = reply.numbers.normalize(prepare_speech(text, {}, reply.numbers.code))
+        prosody = reply.prosody.analyze(text, False)
+        pause: float
+        pause, text = reply.naturalizer.plan(
+            prosody.text, False, reply.numbers.code,
+            idle=self.audio.empty(), prosody=prosody)
+        if pause > 0:
+            silence: np.ndarray = np.zeros(
+                int(self.sample_rate * pause * prosody.pause_scale), dtype=np.float32)
+            self._queue_audio(reply, silence)
+        tokenize = partial(self.model.frontend.tokenizer.encode,
+                           allowed_special=self.model.frontend.allowed_special)
+        language: str = "zh" if contains_chinese(text) or KANA.search(text) else "en"
+        phrases: list[str] = split_paragraph(
+            text, tokenize, language,
+            token_max_n=80, token_min_n=60, merge_len=20, comma_split=False)
+        speaker: str = self._speaker_for(reply.numbers.name)
+        for phrase in phrases:
+            for chunk in self.model.inference_zero_shot(
+                    phrase, "", "", zero_shot_spk_id=speaker,
+                    stream=True, speed=1.0, text_frontend=False):
+                if reply.cancelled.is_set():
+                    return
+                samples: np.ndarray = chunk["tts_speech"].detach().cpu().numpy()
+                self._queue_audio(reply, samples.astype(np.float32).reshape(-1) * prosody.gain)
+
+    def _queue_audio(self, reply: Reply, samples: np.ndarray) -> None:
+        """Wait for room in the playback queue, giving up if the reply is stopped."""
+        while not reply.cancelled.is_set():
+            try:
+                self.audio.put((reply, samples), timeout=0.05)
+                return
+            except queue.Full:
+                continue
+
+    def _playback_loop(self) -> None:
+        """Play queued audio in short frames so that stopping takes effect at once."""
+        frame: int = max(1, int(self.sample_rate * PLAYBACK_FRAME_SECONDS))
+        stream: sd.OutputStream = sd.OutputStream(
+            samplerate=self.sample_rate, channels=1, dtype="float32", latency="low")
+        stream.start()
+        while True:
+            reply: Reply
+            samples: np.ndarray
+            reply, samples = self.audio.get()
+            for start in range(0, len(samples), frame):
+                if reply.cancelled.is_set():
+                    break
+                stream.write(samples[start:start + frame])
+
+
+def handle_client(voice: Voice, client: socket.socket) -> None:
+    """Obey the commands of one client, dropping it at its first malformed line."""
+    with client, client.makefile("r", encoding="utf-8") as lines:
+        try:
+            for line in lines:
+                message: dict = json.loads(line)
+                if message["type"] == "speak":
+                    voice.speak(str(message["text"]))
+                elif message["type"] == "stop":
+                    voice.stop()
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            logger.warning("Client dropped: %s", error)
+
+
+def main() -> None:
+    """Load the model once and serve clients until interrupted."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
+    if shutil.which("ffmpeg") is None:
+        raise SystemExit("ffmpeg was not found in PATH")
+    torch.backends.cuda.enable_flash_sdp(False)
+    torch.backends.cuda.enable_mem_efficient_sdp(False)
+    with socket.create_server((HOST, PORT)) as server:
+        voice: Voice = Voice()
+        device: str = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
+        logger.info("Voice ready on %s:%d using %s", HOST, PORT, device)
+        while True:
+            client: socket.socket
+            client, _ = server.accept()
+            threading.Thread(target=handle_client, args=(voice, client), daemon=True).start()
+
+
+if __name__ == "__main__":
+    main()
