@@ -12,10 +12,10 @@ use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
 use crate::ripples::Ripples;
-use crate::{AppWindow, ChatEntry, Chats, EntryKind, KoiTone, KoiWave, VoiceMode};
+use crate::{AppWindow, ChatEntry, Chats, EntryKind, KoiTone, KoiWave, MiniWindow, VoiceMode};
 
 /// Pause between two frames of the animation.
-const FRAME: Duration = Duration::from_millis(33);
+pub const FRAME: Duration = Duration::from_millis(33);
 
 /// Least time between two frames of a koi at rest in a window without the focus,
 /// which draws every other frame.
@@ -345,8 +345,15 @@ impl Wave {
     }
 }
 
+/// What one frame looks like. `waves` is `None` when they did not change.
+struct Pose {
+    outline: String,
+    waves: Option<Vec<KoiWave>>,
+    tone: KoiTone,
+}
+
 /// Everything that changes from one frame to the next.
-struct Animation {
+pub struct Animation {
     speaker: Speaker,
     ripples: Ripples,
     started: Instant,
@@ -366,7 +373,7 @@ struct Animation {
 
 impl Animation {
     /// A koi at rest.
-    fn new(speaker: Speaker, ripples: Ripples) -> Self {
+    pub fn new(speaker: Speaker, ripples: Ripples) -> Self {
         let now: Instant = Instant::now();
         Self {
             speaker,
@@ -394,6 +401,33 @@ impl Animation {
         if self.can_wait(window, now) {
             return;
         }
+        let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
+        self.advance(window, field, now);
+        self.leave_wake(window);
+        let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
+        window.set_koi_outline(pose.outline.into());
+        if let Some(waves) = pose.waves {
+            window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
+        }
+        window.set_koi_tone(pose.tone);
+    }
+
+    /// Advances to the present and draws a koi in the mini window, in the mood of the
+    /// main one.
+    pub fn draw_mini(&mut self, main: &AppWindow, mini: &MiniWindow) {
+        let now: Instant = Instant::now();
+        let field: (f32, f32) = (mini.get_koi_field_width(), mini.get_koi_field_height());
+        self.advance(main, field, now);
+        let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
+        mini.set_koi_outline(pose.outline.into());
+        if let Some(waves) = pose.waves {
+            mini.set_koi_waves(ModelRc::new(VecModel::from(waves)));
+        }
+        mini.set_koi_tone(pose.tone);
+    }
+
+    /// Swims inside `field` and ages the voice, following what `window` is doing.
+    fn advance(&mut self, window: &AppWindow, field: (f32, f32), now: Instant) {
         let step: f32 = (now - self.previous).as_secs_f32().min(0.1);
         let time: f32 = (now - self.started).as_secs_f32();
         self.previous = now;
@@ -411,11 +445,8 @@ impl Animation {
             self.swimmer.looping = LOOP_SECONDS;
         }
         self.leaving = leaving;
-        let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
         self.swimmer.swim(step, time, self.pace, field);
         self.ripple(window, step, time);
-        self.leave_wake(window);
-        self.show(window, (now - self.mood_since).as_secs_f32());
     }
 
     /// Whether this frame can be skipped: the window is minimized, or the koi rests
@@ -463,9 +494,8 @@ impl Animation {
         self.ripples.wake(window, point);
     }
 
-    /// Hands the outline, the waves and the colors to the window, `age` seconds into
-    /// the current mood.
-    fn show(&mut self, window: &AppWindow, age: f32) {
+    /// The outline, the waves and the colors `age` seconds into the current mood.
+    fn pose(&mut self, age: f32) -> Pose {
         let beating: bool = matches!(self.mood, Mood::Asking | Mood::Reminding) && age % 2.8 < 1.4;
         let beat: f32 = if beating {
             (age % 0.7 / 0.7 * PI).sin().powi(2)
@@ -478,13 +508,14 @@ impl Animation {
             0.0
         };
         let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15;
-        window.set_koi_outline(self.swimmer.outline(puff, shake).into());
-        if self.waves_shown || !self.waves.is_empty() {
-            let waves: Vec<KoiWave> = self.waves.iter().map(Wave::shape).collect();
-            window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
-            self.waves_shown = !self.waves.is_empty();
+        let waves: Option<Vec<KoiWave>> = (self.waves_shown || !self.waves.is_empty())
+            .then(|| self.waves.iter().map(Wave::shape).collect());
+        self.waves_shown = !self.waves.is_empty();
+        Pose {
+            outline: self.swimmer.outline(puff, shake),
+            waves,
+            tone: self.mood.tone(),
         }
-        window.set_koi_tone(self.mood.tone());
     }
 
     /// Decides the mood from what the window shows and whether the voice sounds.

@@ -66,7 +66,7 @@ To open any folder with `koi .`, run `cargo install --path .`.
 
 ## Keyboard shortcuts
 
-`Ctrl` + `K` command palette · `Ctrl` + `N` new chat · `Ctrl` + `H` history ·
+`Ctrl` + `Shift` + `K` mini window, from anywhere · `Ctrl` + `K` command palette · `Ctrl` + `N` new chat · `Ctrl` + `H` history ·
 `Ctrl` + `B` sidebar
 
 ## More

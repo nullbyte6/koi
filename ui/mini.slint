@@ -1,0 +1,223 @@
+//! Small window that floats over everything else: the koi, the latest reply and a field
+//! to ask, opened from anywhere with Ctrl + Shift + K.
+
+import { ScrollView } from "std-widgets.slint";
+import { Fish, KoiTone, KoiWave } from "fish.slint";
+import { Icon, IconButton } from "icons.slint";
+import { PermissionCard } from "permission.slint";
+import { Theme } from "theme.slint";
+import { VoiceMode } from "desk.slint";
+
+/// The koi swimming over the desktop with a card below it. Escape hides it.
+export component MiniWindow inherits Window {
+    in property <string> reply;
+    in property <string> error-text;
+    in property <string> confirmation;
+    in property <string> confirmation-action;
+    in property <bool> busy;
+    in property <VoiceMode> voice-mode;
+    in property <string> recording-time;
+    in property <string> koi-outline;
+    in property <[KoiWave]> koi-waves;
+    in property <KoiTone> koi-tone;
+    in-out property <string> prompt <=> input.text;
+    out property <float> koi-field-width: water.field-width;
+    out property <float> koi-field-height: water.field-height;
+
+    callback send();
+    callback stop();
+    callback answer(bool);
+    callback record-note();
+    callback finish-recording();
+    callback cancel-recording();
+    callback expand();
+    callback dismiss();
+    callback drag();
+
+    property <bool> recording: root.voice-mode == VoiceMode.note
+        || root.voice-mode == VoiceMode.dictation;
+    property <bool> working: root.busy || root.voice-mode == VoiceMode.transcribing;
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    title: "Koi mini";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+    width: 380px;
+    height: column.preferred-height;
+
+    column := VerticalLayout {
+        Rectangle {
+            height: 180px;
+            clip: true;
+
+            water := Fish {
+                unit: 0.6px;
+                outline: root.koi-outline;
+                waves: root.koi-waves;
+                tone: root.koi-tone;
+            }
+
+            TouchArea {
+                mouse-cursor: move;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down
+                            && event.button == PointerEventButton.left) {
+                        root.drag();
+                    }
+                }
+            }
+        }
+
+        if root.confirmation-action != "": PermissionCard {
+            action: root.confirmation-action;
+            detail: root.confirmation;
+            answer(approved) => {
+                root.answer(approved);
+            }
+        }
+
+        Rectangle {
+            border-radius: 18px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.background;
+
+            VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+
+                if root.reply != "": Rectangle {
+                    height: min(answered.preferred-height, 220px);
+
+                    ScrollView {
+                        content-width: self.visible-width;
+
+                        VerticalLayout {
+                            alignment: start;
+
+                            answered := Text {
+                                text: root.reply;
+                                color: Theme.foreground;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+
+                if root.error-text != "": Text {
+                    text: root.error-text;
+                    color: #e5484d;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 34px;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: input.has-focus ? Theme.accent : Theme.outline;
+                        clip: true;
+
+                        if input.text == "" || root.recording: Text {
+                            x: 10px;
+                            height: parent.height;
+                            text: root.recording ? root.recording-time
+                                : root.working ? @tr("Thinking…") : @tr("Write a message");
+                            color: Theme.gray;
+                            accessible-role: none;
+                            vertical-alignment: center;
+                        }
+
+                        input := TextInput {
+                            x: 10px;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            visible: !root.recording;
+                            color: Theme.foreground;
+                            vertical-alignment: center;
+                            accessible-label: @tr("Write a message");
+
+                            accepted => {
+                                root.send();
+                            }
+
+                            key-pressed(event) => {
+                                if (event.text == Key.Escape) {
+                                    root.dismiss();
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
+                    }
+
+                    IconButton {
+                        label: root.recording ? @tr("Cancel recording") : @tr("Record a voice note");
+                        clicked => {
+                            if (root.recording) {
+                                root.cancel-recording();
+                            } else {
+                                root.record-note();
+                            }
+                        }
+
+                        Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            commands: root.recording ? "M 6 6 L 18 18 M 18 6 L 6 18"
+                                : "M 9 6 A 3 3 0 0 1 15 6 L 15 11 A 3 3 0 0 1 9 11 Z M 5 11 A 7 7 0 0 0 19 11 M 12 18 L 12 21";
+                            color: Theme.foreground;
+                            stroke-width: 1.5px;
+                        }
+                    }
+
+                    IconButton {
+                        label: root.busy ? @tr("Stop") : @tr("Send");
+                        filled: true;
+                        clicked => {
+                            if (root.recording) {
+                                root.finish-recording();
+                            } else if (root.busy) {
+                                root.stop();
+                            } else {
+                                root.send();
+                            }
+                        }
+
+                        Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            commands: root.busy ? "M 7 7 L 17 7 L 17 17 L 7 17 Z"
+                                : "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11";
+                            color: Theme.accent-foreground;
+                        }
+                    }
+
+                    IconButton {
+                        label: @tr("Open the whole window");
+                        clicked => {
+                            root.expand();
+                        }
+
+                        Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            commands: "M 14 4 L 20 4 L 20 10 M 20 4 L 13 11 M 10 20 L 4 20 L 4 14 M 4 20 L 11 13";
+                            color: Theme.foreground;
+                            stroke-width: 1.5px;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

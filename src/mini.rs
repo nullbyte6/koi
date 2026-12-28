@@ -1,0 +1,335 @@
+//! The mini window: a small koi over the other applications that shows the same chat as
+//! the main window, and the global shortcut that opens it.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use global_hotkey::hotkey::{Code, HotKey, Modifiers};
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+use koi::speech::Speaker;
+use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::winit::dpi::{PhysicalPosition, PhysicalSize};
+use slint::winit_030::winit::monitor::MonitorHandle;
+use slint::winit_030::winit::platform::windows::WindowExtWindows;
+use slint::winit_030::winit::window::Window as WinitWindow;
+use slint::{
+    CloseRequestResponse, ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer,
+    TimerMode, Weak,
+};
+
+use crate::fish::{self, Animation};
+use crate::{AppWindow, ChatEntry, EntryKind, MiniWindow, Theme, VoiceMode};
+
+/// Space left between the mini window and the right edge of the screen, in pixels.
+const SIDE_GAP: u32 = 24;
+
+/// Space left below the mini window, which clears the taskbar, in pixels.
+const BOTTOM_GAP: u32 = 72;
+
+/// The mini window and what it takes to keep it up to date.
+struct Mini {
+    main: Weak<AppWindow>,
+    window: MiniWindow,
+    koi: RefCell<Animation>,
+    frames: Timer,
+    height: Cell<u32>,
+    placed: Cell<bool>,
+    hidden_for_capture: Cell<bool>,
+    main_was_minimized: Cell<bool>,
+}
+
+impl Mini {
+    /// Shows the mini window, or hides it if it is showing.
+    fn toggle(self: &Rc<Self>) {
+        if self.window.window().is_visible() {
+            self.hide();
+        } else {
+            self.show();
+        }
+    }
+
+    /// Puts the mini window on screen with the keyboard in its field.
+    fn show(self: &Rc<Self>) {
+        let Some(main) = self.main.upgrade() else {
+            return;
+        };
+        self.mirror(&main);
+        if let Err(error) = self.window.show() {
+            main.set_error_text(format!("Could not open the mini window: {error}").into());
+            return;
+        }
+        let shared: Rc<Self> = self.clone();
+        self.frames
+            .start(TimerMode::Repeated, fish::FRAME, move || shared.refresh());
+        self.focus();
+    }
+
+    /// Takes the mini window off the screen.
+    fn hide(&self) {
+        self.frames.stop();
+        if let Err(error) = self.window.hide()
+            && let Some(main) = self.main.upgrade()
+        {
+            main.set_error_text(format!("Could not close the mini window: {error}").into());
+        }
+    }
+
+    /// Gives the mini window the focus of Windows and of its field.
+    fn focus(&self) {
+        self.window
+            .window()
+            .with_winit_window(|native: &WinitWindow| {
+                native.set_skip_taskbar(true);
+                native.focus_window();
+            });
+        self.window.invoke_focus_input();
+    }
+
+    /// Brings the mini window up to date: its content, its koi and its place.
+    fn refresh(&self) {
+        let Some(main) = self.main.upgrade() else {
+            return;
+        };
+        self.mirror(&main);
+        self.koi.borrow_mut().draw_mini(&main, &self.window);
+        self.place();
+    }
+
+    /// Copies what the main window shows.
+    fn mirror(&self, main: &AppWindow) {
+        self.window.set_reply(latest_reply(main));
+        self.window.set_error_text(main.get_error_text());
+        self.window.set_confirmation(main.get_confirmation());
+        self.window
+            .set_confirmation_action(main.get_confirmation_action());
+        self.window.set_busy(main.get_busy());
+        self.window.set_voice_mode(main.get_voice_mode());
+        self.window.set_recording_time(main.get_recording_time());
+        let theme: Theme<'_> = main.global::<Theme>();
+        let own: Theme<'_> = self.window.global::<Theme>();
+        own.set_custom_accent(theme.get_custom_accent());
+        own.set_chosen_accent(theme.get_chosen_accent());
+        own.set_high_contrast(theme.get_high_contrast());
+    }
+
+    /// Starts in the lower right corner and then keeps the lower edge still while the
+    /// height changes, wherever the user dragged the window.
+    fn place(&self) {
+        self.window
+            .window()
+            .with_winit_window(|native: &WinitWindow| {
+                let size: PhysicalSize<u32> = native.outer_size();
+                if size.height == 0 {
+                    return;
+                }
+                let previous: u32 = self.height.replace(size.height);
+                if !self.placed.get() {
+                    self.placed.set(corner(native, size));
+                    self.focus_native(native);
+                } else if previous != size.height
+                    && let Ok(position) = native.outer_position()
+                {
+                    let grown: i32 = size.height as i32 - previous as i32;
+                    native
+                        .set_outer_position(PhysicalPosition::new(position.x, position.y - grown));
+                }
+            });
+    }
+
+    /// Takes the focus once the native window exists.
+    fn focus_native(&self, native: &WinitWindow) {
+        native.set_skip_taskbar(true);
+        native.focus_window();
+        self.window.invoke_focus_input();
+    }
+
+    /// Sends what was typed through the main window, keeping what is half written there.
+    fn send(&self) {
+        let Some(main) = self.main.upgrade() else {
+            return;
+        };
+        let text: SharedString = self.window.get_prompt();
+        if text.trim().is_empty() || main.get_busy() || main.get_voice_mode() != VoiceMode::Idle {
+            return;
+        }
+        let draft: SharedString = main.get_prompt();
+        main.set_prompt(text);
+        main.invoke_send();
+        main.set_prompt(draft);
+        self.window.set_prompt(SharedString::new());
+    }
+
+    /// Hides the mini window and brings back the main one.
+    fn expand(&self) {
+        self.hide();
+        if let Some(main) = self.main.upgrade() {
+            main.window().set_minimized(false);
+            main.window()
+                .with_winit_window(|native: &WinitWindow| native.focus_window());
+            main.invoke_focus_prompt();
+        }
+    }
+
+    /// Gets both windows out of the way of a picture of the screen, or brings back the
+    /// ones that were showing.
+    fn step_aside(self: &Rc<Self>, aside: bool) {
+        let Some(main) = self.main.upgrade() else {
+            return;
+        };
+        if aside {
+            self.main_was_minimized.set(main.window().is_minimized());
+            self.hidden_for_capture
+                .set(self.window.window().is_visible());
+            if self.hidden_for_capture.get() {
+                self.hide();
+            }
+            main.window().set_minimized(true);
+        } else {
+            main.window().set_minimized(self.main_was_minimized.get());
+            if self.hidden_for_capture.take() {
+                self.show();
+            }
+        }
+    }
+}
+
+/// Moves the window to the lower right corner of its screen, and tells whether it could.
+fn corner(native: &WinitWindow, size: PhysicalSize<u32>) -> bool {
+    let Some(monitor): Option<MonitorHandle> = native.current_monitor() else {
+        return false;
+    };
+    let screen: PhysicalSize<u32> = monitor.size();
+    let origin: PhysicalPosition<i32> = monitor.position();
+    native.set_outer_position(PhysicalPosition::new(
+        origin.x + screen.width.saturating_sub(size.width + SIDE_GAP) as i32,
+        origin.y + screen.height.saturating_sub(size.height + BOTTOM_GAP) as i32,
+    ));
+    true
+}
+
+/// The newest message since the last one of the user, if there is any.
+fn latest_reply(main: &AppWindow) -> SharedString {
+    let entries: ModelRc<ChatEntry> = main.get_entries();
+    entries
+        .row_count()
+        .checked_sub(1)
+        .and_then(|row: usize| entries.row_data(row))
+        .filter(|entry: &ChatEntry| !matches!(entry.kind, EntryKind::User | EntryKind::Voice))
+        .map(|entry: ChatEntry| entry.content)
+        .unwrap_or_default()
+}
+
+/// Wires the controls of the mini window to the main one.
+fn connect_controls(mini: &Rc<Mini>) {
+    let shared: Rc<Mini> = mini.clone();
+    mini.window.on_send(move || shared.send());
+
+    let shared: Rc<Mini> = mini.clone();
+    mini.window.on_expand(move || shared.expand());
+
+    let shared: Rc<Mini> = mini.clone();
+    mini.window.on_dismiss(move || shared.hide());
+
+    let shared: Rc<Mini> = mini.clone();
+    mini.window.on_drag(move || {
+        shared
+            .window
+            .window()
+            .with_winit_window(|native: &WinitWindow| native.drag_window());
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_stop(move || {
+        if let Some(main) = main.upgrade() {
+            main.invoke_stop();
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_answer(move |approved: bool| {
+        if let Some(main) = main.upgrade() {
+            main.invoke_answer(approved);
+        }
+    });
+
+    connect_voice(mini);
+}
+
+/// Wires the voice note buttons of the mini window.
+fn connect_voice(mini: &Rc<Mini>) {
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_record_note(move || {
+        if let Some(main) = main.upgrade() {
+            main.invoke_record_note();
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_finish_recording(move || {
+        if let Some(main) = main.upgrade() {
+            main.invoke_finish_recording();
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_cancel_recording(move || {
+        if let Some(main) = main.upgrade() {
+            main.invoke_cancel_recording();
+        }
+    });
+}
+
+/// Registers Ctrl + Shift + K for the whole of Windows. It works while the returned
+/// manager lives.
+fn register_shortcut(window: &AppWindow) -> Result<GlobalHotKeyManager, global_hotkey::Error> {
+    let manager: GlobalHotKeyManager = GlobalHotKeyManager::new()?;
+    manager.register(HotKey::new(
+        Some(Modifiers::CONTROL | Modifiers::SHIFT),
+        Code::KeyK,
+    ))?;
+    let handle: Weak<AppWindow> = window.as_weak();
+    GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+        if event.state == HotKeyState::Pressed {
+            let _ = handle.upgrade_in_event_loop(|window: AppWindow| window.invoke_toggle_mini());
+        }
+    }));
+    Ok(manager)
+}
+
+/// Creates the mini window and its shortcut. Closing the main window ends Koi even if
+/// the mini one is showing.
+pub fn connect(
+    window: &AppWindow,
+    speaker: Speaker,
+) -> Result<Option<GlobalHotKeyManager>, PlatformError> {
+    let mini: Rc<Mini> = Rc::new(Mini {
+        main: window.as_weak(),
+        window: MiniWindow::new()?,
+        koi: RefCell::new(Animation::new(speaker, Default::default())),
+        frames: Timer::default(),
+        height: Cell::new(0),
+        placed: Cell::new(false),
+        hidden_for_capture: Cell::new(false),
+        main_was_minimized: Cell::new(false),
+    });
+    connect_controls(&mini);
+
+    let shared: Rc<Mini> = mini.clone();
+    window.on_toggle_mini(move || shared.toggle());
+
+    window.on_step_aside(move |aside: bool| mini.step_aside(aside));
+
+    window.window().on_close_requested(|| {
+        let _ = slint::quit_event_loop();
+        CloseRequestResponse::HideWindow
+    });
+
+    match register_shortcut(window) {
+        Ok(manager) => Ok(Some(manager)),
+        Err(error) => {
+            window
+                .set_error_text(format!("Ctrl + Shift + K only works inside Koi: {error}").into());
+            Ok(None)
+        }
+    }
+}

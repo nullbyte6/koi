@@ -11,6 +11,7 @@ mod display;
 mod fish;
 mod fork;
 mod memories;
+mod mini;
 mod narrator;
 mod notify;
 mod ripples;
@@ -27,6 +28,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use global_hotkey::GlobalHotKeyManager;
 use koi::agent::{Agent, CONTEXT_TOKENS};
 use koi::attachments::{self, Attachment};
 use koi::audio::Clip;
@@ -314,6 +316,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
+    let _shortcut: Option<GlobalHotKeyManager> = mini::connect(&window, speaker.clone())?;
     let _listener: Timer =
         voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
@@ -582,7 +585,7 @@ fn apply_event(
     event: ReplyEvent,
 ) {
     if let ReplyEvent::StepAside(aside) = event {
-        window.window().set_minimized(aside);
+        window.invoke_step_aside(aside);
         return;
     }
     if turn != session.turn || !window.get_busy() {

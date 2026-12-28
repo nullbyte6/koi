@@ -388,3 +388,12 @@ msgstr "S"
 msgctxt "Sun"
 msgid "S"
 msgstr "D"
+
+msgid "Thinking…"
+msgstr "Pensando…"
+
+msgid "Record a voice note"
+msgstr "Grabar una nota de voz"
+
+msgid "Open the whole window"
+msgstr "Abrir la ventana completa"
