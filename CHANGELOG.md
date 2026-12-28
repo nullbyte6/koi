@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add Preferences to the settings: personality, tone and response length, applied at once.
 - Add Ctrl + H to open or close the History, and Ctrl + N to start a new chat.
 - Add a New Chat button and a History section that keeps the chats, titled by the model.
 - Update the logo to the shape of the icon, with the yin in a dim gray, and

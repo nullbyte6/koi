@@ -195,8 +195,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         model_path,
     } = create_application()?;
     let pinned: Vec<Memory> = store.pinned_memories()?;
+    let settings: Settings = Settings::load(&settings_path);
+    let mut conversation: Conversation = Conversation::new(&workspace, &pinned);
+    conversation.set_style(settings.style());
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
-        conversation: Conversation::new(&workspace, &pinned),
+        conversation,
         turn: 0,
         task: None,
         confirmation: None,
@@ -208,8 +211,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             runtime: runtime.handle().clone(),
         },
     }));
-
-    let settings: Settings = Settings::load(&settings_path);
 
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());

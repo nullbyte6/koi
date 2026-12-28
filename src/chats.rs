@@ -150,7 +150,8 @@ pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path:
     let mut session: MutexGuard<'_, Session> = lock(&conversing.session);
     session.turn += 1;
     session.chat = None;
-    session.conversation = Conversation::new(workspace, &pinned);
+    session.conversation.replace_memories(workspace, &pinned);
+    session.conversation.resume(Vec::new());
     conversing.agent.set_tainted(false);
     show(window, &[]);
     window.set_error_text(SharedString::new());

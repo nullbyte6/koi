@@ -231,3 +231,54 @@ msgstr "Aún no hay chats"
 
 msgid "Delete chat"
 msgstr "Borrar chat"
+
+msgid "Preferences"
+msgstr "Preferencias"
+
+msgid "Personality"
+msgstr "Personalidad"
+
+msgid "Balanced"
+msgstr "Equilibrada"
+
+msgid "Curious"
+msgstr "Curiosa"
+
+msgid "Playful"
+msgstr "Juguetona"
+
+msgid "Patient"
+msgstr "Paciente"
+
+msgid "Candid"
+msgstr "Sincera"
+
+msgid "Tone"
+msgstr "Tono"
+
+msgid "Natural"
+msgstr "Natural"
+
+msgid "Warm"
+msgstr "Cálido"
+
+msgid "Casual"
+msgstr "Informal"
+
+msgid "Formal"
+msgstr "Formal"
+
+msgid "Direct"
+msgstr "Directo"
+
+msgid "Response length"
+msgstr "Tamaño de las respuestas"
+
+msgid "Short"
+msgstr "Corto"
+
+msgid "Medium"
+msgstr "Medio"
+
+msgid "Long"
+msgstr "Largo"

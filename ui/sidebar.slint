@@ -47,6 +47,13 @@ export global Preferences {
     in property <SliderLimits> gain-limits;
     in-out property <int> gain;
 
+    in property <int> personality-index;
+    in property <int> tone-index;
+    in property <int> length-index;
+
+    callback choose-personality(int);
+    callback choose-tone(int);
+    callback choose-length(int);
     callback choose-language(int);
     callback choose-voice(int);
     callback choose-accent(int);
@@ -227,9 +234,72 @@ component Swatch inherits Rectangle {
     }
 }
 
-/// Voice, accent color and loudness.
+/// Dropdown with its name above it.
+component NamedDropdown inherits VerticalLayout {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> selected;
+
+    callback chosen(int);
+
+    spacing: 4px;
+
+    Text {
+        text: root.label;
+        accessible-role: none;
+    }
+
+    Dropdown {
+        label: root.label;
+        options: root.options;
+        selected: root.selected;
+        chosen(index) => {
+            root.chosen(index);
+        }
+    }
+}
+
+/// How Koi talks.
+component StyleOptions inherits VerticalLayout {
+    spacing: 8px;
+
+    Caption {
+        text: @tr("Preferences");
+    }
+
+    NamedDropdown {
+        label: @tr("Personality");
+        options: [@tr("Balanced"), @tr("Curious"), @tr("Playful"), @tr("Patient"), @tr("Candid")];
+        selected: Preferences.personality-index;
+        chosen(index) => {
+            Preferences.choose-personality(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Tone");
+        options: [@tr("Natural"), @tr("Warm"), @tr("Casual"), @tr("Formal"), @tr("Direct")];
+        selected: Preferences.tone-index;
+        chosen(index) => {
+            Preferences.choose-tone(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Response length");
+        options: [@tr("Short"), @tr("Medium"), @tr("Long")];
+        selected: Preferences.length-index;
+        chosen(index) => {
+            Preferences.choose-length(index);
+        }
+    }
+}
+
+/// Style of the replies, voice, accent color and loudness.
 component SettingsPage inherits VerticalLayout {
     spacing: 8px;
+
+    StyleOptions { }
 
     Caption {
         text: @tr("Language");

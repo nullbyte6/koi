@@ -6,6 +6,7 @@ use ollama_rs::generation::chat::{ChatMessage, MessageRole};
 use tokio::sync::oneshot;
 
 use crate::store::Memory;
+use crate::style::Style;
 
 /// Progress of a reply that is being generated.
 pub enum ReplyEvent {
@@ -25,6 +26,8 @@ pub struct ConfirmationRequest {
 
 /// Messages exchanged so far, including the turn in progress.
 pub struct Conversation {
+    base: String,
+    style: Style,
     history: Vec<ChatMessage>,
     pending_reply: String,
 }
@@ -36,7 +39,7 @@ impl Conversation {
     pub fn new(workspace: &Path, pinned: &[Memory]) -> Self {
         let mut instructions: String = format!(
             "You are Koi, a desktop assistant for Windows. \
-             Answer clearly and briefly, in the user's language. \
+             Answer clearly, in the user's language. \
              Your file tools only work inside the folder {}; use paths relative to it. \
              Use remember only when the user asks you to remember something or states a lasting fact about themselves, \
              search_memory to retrieve it and create_reminder to notify them later. \
@@ -50,16 +53,36 @@ impl Conversation {
                 instructions.push_str(&format!("\n{}: {}", memory.id, memory.content));
             }
         }
-        Self {
-            history: vec![ChatMessage::system(instructions)],
+        let mut conversation: Self = Self {
+            base: instructions,
+            style: Style::default(),
+            history: Vec::new(),
             pending_reply: String::new(),
+        };
+        conversation.write_instructions();
+        conversation
+    }
+
+    /// Changes how the replies are worded, from the next one on.
+    pub fn set_style(&mut self, style: Style) {
+        self.style = style;
+        self.write_instructions();
+    }
+
+    /// Puts the system instructions, with the current style, ahead of the messages.
+    fn write_instructions(&mut self) {
+        let message: ChatMessage =
+            ChatMessage::system(format!("{}\n\n{}", self.base, self.style.instructions()));
+        match self.history.first_mut() {
+            Some(first) => *first = message,
+            None => self.history.push(message),
         }
     }
 
     /// Rewrites the system instructions after the pinned facts changed.
     pub fn replace_memories(&mut self, workspace: &Path, pinned: &[Memory]) {
-        let instructions: Vec<ChatMessage> = Self::new(workspace, pinned).history;
-        self.history.splice(..1, instructions);
+        self.base = Self::new(workspace, pinned).base;
+        self.write_instructions();
     }
 
     /// Messages of the chat, without the system instructions.

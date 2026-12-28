@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::slider::SliderRange;
+use crate::style::{Length, Personality, Style, Tone};
 
 /// Smallest interface zoom, in percent.
 const MIN_ZOOM: u32 = 70;
@@ -92,6 +93,9 @@ pub struct Settings {
     pub narrator: bool,
     pub listen_for_name: bool,
     pub language: String,
+    pub personality: Personality,
+    pub tone: Tone,
+    pub length: Length,
 }
 
 impl Default for Settings {
@@ -108,6 +112,9 @@ impl Default for Settings {
             narrator: false,
             listen_for_name: false,
             language: LANGUAGES[0].to_string(),
+            personality: Personality::default(),
+            tone: Tone::default(),
+            length: Length::default(),
         }
     }
 }
@@ -124,6 +131,15 @@ impl Settings {
             volume: VOLUME.snap(settings.volume),
             gain: GAIN.snap(settings.gain),
             ..settings
+        }
+    }
+
+    /// Personality, tone and length of the replies.
+    pub fn style(&self) -> Style {
+        Style {
+            personality: self.personality,
+            tone: self.tone,
+            length: self.length,
         }
     }
 

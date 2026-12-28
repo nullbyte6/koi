@@ -10,6 +10,7 @@ pub mod settings;
 pub mod slider;
 pub mod speech;
 pub mod store;
+pub mod style;
 pub mod system;
 pub mod tools;
 pub mod transcribe;

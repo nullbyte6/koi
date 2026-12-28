@@ -5,16 +5,18 @@ use std::cell::{RefCell, RefMut};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::MutexGuard;
 
 use koi::settings::{ACCENTS, Accent, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
+use koi::style::{Length, Personality, Tone};
 use koi::voice_server;
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
-    AccentChoice, AppWindow, Chats, Conversing, Erasure, Preferences, SliderLimits, Switch, Theme,
-    chats, display,
+    AccentChoice, AppWindow, Chats, Conversing, Erasure, Preferences, Session, SliderLimits,
+    Switch, Theme, chats, display, lock,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -42,10 +44,17 @@ impl Sidebar {
             level: settings.voice_level(),
             muted: settings.muted,
         });
+        self.apply_to_conversation(&settings);
         self.show(window, &settings);
         if let Err(error) = settings.save(&self.settings_path) {
             window.set_error_text(format!("Could not save the settings: {error}").into());
         }
+    }
+
+    /// Makes the next reply follow the chosen style.
+    fn apply_to_conversation(&self, settings: &Settings) {
+        let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
+        session.conversation.set_style(settings.style());
     }
 
     /// Writes the preferences into the controls and colors the window with the accent.
@@ -59,6 +68,9 @@ impl Sidebar {
         preferences.set_volume(settings.volume);
         show_language(window, &settings.language);
         preferences.set_gain(settings.gain);
+        preferences.set_personality_index(position(&Personality::ALL, settings.personality));
+        preferences.set_tone_index(position(&Tone::ALL, settings.tone));
+        preferences.set_length_index(position(&Length::ALL, settings.length));
         preferences.set_muted(settings.muted);
         preferences.set_high_contrast(settings.high_contrast);
         preferences.set_narrator(settings.narrator);
@@ -133,6 +145,14 @@ impl Sidebar {
         chats::clear(window, &self.conversing, &self.folders.workspace);
         window.global::<Chats>().invoke_refresh();
     }
+}
+
+/// Place of a choice in the list that offers it.
+fn position<T: PartialEq>(choices: &[T], chosen: T) -> i32 {
+    choices
+        .iter()
+        .position(|choice: &T| *choice == chosen)
+        .map_or(-1, |index: usize| index as i32)
 }
 
 /// Translates the interface at once and marks the chosen language.
@@ -245,6 +265,8 @@ pub fn connect(
         }
     });
 
+    connect_choices(window, &sidebar);
+
     let handle: Weak<AppWindow> = window.as_weak();
     preferences.on_change_gain(move |gain: i32| {
         if let Some(window) = handle.upgrade() {
@@ -253,6 +275,41 @@ pub fn connect(
             });
         }
     });
+}
+
+/// Stores the personality, tone and length that the user picks.
+fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    preferences.on_choose_personality(choose(window, sidebar, &Personality::ALL, |settings| {
+        &mut settings.personality
+    }));
+    preferences.on_choose_tone(choose(window, sidebar, &Tone::ALL, |settings| {
+        &mut settings.tone
+    }));
+    preferences.on_choose_length(choose(window, sidebar, &Length::ALL, |settings| {
+        &mut settings.length
+    }));
+}
+
+/// Handler of a dropdown that saves the picked choice into the field of the settings.
+fn choose<T: Copy + 'static>(
+    window: &AppWindow,
+    sidebar: &Rc<Sidebar>,
+    choices: &'static [T],
+    field: fn(&mut Settings) -> &mut T,
+) -> impl FnMut(i32) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    move |index: i32| {
+        let choice: Option<&T> = usize::try_from(index)
+            .ok()
+            .and_then(|index: usize| choices.get(index));
+        if let (Some(window), Some(choice)) = (handle.upgrade(), choice) {
+            shared.change(&window, |settings: &mut Settings| {
+                *field(settings) = *choice
+            });
+        }
+    }
 }
 
 /// Fills the lists of voices and accents and the limits of the sliders.
