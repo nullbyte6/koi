@@ -1,0 +1,215 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "About"
+msgstr "Acerca de"
+
+msgid "Accent color"
+msgstr "Color de acento"
+
+msgid "Accessibility"
+msgstr "Accesibilidad"
+
+msgid "Add memory"
+msgstr "Añadir recuerdo"
+
+msgid "Allow"
+msgstr "Permitir"
+
+msgid "Always keep in mind"
+msgstr "Tenerlo siempre presente"
+
+msgid "Always kept in mind"
+msgstr "Siempre presente"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Cancel recording"
+msgstr "Cancelar la grabación"
+
+msgid "Collapse the sidebar"
+msgstr "Contraer la barra lateral"
+
+msgid "Command"
+msgstr "Comando"
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid "Context window"
+msgstr "Ventana de contexto"
+
+msgid "Danger zone"
+msgstr "Zona de peligro"
+
+msgid "Data folder"
+msgstr "Carpeta de datos"
+
+msgid "Delete"
+msgstr "Borrar"
+
+msgid "Delete everything"
+msgstr "Borrar todo"
+
+msgid "Delete logs"
+msgstr "Borrar registros"
+
+msgid "Delete memories"
+msgstr "Borrar recuerdos"
+
+msgid "Deny"
+msgstr "Denegar"
+
+msgid "Dictate"
+msgstr "Dictar"
+
+msgid "Documents folder"
+msgstr "Carpeta de documentos"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Empties the record of tool calls and the log of the voice."
+msgstr "Vacía el historial de herramientas y el registro de la voz."
+
+msgid "Expand the sidebar"
+msgstr "Expandir la barra lateral"
+
+msgid "Finish dictation"
+msgstr "Terminar el dictado"
+
+msgid "Forgets everything Koi remembers about you and clears the conversation. The logs may still quote it."
+msgstr "Olvida todo lo que Koi recuerda de ti y vacía la conversación. Los registros aún pueden citarlo."
+
+msgid "Gain"
+msgstr "Ganancia"
+
+msgid "Graphics"
+msgstr "Gráfica"
+
+msgid "High contrast"
+msgstr "Alto contraste"
+
+msgid "Installed RAM"
+msgstr "RAM instalada"
+
+msgid "Koi asks for permission"
+msgstr "Koi pide permiso"
+
+msgid "Koi remembers nothing yet"
+msgstr "Koi aún no recuerda nada"
+
+msgid "Koi version"
+msgstr "Versión de Koi"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "License"
+msgstr "Licencia"
+
+msgid "Listening"
+msgstr "Escucha"
+
+msgid "Loudness"
+msgstr "Sonido"
+
+msgid "Memories"
+msgstr "Recuerdos"
+
+msgid "Memories, reminders, logs, file backups, settings and the conversation. Your files in Documents\\Koi and the installed models stay."
+msgstr "Recuerdos, recordatorios, registros, copias de archivos, ajustes y la conversación. Tus archivos en Documents\\Koi y los modelos instalados se conservan."
+
+msgid "Memory"
+msgstr "Recuerdo"
+
+msgid "Mute Koi"
+msgstr "Silenciar a Koi"
+
+msgid "Narrator"
+msgstr "Narrador"
+
+msgid "New memory"
+msgstr "Nuevo recuerdo"
+
+msgid "No commands yet"
+msgstr "Aún no hay comandos"
+
+msgid "Ollama model"
+msgstr "Modelo de Ollama"
+
+msgid "Operating system"
+msgstr "Sistema operativo"
+
+msgid "Play voice note"
+msgstr "Reproducir la nota de voz"
+
+msgid "Processor"
+msgstr "Procesador"
+
+msgid "Reading the system details…"
+msgstr "Leyendo los datos del sistema…"
+
+msgid "Record voice note"
+msgstr "Grabar nota de voz"
+
+msgid "Reminder"
+msgstr "Recordatorio"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Send"
+msgstr "Enviar"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Something to remember"
+msgstr "Algo que recordar"
+
+msgid "Speech to text"
+msgstr "Voz a texto"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Stop and listen when I say Koi"
+msgstr "Parar y escuchar si digo Koi"
+
+msgid "Stop voice note"
+msgstr "Parar la nota de voz"
+
+msgid "System details"
+msgstr "Datos del sistema"
+
+msgid "The voice is not installed"
+msgstr "La voz no está instalada"
+
+msgid "Transcribing…"
+msgstr "Transcribiendo…"
+
+msgid "Type a command"
+msgstr "Escribe un comando"
+
+msgid "Use the Windows accent"
+msgstr "Usar el acento de Windows"
+
+msgid "Voice"
+msgstr "Voz"
+
+msgid "Voice model"
+msgstr "Modelo de voz"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "Wait for Koi to finish"
+msgstr "Espera a que Koi termine"
+
+msgid "Write a message"
+msgstr "Escribe un mensaje"

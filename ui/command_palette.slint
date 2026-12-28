@@ -60,7 +60,7 @@ export component CommandPalette inherits Rectangle {
                 if query.text == "": Text {
                     x: 4px;
                     height: parent.height;
-                    text: "Type a command";
+                    text: @tr("Type a command");
                     color: Theme.gray;
                     accessible-role: none;
                     vertical-alignment: center;
@@ -72,7 +72,7 @@ export component CommandPalette inherits Rectangle {
                     height: parent.height;
                     vertical-alignment: center;
                     color: Theme.foreground;
-                    accessible-label: "Command";
+                    accessible-label: @tr("Command");
 
                     edited => {
                         root.selected = 0;
@@ -107,7 +107,7 @@ export component CommandPalette inherits Rectangle {
             }
 
             if Commands.matches.length == 0: Text {
-                text: "No commands yet";
+                text: @tr("No commands yet");
                 color: Theme.gray;
                 horizontal-alignment: center;
             }

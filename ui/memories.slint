@@ -79,18 +79,18 @@ component MemoryCard inherits Rectangle {
         }
 
         if !root.editing && root.item.pinned: Text {
-            text: "Always kept in mind";
+            text: @tr("Always kept in mind");
             color: Theme.gray;
             font-size: 12px;
         }
 
         if root.editing: Field {
-            label: "Memory";
+            label: @tr("Memory");
             text <=> root.draft;
         }
 
         if root.editing: Toggle {
-            label: "Always keep in mind";
+            label: @tr("Always keep in mind");
             checked <=> root.draft-pinned;
         }
 
@@ -99,7 +99,7 @@ component MemoryCard inherits Rectangle {
             spacing: 8px;
 
             ChoiceButton {
-                label: "Edit";
+                label: @tr("Edit");
                 clicked => {
                     root.draft = root.item.content;
                     root.draft-pinned = root.item.pinned;
@@ -108,7 +108,7 @@ component MemoryCard inherits Rectangle {
             }
 
             ChoiceButton {
-                label: "Delete";
+                label: @tr("Delete");
                 clicked => {
                     root.deleting = true;
                 }
@@ -120,7 +120,7 @@ component MemoryCard inherits Rectangle {
             spacing: 8px;
 
             ChoiceButton {
-                label: "Cancel";
+                label: @tr("Cancel");
                 clicked => {
                     root.editing = false;
                     root.deleting = false;
@@ -128,7 +128,7 @@ component MemoryCard inherits Rectangle {
             }
 
             ChoiceButton {
-                label: root.editing ? "Save" : "Confirm";
+                label: root.editing ? @tr("Save") : @tr("Confirm");
                 filled: true;
                 clicked => {
                     if (root.editing) {
@@ -150,13 +150,13 @@ export component MemoriesPage inherits VerticalLayout {
     spacing: 8px;
 
     Field {
-        label: "New memory";
-        placeholder: "Something to remember";
+        label: @tr("New memory");
+        placeholder: @tr("Something to remember");
         text <=> root.draft;
     }
 
     Toggle {
-        label: "Always keep in mind";
+        label: @tr("Always keep in mind");
         checked <=> root.draft-pinned;
     }
 
@@ -164,7 +164,7 @@ export component MemoriesPage inherits VerticalLayout {
         alignment: end;
 
         ChoiceButton {
-            label: "Add memory";
+            label: @tr("Add memory");
             filled: true;
             clicked => {
                 Memories.create(root.draft, root.draft-pinned);
@@ -174,7 +174,7 @@ export component MemoriesPage inherits VerticalLayout {
     }
 
     if Memories.items.length == 0: Text {
-        text: "Koi remembers nothing yet";
+        text: @tr("Koi remembers nothing yet");
         color: Theme.gray;
         wrap: word-wrap;
     }

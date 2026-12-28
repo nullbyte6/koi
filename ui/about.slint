@@ -21,10 +21,27 @@ export global AboutKoi {
 component FactRow inherits VerticalLayout {
     in property <Fact> fact;
 
+    pure function translated(name: string) -> string {
+        return name == "Koi version" ? @tr("Koi version")
+            : name == "License" ? @tr("License")
+            : name == "Ollama model" ? @tr("Ollama model")
+            : name == "Context window" ? @tr("Context window")
+            : name == "Speech to text" ? @tr("Speech to text")
+            : name == "Voice model" ? @tr("Voice model")
+            : name == "Data folder" ? @tr("Data folder")
+            : name == "Documents folder" ? @tr("Documents folder")
+            : name == "Operating system" ? @tr("Operating system")
+            : name == "Processor" ? @tr("Processor")
+            : name == "Graphics" ? @tr("Graphics")
+            : name == "Installed RAM" ? @tr("Installed RAM")
+            : name == "System details" ? @tr("System details")
+            : name;
+    }
+
     spacing: 2px;
 
     Text {
-        text: root.fact.name;
+        text: root.translated(root.fact.name);
         color: Theme.gray;
         font-size: 12px;
     }
@@ -49,7 +66,7 @@ export component AboutPage inherits VerticalLayout {
     }
 
     if AboutKoi.computer.length == 0: Text {
-        text: "Reading the system details…";
+        text: @tr("Reading the system details…");
         color: Theme.gray;
         wrap: word-wrap;
     }

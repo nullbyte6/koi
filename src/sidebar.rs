@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::MutexGuard;
 
 use koi::chat::Conversation;
-use koi::settings::{ACCENTS, Accent, GAIN, Settings, VOLUME};
+use koi::settings::{ACCENTS, Accent, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
 use koi::voice_server;
@@ -59,6 +59,7 @@ impl Sidebar {
             .position(|voice: &String| *voice == settings.voice);
         preferences.set_voice_index(voice_index.map_or(-1, |index: usize| index as i32));
         preferences.set_volume(settings.volume);
+        show_language(window, &settings.language);
         preferences.set_gain(settings.gain);
         preferences.set_muted(settings.muted);
         preferences.set_high_contrast(settings.high_contrast);
@@ -146,6 +147,20 @@ impl Sidebar {
     }
 }
 
+/// Translates the interface at once and marks the chosen language.
+fn show_language(window: &AppWindow, language: &str) {
+    let index: usize = LANGUAGES
+        .iter()
+        .position(|code: &&str| *code == language)
+        .unwrap_or_default();
+    window
+        .global::<Preferences>()
+        .set_language_index(index as i32);
+    if let Err(error) = slint::select_bundled_translation(LANGUAGES[index]) {
+        window.set_error_text(format!("Could not change the language: {error}").into());
+    }
+}
+
 /// Removes a folder and its content, if it exists.
 fn erase_folder(folder: &Path) -> Result<(), String> {
     match fs::remove_dir_all(folder) {
@@ -182,6 +197,19 @@ pub fn connect(
         if let (Some(window), Some(voice)) = (handle.upgrade(), voice) {
             shared.change(&window, |settings: &mut Settings| {
                 settings.voice = voice.clone()
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_choose_language(move |index: i32| {
+        let language: Option<&&str> = usize::try_from(index)
+            .ok()
+            .and_then(|index: usize| LANGUAGES.get(index));
+        if let (Some(window), Some(language)) = (handle.upgrade(), language) {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.language = language.to_string()
             });
         }
     });

@@ -108,7 +108,7 @@ component VoiceNote inherits Rectangle {
             spacing: 10px;
 
             IconButton {
-                label: root.playing ? "Stop voice note" : "Play voice note";
+                label: root.playing ? @tr("Stop voice note") : @tr("Play voice note");
                 clicked => {
                     root.toggle();
                 }
@@ -202,7 +202,7 @@ export component Message inherits VerticalLayout {
 
         Bubble {
             content: root.entry.content;
-            title: root.entry.kind == EntryKind.reminder ? "Reminder" : "";
+            title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
             widest: root.column-width - 80px;
             background: Theme.foreground.with-alpha(0.07);
             border-width: 1px;

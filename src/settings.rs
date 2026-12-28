@@ -72,6 +72,9 @@ pub const ACCENTS: [Accent; 6] = [
     },
 ];
 
+/// Codes of the languages of the interface, in the order they are offered.
+pub const LANGUAGES: [&str; 2] = ["en", "es"];
+
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow
@@ -88,6 +91,7 @@ pub struct Settings {
     pub high_contrast: bool,
     pub narrator: bool,
     pub listen_for_name: bool,
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -103,6 +107,7 @@ impl Default for Settings {
             high_contrast: false,
             narrator: false,
             listen_for_name: false,
+            language: LANGUAGES[0].to_string(),
         }
     }
 }

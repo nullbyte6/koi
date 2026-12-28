@@ -36,6 +36,7 @@ export enum Switch {
 ///
 /// An `accent-index` of -1 follows the accent color of Windows.
 export global Preferences {
+    in property <int> language-index;
     in property <[string]> voices;
     in property <int> voice-index;
     in property <[AccentChoice]> accents;
@@ -45,6 +46,7 @@ export global Preferences {
     in property <SliderLimits> gain-limits;
     in-out property <int> gain;
 
+    callback choose-language(int);
     callback choose-voice(int);
     callback choose-accent(int);
     callback change-volume(int);
@@ -216,17 +218,30 @@ component SettingsPage inherits VerticalLayout {
     spacing: 8px;
 
     Caption {
-        text: "Voice";
+        text: @tr("Language");
+    }
+
+    Dropdown {
+        label: @tr("Language");
+        options: ["English", "Español"];
+        selected: Preferences.language-index;
+        chosen(index) => {
+            Preferences.choose-language(index);
+        }
+    }
+
+    Caption {
+        text: @tr("Voice");
     }
 
     if Preferences.voices.length == 0: Text {
-        text: "The voice is not installed";
+        text: @tr("The voice is not installed");
         color: Theme.gray;
         wrap: word-wrap;
     }
 
     if Preferences.voices.length > 0: Dropdown {
-        label: "Voice";
+        label: @tr("Voice");
         options: Preferences.voices;
         selected: Preferences.voice-index;
         chosen(index) => {
@@ -235,11 +250,11 @@ component SettingsPage inherits VerticalLayout {
     }
 
     Caption {
-        text: "Accent color";
+        text: @tr("Accent color");
     }
 
     OptionRow {
-        label: "Use the Windows accent";
+        label: @tr("Use the Windows accent");
         selected: Preferences.accent-index < 0;
         clicked => {
             Preferences.choose-accent(-1);
@@ -261,11 +276,11 @@ component SettingsPage inherits VerticalLayout {
     }
 
     Caption {
-        text: "Loudness";
+        text: @tr("Loudness");
     }
 
     LabeledSlider {
-        label: "Volume";
+        label: @tr("Volume");
         unit: "%";
         limits: Preferences.volume-limits;
         value <=> Preferences.volume;
@@ -274,16 +289,8 @@ component SettingsPage inherits VerticalLayout {
         }
     }
 
-    Toggle {
-        label: "Mute Koi";
-        checked: Preferences.muted;
-        toggled(on) => {
-            Preferences.flip(Switch.mute, on);
-        }
-    }
-
     LabeledSlider {
-        label: "Gain";
+        label: @tr("Gain");
         unit: " dB";
         limits: Preferences.gain-limits;
         value <=> Preferences.gain;
@@ -292,12 +299,20 @@ component SettingsPage inherits VerticalLayout {
         }
     }
 
+    Toggle {
+        label: @tr("Mute Koi");
+        checked: Preferences.muted;
+        toggled(on) => {
+            Preferences.flip(Switch.mute, on);
+        }
+    }
+
     Caption {
-        text: "Listening";
+        text: @tr("Listening");
     }
 
     Toggle {
-        label: "Stop and listen when I say Koi";
+        label: @tr("Stop and listen when I say Koi");
         checked: Preferences.listening;
         toggled(on) => {
             Preferences.flip(Switch.listen-for-name, on);
@@ -305,11 +320,11 @@ component SettingsPage inherits VerticalLayout {
     }
 
     Caption {
-        text: "Accessibility";
+        text: @tr("Accessibility");
     }
 
     Toggle {
-        label: "High contrast";
+        label: @tr("High contrast");
         checked: Preferences.high-contrast;
         toggled(on) => {
             Preferences.flip(Switch.high-contrast, on);
@@ -317,7 +332,7 @@ component SettingsPage inherits VerticalLayout {
     }
 
     Toggle {
-        label: "Narrator";
+        label: @tr("Narrator");
         checked: Preferences.narrator;
         toggled(on) => {
             Preferences.flip(Switch.narrator, on);
@@ -354,21 +369,21 @@ component ErasureCard inherits VerticalLayout {
         spacing: 8px;
 
         if !root.asking || root.locked: ChoiceButton {
-            label: root.locked ? "Wait for Koi to finish" : root.label;
+            label: root.locked ? @tr("Wait for Koi to finish") : root.label;
             clicked => {
                 root.asking = !root.locked;
             }
         }
 
         if root.asking && !root.locked: ChoiceButton {
-            label: "Cancel";
+            label: @tr("Cancel");
             clicked => {
                 root.asking = false;
             }
         }
 
         if root.asking && !root.locked: ChoiceButton {
-            label: "Confirm";
+            label: @tr("Confirm");
             filled: true;
             clicked => {
                 root.asking = false;
@@ -385,8 +400,8 @@ component DangerPage inherits VerticalLayout {
     spacing: 20px;
 
     ErasureCard {
-        label: "Delete memories";
-        explanation: "Forgets everything Koi remembers about you and clears the conversation. The logs may still quote it.";
+        label: @tr("Delete memories");
+        explanation: @tr("Forgets everything Koi remembers about you and clears the conversation. The logs may still quote it.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.memories);
@@ -394,8 +409,8 @@ component DangerPage inherits VerticalLayout {
     }
 
     ErasureCard {
-        label: "Delete logs";
-        explanation: "Empties the record of tool calls and the log of the voice.";
+        label: @tr("Delete logs");
+        explanation: @tr("Empties the record of tool calls and the log of the voice.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.logs);
@@ -403,8 +418,8 @@ component DangerPage inherits VerticalLayout {
     }
 
     ErasureCard {
-        label: "Delete everything";
-        explanation: "Memories, reminders, logs, file backups, settings and the conversation. Your files in Documents\\Koi and the installed models stay.";
+        label: @tr("Delete everything");
+        explanation: @tr("Memories, reminders, logs, file backups, settings and the conversation. Your files in Documents\\Koi and the installed models stay.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.everything);
@@ -434,7 +449,7 @@ export component Sidebar inherits Rectangle {
     property <float> label-opacity: root.expanded ? 1 : 0;
     property <float> reveal: root.panel-open ? 1 : 0;
     property <length> panel-width: 280px;
-    property <float> rail-fill: max(root.label-opacity, root.reveal);
+    property <float> rail-fill: root.reveal > 0 ? 1 : root.label-opacity;
 
     /// Expands the rail or collapses it, as its menu button does.
     public function toggle-rail() {
@@ -498,9 +513,9 @@ export component Sidebar inherits Rectangle {
                 padding-left: 16px;
 
                 Text {
-                    text: root.section == Section.settings ? "Settings"
-                        : root.section == Section.memories ? "Memories"
-                        : root.section == Section.danger-zone ? "Danger zone" : "About";
+                    text: root.section == Section.settings ? @tr("Settings")
+                        : root.section == Section.memories ? @tr("Memories")
+                        : root.section == Section.danger-zone ? @tr("Danger zone") : @tr("About");
                     font-size: 16px;
                     font-weight: 600;
                 }
@@ -544,7 +559,7 @@ export component Sidebar inherits Rectangle {
         IconButton {
             x: root.on-right ? parent.width - self.width - 12px : 12px;
             y: 12px;
-            label: root.expanded ? "Collapse the sidebar" : "Expand the sidebar";
+            label: root.expanded ? @tr("Collapse the sidebar") : @tr("Expand the sidebar");
             clicked => {
                 root.toggle-rail();
             }
@@ -560,7 +575,7 @@ export component Sidebar inherits Rectangle {
             x: 8px;
             y: 62px;
             width: parent.width - 16px;
-            label: "Settings";
+            label: @tr("Settings");
             icon: "M 19.3 10.2 L 21.9 10.6 L 21.9 13.4 L 19.3 13.8 L 18.4 15.9 L 20.0 18.0 L 18.0 20.0 L 15.9 18.4 L 13.8 19.3 L 13.4 21.9 L 10.6 21.9 L 10.2 19.3 L 8.1 18.4 L 6.0 20.0 L 4.0 18.0 L 5.6 15.9 L 4.7 13.8 L 2.1 13.4 L 2.1 10.6 L 4.7 10.2 L 5.6 8.1 L 4.0 6.0 L 6.0 4.0 L 8.1 5.6 L 10.2 4.7 L 10.6 2.1 L 13.4 2.1 L 13.8 4.7 L 15.9 5.6 L 18.0 4.0 L 20.0 6.0 L 18.4 8.1 Z M 15 12 A 3 3 0 1 1 9 12 A 3 3 0 1 1 15 12 Z";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.settings;
@@ -573,7 +588,7 @@ export component Sidebar inherits Rectangle {
             x: 8px;
             y: 100px;
             width: parent.width - 16px;
-            label: "Memories";
+            label: @tr("Memories");
             icon: "M 6 3 L 18 3 L 18 21 L 12 16 L 6 21 Z";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.memories;
@@ -586,7 +601,7 @@ export component Sidebar inherits Rectangle {
             x: 8px;
             y: 138px;
             width: parent.width - 16px;
-            label: "Danger zone";
+            label: @tr("Danger zone");
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.danger-zone;
@@ -599,7 +614,7 @@ export component Sidebar inherits Rectangle {
             x: 8px;
             y: 176px;
             width: parent.width - 16px;
-            label: "About";
+            label: @tr("About");
             icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12 8";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.about;

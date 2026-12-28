@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add a language setting with English and Spanish, which changes the interface at once.
 - Add barge-in: saying Koi, once enabled in the settings, silences it and listens, and the talk buttons stop the reply in progress.
 - Add settings to mute Koi, use high contrast and have the controls and keys read aloud.
 - Add a command palette on Ctrl + K, with no commands yet.
