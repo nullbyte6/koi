@@ -23,6 +23,7 @@ use koi::speech::{Sentences, Speaker};
 use koi::store::{Memory, Store};
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
+use koi::voice_server;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel, Weak};
@@ -52,6 +53,7 @@ struct Application {
     agent: Arc<Agent>,
     store: Arc<Store>,
     workspace: PathBuf,
+    data: PathBuf,
     settings_path: PathBuf,
     model_path: PathBuf,
 }
@@ -175,6 +177,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         agent,
         store,
         workspace,
+        data,
         settings_path,
         model_path,
     } = create_application()?;
@@ -190,6 +193,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
+    if let Err(message) = voice_server::start(&data) {
+        window.set_error_text(message.into());
+    }
     let conversing: Conversing = Conversing {
         session: session.clone(),
         agent: agent.clone(),
@@ -301,6 +307,7 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
         workspace,
         settings_path: data.join("json").join("config.json"),
         model_path: data.join("models").join("ggml-small.bin"),
+        data,
     })
 }
 

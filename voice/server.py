@@ -3,6 +3,7 @@
 Every line sent to the server is a JSON object. {"type": "speak", "text": "..."} queues a
 sentence and {"type": "stop"} silences the current reply and starts a new one.
 """
+import ctypes
 import gc
 import hashlib
 import json
@@ -244,6 +245,26 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
             logger.warning("Client dropped: %s", error)
 
 
+def exit_with_parent() -> None:
+    """Close the server when the application that started it does, however it ends."""
+    parent: str | None = os.environ.get("KOI_VOICE_PARENT")
+    if parent is None:
+        return
+    synchronize: int = 0x00100000
+    infinite: int = 0xFFFFFFFF
+    kernel: ctypes.WinDLL = ctypes.WinDLL("kernel32")
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    handle: int | None = kernel.OpenProcess(synchronize, False, int(parent))
+
+    def wait() -> None:
+        if handle is not None:
+            kernel.WaitForSingleObject(handle, infinite)
+        os._exit(0)
+
+    threading.Thread(target=wait, daemon=True).start()
+
+
 def main() -> None:
     """Load the model once and serve clients until interrupted."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -251,6 +272,7 @@ def main() -> None:
         raise SystemExit("ffmpeg was not found in PATH")
     torch.backends.cuda.enable_flash_sdp(False)
     torch.backends.cuda.enable_mem_efficient_sdp(False)
+    exit_with_parent()
     with socket.create_server((HOST, PORT)) as server:
         voice: Voice = Voice()
         device: str = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"

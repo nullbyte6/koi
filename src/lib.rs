@@ -12,4 +12,5 @@ pub mod store;
 pub mod tools;
 pub mod transcribe;
 pub mod undo;
+pub mod voice_server;
 pub mod web;
