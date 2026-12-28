@@ -46,7 +46,7 @@ impl OllamaServer {
             .stderr(Stdio::null())
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
-            .map_err(|error: std::io::Error| format!("no se pudo iniciar Ollama: {error}"))?;
+            .map_err(|error: std::io::Error| format!("could not start Ollama: {error}"))?;
 
         for _ in 0..START_ATTEMPTS {
             tokio::time::sleep(RETRY_DELAY).await;
@@ -54,7 +54,7 @@ impl OllamaServer {
                 return Ok(());
             }
         }
-        Err("Ollama se inició pero no responde".to_string())
+        Err("Ollama started but is not responding".to_string())
     }
 }
 

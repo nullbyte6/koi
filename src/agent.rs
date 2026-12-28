@@ -82,7 +82,7 @@ impl Agent {
             messages.extend(step.iter().cloned());
             on_event(ReplyEvent::Step(step));
         }
-        Err("se alcanzó el máximo de pasos de este turno".to_string())
+        Err("this turn reached the maximum number of steps".to_string())
     }
 
     /// Validates, authorizes, records and runs one call, returning the text for the model.
@@ -94,7 +94,7 @@ impl Agent {
         let action: Action = match parsed {
             Ok(action) => action,
             Err(error) => {
-                on_event(ReplyEvent::Activity(format!("{name} rechazada: {error}")));
+                on_event(ReplyEvent::Activity(format!("{name} rejected: {error}")));
                 let _ = self.audit.record(name, &arguments, "invalid");
                 return format!("error: {error}");
             }
@@ -119,7 +119,7 @@ impl Agent {
         }
         if let Err(error) = self.audit.finish(entry, &result) {
             on_event(ReplyEvent::Activity(format!(
-                "No se pudo registrar: {error}"
+                "Could not update the audit log: {error}"
             )));
         }
         result

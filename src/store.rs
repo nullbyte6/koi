@@ -10,13 +10,13 @@ const MAX_MEMORIES: i64 = 40;
 
 /// Day names indexed by the SQLite weekday number, where zero is Sunday.
 const WEEKDAYS: [&str; 7] = [
-    "domingo",
-    "lunes",
-    "martes",
-    "miércoles",
-    "jueves",
-    "viernes",
-    "sábado",
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
 ];
 
 /// One remembered fact.

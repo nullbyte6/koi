@@ -77,7 +77,7 @@ impl Transcriber {
     fn load(&self) -> Result<WhisperContext, String> {
         if !self.model_path.is_file() {
             return Err(format!(
-                "falta el modelo de voz en {}",
+                "the speech model is missing at {}",
                 self.model_path.display()
             ));
         }

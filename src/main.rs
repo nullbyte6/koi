@@ -76,7 +76,7 @@ impl Conversing {
     fn reply_to(&self, window: &AppWindow, prompt: &str, turn: u64) {
         let now: String = match self.store.now_description() {
             Ok(now) => now,
-            Err(error) => format!("desconocida ({error})"),
+            Err(error) => format!("unknown ({error})"),
         };
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         let messages: Vec<_> = state.conversation.begin_turn(prompt, &now);
@@ -113,7 +113,7 @@ impl Conversing {
                 if let Some(mut entry) = entries.row_data(row) {
                     entry.content = match &transcript {
                         Ok(text) if !text.is_empty() => text.into(),
-                        _ => "Sin transcripción".into(),
+                        _ => "No transcript".into(),
                     };
                     entries.set_row_data(row, entry);
                 }
@@ -124,11 +124,13 @@ impl Conversing {
                 match transcript {
                     Ok(text) if !text.is_empty() => conversing.reply_to(&window, &text, turn),
                     Ok(_) => {
-                        window.set_error_text("No se entendió nada en la nota de voz".into());
+                        window.set_error_text(
+                            "Could not understand anything in the voice note".into(),
+                        );
                         finish_turn(&window, &mut lock(&conversing.session));
                     }
                     Err(message) => {
-                        window.set_error_text(format!("No se pudo transcribir: {message}").into());
+                        window.set_error_text(format!("Could not transcribe: {message}").into());
                         finish_turn(&window, &mut lock(&conversing.session));
                     }
                 }
@@ -200,7 +202,7 @@ fn place_window(window: &AppWindow, settings_path: PathBuf) -> Result<(), Box<dy
         settings.step_zoom(direction);
         display::apply_zoom(window.window(), settings.zoom);
         if let Err(error) = settings.save(&settings_path) {
-            window.set_error_text(format!("No se pudo guardar el zoom: {error}").into());
+            window.set_error_text(format!("Could not save the zoom level: {error}").into());
         }
     });
 
@@ -210,7 +212,7 @@ fn place_window(window: &AppWindow, settings_path: PathBuf) -> Result<(), Box<dy
             return;
         };
         if let Err(error) = display::open_maximized(window.window()).await {
-            window.set_error_text(format!("No se pudo maximizar la ventana: {error}").into());
+            window.set_error_text(format!("Could not maximize the window: {error}").into());
         }
         display::apply_zoom(window.window(), settings.borrow().zoom);
         keep_zoom_across_monitors(&window, settings);
@@ -294,7 +296,7 @@ fn watch_reminders(window: &AppWindow, store: Arc<Store>, runtime: &Handle) {
                     }
                 }
                 Err(error) => {
-                    let text: String = format!("No se pudieron leer los recordatorios: {error}");
+                    let text: String = format!("Could not read the reminders: {error}");
                     let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
                         window.set_error_text(text.into());
                     });
@@ -378,7 +380,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::Finished => finish_turn(window, session),
         ReplyEvent::Failed(message) => {
-            let text: String = format!("No se pudo completar la respuesta: {message}");
+            let text: String = format!("Could not complete the reply: {message}");
             window.set_error_text(text.into());
             finish_turn(window, session);
         }

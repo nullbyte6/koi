@@ -93,7 +93,7 @@ impl Recorder {
     pub fn start() -> Result<Self, String> {
         let device: Device = cpal::default_host()
             .default_input_device()
-            .ok_or_else(|| "no hay ningún micrófono".to_string())?;
+            .ok_or_else(|| "no microphone found".to_string())?;
         let supported: cpal::SupportedStreamConfig = device
             .default_input_config()
             .map_err(|error: cpal::Error| error.to_string())?;
@@ -104,7 +104,7 @@ impl Recorder {
             SampleFormat::I16 => input_stream::<i16>(&device, config, capture.clone()),
             SampleFormat::I32 => input_stream::<i32>(&device, config, capture.clone()),
             SampleFormat::U16 => input_stream::<u16>(&device, config, capture.clone()),
-            format => Err(format!("formato de micrófono no admitido: {format}")),
+            format => Err(format!("unsupported microphone format: {format}")),
         }?;
         stream
             .play()
@@ -147,7 +147,7 @@ impl Player {
     pub fn play(clip: &Clip) -> Result<Self, String> {
         let device: Device = cpal::default_host()
             .default_output_device()
-            .ok_or_else(|| "no hay salida de audio".to_string())?;
+            .ok_or_else(|| "no audio output found".to_string())?;
         let supported: cpal::SupportedStreamConfig = device
             .default_output_config()
             .map_err(|error: cpal::Error| error.to_string())?;
@@ -159,7 +159,7 @@ impl Player {
             SampleFormat::I16 => output_stream::<i16>(&device, config, samples, finished.clone()),
             SampleFormat::I32 => output_stream::<i32>(&device, config, samples, finished.clone()),
             SampleFormat::U16 => output_stream::<u16>(&device, config, samples, finished.clone()),
-            format => Err(format!("formato de salida no admitido: {format}")),
+            format => Err(format!("unsupported output format: {format}")),
         }?;
         stream
             .play()

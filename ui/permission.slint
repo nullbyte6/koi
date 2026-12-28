@@ -78,7 +78,7 @@ export component PermissionCard inherits Rectangle {
                 alignment: center;
 
                 Text {
-                    text: "Rumbo pide permiso";
+                    text: "Rumbo asks for permission";
                     font-weight: 600;
                 }
 
@@ -123,14 +123,14 @@ export component PermissionCard inherits Rectangle {
             spacing: 10px;
 
             ChoiceButton {
-                label: "Rechazar";
+                label: "Deny";
                 clicked => {
                     root.answer(false);
                 }
             }
 
             ChoiceButton {
-                label: "Permitir";
+                label: "Allow";
                 filled: true;
                 clicked => {
                     root.answer(true);

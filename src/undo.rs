@@ -48,7 +48,7 @@ pub fn undo_last(store: &Store, backups: &Path) -> Result<String, String> {
     let (entry, encoded): (i64, String) = store
         .last_change()
         .map_err(|error: rusqlite::Error| error.to_string())?
-        .ok_or_else(|| "no hay nada que deshacer".to_string())?;
+        .ok_or_else(|| "there is nothing to undo".to_string())?;
     let change: Change =
         serde_json::from_str(&encoded).map_err(|error: serde_json::Error| error.to_string())?;
     let summary: String = revert(store, backups, change)?;
@@ -86,14 +86,14 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
         } => revert_file(&path, backup.as_deref(), &content, backups),
         Change::MemoryAdded { id } => {
             store.delete_memory(id).map_err(database)?;
-            Ok(format!("Recuerdo n.º {id} eliminado"))
+            Ok(format!("Memory #{id} deleted"))
         }
         Change::MemoryRemoved {
             id,
             content,
             pinned,
         } => {
-            let summary: String = format!("Recuerdo restaurado: {content}");
+            let summary: String = format!("Memory restored: {content}");
             store
                 .restore_memory(&Memory {
                     id,
@@ -107,13 +107,13 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
             store
                 .set_reminder_state(id, ReminderState::Cancelled)
                 .map_err(database)?;
-            Ok(format!("Recordatorio n.º {id} cancelado"))
+            Ok(format!("Reminder #{id} cancelled"))
         }
         Change::ReminderCancelled { id } => {
             store
                 .set_reminder_state(id, ReminderState::Pending)
                 .map_err(database)?;
-            Ok(format!("Recordatorio n.º {id} reactivado"))
+            Ok(format!("Reminder #{id} reactivated"))
         }
     }
 }
@@ -135,19 +135,19 @@ fn revert_file(
     let unchanged: bool = fs::read(path).is_ok_and(|bytes: Vec<u8>| bytes == written.as_bytes());
     if !unchanged {
         return Ok(format!(
-            "No se deshizo {name}: el archivo cambió después y se deja como está"
+            "{name} was not reverted: the file changed afterwards and was left as it is"
         ));
     }
     let io = |error: std::io::Error| -> String { error.to_string() };
     match backup {
         Some(previous) => {
             fs::copy(previous, path).map_err(io)?;
-            Ok(format!("Restaurada la versión anterior de {name}"))
+            Ok(format!("Restored the previous version of {name}"))
         }
         None => {
             back_up(path, backups).map_err(io)?;
             fs::remove_file(path).map_err(io)?;
-            Ok(format!("Eliminado {name}, que se acababa de crear"))
+            Ok(format!("Deleted {name}, which had just been created"))
         }
     }
 }

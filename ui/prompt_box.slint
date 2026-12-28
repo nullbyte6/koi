@@ -64,7 +64,7 @@ export component PromptBox inherits Rectangle {
             alignment: end;
 
             IconButton {
-                label: "Cancelar grabación";
+                label: "Cancel recording";
                 clicked => {
                     root.cancel-recording();
                 }
@@ -119,7 +119,7 @@ export component PromptBox inherits Rectangle {
                         width: scroller.width;
                         height: scroller.height;
                         accessible-role: none;
-                        text: "Escribe un mensaje";
+                        text: "Write a message";
                         color: Palette.foreground.with-alpha(0.5);
                         vertical-alignment: center;
                     }
@@ -149,7 +149,7 @@ export component PromptBox inherits Rectangle {
                 }
 
                 if root.mode == VoiceMode.transcribing: Text {
-                    text: "Transcribiendo…";
+                    text: "Transcribing…";
                     color: Palette.foreground.with-alpha(0.6);
                     vertical-alignment: center;
                 }
@@ -160,7 +160,7 @@ export component PromptBox inherits Rectangle {
             alignment: end;
 
             IconButton {
-                label: "Dictar";
+                label: "Dictate";
                 clicked => {
                     root.dictate();
                 }
@@ -177,9 +177,9 @@ export component PromptBox inherits Rectangle {
 
             IconButton {
                 filled: true;
-                label: root.busy && !root.recording ? "Detener"
-                    : root.mode == VoiceMode.dictation ? "Terminar dictado"
-                    : root.starts-note ? "Grabar nota de voz" : "Enviar";
+                label: root.busy && !root.recording ? "Stop"
+                    : root.mode == VoiceMode.dictation ? "Finish dictation"
+                    : root.starts-note ? "Record voice note" : "Send";
                 clicked => {
                     if (root.recording) {
                         root.finish-recording();

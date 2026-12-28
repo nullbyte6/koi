@@ -139,32 +139,32 @@ impl Action {
     /// Exact description of the effect, shown to the user.
     pub fn describe(&self, environment: &Environment) -> String {
         match self {
-            Self::ListDirectory { path } => format!("Listar {}", display_path(path)),
-            Self::ReadFile { path } => format!("Leer {}", display_path(path)),
-            Self::SearchFiles { query } => format!("Buscar «{query}»"),
+            Self::ListDirectory { path } => format!("List {}", display_path(path)),
+            Self::ReadFile { path } => format!("Read {}", display_path(path)),
+            Self::SearchFiles { query } => format!("Search for “{query}”"),
             Self::WriteFile { path, content } => {
-                format!("Escribir {}\n\n{content}", display_path(path))
+                format!("Write {}\n\n{content}", display_path(path))
             }
-            Self::RunCommand { command } => format!("Ejecutar en PowerShell\n\n{command}"),
-            Self::SearchMemory { query } => format!("Consultar la memoria: «{query}»"),
-            Self::Remember { content, .. } => format!("Recordar: {content}"),
+            Self::RunCommand { command } => format!("Run in PowerShell\n\n{command}"),
+            Self::SearchMemory { query } => format!("Search memory: “{query}”"),
+            Self::Remember { content, .. } => format!("Remember: {content}"),
             Self::Forget { id } => match environment.store.memory(*id) {
-                Ok(Some(memory)) => format!("Olvidar: {}", memory.content),
-                _ => format!("Olvidar el recuerdo n.º {id}"),
+                Ok(Some(memory)) => format!("Forget: {}", memory.content),
+                _ => format!("Forget memory #{id}"),
             },
-            Self::ListReminders => "Consultar los recordatorios".to_string(),
+            Self::ListReminders => "List the reminders".to_string(),
             Self::CreateReminder { content, due_at } => {
-                format!("Recordatorio para {due_at}: {content}")
+                format!("Reminder for {due_at}: {content}")
             }
             Self::CancelReminder { id } => match environment.store.pending_reminder(*id) {
                 Ok(Some(reminder)) => format!(
-                    "Cancelar el recordatorio de {}: {}",
+                    "Cancel the reminder for {}: {}",
                     reminder.due_at, reminder.content
                 ),
-                _ => format!("Cancelar el recordatorio n.º {id}"),
+                _ => format!("Cancel reminder #{id}"),
             },
-            Self::UndoLastChange => "Deshacer el último cambio".to_string(),
-            Self::WebSearch { query } => format!("Buscar en la web (DuckDuckGo): «{query}»"),
+            Self::UndoLastChange => "Undo the last change".to_string(),
+            Self::WebSearch { query } => format!("Search the web (DuckDuckGo): “{query}”"),
         }
     }
 

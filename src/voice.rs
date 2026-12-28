@@ -109,7 +109,7 @@ fn start_recording(window: &AppWindow, voice: &Rc<Voice>, mode: VoiceMode) {
     let recorder: Recorder = match Recorder::start() {
         Ok(recorder) => recorder,
         Err(message) => {
-            window.set_error_text(format!("No se pudo grabar: {message}").into());
+            window.set_error_text(format!("Could not record: {message}").into());
             return;
         }
     };
@@ -163,7 +163,7 @@ fn finish_recording(window: &AppWindow, voice: &Rc<Voice>) {
     let mode: VoiceMode = window.get_voice_mode();
     if clip.seconds() < MIN_SECONDS || clip.is_silent() {
         window.set_voice_mode(VoiceMode::Idle);
-        window.set_error_text("No se oyó nada en la grabación".into());
+        window.set_error_text("Nothing was heard in the recording".into());
         return;
     }
     if mode == VoiceMode::Note {
@@ -180,7 +180,7 @@ fn send_note(window: &AppWindow, voice: &Rc<Voice>, clip: Clip) {
     let note: i32 = voice.notes.borrow().len() as i32;
     let entry: ChatEntry = ChatEntry {
         kind: EntryKind::Voice,
-        content: "Transcribiendo…".into(),
+        content: "Transcribing…".into(),
         waveform: ModelRc::new(VecModel::from(clip.waveform(NOTE_BARS))),
         duration: clock(clip.seconds()).into(),
         note,
@@ -218,7 +218,7 @@ fn write_dictation(window: &AppWindow, voice: &Rc<Voice>, clip: Clip) {
                     window.invoke_focus_prompt();
                 }
                 Err(message) => {
-                    window.set_error_text(format!("No se pudo transcribir: {message}").into());
+                    window.set_error_text(format!("Could not transcribe: {message}").into());
                 }
             }
         });
@@ -258,7 +258,7 @@ fn toggle_playback(window: &AppWindow, voice: &Rc<Voice>, note: i32) {
                 });
         }
         Err(message) => {
-            window.set_error_text(format!("No se pudo reproducir: {message}").into());
+            window.set_error_text(format!("Could not play the voice note: {message}").into());
         }
     }
 }
