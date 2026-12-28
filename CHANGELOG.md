@@ -5,6 +5,7 @@
 - Add asking Koi where you left off: it reads the git changes and recent files of a folder,
   your pending tasks and reminders and the latest chats, and says what to go on with.
 - Add "Where did I leave off?" to the command palette.
+- Fix the audio meter and the elapsed time not showing while recording.
 
 ## v26.12 - 2026-12-28
 

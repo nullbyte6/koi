@@ -525,6 +525,8 @@ export component AppWindow inherits Window {
                     start-widgets: Desk.start-widgets;
                     end-widgets: Desk.cells[4];
                     attachments: root.attachments;
+                    levels: root.levels;
+                    recording-time: root.recording-time;
                     activated(widget) => {
                         root.activate(widget);
                     }
