@@ -108,6 +108,15 @@ export component AppWindow inherits Window {
                 sidebar.pick-section(event.text.to-float());
                 return accept;
             }
+            if (event.modifiers.control && (event.text == "h" || event.text == "H")) {
+                sidebar.pick-section(5);
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "n" || event.text == "N")) {
+                Chats.start();
+                prompt-box.focus-input();
+                return accept;
+            }
             if (event.modifiers.control && event.modifiers.shift
                     && (event.text == "c" || event.text == "C")) {
                 root.messages-hidden = !root.messages-hidden;
