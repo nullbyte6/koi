@@ -4,6 +4,7 @@ pub mod agent;
 pub mod audio;
 pub mod audit;
 pub mod chat;
+pub mod media;
 pub mod permissions;
 pub mod server;
 pub mod settings;
