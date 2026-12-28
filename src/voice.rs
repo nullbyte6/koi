@@ -106,6 +106,7 @@ fn start_recording(window: &AppWindow, voice: &Rc<Voice>, mode: VoiceMode) {
         return;
     }
     stop_playback(window, voice);
+    voice.conversing.hush();
     let recorder: Recorder = match Recorder::start() {
         Ok(recorder) => recorder,
         Err(message) => {
@@ -238,6 +239,7 @@ fn toggle_playback(window: &AppWindow, voice: &Rc<Voice>, note: i32) {
     else {
         return;
     };
+    voice.conversing.hush();
     match Player::play(&clip) {
         Ok(player) => {
             voice.player.replace(Some(player));

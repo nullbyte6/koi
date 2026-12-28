@@ -18,6 +18,7 @@ use rumbo::audio::Clip;
 use rumbo::audit::AuditLog;
 use rumbo::chat::{Conversation, ReplyEvent};
 use rumbo::settings::Settings;
+use rumbo::speech::{Sentences, Speaker};
 use rumbo::store::{Memory, Store};
 use rumbo::tools::Environment;
 use rumbo::transcribe::Transcriber;
@@ -55,6 +56,7 @@ struct Conversing {
     agent: Arc<Agent>,
     store: Arc<Store>,
     runtime: Handle,
+    speaker: Speaker,
 }
 
 impl Conversing {
@@ -63,12 +65,20 @@ impl Conversing {
         &self.runtime
     }
 
+    /// Silences the voice, including the rest of a reply that is still arriving.
+    fn hush(&self) {
+        lock(&self.session).sentences.mute();
+        self.speaker.stop();
+    }
+
     /// Marks the window busy and returns the number of the new turn.
     fn open_turn(&self, window: &AppWindow) -> u64 {
         window.set_error_text(SharedString::new());
         window.set_busy(true);
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
+        state.sentences = Sentences::default();
+        self.speaker.stop();
         state.turn
     }
 
@@ -83,12 +93,14 @@ impl Conversing {
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
+        let speaker: Speaker = self.speaker.clone();
 
         state.task = Some(self.runtime.spawn(async move {
             let on_event = move |event: ReplyEvent| {
                 let session: Arc<Mutex<Session>> = events_session.clone();
+                let speaker: Speaker = speaker.clone();
                 let _ = events_window.upgrade_in_event_loop(move |window: AppWindow| {
-                    apply_event(&window, &mut lock(&session), turn, event);
+                    apply_event(&window, &mut lock(&session), &speaker, turn, event);
                 });
             };
             agent.reply(messages, on_event).await;
@@ -146,6 +158,7 @@ struct Session {
     turn: u64,
     task: Option<JoinHandle<()>>,
     confirmation: Option<oneshot::Sender<bool>>,
+    sentences: Sentences,
 }
 
 /// Opens the window and runs it until the user closes it.
@@ -164,6 +177,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         turn: 0,
         task: None,
         confirmation: None,
+        sentences: Sentences::default(),
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -174,11 +188,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         agent: agent.clone(),
         store: store.clone(),
         runtime: runtime.handle().clone(),
+        speaker: Speaker::start(),
     };
     connect_send(&window, conversing.clone());
+    connect_stop(&window, conversing.clone());
     voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
-    connect_stop(&window, session.clone());
     start_server(&window, agent.clone(), runtime.handle());
     connect_answer(&window, session);
 
@@ -334,13 +349,14 @@ fn connect_send(window: &AppWindow, conversing: Conversing) {
 }
 
 /// Cancels the reply in progress when the user presses the stop button.
-fn connect_stop(window: &AppWindow, session: Arc<Mutex<Session>>) {
+fn connect_stop(window: &AppWindow, conversing: Conversing) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window.on_stop(move || {
         let Some(window) = window_handle.upgrade() else {
             return;
         };
-        let mut state: MutexGuard<'_, Session> = lock(&session);
+        conversing.hush();
+        let mut state: MutexGuard<'_, Session> = lock(&conversing.session);
         if let Some(task) = state.task.take() {
             task.abort();
         }
@@ -363,7 +379,13 @@ fn connect_answer(window: &AppWindow, session: Arc<Mutex<Session>>) {
 }
 
 /// Shows a reply event, ignoring those left over from a stopped turn.
-fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: ReplyEvent) {
+fn apply_event(
+    window: &AppWindow,
+    session: &mut Session,
+    speaker: &Speaker,
+    turn: u64,
+    event: ReplyEvent,
+) {
     if turn != session.turn || !window.get_busy() {
         return;
     }
@@ -371,19 +393,35 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Chunk(chunk) => {
             session.conversation.append_reply(&chunk);
             append_reply(window, &chunk);
+            for sentence in session.sentences.push(&chunk) {
+                speaker.say(sentence);
+            }
         }
-        ReplyEvent::Activity(text) => push_entry(window, EntryKind::Tool, text.into()),
+        ReplyEvent::Activity(text) => {
+            say_rest(session, speaker);
+            push_entry(window, EntryKind::Tool, text.into());
+        }
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
             show_confirmation(window, &request.description);
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
-        ReplyEvent::Finished => finish_turn(window, session),
+        ReplyEvent::Finished => {
+            say_rest(session, speaker);
+            finish_turn(window, session);
+        }
         ReplyEvent::Failed(message) => {
             let text: String = format!("Could not complete the reply: {message}");
             window.set_error_text(text.into());
             finish_turn(window, session);
         }
+    }
+}
+
+/// Speaks the text still waiting for the end of its sentence.
+fn say_rest(session: &mut Session, speaker: &Speaker) {
+    if let Some(sentence) = session.sentences.flush() {
+        speaker.say(sentence);
     }
 }
 

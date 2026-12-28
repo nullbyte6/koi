@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Speak replies sentence by sentence through the voice server, falling silent on stop, a new message or a recording.
 - Add a local voice server in `voice/`, with Fun-CosyVoice3 and four reference voices taken from Morgan.
 - Update the interface, error messages and model instructions from Spanish to English.
 - Fix the dictation icon, which was drawn with a stroke that was too heavy.

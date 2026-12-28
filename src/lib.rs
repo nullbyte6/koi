@@ -7,6 +7,7 @@ pub mod chat;
 pub mod permissions;
 pub mod server;
 pub mod settings;
+pub mod speech;
 pub mod store;
 pub mod tools;
 pub mod transcribe;
