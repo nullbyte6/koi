@@ -39,13 +39,15 @@ export component AppWindow inherits Window {
     callback toggle-playback(int);
 
     property <bool> messages-hidden;
+    property <bool> sidebar-on-right;
+    property <length> content-width: root.width - sidebar.rail-width;
 
     public function focus-prompt() {
         prompt-box.focus-input();
     }
 
-    property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
-    property <length> prompt-width: max(root.width / 3, 420px);
+    property <length> column-width: max(root.content-width / 2, min(root.content-width - 32px, 720px));
+    property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> commas-size: min(272px, root.height * 0.34);
 
     title: "Koi";
@@ -86,7 +88,7 @@ export component AppWindow inherits Window {
         }
 
         Commas {
-            x: (parent.width - self.width) / 2;
+            x: main.x + (main.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             width: root.commas-size;
             height: root.commas-size;
@@ -100,9 +102,10 @@ export component AppWindow inherits Window {
             }
         }
 
-        VerticalLayout {
+        main := VerticalLayout {
+            x: root.sidebar-on-right ? 0px : sidebar.rail-width;
+            width: root.content-width;
             padding: 16px;
-            padding-top: 54px;
             padding-bottom: 48px;
             spacing: 12px;
 
@@ -200,7 +203,8 @@ export component AppWindow inherits Window {
             }
         }
 
-        Sidebar {
+        sidebar := Sidebar {
+            on-right: root.sidebar-on-right;
             x: 0px;
             y: 0px;
             width: parent.width;
