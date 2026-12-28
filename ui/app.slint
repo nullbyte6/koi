@@ -275,6 +275,10 @@ export component AppWindow inherits Window {
                     width: root.prompt-width;
                     max-text-height: 200px;
                     busy: root.busy;
+                    automatic: Preferences.automatic;
+                    choose-automatic(on) => {
+                        Preferences.flip(Switch.automatic, on);
+                    }
                 mode: root.voice-mode;
                 levels: root.levels;
                 recording-time: root.recording-time;

@@ -97,6 +97,7 @@ pub struct Settings {
     pub tone: Tone,
     pub length: Length,
     pub mode: Mode,
+    pub automatic_permissions: bool,
 }
 
 impl Default for Settings {
@@ -117,6 +118,7 @@ impl Default for Settings {
             tone: Tone::default(),
             length: Length::default(),
             mode: Mode::default(),
+            automatic_permissions: false,
         }
     }
 }

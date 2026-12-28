@@ -2,6 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { IconButton, Icon } from "icons.slint";
+import { Narrator } from "narrator.slint";
 
 /// What the prompt box is doing with the microphone.
 export enum VoiceMode {
@@ -26,6 +27,70 @@ component VisualizerIcon inherits Rectangle {
     }
 }
 
+/// Switch without a caption between asking before a tool acts, with a hand, and acting
+/// at once, with a bolt.
+component PermissionSwitch inherits Rectangle {
+    in property <bool> automatic;
+    property <string> label: @tr("Act without asking");
+
+    callback choose(bool);
+
+    width: 62px;
+    height: 34px;
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.automatic;
+    accessible-action-default => {
+        root.choose(!root.automatic);
+    }
+
+    Rectangle {
+        height: 32px;
+        border-radius: 16px;
+        background: Theme.background;
+
+        Rectangle {
+            x: root.automatic ? parent.width - self.width - 3px : 3px;
+            width: 26px;
+            height: 26px;
+            border-radius: 13px;
+            background: root.automatic ? Theme.accent : Theme.gray;
+
+            animate x {
+                duration: 250ms;
+                easing: cubic-bezier(0.65, 0, 0.35, 1);
+            }
+
+            animate background {
+                duration: 250ms;
+            }
+
+            Icon {
+                width: 16px;
+                height: 16px;
+                stroke-width: 1.5px;
+                color: root.automatic ? Theme.accent-foreground : Theme.background;
+                commands: root.automatic
+                    ? "M 13 2 L 4 14 L 11 14 L 10 22 L 20 9 L 13 9 Z"
+                    : "M 8 13 L 8 6 C 8 4 11 4 11 6 L 11 11 L 11 4 C 11 2 14 2 14 4 L 14 11 L 14 5 C 14 3 17 3 17 5 L 17 12 L 17 8 C 17 6 20 6 20 8 L 20 15 C 20 19 17 22 13 22 C 10 22 8 21 7 19 L 4 14 C 3 12 5 11 6 12 Z";
+            }
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.choose(!root.automatic);
+        }
+    }
+}
+
 /// Rounded box where Enter sends and Shift+Enter starts a new line.
 export component PromptBox inherits Rectangle {
     in-out property <string> text <=> input.text;
@@ -34,6 +99,7 @@ export component PromptBox inherits Rectangle {
     in property <VoiceMode> mode;
     in property <[float]> levels;
     in property <string> recording-time;
+    in property <bool> automatic;
 
     property <bool> recording: root.mode == VoiceMode.note || root.mode == VoiceMode.dictation;
     property <bool> starts-note: !root.busy && !root.recording && input.text == "";
@@ -44,6 +110,7 @@ export component PromptBox inherits Rectangle {
     callback dictate();
     callback finish-recording();
     callback cancel-recording();
+    callback choose-automatic(bool);
 
     public function focus-input() {
         input.focus();
@@ -152,6 +219,17 @@ export component PromptBox inherits Rectangle {
                     text: @tr("Transcribing…");
                     color: Theme.gray;
                     vertical-alignment: center;
+                }
+            }
+        }
+
+        if root.mode == VoiceMode.idle: VerticalLayout {
+            alignment: end;
+
+            PermissionSwitch {
+                automatic: root.automatic;
+                choose(on) => {
+                    root.choose-automatic(on);
                 }
             }
         }

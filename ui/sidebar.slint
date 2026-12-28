@@ -31,12 +31,14 @@ export enum Switch {
     high-contrast,
     narrator,
     listen-for-name,
+    automatic,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
 ///
 /// An `accent-index` of -1 follows the accent color of Windows.
 export global Preferences {
+    in property <bool> automatic;
     in property <int> language-index;
     in property <[string]> voices;
     in property <int> voice-index;
@@ -399,6 +401,18 @@ component SettingsPage inherits VerticalLayout {
         checked: Preferences.muted;
         toggled(on) => {
             Preferences.flip(Switch.mute, on);
+        }
+    }
+
+    Caption {
+        text: @tr("Permissions");
+    }
+
+    Toggle {
+        label: @tr("Act without asking");
+        checked: Preferences.automatic;
+        toggled(on) => {
+            Preferences.flip(Switch.automatic, on);
         }
     }
 

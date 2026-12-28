@@ -56,6 +56,9 @@ impl Sidebar {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.conversation.set_style(settings.style());
         session.mode = settings.mode;
+        self.conversing
+            .agent
+            .set_automatic(settings.automatic_permissions);
     }
 
     /// Writes the preferences into the controls and colors the window with the accent.
@@ -77,6 +80,7 @@ impl Sidebar {
         preferences.set_high_contrast(settings.high_contrast);
         preferences.set_narrator(settings.narrator);
         preferences.set_listening(settings.listen_for_name);
+        preferences.set_automatic(settings.automatic_permissions);
 
         let accent_index: Option<usize> = ACCENTS
             .iter()
@@ -255,6 +259,7 @@ pub fn connect(
                 Switch::HighContrast => settings.high_contrast = on,
                 Switch::Narrator => settings.narrator = on,
                 Switch::ListenForName => settings.listen_for_name = on,
+                Switch::Automatic => settings.automatic_permissions = on,
             });
         }
     });

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add a switch in the prompt box, and in the settings, between asking before Koi acts and
+  acting at once. Commands still ask after Koi has read external content.
 - Update the koi to swim around the window without stopping, with waves from its mouth while it
   talks, reported by the voice server.
 - Update the logo to a single koi curled on itself, in the animation and in the icon.

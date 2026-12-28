@@ -52,12 +52,14 @@ const TITLE_INSTRUCTIONS: &str = "Write a title of at most five words that summa
     user's message, in the language of the message. Do not answer the message. \
     Reply with the title only, without quotes or a final period.";
 
-/// Runs turns and remembers whether the session has read external content.
+/// Runs turns, remembers whether the session has read external content and whether the
+/// user lets tools run without asking.
 pub struct Agent {
     environment: Environment,
     audit: AuditLog,
     server: OllamaServer,
     tainted: AtomicBool,
+    automatic: AtomicBool,
 }
 
 impl Agent {
@@ -68,6 +70,7 @@ impl Agent {
             audit,
             server: OllamaServer::default(),
             tainted: AtomicBool::new(false),
+            automatic: AtomicBool::new(false),
         }
     }
 
@@ -84,6 +87,11 @@ impl Agent {
     /// Sets whether the chat now in progress has read external content.
     pub fn set_tainted(&self, tainted: bool) {
         self.tainted.store(tainted, Ordering::Relaxed);
+    }
+
+    /// Sets whether tools run without asking, from the next call on.
+    pub fn set_automatic(&self, automatic: bool) {
+        self.automatic.store(automatic, Ordering::Relaxed);
     }
 
     /// Asks the model for a short title that summarizes the first message of a chat.
@@ -225,7 +233,8 @@ impl Agent {
     /// Applies the permission rules, asking the user when they require it.
     async fn authorize(&self, action: &Action, on_event: &impl Fn(ReplyEvent)) -> &'static str {
         let tainted: bool = self.tainted.load(Ordering::Relaxed);
-        if matches!(evaluate(action.risk(), tainted), Verdict::Allow) {
+        let automatic: bool = self.automatic.load(Ordering::Relaxed);
+        if matches!(evaluate(action.risk(), tainted, automatic), Verdict::Allow) {
             return "allowed";
         }
         let (answer, approval): (oneshot::Sender<bool>, oneshot::Receiver<bool>) =

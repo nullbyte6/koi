@@ -300,3 +300,9 @@ msgstr "Recoger las imágenes"
 
 msgid "Close"
 msgstr "Cerrar"
+
+msgid "Permissions"
+msgstr "Permisos"
+
+msgid "Act without asking"
+msgstr "Actuar sin preguntar"

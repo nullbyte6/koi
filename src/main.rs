@@ -202,6 +202,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let settings: Settings = Settings::load(&settings_path);
     let mut conversation: Conversation = Conversation::new(&workspace, &pinned);
     conversation.set_style(settings.style());
+    agent.set_automatic(settings.automatic_permissions);
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
         conversation,
         turn: 0,
