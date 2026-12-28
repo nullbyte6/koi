@@ -1,9 +1,10 @@
-//! Persistent memories, reminders and the journal of reversible changes, stored in SQLite.
+//! Persistent memories, reminders, tasks and the journal of reversible changes, stored in SQLite.
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
+use serde::{Deserialize, Serialize};
 
 use crate::routine::Routine;
 
@@ -54,6 +55,15 @@ impl ReminderState {
     }
 }
 
+/// Something to do, with the local time at which it is due if it has one.
+#[derive(Serialize, Deserialize)]
+pub struct Task {
+    pub id: i64,
+    pub content: String,
+    pub due_at: Option<String>,
+    pub done: bool,
+}
+
 /// A saved chat as the history lists it. `age` counts the days since `date`.
 pub struct ChatSummary {
     pub id: i64,
@@ -80,6 +90,13 @@ impl Store {
                 content TEXT NOT NULL,
                 due_at TEXT NOT NULL,
                 state TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                content TEXT NOT NULL,
+                due_at TEXT,
+                done INTEGER NOT NULL DEFAULT 0,
+                notified INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS routines (
                 id INTEGER PRIMARY KEY,
@@ -288,6 +305,100 @@ impl Store {
                 read_reminder,
             )?
             .collect()
+    }
+
+    /// Makes a delivered reminder pending again, due at `due_at`.
+    pub fn postpone_reminder(&self, id: i64, due_at: &str) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE reminders SET due_at = ?2, state = ?3 WHERE id = ?1 AND state = ?4",
+            params![
+                id,
+                due_at,
+                ReminderState::Pending.as_str(),
+                ReminderState::Delivered.as_str()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Adds a task and returns its identifier.
+    pub fn add_task(&self, content: &str, due_at: Option<&str>) -> rusqlite::Result<i64> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        connection.execute(
+            "INSERT INTO tasks (content, due_at) VALUES (?1, ?2)",
+            params![content, due_at],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    /// Puts back a deleted task under its previous identifier, without notifying a
+    /// time that has already passed.
+    pub fn restore_task(&self, task: &Task) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "INSERT INTO tasks (id, content, due_at, done, notified)
+             VALUES (?1, ?2, ?3, ?4,
+                     IFNULL(?3 <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime'), 0))",
+            params![task.id, task.content, task.due_at, task.done],
+        )?;
+        Ok(())
+    }
+
+    /// Returns the task with the given identifier.
+    pub fn task(&self, id: i64) -> rusqlite::Result<Option<Task>> {
+        self.lock()
+            .query_row(
+                "SELECT id, content, due_at, done FROM tasks WHERE id = ?1",
+                params![id],
+                read_task,
+            )
+            .optional()
+    }
+
+    /// Returns every task: the open ones first, the soonest due ahead of the rest.
+    pub fn tasks(&self) -> rusqlite::Result<Vec<Task>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT id, content, due_at, done FROM tasks
+             ORDER BY done, due_at IS NULL, due_at, id DESC",
+        )?;
+        statement.query_map((), read_task)?.collect()
+    }
+
+    /// Marks a task as completed or open again.
+    pub fn set_task_done(&self, id: i64, done: bool) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE tasks SET done = ?2 WHERE id = ?1",
+            params![id, done],
+        )?;
+        Ok(())
+    }
+
+    /// Moves the due time of an open task, which will be notified again.
+    pub fn postpone_task(&self, id: i64, due_at: &str) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE tasks SET due_at = ?2, notified = 0 WHERE id = ?1 AND NOT done",
+            params![id, due_at],
+        )?;
+        Ok(())
+    }
+
+    /// Returns the open tasks that are due and marks them as notified.
+    pub fn take_due_tasks(&self) -> rusqlite::Result<Vec<Task>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "UPDATE tasks SET notified = 1
+             WHERE NOT done AND NOT notified
+                 AND due_at <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
+             RETURNING id, content, due_at, done",
+        )?;
+        statement.query_map((), read_task)?.collect()
+    }
+
+    /// Removes a task.
+    pub fn delete_task(&self, id: i64) -> rusqlite::Result<()> {
+        self.lock()
+            .execute("DELETE FROM tasks WHERE id = ?1", params![id])?;
+        Ok(())
     }
 
     /// First moment after now that falls at `time` on one of the `days`.
@@ -508,11 +619,12 @@ impl Store {
         )
     }
 
-    /// Erases every fact, reminder, routine and entry of the undo history.
+    /// Erases every fact, reminder, task, routine and entry of the undo history.
     pub fn erase_all(&self) -> rusqlite::Result<()> {
         self.erase_memories()?;
         self.lock().execute_batch(
             "DELETE FROM reminders;
+            DELETE FROM tasks;
             DELETE FROM routines;
             DELETE FROM changes;
             VACUUM;",
@@ -542,6 +654,16 @@ fn read_reminder(row: &Row<'_>) -> rusqlite::Result<Reminder> {
         id: row.get(0)?,
         content: row.get(1)?,
         due_at: row.get(2)?,
+    })
+}
+
+/// Builds a task from an `id, content, due_at, done` row.
+fn read_task(row: &Row<'_>) -> rusqlite::Result<Task> {
+    Ok(Task {
+        id: row.get(0)?,
+        content: row.get(1)?,
+        due_at: row.get(2)?,
+        done: row.get(3)?,
     })
 }
 

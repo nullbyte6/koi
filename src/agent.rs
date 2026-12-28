@@ -33,7 +33,7 @@ const HAND_OVER_TOOL: &str = "use_agent_mode";
 /// When the small model must pass a request on.
 const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
     answering, only when the user asks to act on their files, run a command, save or recall \
-    a memory, a reminder or a routine, to be shown something ('show me', 'enséñame') or to see photos or \
+    a memory, a reminder, a task or a routine, to be shown something ('show me', 'enséñame') or to see photos or \
     videos, to play, pause or close a video, to look something up on the web or know current \
     events, to look at their screen or something on it, to open a program, folder or \
     file, or when the \
@@ -43,7 +43,7 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
 /// What the small model is also told when it must not use tools.
 const TALKER_INSTRUCTIONS: &str = "\n\nYou are in conversation mode and have no tools: \
     never claim to have done something. If the user asks you to act on files, commands, \
-    memories, reminders, their screen or the web, tell them to switch to agent mode in the settings.";
+    memories, reminders, tasks, their screen or the web, tell them to switch to agent mode in the settings.";
 
 /// Time the window takes to get out of the way before the screen is captured.
 const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);

@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::routine::Routine;
-use crate::store::{Memory, ReminderState, Store};
+use crate::store::{Memory, ReminderState, Store, Task};
 
 /// A change made by a tool, with what is needed to revert it.
 #[derive(Serialize, Deserialize)]
@@ -30,6 +30,15 @@ pub enum Change {
     },
     ReminderCancelled {
         id: i64,
+    },
+    TaskAdded {
+        id: i64,
+    },
+    TaskCompleted {
+        id: i64,
+    },
+    TaskRemoved {
+        task: Task,
     },
     RoutineAdded {
         id: i64,
@@ -121,6 +130,18 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
                 .set_reminder_state(id, ReminderState::Pending)
                 .map_err(database)?;
             Ok(format!("Reminder #{id} reactivated"))
+        }
+        Change::TaskAdded { id } => {
+            store.delete_task(id).map_err(database)?;
+            Ok(format!("Task #{id} deleted"))
+        }
+        Change::TaskCompleted { id } => {
+            store.set_task_done(id, false).map_err(database)?;
+            Ok(format!("Task #{id} open again"))
+        }
+        Change::TaskRemoved { task } => {
+            store.restore_task(&task).map_err(database)?;
+            Ok(format!("Task restored: {}", task.content))
         }
         Change::RoutineAdded { id } => {
             store.delete_routine(id).map_err(database)?;

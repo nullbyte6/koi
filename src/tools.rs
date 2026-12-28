@@ -19,7 +19,7 @@ use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::routine::{self, Routine};
-use crate::store::{Memory, Reminder, ReminderState, Store};
+use crate::store::{Memory, Reminder, ReminderState, Store, Task};
 use crate::undo::{self, Change};
 use crate::web;
 
@@ -83,6 +83,17 @@ pub enum Action {
         due_at: String,
     },
     CancelReminder {
+        id: i64,
+    },
+    ListTasks,
+    CreateTask {
+        content: String,
+        due_at: Option<String>,
+    },
+    CompleteTask {
+        id: i64,
+    },
+    DeleteTask {
         id: i64,
     },
     ListRoutines,
@@ -168,6 +179,17 @@ impl Action {
             "cancel_reminder" => Ok(Self::CancelReminder {
                 id: integer_argument(arguments, "id")?,
             }),
+            "list_tasks" => Ok(Self::ListTasks),
+            "create_task" => Ok(Self::CreateTask {
+                content: text_argument(arguments, "content")?,
+                due_at: optional_due_time(arguments, &environment.store)?,
+            }),
+            "complete_task" => Ok(Self::CompleteTask {
+                id: integer_argument(arguments, "id")?,
+            }),
+            "delete_task" => Ok(Self::DeleteTask {
+                id: integer_argument(arguments, "id")?,
+            }),
             "list_routines" => Ok(Self::ListRoutines),
             "create_routine" => Ok(Self::CreateRoutine {
                 prompt: text_argument(arguments, "prompt")?,
@@ -214,6 +236,7 @@ impl Action {
             | Self::SearchFiles { .. }
             | Self::SearchMemory { .. }
             | Self::ListReminders
+            | Self::ListTasks
             | Self::ListRoutines
             | Self::ShowFiles { .. }
             | Self::ControlVideo { .. } => Risk::Read,
@@ -222,6 +245,9 @@ impl Action {
             | Self::Forget { .. }
             | Self::CreateReminder { .. }
             | Self::CancelReminder { .. }
+            | Self::CreateTask { .. }
+            | Self::CompleteTask { .. }
+            | Self::DeleteTask { .. }
             | Self::CancelRoutine { .. }
             | Self::UndoLastChange => Risk::Write,
             Self::RunCommand { .. } | Self::CreateRoutine { .. } => Risk::Execute,
@@ -275,6 +301,19 @@ impl Action {
                     reminder.due_at, reminder.content
                 ),
                 _ => format!("Cancel reminder #{id}"),
+            },
+            Self::ListTasks => "List the tasks".to_string(),
+            Self::CreateTask { content, due_at } => match due_at {
+                Some(due_at) => format!("Task due {due_at}: {content}"),
+                None => format!("Task: {content}"),
+            },
+            Self::CompleteTask { id } => match environment.store.task(*id) {
+                Ok(Some(task)) => format!("Mark as completed: {}", task.content),
+                _ => format!("Complete task #{id}"),
+            },
+            Self::DeleteTask { id } => match environment.store.task(*id) {
+                Ok(Some(task)) => format!("Delete the task: {}", task.content),
+                _ => format!("Delete task #{id}"),
             },
             Self::ListRoutines => "List the routines".to_string(),
             Self::CreateRoutine { prompt, time, days } => format!(
@@ -336,6 +375,10 @@ impl Action {
             Self::ListReminders => list_reminders(store),
             Self::CreateReminder { content, due_at } => create_reminder(store, content, due_at),
             Self::CancelReminder { id } => cancel_reminder(store, *id),
+            Self::ListTasks => list_tasks(store),
+            Self::CreateTask { content, due_at } => create_task(store, content, due_at.as_deref()),
+            Self::CompleteTask { id } => complete_task(store, *id),
+            Self::DeleteTask { id } => delete_task(store, *id),
             Self::ListRoutines => list_routines(store),
             Self::CreateRoutine { prompt, time, days } => {
                 create_routine(store, prompt, time, *days)
@@ -460,6 +503,34 @@ pub fn definitions() -> Vec<ToolInfo> {
             &["id"],
         ),
         definition(
+            "create_task",
+            "Add a task to the user's to-do list. A due time is optional: give in_minutes, or at as 'YYYY-MM-DD HH:MM' in local time, only if the user says when.",
+            &[
+                ("content", "string"),
+                ("in_minutes", "integer"),
+                ("at", "string"),
+            ],
+            &["content"],
+        ),
+        definition(
+            "list_tasks",
+            "List the tasks and whether each one is completed.",
+            &[],
+            &[],
+        ),
+        definition(
+            "complete_task",
+            "Mark a task as completed by its id.",
+            &[("id", "integer")],
+            &["id"],
+        ),
+        definition(
+            "delete_task",
+            "Delete a task by its id.",
+            &[("id", "integer")],
+            &["id"],
+        ),
+        definition(
             "create_routine",
             "Schedule something to do by yourself again and again, such as every morning or every Friday. prompt is the complete request to carry out then. time is 'HH:MM' in local time. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
             &[("prompt", "string"), ("time", "string"), ("days", "string")],
@@ -474,7 +545,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "undo_last_change",
-            "Revert the last file, memory, reminder or routine change. Commands cannot be undone.",
+            "Revert the last file, memory, reminder, task or routine change. Commands cannot be undone.",
             &[],
             &[],
         ),
@@ -581,6 +652,22 @@ fn due_time(arguments: &Value, store: &Store) -> Result<String, String> {
         .future_time(&text)
         .map_err(database)?
         .ok_or_else(|| format!("'{text}' is not a future time written as YYYY-MM-DD HH:MM"))
+}
+
+/// Resolves the due time of a task, which may have none.
+fn optional_due_time(arguments: &Value, store: &Store) -> Result<Option<String>, String> {
+    let given = |key: &str| -> bool {
+        match arguments.get(key) {
+            None | Some(Value::Null) => false,
+            Some(Value::String(text)) => !text.trim().is_empty(),
+            Some(value) => value.as_i64() != Some(0),
+        }
+    };
+    if given("in_minutes") || given("at") {
+        due_time(arguments, store).map(Some)
+    } else {
+        Ok(None)
+    }
 }
 
 /// Path without the verbatim prefix that canonicalization adds on Windows.
@@ -807,6 +894,63 @@ fn cancel_reminder(store: &Store, id: i64) -> Result<String, String> {
         .map_err(database)?;
     let summary: String = format!("cancelled: {id}");
     Ok(journaled(store, &Change::ReminderCancelled { id }, summary))
+}
+
+/// Adds a task.
+fn create_task(store: &Store, content: &str, due_at: Option<&str>) -> Result<String, String> {
+    let id: i64 = store
+        .add_task(content, due_at)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let summary: String = format!("task {id} added");
+    Ok(journaled(store, &Change::TaskAdded { id }, summary))
+}
+
+/// Lists the tasks.
+fn list_tasks(store: &Store) -> Result<String, String> {
+    let tasks: Vec<Task> = store
+        .tasks()
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    if tasks.is_empty() {
+        return Ok("no tasks".to_string());
+    }
+    let lines: Vec<String> = tasks
+        .iter()
+        .map(|task: &Task| {
+            let state: &str = if task.done { " (completed)" } else { "" };
+            let due: String = task
+                .due_at
+                .as_ref()
+                .map(|due_at: &String| format!(" (due {due_at})"))
+                .unwrap_or_default();
+            format!("{}: {}{due}{state}", task.id, task.content)
+        })
+        .collect();
+    Ok(truncate(lines.join("\n")))
+}
+
+/// Marks an open task as completed.
+fn complete_task(store: &Store, id: i64) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    store
+        .task(id)
+        .map_err(database)?
+        .filter(|task: &Task| !task.done)
+        .ok_or_else(|| format!("there is no open task with id {id}"))?;
+    store.set_task_done(id, true).map_err(database)?;
+    let summary: String = format!("completed: {id}");
+    Ok(journaled(store, &Change::TaskCompleted { id }, summary))
+}
+
+/// Deletes a task, keeping it in the journal.
+fn delete_task(store: &Store, id: i64) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    let task: Task = store
+        .task(id)
+        .map_err(database)?
+        .ok_or_else(|| format!("there is no task with id {id}"))?;
+    store.delete_task(id).map_err(database)?;
+    let change: Change = Change::TaskRemoved { task };
+    Ok(journaled(store, &change, format!("deleted: {id}")))
 }
 
 /// Schedules a routine.
