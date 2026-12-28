@@ -4,6 +4,7 @@
 
 mod commas;
 mod display;
+mod memories;
 mod sidebar;
 mod voice;
 
@@ -205,6 +206,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }),
     };
     let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
+    memories::connect(&window, conversing.clone(), workspace.clone());
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),

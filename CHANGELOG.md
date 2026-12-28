@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Add a Memories page to create, edit and delete what Koi remembers.
 - Update the danger zone icon to a trash can.
 - Fix the leftovers of the former name: the initial of the assistant is now K, and old folders are no longer moved on start.
 - Update the collapsed sidebar to a transparent background.

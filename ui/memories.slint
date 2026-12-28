@@ -1,0 +1,223 @@
+//! Page of the sidebar where the user creates, edits and deletes what Koi remembers.
+
+import { Palette } from "std-widgets.slint";
+import { ChoiceButton } from "permission.slint";
+import { Theme } from "theme.slint";
+
+/// One remembered fact. A pinned one is known to every conversation.
+export struct MemoryItem {
+    id: int,
+    content: string,
+    pinned: bool,
+}
+
+/// The facts shown and the changes that the user asks for.
+export global Memories {
+    in property <[MemoryItem]> items;
+
+    callback refresh();
+    callback create(string, bool);
+    callback save(int, string, bool);
+    callback remove(int);
+}
+
+/// Rounded box where a fact is written.
+component Field inherits Rectangle {
+    in property <string> label;
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+
+    height: max(input.preferred-height, 34px) + 16px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Palette.foreground.with-alpha(0.2);
+
+    if input.text == "": Text {
+        x: 10px;
+        y: 8px;
+        height: 34px;
+        text: root.placeholder;
+        color: Theme.gray;
+        accessible-role: none;
+        vertical-alignment: center;
+    }
+
+    input := TextInput {
+        x: 10px;
+        y: 8px;
+        width: parent.width - 20px;
+        height: parent.height - 16px;
+        color: Palette.foreground;
+        single-line: false;
+        wrap: word-wrap;
+        vertical-alignment: center;
+        accessible-label: root.label;
+    }
+}
+
+/// Switch that decides whether every conversation knows the fact.
+component PinToggle inherits Rectangle {
+    in-out property <bool> pinned;
+
+    height: 24px;
+
+    accessible-role: checkbox;
+    accessible-label: "Always keep in mind";
+    accessible-checkable: true;
+    accessible-checked: root.pinned;
+    accessible-action-default => {
+        root.pinned = !root.pinned;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: root.pinned ? Theme.accent : Theme.gray;
+        background: root.pinned ? Theme.accent : transparent;
+    }
+
+    Text {
+        x: 24px;
+        height: parent.height;
+        text: "Always keep in mind";
+        accessible-role: none;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => {
+            root.pinned = !root.pinned;
+        }
+    }
+}
+
+/// A fact with the buttons that edit or delete it. Deleting asks for confirmation.
+component MemoryCard inherits Rectangle {
+    in property <MemoryItem> item;
+
+    property <bool> editing;
+    property <bool> deleting;
+    property <string> draft;
+    property <bool> draft-pinned;
+
+    height: layout.preferred-height;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Palette.border;
+
+    layout := VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        if !root.editing: Text {
+            text: root.item.content;
+            wrap: word-wrap;
+        }
+
+        if !root.editing && root.item.pinned: Text {
+            text: "Always kept in mind";
+            color: Theme.gray;
+            font-size: 12px;
+        }
+
+        if root.editing: Field {
+            label: "Memory";
+            text <=> root.draft;
+        }
+
+        if root.editing: PinToggle {
+            pinned <=> root.draft-pinned;
+        }
+
+        if !root.editing && !root.deleting: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: "Edit";
+                clicked => {
+                    root.draft = root.item.content;
+                    root.draft-pinned = root.item.pinned;
+                    root.editing = true;
+                }
+            }
+
+            ChoiceButton {
+                label: "Delete";
+                clicked => {
+                    root.deleting = true;
+                }
+            }
+        }
+
+        if root.editing || root.deleting: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: "Cancel";
+                clicked => {
+                    root.editing = false;
+                    root.deleting = false;
+                }
+            }
+
+            ChoiceButton {
+                label: root.editing ? "Save" : "Confirm";
+                filled: true;
+                clicked => {
+                    if (root.editing) {
+                        Memories.save(root.item.id, root.draft, root.draft-pinned);
+                    } else {
+                        Memories.remove(root.item.id);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Form for a new fact above the list of the existing ones.
+export component MemoriesPage inherits VerticalLayout {
+    property <string> draft;
+    property <bool> draft-pinned: true;
+
+    spacing: 8px;
+
+    Field {
+        label: "New memory";
+        placeholder: "Something to remember";
+        text <=> root.draft;
+    }
+
+    PinToggle {
+        pinned <=> root.draft-pinned;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        ChoiceButton {
+            label: "Add memory";
+            filled: true;
+            clicked => {
+                Memories.create(root.draft, root.draft-pinned);
+                root.draft = "";
+            }
+        }
+    }
+
+    if Memories.items.length == 0: Text {
+        text: "Koi remembers nothing yet";
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    for item in Memories.items: MemoryCard {
+        item: item;
+    }
+}

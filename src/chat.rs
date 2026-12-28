@@ -56,6 +56,12 @@ impl Conversation {
         }
     }
 
+    /// Rewrites the system instructions after the pinned facts changed.
+    pub fn replace_memories(&mut self, workspace: &Path, pinned: &[Memory]) {
+        let instructions: Vec<ChatMessage> = Self::new(workspace, pinned).history;
+        self.history.splice(..1, instructions);
+    }
+
     /// Adds the user prompt and returns the messages to send to the model.
     ///
     /// `now` travels with the prompt so that the system instructions never change.

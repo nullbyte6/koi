@@ -2,6 +2,7 @@
 
 import { Palette, ScrollView } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
+import { Memories, MemoriesPage } from "memories.slint";
 import { Dropdown } from "dropdown.slint";
 import { ChoiceButton } from "permission.slint";
 import { LabeledSlider, SliderLimits } from "slider.slint";
@@ -53,6 +54,7 @@ component Caption inherits Text {
 /// Part of the sidebar whose content is shown in the panel.
 enum Section {
     settings,
+    memories,
     danger-zone,
 }
 
@@ -372,6 +374,9 @@ export component Sidebar inherits Rectangle {
         } else {
             root.section = chosen;
             root.panel-open = true;
+            if (chosen == Section.memories) {
+                Memories.refresh();
+            }
         }
     }
 
@@ -398,7 +403,9 @@ export component Sidebar inherits Rectangle {
                 padding-left: 16px;
 
                 Text {
-                    text: root.section == Section.settings ? "Settings" : "Danger zone";
+                    text: root.section == Section.settings ? "Settings"
+                        : root.section == Section.memories ? "Memories"
+                        : "Danger zone";
                     font-size: 16px;
                     font-weight: 600;
                 }
@@ -412,6 +419,8 @@ export component Sidebar inherits Rectangle {
                     padding: 16px;
 
                     if root.section == Section.settings: SettingsPage { }
+
+                    if root.section == Section.memories: MemoriesPage { }
 
                     if root.section == Section.danger-zone: DangerPage {
                         locked: root.locked;
@@ -465,6 +474,19 @@ export component Sidebar inherits Rectangle {
         SectionRow {
             x: 8px;
             y: 100px;
+            width: parent.width - 16px;
+            label: "Memories";
+            icon: "M 6 3 L 18 3 L 18 21 L 12 16 L 6 21 Z";
+            label-opacity: root.label-opacity;
+            selected: root.panel-open && root.section == Section.memories;
+            clicked => {
+                root.toggle-section(Section.memories);
+            }
+        }
+
+        SectionRow {
+            x: 8px;
+            y: 138px;
             width: parent.width - 16px;
             label: "Danger zone";
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";

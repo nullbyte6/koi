@@ -150,6 +150,23 @@ impl Store {
             .optional()
     }
 
+    /// Returns every fact, newest first.
+    pub fn all_memories(&self) -> rusqlite::Result<Vec<Memory>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection
+            .prepare("SELECT rowid, content, pinned FROM memories ORDER BY rowid DESC")?;
+        statement.query_map((), read_memory)?.collect()
+    }
+
+    /// Rewrites the fact that has the identifier of `memory`.
+    pub fn update_memory(&self, memory: &Memory) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE memories SET content = ?2, pinned = ?3 WHERE rowid = ?1",
+            params![memory.id, memory.content, memory.pinned],
+        )?;
+        Ok(())
+    }
+
     /// Removes a fact.
     pub fn delete_memory(&self, id: i64) -> rusqlite::Result<()> {
         self.lock()
