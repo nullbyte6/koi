@@ -29,14 +29,14 @@ component Stroke inherits Path {
 }
 
 /// Both commas, with the tails under the heads so that no head is ever cut. The first
-/// is the yin, in the gray of the prompt box, and the second the yang, in the accent.
+/// is the yin, in a dim gray, and the second the yang, in the accent.
 export component Commas inherits Rectangle {
     in property <CommaShape> first;
     in property <CommaShape> second;
     in property <CommaTone> tone;
 
     property <color> alert: root.tone == CommaTone.asking ? #ef9f27 : #e5484d;
-    property <brush> yin: Theme.high-contrast ? Theme.gray : Theme.surface;
+    property <brush> yin: Theme.high-contrast ? Theme.gray : Theme.gray.mix(Theme.background, 0.4);
     property <brush> first-tint: root.tone == CommaTone.normal ? root.yin : root.alert;
     property <brush> second-tint: root.tone == CommaTone.normal ? Theme.accent : root.alert;
 
