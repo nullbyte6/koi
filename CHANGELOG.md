@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Add two animated commas above the prompt box that show when Koi listens, thinks, replies, asks for permission, fails or reminds.
 - Update the name from Rumbo to Koi, moving `~/.rum` to `~/.koi` and `Documents\Rumbo` to `Documents\Koi` on first start.
 - Speak replies sentence by sentence through the voice server, falling silent on stop, a new message or a recording.
 - Add a local voice server in `voice/`, with Fun-CosyVoice3 and four reference voices taken from Morgan.

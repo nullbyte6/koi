@@ -2,6 +2,7 @@
 
 #![windows_subsystem = "windows"]
 
+mod commas;
 mod display;
 mod voice;
 
@@ -24,7 +25,7 @@ use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel, Weak};
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
@@ -205,6 +206,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     window.show()?;
     place_window(&window, settings_path)?;
+    let _commas: Timer = commas::animate(&window);
     slint::run_event_loop()?;
     Ok(())
 }

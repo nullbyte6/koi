@@ -1,12 +1,13 @@
 //! Main chat window of Koi.
 
 import { ScrollView, Palette } from "std-widgets.slint";
+import { Commas, CommaShape } from "commas.slint";
 import { PermissionCard } from "permission.slint";
 import { PromptBox, VoiceMode } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { ChatEntry, EntryKind, VoiceMode }
+export { ChatEntry, CommaShape, EntryKind, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -19,6 +20,8 @@ export component AppWindow inherits Window {
     in property <[float]> levels;
     in property <string> recording-time;
     in property <int> playing-note: -1;
+    in property <CommaShape> first-comma;
+    in property <CommaShape> second-comma;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
@@ -123,6 +126,17 @@ export component AppWindow inherits Window {
                     answer(approved) => {
                         root.answer(approved);
                     }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: center;
+
+                Commas {
+                    width: 72px;
+                    height: 72px;
+                    first: root.first-comma;
+                    second: root.second-comma;
                 }
             }
 
