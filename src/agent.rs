@@ -50,6 +50,18 @@ impl Agent {
         self.server.ensure_running().await
     }
 
+    /// Forgets that the session read external content, once its history is discarded.
+    pub fn forget_session(&self) {
+        self.tainted.store(false, Ordering::Relaxed);
+    }
+
+    /// Erases the record of every tool call.
+    pub fn erase_audit_log(&self) -> Result<(), String> {
+        self.audit
+            .erase()
+            .map_err(|error: rusqlite::Error| error.to_string())
+    }
+
     /// Answers the conversation, reporting progress through `on_event`.
     pub async fn reply(&self, messages: Vec<ChatMessage>, on_event: impl Fn(ReplyEvent)) {
         match self.run_steps(messages, &on_event).await {

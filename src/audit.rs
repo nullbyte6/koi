@@ -49,6 +49,15 @@ impl AuditLog {
         Ok(())
     }
 
+    /// Erases every entry.
+    pub fn erase(&self) -> rusqlite::Result<()> {
+        self.lock().execute_batch(
+            "PRAGMA secure_delete = ON;
+            DELETE FROM tool_calls;
+            VACUUM;",
+        )
+    }
+
     /// Locks the connection, which stays usable even if another holder panicked.
     fn lock(&self) -> MutexGuard<'_, Connection> {
         self.connection.lock().unwrap_or_else(

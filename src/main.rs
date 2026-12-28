@@ -25,6 +25,7 @@ use koi::store::{Memory, Store};
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::voice_server;
+use sidebar::Folders;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel, Weak};
@@ -209,7 +210,18 @@ fn main() -> Result<(), Box<dyn Error>> {
             level: settings.voice_level(),
         }),
     };
-    let speaker: Speaker = conversing.speaker.clone();
+    let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
+    let folders: Folders = Folders {
+        data,
+        workspace: workspace.clone(),
+    };
+    sidebar::connect(
+        &window,
+        settings.clone(),
+        settings_path.clone(),
+        folders,
+        conversing.clone(),
+    );
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
@@ -218,14 +230,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_answer(&window, session);
 
     window.show()?;
-    let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
-    sidebar::connect(
-        &window,
-        settings.clone(),
-        settings_path.clone(),
-        &data,
-        speaker,
-    );
     place_window(&window, settings, settings_path)?;
     let _commas: Timer = commas::animate(&window);
     slint::run_event_loop()?;

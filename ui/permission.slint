@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 
 /// Rounded text button, filled with the accent color when it is the affirmative choice.
-component ChoiceButton inherits Rectangle {
+export component ChoiceButton inherits Rectangle {
     in property <string> label;
     in property <bool> filled;
 

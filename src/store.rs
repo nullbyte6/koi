@@ -274,6 +274,27 @@ impl Store {
         Ok(())
     }
 
+    /// Erases every fact, along with the undo history that could bring one back.
+    pub fn erase_memories(&self) -> rusqlite::Result<()> {
+        self.lock().execute_batch(
+            "PRAGMA secure_delete = ON;
+            DELETE FROM memories;
+            INSERT INTO memories (memories) VALUES ('optimize');
+            DELETE FROM changes WHERE change LIKE '{\"Memory%';
+            VACUUM;",
+        )
+    }
+
+    /// Erases every fact, reminder and entry of the undo history.
+    pub fn erase_all(&self) -> rusqlite::Result<()> {
+        self.erase_memories()?;
+        self.lock().execute_batch(
+            "DELETE FROM reminders;
+            DELETE FROM changes;
+            VACUUM;",
+        )
+    }
+
     /// Locks the connection, which stays usable even if another holder panicked.
     fn lock(&self) -> MutexGuard<'_, Connection> {
         self.connection.lock().unwrap_or_else(

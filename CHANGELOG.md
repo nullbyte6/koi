@@ -2,6 +2,9 @@
 
 ## 0.1.0 - 2026-12-28
 
+- Add a danger zone to the sidebar that deletes memories, logs or everything Koi keeps, after a confirmation.
+- Add a sidebar that slides in from the menu button, with the voice, the accent color (Windows by default), and volume and gain sliders.
+- Add voice, volume and gain preferences, which the voice server obeys once it is restarted.
 - Fix the voice server not being found when Koi is installed, by reading it from `~/.koi/voice`.
 - Update the voice server to stay running after Koi closes, so that later starts speak at once.
 - Update the voice server to load in about 20 s with less memory, and to leave RAM while it is idle.

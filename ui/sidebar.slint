@@ -2,6 +2,7 @@
 
 import { Palette, ScrollView } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
+import { ChoiceButton } from "permission.slint";
 import { LabeledSlider, SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
 
@@ -9,6 +10,13 @@ import { Theme } from "theme.slint";
 export struct AccentChoice {
     name: string,
     tint: color,
+}
+
+/// Data that the danger zone can erase.
+export enum Erasure {
+    memories,
+    logs,
+    everything,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -28,6 +36,10 @@ export global Preferences {
     callback choose-accent(int);
     callback change-volume(int);
     callback change-gain(int);
+
+    in property <string> outcome;
+
+    callback erase(Erasure);
 }
 
 /// Small gray title above a group of options.
@@ -182,13 +194,108 @@ component SettingsPage inherits VerticalLayout {
     }
 }
 
+/// One destructive action, which runs only after a second click confirms it.
+component ErasureCard inherits VerticalLayout {
+    in property <string> label;
+    in property <string> explanation;
+    in property <bool> locked;
+
+    callback confirmed();
+
+    property <bool> asking;
+
+    spacing: 6px;
+
+    Text {
+        text: root.label;
+        font-weight: 600;
+    }
+
+    Text {
+        text: root.explanation;
+        color: Theme.gray;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        if !root.asking || root.locked: ChoiceButton {
+            label: root.locked ? "Wait for Koi to finish" : root.label;
+            clicked => {
+                root.asking = !root.locked;
+            }
+        }
+
+        if root.asking && !root.locked: ChoiceButton {
+            label: "Cancel";
+            clicked => {
+                root.asking = false;
+            }
+        }
+
+        if root.asking && !root.locked: ChoiceButton {
+            label: "Confirm";
+            filled: true;
+            clicked => {
+                root.asking = false;
+                root.confirmed();
+            }
+        }
+    }
+}
+
+/// Actions that erase data for good.
+component DangerPage inherits VerticalLayout {
+    in property <bool> locked;
+
+    spacing: 20px;
+
+    ErasureCard {
+        label: "Delete memories";
+        explanation: "Forgets everything Koi remembers about you and clears the conversation. The logs may still quote it.";
+        locked: root.locked;
+        confirmed => {
+            Preferences.erase(Erasure.memories);
+        }
+    }
+
+    ErasureCard {
+        label: "Delete logs";
+        explanation: "Empties the record of tool calls and the log of the voice.";
+        locked: root.locked;
+        confirmed => {
+            Preferences.erase(Erasure.logs);
+        }
+    }
+
+    ErasureCard {
+        label: "Delete everything";
+        explanation: "Memories, reminders, logs, file backups, settings and the conversation. Your files in Documents\\Koi and the installed models stay.";
+        locked: root.locked;
+        confirmed => {
+            Preferences.erase(Erasure.everything);
+        }
+    }
+
+    Text {
+        text: Preferences.outcome;
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+}
+
 /// Menu button and the panel it expands and collapses.
 export component Sidebar inherits Rectangle {
     in property <bool> on-right;
+    in property <bool> locked;
 
     callback closed();
 
     property <bool> open;
+    property <bool> in-danger-zone;
     property <float> slide: root.open ? 1 : 0;
 
     animate slide {
@@ -219,8 +326,38 @@ export component Sidebar inherits Rectangle {
                 VerticalLayout {
                     alignment: start;
                     padding: 16px;
+                    spacing: 16px;
 
-                    SettingsPage { }
+                    VerticalLayout {
+                        spacing: 4px;
+
+                        OptionRow {
+                            label: "Settings";
+                            selected: !root.in-danger-zone;
+                            clicked => {
+                                root.in-danger-zone = false;
+                            }
+                        }
+
+                        OptionRow {
+                            label: "Danger zone";
+                            selected: root.in-danger-zone;
+                            clicked => {
+                                root.in-danger-zone = true;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Palette.border;
+                    }
+
+                    if !root.in-danger-zone: SettingsPage { }
+
+                    if root.in-danger-zone: DangerPage {
+                        locked: root.locked;
+                    }
                 }
             }
         }

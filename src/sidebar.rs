@@ -1,23 +1,37 @@
-//! Sidebar of the window: connects its settings to the stored preferences and the voice.
+//! Sidebar of the window: connects its settings to the stored preferences and the voice,
+//! and its danger zone to the data that Koi keeps.
 
 use std::cell::{RefCell, RefMut};
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::MutexGuard;
 
+use koi::chat::Conversation;
 use koi::settings::{ACCENTS, Accent, GAIN, Settings, VOLUME};
 use koi::slider::SliderRange;
-use koi::speech::{Speaker, VoiceOutput};
+use koi::speech::VoiceOutput;
 use koi::voice_server;
-use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
-use crate::{AccentChoice, AppWindow, Preferences, SliderLimits, Theme};
+use crate::{
+    AccentChoice, AppWindow, ChatEntry, Conversing, Erasure, Preferences, Session, SliderLimits,
+    Theme, display, lock,
+};
 
-/// What the settings controls change.
+/// Folders of the application that the sidebar reads or erases.
+pub struct Folders {
+    pub data: PathBuf,
+    pub workspace: PathBuf,
+}
+
+/// What the controls of the sidebar change.
 struct Sidebar {
     settings: Rc<RefCell<Settings>>,
     settings_path: PathBuf,
     voices: Vec<String>,
-    speaker: Speaker,
+    folders: Folders,
+    conversing: Conversing,
 }
 
 impl Sidebar {
@@ -25,7 +39,7 @@ impl Sidebar {
     fn change(&self, window: &AppWindow, apply: impl FnOnce(&mut Settings)) {
         let mut settings: RefMut<'_, Settings> = self.settings.borrow_mut();
         apply(&mut settings);
-        self.speaker.set_output(VoiceOutput {
+        self.conversing.speaker.set_output(VoiceOutput {
             voice: settings.voice.clone(),
             level: settings.voice_level(),
         });
@@ -58,19 +72,96 @@ impl Sidebar {
     }
 }
 
+impl Sidebar {
+    /// Erases the chosen data and tells how it went.
+    fn erase(&self, window: &AppWindow, erasure: Erasure) {
+        let result: Result<(), String> = match erasure {
+            Erasure::Memories => self.erase_memories(window),
+            Erasure::Logs => self.erase_logs(),
+            Erasure::Everything => self.erase_everything(window),
+        };
+        let outcome: SharedString = match result {
+            Ok(()) => "Deleted".into(),
+            Err(error) => format!("Could not delete: {error}").into(),
+        };
+        window.global::<Preferences>().set_outcome(outcome);
+    }
+
+    /// Erases the memories, including those the current conversation carries.
+    fn erase_memories(&self, window: &AppWindow) -> Result<(), String> {
+        self.conversing
+            .store
+            .erase_memories()
+            .map_err(|error: rusqlite::Error| error.to_string())?;
+        self.restart_conversation(window);
+        Ok(())
+    }
+
+    /// Empties the audit log and the log of the voice server.
+    fn erase_logs(&self) -> Result<(), String> {
+        self.conversing.agent.erase_audit_log()?;
+        let voice_log: PathBuf = self.folders.data.join("log").join("voice.log");
+        if voice_log.is_file() {
+            File::create(voice_log).map_err(|error: std::io::Error| error.to_string())?;
+        }
+        Ok(())
+    }
+
+    /// Erases everything the user produced, keeping their documents and what is installed.
+    fn erase_everything(&self, window: &AppWindow) -> Result<(), String> {
+        self.conversing
+            .store
+            .erase_all()
+            .map_err(|error: rusqlite::Error| error.to_string())?;
+        self.erase_logs()?;
+        erase_folder(&self.folders.data.join("backups"))?;
+        self.restart_conversation(window);
+        self.change(window, |settings: &mut Settings| {
+            *settings = Settings::default()
+        });
+        display::apply_zoom(window.window(), self.settings.borrow().zoom);
+        Ok(())
+    }
+
+    /// Silences Koi and starts over with an empty conversation that remembers nothing.
+    fn restart_conversation(&self, window: &AppWindow) {
+        if window.get_playing_note() >= 0 {
+            window.invoke_toggle_playback(window.get_playing_note());
+        }
+        self.conversing.hush();
+        let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
+        session.conversation = Conversation::new(&self.folders.workspace, &[]);
+        self.conversing.agent.forget_session();
+        let entries: ModelRc<ChatEntry> = window.get_entries();
+        if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
+            model.set_vec(Vec::new());
+        }
+        window.set_error_text(SharedString::new());
+    }
+}
+
+/// Removes a folder and its content, if it exists.
+fn erase_folder(folder: &Path) -> Result<(), String> {
+    match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.to_string()),
+        _ => Ok(()),
+    }
+}
+
 /// Fills the sidebar with the stored preferences and reacts to its controls.
 pub fn connect(
     window: &AppWindow,
     settings: Rc<RefCell<Settings>>,
     settings_path: PathBuf,
-    data: &Path,
-    speaker: Speaker,
+    folders: Folders,
+    conversing: Conversing,
 ) {
     let sidebar: Rc<Sidebar> = Rc::new(Sidebar {
         settings,
         settings_path,
-        voices: voice_server::voices(data),
-        speaker,
+        voices: voice_server::voices(&folders.data),
+        folders,
+        conversing,
     });
     list_choices(window, &sidebar.voices);
     sidebar.show(window, &sidebar.settings.borrow());
@@ -108,6 +199,14 @@ pub fn connect(
             shared.change(&window, |settings: &mut Settings| {
                 settings.volume = VOLUME.snap(volume)
             });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_erase(move |erasure: Erasure| {
+        if let Some(window) = handle.upgrade() {
+            shared.erase(&window, erasure);
         }
     });
 
