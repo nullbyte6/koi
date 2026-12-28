@@ -45,12 +45,8 @@ pub struct Accent {
     pub rgb: [u8; 3],
 }
 
-/// Accent colors offered besides the one of Windows.
+/// Accent colors offered besides the one of Windows, in the order of their hex codes.
 pub const ACCENTS: [Accent; 6] = [
-    Accent {
-        name: "Blue",
-        rgb: [37, 99, 235],
-    },
     Accent {
         name: "Teal",
         rgb: [13, 148, 136],
@@ -60,16 +56,20 @@ pub const ACCENTS: [Accent; 6] = [
         rgb: [22, 140, 70],
     },
     Accent {
+        name: "Blue",
+        rgb: [37, 99, 235],
+    },
+    Accent {
         name: "Purple",
         rgb: [124, 58, 237],
     },
     Accent {
-        name: "Pink",
-        rgb: [219, 39, 119],
-    },
-    Accent {
         name: "Orange",
         rgb: [217, 100, 20],
+    },
+    Accent {
+        name: "Pink",
+        rgb: [219, 39, 119],
     },
 ];
 
@@ -115,7 +115,7 @@ impl Default for Settings {
             volume: VOLUME.default,
             gain: GAIN.default,
             accent: None,
-            custom_accent: ACCENTS[0].rgb,
+            custom_accent: ACCENTS[2].rgb,
             muted: false,
             high_contrast: false,
             narrator: false,

@@ -205,22 +205,22 @@ const COMMANDS: &[Command] = &[
     command("Accent: Windows", "Acento: el de Windows", |window, _| {
         choose_accent(window, -1)
     }),
-    command("Accent: blue", "Acento: azul", |window, _| {
+    command("Accent: teal", "Acento: verde azulado", |window, _| {
         choose_accent(window, 0)
     }),
-    command("Accent: teal", "Acento: verde azulado", |window, _| {
+    command("Accent: green", "Acento: verde", |window, _| {
         choose_accent(window, 1)
     }),
-    command("Accent: green", "Acento: verde", |window, _| {
+    command("Accent: blue", "Acento: azul", |window, _| {
         choose_accent(window, 2)
     }),
     command("Accent: purple", "Acento: morado", |window, _| {
         choose_accent(window, 3)
     }),
-    command("Accent: pink", "Acento: rosa", |window, _| {
+    command("Accent: orange", "Acento: naranja", |window, _| {
         choose_accent(window, 4)
     }),
-    command("Accent: orange", "Acento: naranja", |window, _| {
+    command("Accent: pink", "Acento: rosa", |window, _| {
         choose_accent(window, 5)
     }),
     command("Accent: custom", "Acento: personalizado", |window, _| {
