@@ -16,7 +16,8 @@ import { Narrator } from "narrator.slint";
 import { ContextWarning } from "context_bar.slint";
 import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
-import { Desk, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState } from "desk.slint";
+import { Desk, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
+    from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
 export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, Narrator, Preferences, Screen, SliderLimits, Switch, Theme, VoiceMode, Widget }
@@ -80,6 +81,7 @@ export component AppWindow inherits Window {
     property <int> target-column: Desk.dragged == Widget.prompt
         ? root.window-column : root.widget-column;
     property <int> target-row: Desk.dragged == Widget.prompt ? root.window-row : root.widget-row;
+    property <bool> box-held: Desk.dragging && Desk.dragged == Widget.prompt;
     property <WidgetState> widget-state: {
         mode: root.voice-mode,
         busy: root.busy,
@@ -337,8 +339,8 @@ export component AppWindow inherits Window {
 
             notices := VerticalLayout {
                 x: 16px;
-                y: Desk.row == 0
-                    ? composer.y + composer.height + 12px : composer.y - self.height - 12px;
+                y: Desk.row == 0 ? composer.rest-y + composer.height + 12px
+                    : composer.rest-y - self.height - 12px;
                 width: parent.width - 32px;
                 height: self.preferred-height;
                 spacing: 12px;
@@ -379,12 +381,15 @@ export component AppWindow inherits Window {
             }
 
             composer := GridLayout {
-                x: Desk.column == 0 ? 16px
+                property <length> rest-x: Desk.column == 0 ? 16px
                     : Desk.column == 1 ? (parent.width - self.width) / 2
                     : parent.width - self.width - 16px;
-                y: Desk.row == 0 ? 16px
+                property <length> rest-y: Desk.row == 0 ? 16px
                     : Desk.row == 1 ? (parent.height - self.height) / 2
                     : parent.height - self.height - 16px;
+
+                x: root.box-held ? Desk.pointer-x - main.x - self.width / 2 : self.rest-x;
+                y: root.box-held ? Desk.pointer-y - self.height / 2 : self.rest-y;
                 width: self.preferred-width;
                 height: self.preferred-height;
 
@@ -530,7 +535,7 @@ export component AppWindow inherits Window {
             highlighted: Desk.dragged == Widget.prompt;
         }
 
-        if Desk.arranging: WidgetGrid {
+        if Desk.arranging && !root.box-held: WidgetGrid {
             x: main.x;
             y: 0px;
             width: main.width;
@@ -542,6 +547,15 @@ export component AppWindow inherits Window {
             target-column: root.widget-column;
             target-row: root.widget-row;
             highlighted: Desk.dragged != Widget.prompt;
+        }
+
+        if Desk.dragging && Desk.dragged != Widget.prompt: WidgetView {
+            ghost: true;
+            placed: Desk.held;
+            state: root.widget-state;
+            x: Desk.pointer-x - self.width / 2;
+            y: Desk.pointer-y - self.height / 2;
+            height: self.min-height;
         }
 
         sidebar := Sidebar {

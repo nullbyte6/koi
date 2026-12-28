@@ -50,6 +50,7 @@ export global Desk {
     in-out property <bool> arranging;
     in-out property <bool> dragging;
     in-out property <Widget> dragged;
+    in-out property <Placed> held;
     in-out property <length> pointer-x;
     in-out property <length> pointer-y;
     in-out property <int> releases;
@@ -82,12 +83,14 @@ export global Desk {
 /// Area over a widget with which it is dragged while arranging.
 export component DragHandle inherits TouchArea {
     in property <Widget> widget;
+    in property <Placed> placed;
 
     mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
 
     moved => {
         if (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px) {
             Desk.dragged = self.widget;
+            Desk.held = self.placed;
             Desk.dragging = true;
         }
         Desk.pointer-x = self.absolute-position.x + self.mouse-x;
@@ -95,7 +98,7 @@ export component DragHandle inherits TouchArea {
     }
 
     scroll-event(event) => {
-        if (event.delta-y != 0px) {
+        if (event.delta-y != 0px && !self.pressed) {
             Desk.resize(self.widget, event.delta-y > 0px ? 1 : -1);
         }
         accept
@@ -195,8 +198,10 @@ component PermissionSwitch inherits Rectangle {
     }
 }
 
-/// One widget, dimmed when switched off and then shown only while arranging.
-component WidgetView inherits Rectangle {
+/// One widget, dimmed when switched off and then shown only while arranging. While it is
+/// held, its place stays empty and a ghost of it follows the pointer.
+export component WidgetView inherits Rectangle {
+    in property <bool> ghost;
     in property <Placed> placed;
     in property <WidgetState> state;
 
@@ -218,7 +223,8 @@ component WidgetView inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: self.preferred-width;
         height: self.preferred-height;
-        opacity: root.placed.enabled ? 1 : 0.35;
+        opacity: !root.ghost && Desk.dragging && Desk.dragged == root.widget ? 0
+            : root.placed.enabled ? 1 : 0.35;
 
         if root.shown && root.idle && root.widget == Widget.attach: IconButton {
             zoom: root.zoom;
@@ -350,8 +356,9 @@ component WidgetView inherits Rectangle {
         }
     }
 
-    if Desk.arranging: DragHandle {
+    if Desk.arranging && !root.ghost: DragHandle {
         widget: root.widget;
+        placed: root.placed;
     }
 }
 

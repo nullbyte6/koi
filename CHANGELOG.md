@@ -8,6 +8,7 @@
   switching them off with a click.
 - Add enlarging and shrinking the prompt box, buttons and pills with the wheel while Alt is
   held.
+- Update dragging so that the held widget follows the pointer until it is released.
 - Fix enlarging the prompt box scaling only its width and text instead of the whole box.
 - Add forking a chat that is running out of context: a new one starts at once with what was said,
   without the attached files or the results of tools. The earlier chat stays in the history.
