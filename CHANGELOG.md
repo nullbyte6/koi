@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Fix speech recognition being compiled without optimization in release builds, which made each
+  transcription take several times longer. Run `cargo clean --release -p whisper-rs-sys` once.
 - Update opening to remember installed programs and found folders in `.koi/json/apps.json`,
   refreshed at startup.
 - Add opening programs, folders and files anywhere on the PC by their name, searching
