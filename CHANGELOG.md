@@ -2,7 +2,9 @@
 
 ## 0.1.0 - 2026-12-28
 
-- Start the voice server with the application, without a console window, and close it when Koi exits.
+- Update the voice server to stay running after Koi closes, so that later starts speak at once.
+- Update the voice server to load in about 20 s with less memory, and to leave RAM while it is idle.
+- Start the voice server with the application, without a console window.
 - Update the shortcut that hides the conversation to Ctrl + Shift + C, keeping the prompt box, and draw the commas 15% smaller.
 - Update the voice server to start speaking in about 0.6 s on a Radeon RX 9070 XT, with shorter first chunks, fewer flow steps and a warm-up.
 - Add Ctrl + Alt + C to slide the chat away and leave only the commas, which now follow a perfect circle.

@@ -1,20 +1,25 @@
-//! Starts the local voice server together with the application, without a console window.
+//! Starts the local voice server with the application and leaves it running, without a console.
 
 use std::fs::{self, File};
+use std::net::{SocketAddr, TcpStream};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command, Stdio};
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+use crate::speech::PORT;
 
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Variable that tells the server which process it must not outlive.
-const PARENT_VARIABLE: &str = "KOI_VOICE_PARENT";
+/// Time allowed to find out whether a server is already running.
+const CONNECT_TIMEOUT: Duration = Duration::from_millis(300);
 
 /// Variable that tells the server where the speech model is.
 const MODEL_VARIABLE: &str = "KOI_VOICE_MODEL";
 
-/// Launches the server, which keeps loading in the background and exits when Koi does.
+/// Launches the server unless it is already running. It loads in the background and
+/// stays up after Koi closes, so that the next start can speak at once.
 ///
 /// Speech is optional: nothing happens if its Python environment or script is not
 /// installed. Everything the server prints goes to `voice.log` inside the data folder.
@@ -23,7 +28,7 @@ pub fn start(data: &Path) -> Result<(), String> {
     let Some(script) = server_script() else {
         return Ok(());
     };
-    if !python.is_file() {
+    if !python.is_file() || is_listening() {
         return Ok(());
     }
 
@@ -33,7 +38,6 @@ pub fn start(data: &Path) -> Result<(), String> {
     command
         .args(["-B", "-u"])
         .arg(script)
-        .env(PARENT_VARIABLE, process::id().to_string())
         .stdin(Stdio::null())
         .stdout(log)
         .stderr(errors)
@@ -45,6 +49,12 @@ pub fn start(data: &Path) -> Result<(), String> {
         );
     }
     command.spawn().map(drop).map_err(describe)
+}
+
+/// Whether a server already accepts connections.
+fn is_listening() -> bool {
+    let address: SocketAddr = SocketAddr::from(([127, 0, 0, 1], PORT));
+    TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).is_ok()
 }
 
 /// Creates the log of the server, replacing the one of the previous run.

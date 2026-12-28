@@ -47,6 +47,7 @@ SPEAKER_CACHE: Path = Path.home() / ".koi" / "voice_cache"
 SPEAKER: str = "koi"
 KANA: re.Pattern[str] = re.compile(r"[\u3040-\u30ff]")
 PLAYBACK_FRAME_SECONDS: float = 0.04
+IDLE_SECONDS: float = 30.0
 FIRST_CHUNK_TOKENS: int = 15
 FLOW_STEPS: int = 6
 WARMUP_SENTENCES: tuple[str, ...] = (
@@ -65,6 +66,21 @@ def clean_markdown(text: str) -> str:
     text = re.sub(r"(?m)^\s*(?:#{1,6}|>|[-+*]|\d+[.)])\s+", "", text)
     text = re.sub(r"[*_~|]+", "", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def release_memory() -> None:
+    """Give back the memory that is only needed while speaking.
+
+    The working set of the process leaves RAM and returns page by page when it is used.
+    """
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    kernel: ctypes.WinDLL = ctypes.WinDLL("kernel32")
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel.SetProcessWorkingSetSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t]
+    everything: int = ctypes.c_size_t(-1).value
+    kernel.SetProcessWorkingSetSize(kernel.GetCurrentProcess(), everything, everything)
 
 
 class Reply:
@@ -221,10 +237,18 @@ class Voice:
         stream: sd.OutputStream = sd.OutputStream(
             samplerate=self.sample_rate, channels=1, dtype="float32", latency="low")
         stream.start()
+        released: bool = False
         while True:
             reply: Reply
             samples: np.ndarray
-            reply, samples = self.audio.get()
+            try:
+                reply, samples = self.audio.get(timeout=IDLE_SECONDS)
+            except queue.Empty:
+                if not released and self.sentences.empty():
+                    release_memory()
+                    released = True
+                continue
+            released = False
             for start in range(0, len(samples), frame):
                 if reply.cancelled.is_set():
                     break
@@ -232,37 +256,25 @@ class Voice:
 
 
 def handle_client(voice: Voice, client: socket.socket) -> None:
-    """Obey the commands of one client, dropping it at its first malformed line."""
+    """Obey the commands of one client, dropping it at its first malformed line.
+
+    Whatever the client asked to say is silenced when it leaves.
+    """
+    spoke: bool = False
     with client, client.makefile("r", encoding="utf-8") as lines:
         try:
             for line in lines:
                 message: dict = json.loads(line)
                 if message["type"] == "speak":
                     voice.speak(str(message["text"]))
+                    spoke = True
                 elif message["type"] == "stop":
                     voice.stop()
         except (OSError, ValueError, KeyError, TypeError) as error:
             logger.warning("Client dropped: %s", error)
-
-
-def exit_with_parent() -> None:
-    """Close the server when the application that started it does, however it ends."""
-    parent: str | None = os.environ.get("KOI_VOICE_PARENT")
-    if parent is None:
-        return
-    synchronize: int = 0x00100000
-    infinite: int = 0xFFFFFFFF
-    kernel: ctypes.WinDLL = ctypes.WinDLL("kernel32")
-    kernel.OpenProcess.restype = ctypes.c_void_p
-    kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-    handle: int | None = kernel.OpenProcess(synchronize, False, int(parent))
-
-    def wait() -> None:
-        if handle is not None:
-            kernel.WaitForSingleObject(handle, infinite)
-        os._exit(0)
-
-    threading.Thread(target=wait, daemon=True).start()
+        finally:
+            if spoke:
+                voice.stop()
 
 
 def main() -> None:
@@ -270,9 +282,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg was not found in PATH")
+    torch.backends.cudnn.enabled = False
     torch.backends.cuda.enable_flash_sdp(False)
     torch.backends.cuda.enable_mem_efficient_sdp(False)
-    exit_with_parent()
     with socket.create_server((HOST, PORT)) as server:
         voice: Voice = Voice()
         device: str = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"

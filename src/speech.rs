@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 /// Port where the voice server listens on this computer.
-const PORT: u16 = 18766;
+pub(crate) const PORT: u16 = 18766;
 
 /// Longest wait for the voice server to accept a connection.
 const CONNECT_TIMEOUT: Duration = Duration::from_millis(300);
