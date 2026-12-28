@@ -534,6 +534,7 @@ export component Sidebar inherits Rectangle {
     in property <bool> locked;
 
     callback closed();
+    callback new-chat();
 
     out property <length> rail-width: 58px;
 
@@ -683,8 +684,8 @@ export component Sidebar inherits Rectangle {
             label-opacity: root.label-opacity;
             emphasized: true;
             clicked => {
-                Chats.start();
                 root.closed();
+                root.new-chat();
             }
         }
 

@@ -13,10 +13,12 @@ export struct ChatItem {
     first-of-day: bool,
 }
 
-/// Saved chats and what the user asks to do with them. `current` is the chat on screen.
+/// Saved chats and what the user asks to do with them. `current` is the chat on screen,
+/// and `leaving` is true while its messages slide away to make room for a new one.
 export global Chats {
     in property <[ChatItem]> items;
     in property <int> current: -1;
+    in-out property <bool> leaving;
 
     callback refresh();
     callback start();
@@ -36,8 +38,14 @@ component ChatRow inherits Rectangle {
 
     accessible-role: button;
     accessible-label: root.chat.title;
+    function open() {
+        if (!Chats.leaving) {
+            Chats.open(root.chat.id);
+        }
+    }
+
     accessible-action-default => {
-        Chats.open(root.chat.id);
+        root.open();
     }
 
     touch := TouchArea {
@@ -47,7 +55,7 @@ component ChatRow inherits Rectangle {
             }
         }
         clicked => {
-            Chats.open(root.chat.id);
+            root.open();
         }
     }
 

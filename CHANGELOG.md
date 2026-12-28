@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add a transition to a new chat: the messages slide down while the commas rise and turn twice.
 - Add conversation and agent modes: `qwen3.5:4b` chats and hands over to `qwen3.5:9b` for
   tools, web searches and requests with several steps.
 - Add Preferences to the settings: personality, tone, response length and mode, applied at once.
