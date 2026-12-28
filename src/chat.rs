@@ -62,6 +62,18 @@ impl Conversation {
         self.history.splice(..1, instructions);
     }
 
+    /// Messages of the chat, without the system instructions.
+    pub fn turns(&self) -> &[ChatMessage] {
+        self.history.get(1..).unwrap_or_default()
+    }
+
+    /// Continues from the messages of an earlier chat.
+    pub fn resume(&mut self, messages: Vec<ChatMessage>) {
+        self.history.truncate(1);
+        self.history.extend(messages);
+        self.pending_reply.clear();
+    }
+
     /// Adds the user prompt and returns the messages to send to the model.
     ///
     /// `now` travels with the prompt so that the system instructions never change.

@@ -5,18 +5,16 @@ use std::cell::{RefCell, RefMut};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::MutexGuard;
 
-use koi::chat::Conversation;
 use koi::settings::{ACCENTS, Accent, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
 use koi::voice_server;
-use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
+use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
-    AccentChoice, AppWindow, ChatEntry, Conversing, Erasure, Preferences, Session, SliderLimits,
-    Switch, Theme, display, lock,
+    AccentChoice, AppWindow, Chats, Conversing, Erasure, Preferences, SliderLimits, Switch, Theme,
+    chats, display,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -130,20 +128,10 @@ impl Sidebar {
         Ok(())
     }
 
-    /// Silences Koi and starts over with an empty conversation that remembers nothing.
+    /// Starts over with an empty chat that remembers nothing and refreshes the history.
     fn restart_conversation(&self, window: &AppWindow) {
-        if window.get_playing_note() >= 0 {
-            window.invoke_toggle_playback(window.get_playing_note());
-        }
-        self.conversing.hush();
-        let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
-        session.conversation = Conversation::new(&self.folders.workspace, &[]);
-        self.conversing.agent.forget_session();
-        let entries: ModelRc<ChatEntry> = window.get_entries();
-        if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
-            model.set_vec(Vec::new());
-        }
-        window.set_error_text(SharedString::new());
+        chats::clear(window, &self.conversing, &self.folders.workspace);
+        window.global::<Chats>().invoke_refresh();
     }
 }
 

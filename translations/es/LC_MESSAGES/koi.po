@@ -82,8 +82,8 @@ msgstr "Expandir la barra lateral"
 msgid "Finish dictation"
 msgstr "Terminar el dictado"
 
-msgid "Forgets everything Koi remembers about you and clears the conversation. The logs may still quote it."
-msgstr "Olvida todo lo que Koi recuerda de ti y vacía la conversación. Los registros aún pueden citarlo."
+msgid "Forgets everything Koi remembers about you and deletes the chat history. The logs may still quote it."
+msgstr "Olvida todo lo que Koi recuerda de ti y borra el historial de chats. Los registros aún pueden citarlo."
 
 msgid "Gain"
 msgstr "Ganancia"
@@ -121,8 +121,8 @@ msgstr "Sonido"
 msgid "Memories"
 msgstr "Recuerdos"
 
-msgid "Memories, reminders, logs, file backups, settings and the conversation. Your files in Documents\\Koi and the installed models stay."
-msgstr "Recuerdos, recordatorios, registros, copias de archivos, ajustes y la conversación. Tus archivos en Documents\\Koi y los modelos instalados se conservan."
+msgid "Memories, reminders, logs, file backups, settings and the chat history. Your files in Documents\\Koi and the installed models stay."
+msgstr "Recuerdos, recordatorios, registros, copias de archivos, ajustes y el historial de chats. Tus archivos en Documents\\Koi y los modelos instalados se conservan."
 
 msgid "Memory"
 msgstr "Recuerdo"
@@ -213,3 +213,21 @@ msgstr "Espera a que Koi termine"
 
 msgid "Write a message"
 msgstr "Escribe un mensaje"
+
+msgid "New Chat"
+msgstr "Nuevo chat"
+
+msgid "History"
+msgstr "Historial"
+
+msgid "Today"
+msgstr "Hoy"
+
+msgid "Yesterday"
+msgstr "Ayer"
+
+msgid "No chats yet"
+msgstr "Aún no hay chats"
+
+msgid "Delete chat"
+msgstr "Borrar chat"

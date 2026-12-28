@@ -1,0 +1,28 @@
+//! What is kept of a chat so that it can be read and continued later.
+
+use ollama_rs::generation::chat::ChatMessage;
+use serde::{Deserialize, Serialize};
+
+/// Who a line of a chat comes from.
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Author {
+    User,
+    Assistant,
+    Tool,
+    Reminder,
+}
+
+/// One message as the window showed it.
+#[derive(Serialize, Deserialize)]
+pub struct Line {
+    pub author: Author,
+    pub text: String,
+}
+
+/// A chat: what was shown, what the model was told and whether it read external content.
+#[derive(Serialize, Deserialize)]
+pub struct Transcript {
+    pub lines: Vec<Line>,
+    pub messages: Vec<ChatMessage>,
+    pub tainted: bool,
+}

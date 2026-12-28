@@ -26,6 +26,11 @@ pub const CONTEXT_TOKENS: u64 = 32_768;
 /// Most model requests allowed within one turn.
 const MAX_STEPS: usize = 8;
 
+/// What the model is told when it titles a chat.
+const TITLE_INSTRUCTIONS: &str = "Write a title of at most five words that summarizes the \
+    user's message, in the language of the message. Do not answer the message. \
+    Reply with the title only, without quotes or a final period.";
+
 /// Runs turns and remembers whether the session has read external content.
 pub struct Agent {
     environment: Environment,
@@ -50,9 +55,31 @@ impl Agent {
         self.server.ensure_running().await
     }
 
-    /// Forgets that the session read external content, once its history is discarded.
-    pub fn forget_session(&self) {
-        self.tainted.store(false, Ordering::Relaxed);
+    /// Whether the chat in progress has read external content.
+    pub fn is_tainted(&self) -> bool {
+        self.tainted.load(Ordering::Relaxed)
+    }
+
+    /// Sets whether the chat now in progress has read external content.
+    pub fn set_tainted(&self, tainted: bool) {
+        self.tainted.store(tainted, Ordering::Relaxed);
+    }
+
+    /// Asks the model for a short title that summarizes the first message of a chat.
+    pub async fn title(&self, message: &str) -> Result<String, String> {
+        self.start_server().await?;
+        let messages: Vec<ChatMessage> = vec![
+            ChatMessage::system(TITLE_INSTRUCTIONS.to_string()),
+            ChatMessage::user(message.to_string()),
+        ];
+        let request: ChatMessageRequest = ChatMessageRequest::new(MODEL_NAME.to_string(), messages)
+            .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
+            .think(false);
+        let response: ChatMessageResponse = Ollama::default()
+            .send_chat_messages(request)
+            .await
+            .map_err(|error: ollama_rs::error::OllamaError| error.to_string())?;
+        Ok(response.message.content)
     }
 
     /// Erases the record of every tool call.

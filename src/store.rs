@@ -52,6 +52,14 @@ impl ReminderState {
     }
 }
 
+/// A saved chat as the history lists it. `age` counts the days since `date`.
+pub struct ChatSummary {
+    pub id: i64,
+    pub title: String,
+    pub date: String,
+    pub age: i64,
+}
+
 /// Handle to the assistant database.
 pub struct Store {
     connection: Mutex<Connection>,
@@ -75,6 +83,12 @@ impl Store {
                 id INTEGER PRIMARY KEY,
                 change TEXT NOT NULL,
                 undone INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS chats (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                updated_at TEXT NOT NULL
             );",
         )?;
         Ok(Self {
@@ -291,13 +305,82 @@ impl Store {
         Ok(())
     }
 
-    /// Erases every fact, along with the undo history that could bring one back.
+    /// Saves a new chat and returns its identifier.
+    pub fn add_chat(&self, title: &str, content: &str) -> rusqlite::Result<i64> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        connection.execute(
+            "INSERT INTO chats (title, content, updated_at)
+             VALUES (?1, ?2, datetime('now', 'localtime'))",
+            params![title, content],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    /// Replaces the content of a saved chat.
+    pub fn update_chat(&self, id: i64, content: &str) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE chats SET content = ?2, updated_at = datetime('now', 'localtime')
+             WHERE id = ?1",
+            params![id, content],
+        )?;
+        Ok(())
+    }
+
+    /// Changes the title of a saved chat.
+    pub fn rename_chat(&self, id: i64, title: &str) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE chats SET title = ?2 WHERE id = ?1",
+            params![id, title],
+        )?;
+        Ok(())
+    }
+
+    /// Returns the content of a saved chat.
+    pub fn chat(&self, id: i64) -> rusqlite::Result<Option<String>> {
+        self.lock()
+            .query_row(
+                "SELECT content FROM chats WHERE id = ?1",
+                params![id],
+                |row: &Row<'_>| row.get(0),
+            )
+            .optional()
+    }
+
+    /// Returns every saved chat, the latest used first.
+    pub fn chats(&self) -> rusqlite::Result<Vec<ChatSummary>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT id, title, date(updated_at),
+                    CAST(julianday(date('now', 'localtime')) - julianday(date(updated_at)) AS INTEGER)
+             FROM chats ORDER BY updated_at DESC, id DESC",
+        )?;
+        statement
+            .query_map((), |row: &Row<'_>| {
+                Ok(ChatSummary {
+                    id: row.get(0)?,
+                    title: row.get(1)?,
+                    date: row.get(2)?,
+                    age: row.get(3)?,
+                })
+            })?
+            .collect()
+    }
+
+    /// Removes a saved chat.
+    pub fn delete_chat(&self, id: i64) -> rusqlite::Result<()> {
+        self.lock()
+            .execute("DELETE FROM chats WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    /// Erases every fact and saved chat, along with the undo history that could bring a fact back.
     pub fn erase_memories(&self) -> rusqlite::Result<()> {
         self.lock().execute_batch(
             "PRAGMA secure_delete = ON;
             DELETE FROM memories;
             INSERT INTO memories (memories) VALUES ('optimize');
             DELETE FROM changes WHERE change LIKE '{\"Memory%';
+            DELETE FROM chats;
             VACUUM;",
         )
     }

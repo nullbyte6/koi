@@ -1,0 +1,103 @@
+//! History page of the sidebar: the saved chats, which can be reopened or deleted.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton } from "icons.slint";
+import { Narrator } from "narrator.slint";
+
+/// One saved chat. `age` is the number of days since its last message.
+export struct ChatItem {
+    id: int,
+    title: string,
+    date: string,
+    age: int,
+    first-of-day: bool,
+}
+
+/// Saved chats and what the user asks to do with them. `current` is the chat on screen.
+export global Chats {
+    in property <[ChatItem]> items;
+    in property <int> current: -1;
+
+    callback refresh();
+    callback start();
+    callback open(int);
+    callback remove(int);
+}
+
+/// Title of a saved chat with the button that deletes it.
+component ChatRow inherits Rectangle {
+    in property <ChatItem> chat;
+
+    height: 34px;
+    border-radius: 10px;
+    border-width: root.chat.id == Chats.current ? 1px : 0px;
+    border-color: Theme.accent;
+    background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
+
+    accessible-role: button;
+    accessible-label: root.chat.title;
+    accessible-action-default => {
+        Chats.open(root.chat.id);
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.chat.title);
+            }
+        }
+        clicked => {
+            Chats.open(root.chat.id);
+        }
+    }
+
+    Text {
+        x: 10px;
+        width: parent.width - 48px;
+        height: parent.height;
+        text: root.chat.title;
+        overflow: elide;
+        accessible-role: none;
+        vertical-alignment: center;
+    }
+
+    IconButton {
+        x: parent.width - self.width - 2px;
+        y: (parent.height - self.height) / 2;
+        label: @tr("Delete chat");
+        clicked => {
+            Chats.remove(root.chat.id);
+        }
+
+        Icon {
+            commands: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6";
+            color: Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+}
+
+/// Saved chats, newest first and grouped by day.
+export component HistoryPage inherits VerticalLayout {
+    spacing: 4px;
+
+    if Chats.items.length == 0: Text {
+        text: @tr("No chats yet");
+        color: Theme.gray;
+    }
+
+    for chat in Chats.items: VerticalLayout {
+        spacing: 4px;
+
+        if chat.first-of-day: Text {
+            text: chat.age == 0 ? @tr("Today") : chat.age == 1 ? @tr("Yesterday") : chat.date;
+            color: Theme.gray;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        ChatRow {
+            chat: chat;
+        }
+    }
+}

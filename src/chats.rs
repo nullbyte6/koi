@@ -1,0 +1,284 @@
+//! Saved chats: keeps each one as it goes, titles it, and switches between them.
+
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::{Arc, MutexGuard};
+
+use koi::agent::Agent;
+use koi::chat::Conversation;
+use koi::store::{ChatSummary, Memory, Store};
+use koi::transcript::{Author, Line, Transcript};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
+use tokio::runtime::Handle;
+
+use crate::{AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock};
+
+/// Longest title of a chat, in characters.
+const TITLE_LENGTH: usize = 48;
+
+/// What is needed to save a chat when one of its turns ends.
+pub struct Keeper {
+    pub store: Arc<Store>,
+    pub agent: Arc<Agent>,
+    pub runtime: Handle,
+}
+
+impl Keeper {
+    /// Saves the chat on screen, giving it an identifier and a title the first time.
+    pub fn keep(&self, window: &AppWindow, chat: &mut Option<i64>, conversation: &Conversation) {
+        let lines: Vec<Line> = window.get_entries().iter().map(line).collect();
+        let Some(request) = lines
+            .iter()
+            .find(|line: &&Line| line.author == Author::User)
+            .map(|line: &Line| line.text.clone())
+        else {
+            return;
+        };
+        let transcript: Transcript = Transcript {
+            lines,
+            messages: conversation.turns().to_vec(),
+            tainted: self.agent.is_tainted(),
+        };
+        let saved: Result<(), String> = serde_json::to_string(&transcript)
+            .map_err(|error: serde_json::Error| error.to_string())
+            .and_then(|content: String| {
+                self.write(window, chat, &request, &content)
+                    .map_err(|error: rusqlite::Error| error.to_string())
+            });
+        if let Err(error) = saved {
+            window.set_error_text(format!("Could not save the chat: {error}").into());
+        }
+    }
+
+    /// Stores the content of a chat and shows it in the history.
+    fn write(
+        &self,
+        window: &AppWindow,
+        chat: &mut Option<i64>,
+        request: &str,
+        content: &str,
+    ) -> rusqlite::Result<()> {
+        let id: i64 = match *chat {
+            Some(id) => {
+                self.store.update_chat(id, content)?;
+                id
+            }
+            None => {
+                let id: i64 = self.store.add_chat(&shorten(request), content)?;
+                self.name(window, id, request.to_string());
+                id
+            }
+        };
+        *chat = Some(id);
+        let chats: Chats<'_> = window.global::<Chats>();
+        chats.set_current(i32::try_from(id).unwrap_or(-1));
+        chats.invoke_refresh();
+        Ok(())
+    }
+
+    /// Asks the model for a title in the background and puts it in place of the first one.
+    fn name(&self, window: &AppWindow, id: i64, request: String) {
+        let agent: Arc<Agent> = self.agent.clone();
+        let store: Arc<Store> = self.store.clone();
+        let handle: Weak<AppWindow> = window.as_weak();
+        self.runtime.spawn(async move {
+            let Ok(title) = agent.title(&request).await else {
+                return;
+            };
+            if title.trim().is_empty() || store.rename_chat(id, &shorten(&title)).is_err() {
+                return;
+            }
+            let _ = handle.upgrade_in_event_loop(|window: AppWindow| {
+                window.global::<Chats>().invoke_refresh();
+            });
+        });
+    }
+}
+
+/// First line of `text` without quotes or a final period, cut to the length of a title.
+fn shorten(text: &str) -> String {
+    let first: &str = text.trim().lines().next().unwrap_or_default();
+    let clean: &str = first
+        .trim_matches(|character: char| "\"'*#. ".contains(character))
+        .trim();
+    if clean.chars().count() <= TITLE_LENGTH {
+        return clean.to_string();
+    }
+    let cut: String = clean.chars().take(TITLE_LENGTH).collect();
+    format!("{}…", cut.trim_end())
+}
+
+/// A message of the window as it is saved.
+fn line(entry: ChatEntry) -> Line {
+    let author: Author = match entry.kind {
+        EntryKind::User | EntryKind::Voice => Author::User,
+        EntryKind::Assistant => Author::Assistant,
+        EntryKind::Tool => Author::Tool,
+        EntryKind::Reminder => Author::Reminder,
+    };
+    Line {
+        author,
+        text: entry.content.into(),
+    }
+}
+
+/// A saved message as the window shows it.
+fn entry(line: &Line) -> ChatEntry {
+    let kind: EntryKind = match line.author {
+        Author::User => EntryKind::User,
+        Author::Assistant => EntryKind::Assistant,
+        Author::Tool => EntryKind::Tool,
+        Author::Reminder => EntryKind::Reminder,
+    };
+    ChatEntry {
+        kind,
+        content: line.text.as_str().into(),
+        ..ChatEntry::default()
+    }
+}
+
+/// Stops whatever is going on and leaves an empty chat on screen.
+pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path::Path) {
+    if window.get_playing_note() >= 0 {
+        window.invoke_toggle_playback(window.get_playing_note());
+    }
+    if window.get_busy() {
+        window.invoke_stop();
+    }
+    conversing.hush();
+    let pinned: Vec<Memory> = conversing.store.pinned_memories().unwrap_or_default();
+    let mut session: MutexGuard<'_, Session> = lock(&conversing.session);
+    session.turn += 1;
+    session.chat = None;
+    session.conversation = Conversation::new(workspace, &pinned);
+    conversing.agent.set_tainted(false);
+    show(window, &[]);
+    window.set_error_text(SharedString::new());
+    window.global::<Chats>().set_current(-1);
+}
+
+/// Replaces the messages of the window.
+fn show(window: &AppWindow, lines: &[Line]) {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
+        model.set_vec(lines.iter().map(entry).collect::<Vec<ChatEntry>>());
+    }
+}
+
+/// What the history page needs to work on the saved chats.
+struct History {
+    conversing: Conversing,
+    workspace: PathBuf,
+}
+
+impl History {
+    /// Lists the saved chats, newest first.
+    fn list(&self, window: &AppWindow) {
+        match self.conversing.store.chats() {
+            Ok(chats) => {
+                let mut previous: Option<String> = None;
+                let items: Vec<ChatItem> = chats
+                    .into_iter()
+                    .map(|chat: ChatSummary| {
+                        let first_of_day: bool = previous.as_ref() != Some(&chat.date);
+                        previous = Some(chat.date.clone());
+                        ChatItem {
+                            id: i32::try_from(chat.id).unwrap_or(-1),
+                            title: chat.title.into(),
+                            date: chat.date.into(),
+                            age: i32::try_from(chat.age).unwrap_or_default(),
+                            first_of_day,
+                        }
+                    })
+                    .collect();
+                window
+                    .global::<Chats>()
+                    .set_items(ModelRc::new(VecModel::from(items)));
+            }
+            Err(error) => {
+                window.set_error_text(format!("Could not read the history: {error}").into());
+            }
+        }
+    }
+
+    /// Puts a saved chat back on screen so that it can be continued.
+    fn open(&self, window: &AppWindow, id: i64) {
+        let found: Option<Transcript> = self
+            .conversing
+            .store
+            .chat(id)
+            .ok()
+            .flatten()
+            .and_then(|content: String| serde_json::from_str(&content).ok());
+        let Some(transcript) = found else {
+            window.set_error_text("Could not open the chat".into());
+            return;
+        };
+        clear(window, &self.conversing, &self.workspace);
+        let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
+        session.chat = Some(id);
+        session.conversation.resume(transcript.messages);
+        self.conversing.agent.set_tainted(transcript.tainted);
+        show(window, &transcript.lines);
+        window
+            .global::<Chats>()
+            .set_current(i32::try_from(id).unwrap_or(-1));
+    }
+
+    /// Deletes a saved chat, clearing the screen if it was the one shown.
+    fn remove(&self, window: &AppWindow, id: i64) {
+        if lock(&self.conversing.session).chat == Some(id) {
+            clear(window, &self.conversing, &self.workspace);
+        }
+        if let Err(error) = self.conversing.store.delete_chat(id) {
+            window.set_error_text(format!("Could not delete the chat: {error}").into());
+        }
+        self.list(window);
+    }
+}
+
+/// Reacts to the new chat button and to the controls of the history page.
+pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
+    let history: Rc<History> = Rc::new(History {
+        conversing,
+        workspace,
+    });
+    let chats: Chats<'_> = window.global::<Chats>();
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_refresh(move || {
+        if let Some(window) = handle.upgrade() {
+            shared.list(&window);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_start(move || {
+        if let Some(window) = handle.upgrade()
+            && window.get_voice_mode() == crate::VoiceMode::Idle
+        {
+            clear(&window, &shared.conversing, &shared.workspace);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_open(move |id: i32| {
+        if let Some(window) = handle.upgrade()
+            && window.get_voice_mode() == crate::VoiceMode::Idle
+        {
+            shared.open(&window, i64::from(id));
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    chats.on_remove(move |id: i32| {
+        if let Some(window) = handle.upgrade()
+            && window.get_voice_mode() == crate::VoiceMode::Idle
+        {
+            history.remove(&window, i64::from(id));
+        }
+    });
+}

@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod about;
+mod chats;
 mod command_palette;
 mod commas;
 mod display;
@@ -131,7 +132,9 @@ impl Conversing {
             let transcript: Result<String, String> = transcriber.transcribe(&clip);
             let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
                 let entries: ModelRc<ChatEntry> = window.get_entries();
-                if let Some(mut entry) = entries.row_data(row) {
+                if lock(&conversing.session).turn == turn
+                    && let Some(mut entry) = entries.row_data(row)
+                {
                     entry.content = match &transcript {
                         Ok(text) if !text.is_empty() => text.into(),
                         _ => "No transcript".into(),
@@ -168,6 +171,8 @@ struct Session {
     task: Option<JoinHandle<()>>,
     confirmation: Option<oneshot::Sender<bool>>,
     sentences: Sentences,
+    chat: Option<i64>,
+    keeper: chats::Keeper,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -196,6 +201,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         task: None,
         confirmation: None,
         sentences: Sentences::default(),
+        chat: None,
+        keeper: chats::Keeper {
+            store: store.clone(),
+            agent: agent.clone(),
+            runtime: runtime.handle().clone(),
+        },
     }));
 
     let settings: Settings = Settings::load(&settings_path);
@@ -226,6 +237,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &workspace,
     );
     memories::connect(&window, conversing.clone(), workspace.clone());
+    chats::connect(&window, conversing.clone(), workspace.clone());
     narrator::connect(&window, settings.clone(), conversing.speaker.clone());
     let folders: Folders = Folders {
         data,
@@ -483,6 +495,9 @@ fn say_rest(session: &mut Session, speaker: &Speaker) {
 /// Closes the current turn and lets the user write again.
 fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.conversation.end_turn();
+    session
+        .keeper
+        .keep(window, &mut session.chat, &session.conversation);
     session.task = None;
     session.confirmation = None;
     show_confirmation(window, "");

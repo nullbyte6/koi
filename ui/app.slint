@@ -13,9 +13,10 @@ import { Memories, MemoryItem } from "memories.slint";
 import { CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
+import { ChatItem, Chats } from "history.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, Narrator, Preferences, SliderLimits, Switch, Theme, VoiceMode }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, Narrator, Preferences, SliderLimits, Switch, Theme, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -102,7 +103,7 @@ export component AppWindow inherits Window {
                 return accept;
             }
             if (root.sidebar-chord && event.modifiers.control
-                    && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4")) {
+                    && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5")) {
                 root.sidebar-chord-used = true;
                 sidebar.pick-section(event.text.to-float());
                 return accept;
