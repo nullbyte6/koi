@@ -210,11 +210,11 @@ component WidgetView inherits Rectangle {
 
     callback activated(Widget);
 
-    width: content.preferred-width > 0px ? content.preferred-width + 6px : 0px;
+    width: content.preferred-width > 0px ? content.preferred-width + 6px * root.zoom : 0px;
     min-height: content.preferred-height;
 
     content := HorizontalLayout {
-        x: 3px;
+        x: 3px * root.zoom;
         y: (parent.height - self.height) / 2;
         width: self.preferred-width;
         height: self.preferred-height;

@@ -87,7 +87,7 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
 }
 
 /// Places the widgets of the window as the layout says. Inside the prompt box, attaching
-/// goes before the text and everything else after it.
+/// goes before the text, everything else after it, and they all scale with the box.
 fn show(window: &AppWindow, layout: &Layout) {
     let widgets: [(Widget, Placement); 7] = [
         (Widget::Attach, layout.attach),
@@ -101,12 +101,17 @@ fn show(window: &AppWindow, layout: &Layout) {
     let mut before_text: Vec<Placed> = Vec::new();
     let mut cells: [Vec<Placed>; 9] = Default::default();
     for (widget, placement) in widgets {
+        let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
+        let box_zoom: f32 = if cell == INSIDE {
+            zoom(layout.prompt)
+        } else {
+            1.0
+        };
         let placed: Placed = Placed {
             widget,
             enabled: placement.enabled,
-            zoom: zoom(placement),
+            zoom: zoom(placement) * box_zoom,
         };
-        let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
         if cell == INSIDE && widget == Widget::Attach {
             before_text.push(placed);
         } else {
