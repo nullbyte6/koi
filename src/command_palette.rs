@@ -104,6 +104,9 @@ const COMMANDS: &[Command] = &[
     shortcut("Memories", "Recuerdos", "Ctrl + B, 2", |window, _| {
         window.invoke_open_section(2)
     }),
+    shortcut("Tasks", "Tareas", "Ctrl + B, 7", |window, _| {
+        window.invoke_open_section(7)
+    }),
     shortcut("Routines", "Rutinas", "Ctrl + B, 6", |window, _| {
         window.invoke_open_section(6)
     }),
@@ -247,7 +250,7 @@ fn choose_accent(window: &AppWindow, index: i32) {
     window.global::<Preferences>().invoke_choose_accent(index);
 }
 
-/// Reverts the newest change of a file, memory, reminder or routine.
+/// Reverts the newest change of a file, memory, reminder, task or routine.
 fn undo_last(window: &AppWindow, context: &Context) {
     if window.get_busy() {
         return;

@@ -2,6 +2,11 @@
 
 ## v26.12 - 2026-12-28
 
+- Add Tasks, a subsection of Home for things to do with or without a due date, checked off by
+  hand or by asking Koi.
+- Add buttons to the notifications of reminders and tasks to accept, snooze 10 minutes, delay
+  1 hour, 6 hours or 1 day, and mark as done. They work while Koi is running.
+- Update every notification to show the logo of Koi.
 - Update the sidebar to join Memories and Routines in a Home section, with one subsection for
   each.
 - Add a security policy that asks to report vulnerabilities privately.

@@ -11,6 +11,7 @@ import { Theme } from "theme.slint";
 import { AboutKoi, Fact } from "about.slint";
 import { Memories, MemoryItem } from "memories.slint";
 import { RoutineItem, Routines } from "routines.slint";
+import { TaskItem, Tasks } from "tasks.slint";
 import { CommandMatch, CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
@@ -22,7 +23,20 @@ import { Desk, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetSta
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, Preferences, RoutineItem, Routines, Screen, SliderLimits, Switch, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, Preferences, RoutineItem, Routines, Screen, SliderLimits, Switch, TaskItem, Tasks, Theme, VoiceMode, Widget }
+
+/// Texts of the due notifications in the language of the interface.
+export struct NotificationLabels {
+    reminder: string,
+    task: string,
+    accept: string,
+    snooze: string,
+    delay: string,
+    done: string,
+    hour: string,
+    six-hours: string,
+    day: string,
+}
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -70,6 +84,17 @@ export component AppWindow inherits Window {
     callback step-aside(bool);
     callback relabel-tray();
     out property <[string]> tray-labels: [@tr("Open Koi"), @tr("Mini window"), @tr("Quit Koi")];
+    out property <NotificationLabels> notification-labels: {
+        reminder: @tr("Reminder"),
+        task: @tr("Task"),
+        accept: @tr("Accept"),
+        snooze: @tr("Snooze"),
+        delay: @tr("Delay"),
+        done: @tr("Done"),
+        hour: @tr("1 hour"),
+        six-hours: @tr("6 hours"),
+        day: @tr("1 day"),
+    };
 
     property <bool> messages-hidden;
     property <bool> palette-open;
@@ -254,7 +279,7 @@ export component AppWindow inherits Window {
                 return accept;
             }
             if (root.sidebar-chord && event.modifiers.control
-                    && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5" || event.text == "6")) {
+                    && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5" || event.text == "6" || event.text == "7")) {
                 root.sidebar-chord-used = true;
                 sidebar.pick-section(event.text.to-float());
                 return accept;

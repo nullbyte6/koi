@@ -121,8 +121,8 @@ msgstr "Sonido"
 msgid "Memories"
 msgstr "Recuerdos"
 
-msgid "Memories, reminders, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
-msgstr "Recuerdos, recordatorios, rutinas, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
+msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "Recuerdos, recordatorios, tareas, rutinas, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
 
 msgid "Memory"
 msgstr "Recuerdo"
@@ -409,3 +409,48 @@ msgstr "Mini ventana"
 
 msgid "Quit Koi"
 msgstr "Salir de Koi"
+
+msgid "Tasks"
+msgstr "Tareas"
+
+msgid "Task"
+msgstr "Tarea"
+
+msgid "New task"
+msgstr "Nueva tarea"
+
+msgid "Something to do"
+msgstr "Algo que hacer"
+
+msgid "Due date (optional)"
+msgstr "Fecha límite (opcional)"
+
+msgid "YYYY-MM-DD HH:MM (optional)"
+msgstr "AAAA-MM-DD HH:MM (opcional)"
+
+msgid "Add task"
+msgstr "Añadir tarea"
+
+msgid "No tasks yet"
+msgstr "Todavía no hay tareas"
+
+msgid "Accept"
+msgstr "Aceptar"
+
+msgid "Snooze"
+msgstr "Posponer"
+
+msgid "Delay"
+msgstr "Aplazar"
+
+msgid "Done"
+msgstr "Completar"
+
+msgid "1 hour"
+msgstr "1 hora"
+
+msgid "6 hours"
+msgstr "6 horas"
+
+msgid "1 day"
+msgstr "1 día"

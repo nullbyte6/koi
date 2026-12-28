@@ -1,0 +1,204 @@
+//! Page of the sidebar with the tasks of the user, which they check off once completed.
+
+import { Icon } from "icons.slint";
+import { Field } from "memories.slint";
+import { Narrator } from "narrator.slint";
+import { ChoiceButton } from "permission.slint";
+import { Theme } from "theme.slint";
+
+/// One task as its card shows it. `due` is empty for a task without a date.
+export struct TaskItem {
+    id: int,
+    content: string,
+    due: string,
+    done: bool,
+}
+
+/// The tasks shown and the changes that the user asks for. `error` says why the last
+/// one could not be made.
+export global Tasks {
+    in property <[TaskItem]> items;
+    in property <string> error;
+
+    callback refresh();
+    callback create(string, string);
+    callback set-done(int, bool);
+    callback remove(int);
+}
+
+/// Square that is filled with the accent color and ticked once its task is completed.
+component CheckBox inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+
+    callback toggled();
+
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border-width: root.checked ? 0px : 1px;
+    border-color: Theme.outline;
+    background: root.checked ? Theme.accent : transparent;
+
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => {
+        root.toggled();
+    }
+
+    if root.checked: Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        commands: "M 5 12 L 10 17 L 19 7";
+        color: Theme.accent-foreground;
+        stroke-width: 2px;
+    }
+
+    TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.toggled();
+        }
+    }
+}
+
+/// A task with its checkbox and the button that deletes it, which asks for confirmation.
+component TaskCard inherits Rectangle {
+    in property <TaskItem> item;
+
+    property <bool> deleting;
+
+    height: layout.preferred-height;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    layout := VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            VerticalLayout {
+                alignment: start;
+
+                CheckBox {
+                    label: root.item.content;
+                    checked: root.item.done;
+                    toggled => {
+                        Tasks.set-done(root.item.id, !root.item.done);
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+
+                Text {
+                    text: root.item.content;
+                    color: root.item.done ? Theme.gray : Theme.foreground;
+                    wrap: word-wrap;
+                }
+
+                if root.item.due != "": Text {
+                    text: root.item.due;
+                    color: Theme.gray;
+                    font-size: 12px;
+                }
+            }
+        }
+
+        if !root.deleting: HorizontalLayout {
+            alignment: end;
+
+            ChoiceButton {
+                label: @tr("Delete");
+                clicked => {
+                    root.deleting = true;
+                }
+            }
+        }
+
+        if root.deleting: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: @tr("Cancel");
+                clicked => {
+                    root.deleting = false;
+                }
+            }
+
+            ChoiceButton {
+                label: @tr("Confirm");
+                filled: true;
+                clicked => {
+                    Tasks.remove(root.item.id);
+                }
+            }
+        }
+    }
+}
+
+/// Form for a new task above the list of the existing ones.
+export component TasksPage inherits VerticalLayout {
+    property <string> draft;
+    property <string> due;
+
+    spacing: 8px;
+
+    Field {
+        label: @tr("New task");
+        placeholder: @tr("Something to do");
+        text <=> root.draft;
+    }
+
+    Field {
+        label: @tr("Due date (optional)");
+        placeholder: @tr("YYYY-MM-DD HH:MM (optional)");
+        text <=> root.due;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        ChoiceButton {
+            label: @tr("Add task");
+            filled: true;
+            clicked => {
+                Tasks.create(root.draft, root.due);
+                if (Tasks.error == "") {
+                    root.draft = "";
+                    root.due = "";
+                }
+            }
+        }
+    }
+
+    if Tasks.error != "": Text {
+        text: Tasks.error;
+        color: #e5484d;
+        wrap: word-wrap;
+    }
+
+    if Tasks.items.length == 0: Text {
+        text: @tr("No tasks yet");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    for item in Tasks.items: TaskCard {
+        item: item;
+    }
+}

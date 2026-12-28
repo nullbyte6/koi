@@ -12,6 +12,7 @@ import { Toggle } from "toggle.slint";
 import { Narrator } from "narrator.slint";
 import { Chats, HistoryPage } from "history.slint";
 import { Routines, RoutinesPage } from "routines.slint";
+import { Tasks, TasksPage } from "tasks.slint";
 
 /// Accent color that can replace the one of Windows.
 export struct AccentChoice {
@@ -98,6 +99,7 @@ enum Section {
 /// Subsection of the home section.
 enum HomeTab {
     memories,
+    tasks,
     routines,
 }
 
@@ -187,8 +189,8 @@ component OptionRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: root.text-alignment == TextHorizontalAlignment.center ? 4px : 12px;
+        padding-right: self.padding-left;
 
         Text {
             text: root.label;
@@ -547,7 +549,7 @@ component DangerPage inherits VerticalLayout {
 
     ErasureCard {
         label: @tr("Delete everything");
-        explanation: @tr("Memories, reminders, routines, logs, file backups, settings and the chat history. Your files and the installed models stay.");
+        explanation: @tr("Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.everything);
@@ -588,8 +590,8 @@ export component Sidebar inherits Rectangle {
         root.expanded = !root.expanded;
     }
 
-    /// Picks the section of the keyboard shortcut `number`. 2 and 6 open the home section
-    /// at its memories and at its routines.
+    /// Picks the section of the keyboard shortcut `number`. 2, 6 and 7 open the home
+    /// section at its memories, its routines and its tasks.
     public function pick-section(number: int) {
         if (number == 1) {
             root.toggle-section(Section.settings);
@@ -603,6 +605,8 @@ export component Sidebar inherits Rectangle {
             root.toggle-section(Section.history);
         } else if (number == 6) {
             root.toggle-home(HomeTab.routines);
+        } else if (number == 7) {
+            root.toggle-home(HomeTab.tasks);
         }
     }
 
@@ -613,6 +617,7 @@ export component Sidebar inherits Rectangle {
 
     function refresh-home() {
         Memories.refresh();
+        Tasks.refresh();
         Routines.refresh();
     }
 
@@ -701,6 +706,16 @@ export component Sidebar inherits Rectangle {
 
                 OptionRow {
                     horizontal-stretch: 1;
+                    label: @tr("Tasks");
+                    text-alignment: center;
+                    selected: root.home-tab == HomeTab.tasks;
+                    clicked => {
+                        root.show-home-tab(HomeTab.tasks);
+                    }
+                }
+
+                OptionRow {
+                    horizontal-stretch: 1;
                     label: @tr("Routines");
                     text-alignment: center;
                     selected: root.home-tab == HomeTab.routines;
@@ -721,6 +736,9 @@ export component Sidebar inherits Rectangle {
 
                     if root.section == Section.home && root.home-tab == HomeTab.memories:
                         MemoriesPage { }
+
+                    if root.section == Section.home && root.home-tab == HomeTab.tasks:
+                        TasksPage { }
 
                     if root.section == Section.home && root.home-tab == HomeTab.routines:
                         RoutinesPage { }

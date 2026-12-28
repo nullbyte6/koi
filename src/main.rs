@@ -8,6 +8,7 @@ mod attach;
 mod chats;
 mod command_palette;
 mod display;
+mod due;
 mod fish;
 mod fork;
 mod instance;
@@ -19,6 +20,7 @@ mod ripples;
 mod routines_page;
 mod screen;
 mod sidebar;
+mod tasks_page;
 mod tray;
 mod voice;
 
@@ -61,9 +63,6 @@ slint::include_modules!();
 
 /// Folder in the user's home that holds all the application data.
 const DATA_FOLDER: &str = ".koi";
-
-/// Pause between checks for due reminders.
-const REMINDER_CHECK_INTERVAL: Duration = Duration::from_secs(10);
 
 /// Pause between checks of the branch shown below the prompt.
 const BRANCH_CHECK_INTERVAL: Duration = Duration::from_secs(2);
@@ -330,6 +329,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     attach::connect(&window, conversing.clone(), workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
+    tasks_page::connect(&window, store.clone());
     let _routines: Timer = routines_page::connect(&window, conversing.clone(), workspace.clone());
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
@@ -341,7 +341,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let _listener: Timer =
         voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
-    watch_reminders(&window, store, runtime.handle());
+    due::watch(&window, store, runtime.handle());
     start_server(&window, agent.clone(), runtime.handle());
     connect_answer(&window, session);
 
@@ -486,37 +486,6 @@ fn create_application(argument: Option<PathBuf>) -> Result<Application, Box<dyn 
     })
 }
 
-/// Shows each reminder in the conversation when it becomes due.
-///
-/// Reminders that expired while the application was closed appear at startup.
-fn watch_reminders(window: &AppWindow, store: Arc<Store>, runtime: &Handle) {
-    let window_handle: Weak<AppWindow> = window.as_weak();
-    runtime.spawn(async move {
-        loop {
-            match store.take_due_reminders() {
-                Ok(reminders) => {
-                    for reminder in reminders {
-                        let text: String = format!("{}\n{}", reminder.content, reminder.due_at);
-                        let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
-                            push_entry(&window, EntryKind::Reminder, text.into());
-                            if let Err(message) = notify::show("Reminder", &reminder.content) {
-                                window.set_error_text(message.into());
-                            }
-                        });
-                    }
-                }
-                Err(error) => {
-                    let text: String = format!("Could not read the reminders: {error}");
-                    let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
-                        window.set_error_text(text.into());
-                    });
-                }
-            }
-            tokio::time::sleep(REMINDER_CHECK_INTERVAL).await;
-        }
-    });
-}
-
 /// Locks the session, which stays usable even if another holder panicked.
 fn lock(session: &Mutex<Session>) -> MutexGuard<'_, Session> {
     session
@@ -651,6 +620,7 @@ fn apply_event(
             }
             say_rest(session, speaker);
             finish_turn(window, session);
+            window.global::<Tasks>().invoke_refresh();
         }
         ReplyEvent::Failed(message) => {
             let text: String = format!("Could not complete the reply: {message}");

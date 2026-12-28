@@ -19,6 +19,9 @@ const LIGHTNESS_REFERENCE: [u8; 3] = [0x60, 0xcd, 0xff];
 /// Sides of the images stored in the icon, in pixels.
 const ICON_SIDES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 
+/// Side of the logo that the notifications show, in pixels.
+const LOGO_SIDE: u32 = 256;
+
 /// Generates the Rust bindings for the main window, with the translations bundled in,
 /// and the application icon.
 fn main() {
@@ -44,6 +47,7 @@ fn create_icon() {
         .into();
     let icon: PathBuf = folder.join("icon.ico");
     write(&folder.join("icon.svg"), drawing.as_bytes());
+    write(&folder.join("icon.png"), &png(&parse(&drawing), LOGO_SIDE));
     write(&icon, &icon_file(&drawing));
     winresource::WindowsResource::new()
         .set_icon(
@@ -131,10 +135,14 @@ fn from_oklab([lightness, a, b]: [f32; 3]) -> [u8; 3] {
     })
 }
 
+/// The drawing ready to be rendered.
+fn parse(drawing: &str) -> Tree {
+    Tree::from_str(drawing, &Options::default()).expect("the icon template must be valid SVG")
+}
+
 /// Content of an ICO file holding the drawing at every size.
 fn icon_file(drawing: &str) -> Vec<u8> {
-    let tree: Tree =
-        Tree::from_str(drawing, &Options::default()).expect("the icon template must be valid SVG");
+    let tree: Tree = parse(drawing);
     let images: Vec<Vec<u8>> = ICON_SIDES
         .iter()
         .map(|side: &u32| png(&tree, *side))
