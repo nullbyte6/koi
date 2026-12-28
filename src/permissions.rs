@@ -10,6 +10,7 @@ pub enum Risk {
     Write,
     Execute,
     Network,
+    Screen,
 }
 
 /// What must happen before a tool call runs.
@@ -20,12 +21,13 @@ pub enum Verdict {
 
 /// Decides whether a call runs directly or needs the user's approval.
 ///
-/// Reading never asks. With `automatic` permissions everything else runs too, except a
+/// Reading never asks and looking at the screen always does. With `automatic` permissions everything else runs too, except a
 /// command once the session is `tainted`, which is when it has read content that could
 /// carry instructions.
 pub fn evaluate(risk: Risk, tainted: bool, automatic: bool) -> Verdict {
     match risk {
         Risk::Read => Verdict::Allow,
+        Risk::Screen => Verdict::Ask,
         Risk::Execute if tainted => Verdict::Ask,
         Risk::Write | Risk::Execute | Risk::Network if automatic => Verdict::Allow,
         Risk::Write | Risk::Execute | Risk::Network => Verdict::Ask,

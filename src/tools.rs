@@ -8,10 +8,12 @@ use std::process::{Output, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
+use ollama_rs::generation::images::Image;
 use ollama_rs::generation::tools::{ToolFunctionInfo, ToolInfo, ToolType};
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
+use crate::capture;
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::store::{Memory, Reminder, ReminderState, Store};
@@ -58,6 +60,13 @@ pub enum Action {
     ShowMedia { query: String },
     ShowFiles { path: PathBuf },
     ControlVideo { command: VideoCommand },
+    LookAtScreen,
+}
+
+/// What a call gives back to the model.
+pub struct Outcome {
+    pub text: String,
+    pub picture: Option<Image>,
 }
 
 /// What can be asked of the video on screen.
@@ -127,6 +136,7 @@ impl Action {
                     other => return Err(format!("unknown action: {other}")),
                 },
             }),
+            "look_at_screen" => Ok(Self::LookAtScreen),
             _ => Err(format!("unknown tool: {name}")),
         }
     }
@@ -149,6 +159,7 @@ impl Action {
             | Self::UndoLastChange => Risk::Write,
             Self::RunCommand { .. } => Risk::Execute,
             Self::WebSearch { .. } | Self::ShowMedia { .. } => Risk::Network,
+            Self::LookAtScreen => Risk::Screen,
         }
     }
 
@@ -163,6 +174,7 @@ impl Action {
                 | Self::WebSearch { .. }
                 | Self::ShowMedia { .. }
                 | Self::ShowFiles { .. }
+                | Self::LookAtScreen
         )
     }
 
@@ -204,11 +216,28 @@ impl Action {
                 VideoCommand::Pause => "Pause the video".to_string(),
                 VideoCommand::Close => "Close the video".to_string(),
             },
+            Self::LookAtScreen => "Look at your screen\n\nKoi steps aside, takes one picture of \
+                the main screen and gives it to the local model. The picture is not saved."
+                .to_string(),
         }
     }
 
     /// Runs the call. Permission must have been granted beforehand.
     pub async fn execute(
+        &self,
+        environment: &Environment,
+        show: impl Fn(Screen),
+    ) -> Result<Outcome, String> {
+        let picture: Option<Image> = match self {
+            Self::LookAtScreen => Some(capture::main_screen()?),
+            _ => None,
+        };
+        let text: String = self.run(environment, show).await?;
+        Ok(Outcome { text, picture })
+    }
+
+    /// Does what the call asks for and returns the text that describes the result.
+    async fn run(
         &self,
         environment: &Environment,
         show: impl Fn(Screen),
@@ -238,6 +267,7 @@ impl Action {
                 });
                 Ok("done".to_string())
             }
+            Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
         }
     }
 }
@@ -373,6 +403,13 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Act on the video on screen. action is 'play', 'pause' or 'close'.",
             &[("action", "string")],
             &["action"],
+        ),
+        definition(
+            "look_at_screen",
+            "Take a picture of the user's screen to see what they are looking at. The user must \
+             approve each picture.",
+            &[],
+            &[],
         ),
     ]
 }

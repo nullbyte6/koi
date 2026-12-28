@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add a look at the screen: Koi steps aside, takes one picture of the main screen and reads it
+  with the local model. It always asks first, even when it acts without asking.
 - Add a switch in the prompt box, and in the settings, between asking before Koi acts and
   acting at once. Commands still ask after Koi has read external content.
 - Update the koi to swim around the window without stopping, with waves from its mouth while it

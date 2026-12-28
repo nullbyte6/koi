@@ -462,6 +462,10 @@ fn apply_event(
     turn: u64,
     event: ReplyEvent,
 ) {
+    if let ReplyEvent::StepAside(aside) = event {
+        window.window().set_minimized(aside);
+        return;
+    }
     if turn != session.turn || !window.get_busy() {
         return;
     }
@@ -482,6 +486,7 @@ fn apply_event(
             show_confirmation(window, &request.description);
         }
         ReplyEvent::Screen(change) => screen::present(window, change),
+        ReplyEvent::StepAside(_) => {}
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::HandOver => {
             session.sentences.restart();

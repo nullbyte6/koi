@@ -1,11 +1,13 @@
 //! Agent loop: asks the model, applies the permission rules and runs its tools.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use ollama_rs::Ollama;
 use ollama_rs::error::Result as OllamaResult;
 use ollama_rs::generation::chat::request::ChatMessageRequest;
 use ollama_rs::generation::chat::{ChatMessage, ChatMessageResponse, ChatMessageResponseStream};
+use ollama_rs::generation::images::Image;
 use ollama_rs::generation::tools::{ToolCall, ToolInfo};
 use ollama_rs::models::ModelOptions;
 use tokio::sync::oneshot;
@@ -13,10 +15,11 @@ use tokio_stream::StreamExt;
 
 use crate::audit::AuditLog;
 use crate::chat::{ConfirmationRequest, ReplyEvent};
+use crate::media::Screen;
 use crate::permissions::{Verdict, evaluate};
 use crate::server::OllamaServer;
 use crate::style::Mode;
-use crate::tools::{self, Action, Environment};
+use crate::tools::{self, Action, Environment, Outcome};
 
 /// Small model that chats and titles the chats.
 pub const CONVERSATION_MODEL: &str = "qwen3.5:4b";
@@ -32,14 +35,17 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
     answering, only when the user asks to act on their files, run a command, save or recall \
     a memory or a reminder, to be shown something ('show me', 'enséñame') or to see photos or \
     videos, to play, pause or close a video, to look something up on the web or know current \
-    events, or when the \
+    events, to look at their screen or something on it, or when the \
     task needs several steps, code, maths or a plan. Never call it for greetings, small talk, \
     jokes, opinions, feelings or general knowledge: answer those yourself.";
 
 /// What the small model is also told when it must not use tools.
 const TALKER_INSTRUCTIONS: &str = "\n\nYou are in conversation mode and have no tools: \
     never claim to have done something. If the user asks you to act on files, commands, \
-    memories, reminders or the web, tell them to switch to agent mode in the settings.";
+    memories, reminders, their screen or the web, tell them to switch to agent mode in the settings.";
+
+/// Time the window takes to get out of the way before the screen is captured.
+const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);
 
 /// Context window requested from Ollama, in tokens.
 pub const CONTEXT_TOKENS: u64 = 32_768;
@@ -158,8 +164,10 @@ impl Agent {
                     return Err("that needs the agent mode, in the settings".to_string());
                 }
                 Role::Agent => {
-                    let step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
+                    let mut step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
+                    forget_pictures(&mut messages);
                     messages.extend(step.iter().cloned());
+                    forget_pictures(&mut step);
                     on_event(ReplyEvent::Step(step));
                 }
             }
@@ -176,17 +184,18 @@ impl Agent {
         let calls: Vec<ToolCall> = answer.tool_calls.clone();
         let mut step: Vec<ChatMessage> = vec![answer];
         for call in calls {
-            let result: String = self.run_tool(&call, on_event).await;
+            let outcome: Outcome = self.run_tool(&call, on_event).await;
             let mut message: ChatMessage =
-                ChatMessage::tool(result).with_tool_name(call.function.name);
+                ChatMessage::tool(outcome.text).with_tool_name(call.function.name);
+            message.images = outcome.picture.map(|picture: Image| vec![picture]);
             message.tool_call_id = call.id;
             step.push(message);
         }
         step
     }
 
-    /// Validates, authorizes, records and runs one call, returning the text for the model.
-    async fn run_tool(&self, call: &ToolCall, on_event: &impl Fn(ReplyEvent)) -> String {
+    /// Validates, authorizes, records and runs one call, returning the result for the model.
+    async fn run_tool(&self, call: &ToolCall, on_event: &impl Fn(ReplyEvent)) -> Outcome {
         let name: &str = &call.function.name;
         let arguments: String = call.function.arguments.to_string();
         let parsed: Result<Action, String> =
@@ -196,38 +205,44 @@ impl Agent {
             Err(error) => {
                 on_event(ReplyEvent::Activity(format!("{name} rejected: {error}")));
                 let _ = self.audit.record(name, &arguments, "invalid");
-                return format!("error: {error}");
+                return failure(error);
             }
         };
 
         let decision: &str = self.authorize(&action, on_event).await;
         let entry: i64 = match self.audit.record(name, &arguments, decision) {
             Ok(entry) => entry,
-            Err(error) => return format!("error: not run, the audit log failed: {error}"),
+            Err(error) => return failure(format!("not run, the audit log failed: {error}")),
         };
         if decision == "denied" {
-            return "error: the user denied this call".to_string();
+            return failure("the user denied this call".to_string());
         }
 
         on_event(ReplyEvent::Activity(action.describe(&self.environment)));
-        let result: String = match action
-            .execute(&self.environment, |screen| {
-                on_event(ReplyEvent::Screen(screen))
-            })
-            .await
-        {
-            Ok(output) => output,
-            Err(error) => format!("error: {error}"),
-        };
+        let outcome: Outcome = self.execute(&action, on_event).await;
         if action.brings_external_content() {
             self.tainted.store(true, Ordering::Relaxed);
         }
-        if let Err(error) = self.audit.finish(entry, &result) {
+        if let Err(error) = self.audit.finish(entry, &outcome.text) {
             on_event(ReplyEvent::Activity(format!(
                 "Could not update the audit log: {error}"
             )));
         }
-        result
+        outcome
+    }
+
+    /// Runs an authorized action, with the window out of the way while the screen is captured.
+    async fn execute(&self, action: &Action, on_event: &impl Fn(ReplyEvent)) -> Outcome {
+        let aside: Option<SteppedAside<'_, _>> =
+            matches!(action, Action::LookAtScreen).then(|| SteppedAside::new(on_event));
+        if aside.is_some() {
+            tokio::time::sleep(STEP_ASIDE_TIME).await;
+        }
+        let show = |screen: Screen| on_event(ReplyEvent::Screen(screen));
+        match action.execute(&self.environment, show).await {
+            Ok(outcome) => outcome,
+            Err(error) => failure(error),
+        }
     }
 
     /// Applies the permission rules, asking the user when they require it.
@@ -248,6 +263,41 @@ impl Agent {
         } else {
             "denied"
         }
+    }
+}
+
+/// Keeps the window out of the way until dropped, even if the reply is stopped.
+struct SteppedAside<'a, F: Fn(ReplyEvent)> {
+    on_event: &'a F,
+}
+
+impl<'a, F: Fn(ReplyEvent)> SteppedAside<'a, F> {
+    /// Asks the window to step aside.
+    fn new(on_event: &'a F) -> Self {
+        on_event(ReplyEvent::StepAside(true));
+        Self { on_event }
+    }
+}
+
+impl<F: Fn(ReplyEvent)> Drop for SteppedAside<'_, F> {
+    /// Asks the window to come back.
+    fn drop(&mut self) {
+        (self.on_event)(ReplyEvent::StepAside(false));
+    }
+}
+
+/// Result of a call that did not work.
+fn failure(error: String) -> Outcome {
+    Outcome {
+        text: format!("error: {error}"),
+        picture: None,
+    }
+}
+
+/// Removes the pictures, so that only the latest one is sent and none is kept in the chat.
+fn forget_pictures(messages: &mut [ChatMessage]) {
+    for message in messages {
+        message.images = None;
     }
 }
 
