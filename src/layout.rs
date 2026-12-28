@@ -8,12 +8,31 @@ use serde::{Deserialize, Serialize};
 /// Last column and row of a grid of three by three cells.
 const LAST_CELL: u8 = 2;
 
-/// Cell of a grid and whether the widget placed in it is shown.
+/// Smallest size of a widget, in percent.
+const MIN_SIZE: u32 = 70;
+
+/// Largest size of a widget, in percent.
+const MAX_SIZE: u32 = 160;
+
+/// Size of an untouched widget, in percent.
+const DEFAULT_SIZE: u32 = 100;
+
+/// Change applied by one resizing step, in percent.
+const SIZE_STEP: u32 = 10;
+
+/// Cell of a grid, size in percent and whether the widget placed in it is shown.
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Placement {
     pub column: u8,
     pub row: u8,
     pub enabled: bool,
+    #[serde(default = "default_size")]
+    pub size: u32,
+}
+
+/// Size given to a widget stored without one.
+fn default_size() -> u32 {
+    DEFAULT_SIZE
 }
 
 impl Placement {
@@ -23,6 +42,7 @@ impl Placement {
             column,
             row,
             enabled: true,
+            size: DEFAULT_SIZE,
         }
     }
 
@@ -30,6 +50,15 @@ impl Placement {
     pub fn move_to(&mut self, column: u8, row: u8) {
         self.column = column.min(LAST_CELL);
         self.row = row.min(LAST_CELL);
+    }
+
+    /// Enlarges the widget if `direction` is positive and shrinks it if negative.
+    pub fn resize(&mut self, direction: i32) {
+        self.size = match direction.signum() {
+            1 => (self.size + SIZE_STEP).min(MAX_SIZE),
+            -1 => self.size.saturating_sub(SIZE_STEP).max(MIN_SIZE),
+            _ => self.size,
+        };
     }
 }
 
@@ -76,7 +105,7 @@ impl Layout {
         layout
     }
 
-    /// Brings every cell inside the grid and keeps shown what cannot be switched off.
+    /// Brings every cell and size within bounds and keeps shown what cannot be switched off.
     fn keep_valid(&mut self) {
         for placement in [
             &mut self.prompt,
@@ -89,6 +118,7 @@ impl Layout {
             &mut self.context,
         ] {
             placement.move_to(placement.column, placement.row);
+            placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
         }
         self.prompt.enabled = true;
         self.send.enabled = true;

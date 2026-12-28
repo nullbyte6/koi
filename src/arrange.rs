@@ -49,6 +49,19 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
     });
 
     let window_handle: Weak<AppWindow> = window.as_weak();
+    let resized: Rc<RefCell<Layout>> = layout.clone();
+    window
+        .global::<Desk>()
+        .on_resize(move |widget: Widget, direction: i32| {
+            let Some(window) = window_handle.upgrade() else {
+                return;
+            };
+            let mut layout: RefMut<'_, Layout> = resized.borrow_mut();
+            placement(&mut layout, widget).resize(direction);
+            show(&window, &layout);
+        });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
     window.global::<Desk>().on_keep(move || {
         let Some(window) = window_handle.upgrade() else {
             return;
@@ -91,6 +104,7 @@ fn show(window: &AppWindow, layout: &Layout) {
         let placed: Placed = Placed {
             widget,
             enabled: placement.enabled,
+            zoom: zoom(placement),
         };
         let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
         if cell == INSIDE && widget == Widget::Attach {
@@ -103,9 +117,15 @@ fn show(window: &AppWindow, layout: &Layout) {
     let desk: Desk<'_> = window.global::<Desk>();
     desk.set_column(layout.prompt.column.into());
     desk.set_row(layout.prompt.row.into());
+    desk.set_prompt_zoom(zoom(layout.prompt));
     desk.set_start_widgets(model(before_text));
     let cells: Vec<ModelRc<Placed>> = cells.into_iter().map(model).collect();
     desk.set_cells(ModelRc::new(VecModel::from(cells)));
+}
+
+/// Factor by which the size of a placement scales its widget.
+fn zoom(placement: Placement) -> f32 {
+    placement.size as f32 / 100.0
 }
 
 /// A list the window can show.

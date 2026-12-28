@@ -11,12 +11,13 @@ export component Pill inherits Rectangle {
     in property <string> label: root.text;
     in property <bool> highlighted;
     in property <bool> filled;
+    in property <float> zoom: 1;
 
     callback clicked();
 
-    height: 28px;
+    height: 28px * root.zoom;
     horizontal-stretch: 0;
-    border-radius: 14px;
+    border-radius: self.height / 2;
     border-width: 1px;
     border-color: root.highlighted || root.filled ? Theme.accent : Theme.border;
     background: root.filled
@@ -30,16 +31,16 @@ export component Pill inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 6px;
+        padding-left: 12px * root.zoom;
+        padding-right: 12px * root.zoom;
+        spacing: 6px * root.zoom;
 
         @children
 
         Text {
             text: root.text;
             color: root.filled ? Theme.accent-foreground : Theme.foreground;
-            font-size: 12px;
+            font-size: 12px * root.zoom;
             vertical-alignment: center;
             accessible-role: none;
         }
@@ -61,28 +62,29 @@ export component Pill inherits Rectangle {
 export component ContextRing inherits Rectangle {
     in property <float> used;
     in property <brush> tint;
+    in property <float> zoom: 1;
 
     property <angle> sweep: max(0.001, min(0.999, root.used)) * 360deg;
 
-    width: 14px;
+    width: 14px * root.zoom;
 
     Rectangle {
         y: (parent.height - self.height) / 2;
-        width: 14px;
-        height: 14px;
-        border-radius: 7px;
-        border-width: 2.5px;
+        width: 14px * root.zoom;
+        height: 14px * root.zoom;
+        border-radius: self.width / 2;
+        border-width: 2.5px * root.zoom;
         border-color: Theme.outline;
     }
 
     Path {
         y: (parent.height - self.height) / 2;
-        width: 14px;
-        height: 14px;
+        width: 14px * root.zoom;
+        height: 14px * root.zoom;
         viewbox-width: 14;
         viewbox-height: 14;
         stroke: root.tint;
-        stroke-width: 2.5px;
+        stroke-width: 2.5px * root.zoom;
 
         MoveTo {
             x: 7;

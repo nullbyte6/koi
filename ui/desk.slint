@@ -30,6 +30,7 @@ export enum Widget {
 export struct Placed {
     widget: Widget,
     enabled: bool,
+    zoom: float,
 }
 
 /// What the widgets show.
@@ -54,11 +55,13 @@ export global Desk {
     in-out property <int> releases;
     in property <int> column: 1;
     in property <int> row: 2;
+    in property <float> prompt-zoom: 1;
     in property <[Placed]> start-widgets;
     in property <[[Placed]]> cells;
 
     callback place(Widget, int, int);
     callback toggle(Widget);
+    callback resize(Widget, int);
     callback keep();
 
     /// Starts arranging.
@@ -91,6 +94,13 @@ export component DragHandle inherits TouchArea {
         Desk.pointer-y = self.absolute-position.y + self.mouse-y;
     }
 
+    scroll-event(event) => {
+        if (event.delta-y != 0px) {
+            Desk.resize(self.widget, event.delta-y > 0px ? 1 : -1);
+        }
+        accept
+    }
+
     pointer-event(event) => {
         if (event.kind == PointerEventKind.up && Desk.dragging) {
             Desk.dragging = false;
@@ -105,15 +115,17 @@ export component DragHandle inherits TouchArea {
 
 /// Four bars that stand for recording a voice note.
 component VisualizerIcon inherits Rectangle {
-    width: 18px;
-    height: 18px;
+    in property <float> zoom: 1;
+
+    width: 18px * root.zoom;
+    height: 18px * root.zoom;
 
     for bar[index] in [8px, 16px, 12px, 6px]: Rectangle {
-        x: 1px + index * 4.5px;
+        x: (1px + index * 4.5px) * root.zoom;
         y: (parent.height - self.height) / 2;
-        width: 2.5px;
-        height: bar;
-        border-radius: 1.25px;
+        width: 2.5px * root.zoom;
+        height: bar * root.zoom;
+        border-radius: self.width / 2;
         background: Theme.accent-foreground;
     }
 }
@@ -122,12 +134,13 @@ component VisualizerIcon inherits Rectangle {
 /// at once, with a bolt.
 component PermissionSwitch inherits Rectangle {
     in property <bool> automatic;
+    in property <float> zoom: 1;
     property <string> label: @tr("Act without asking");
 
     callback choose(bool);
 
-    width: 62px;
-    height: 34px;
+    width: 62px * root.zoom;
+    height: 34px * root.zoom;
 
     accessible-role: switch;
     accessible-label: root.label;
@@ -138,15 +151,15 @@ component PermissionSwitch inherits Rectangle {
     }
 
     Rectangle {
-        height: 32px;
-        border-radius: 16px;
+        height: 32px * root.zoom;
+        border-radius: self.height / 2;
         background: Theme.background;
 
         Rectangle {
-            x: root.automatic ? parent.width - self.width - 3px : 3px;
-            width: 26px;
-            height: 26px;
-            border-radius: 13px;
+            x: root.automatic ? parent.width - self.width - 3px * root.zoom : 3px * root.zoom;
+            width: 26px * root.zoom;
+            height: 26px * root.zoom;
+            border-radius: self.width / 2;
             background: root.automatic ? Theme.accent : Theme.gray;
 
             animate x {
@@ -159,8 +172,8 @@ component PermissionSwitch inherits Rectangle {
             }
 
             Icon {
-                width: 16px;
-                height: 16px;
+                width: 16px * root.zoom;
+                height: 16px * root.zoom;
                 stroke-width: 1.5px;
                 color: root.automatic ? Theme.accent-foreground : Theme.background;
                 commands: root.automatic
@@ -189,6 +202,7 @@ component WidgetView inherits Rectangle {
 
     property <bool> shown: root.placed.enabled || Desk.arranging;
     property <Widget> widget: root.placed.widget;
+    property <float> zoom: root.placed.zoom;
     property <bool> idle: root.state.mode == VoiceMode.idle;
     property <bool> recording: root.state.mode == VoiceMode.note
         || root.state.mode == VoiceMode.dictation;
@@ -207,12 +221,15 @@ component WidgetView inherits Rectangle {
         opacity: root.placed.enabled ? 1 : 0.35;
 
         if root.shown && root.idle && root.widget == Widget.attach: IconButton {
+            zoom: root.zoom;
             label: @tr("Attach files");
             clicked => {
                 root.activated(root.widget);
             }
 
             Icon {
+                width: 18px * root.zoom;
+                height: 18px * root.zoom;
                 commands: "M 12 5 L 12 19 M 5 12 L 19 12";
                 color: Theme.foreground;
                 stroke-width: 1px;
@@ -221,18 +238,22 @@ component WidgetView inherits Rectangle {
 
         if root.shown && root.idle && root.widget == Widget.permissions: PermissionSwitch {
             automatic: root.state.automatic;
+            zoom: root.zoom;
             choose => {
                 root.activated(root.widget);
             }
         }
 
         if root.shown && root.idle && root.widget == Widget.dictate: IconButton {
+            zoom: root.zoom;
             label: @tr("Dictate");
             clicked => {
                 root.activated(root.widget);
             }
 
             Icon {
+                width: 18px * root.zoom;
+                height: 18px * root.zoom;
                 commands: "M 9 6 C 9 2 15 2 15 6 L 15 11 C 15 15 9 15 9 11 Z M 6 11 C 6 19 18 19 18 11 M 12 17 L 12 21";
                 color: Theme.foreground;
                 stroke-width: 1px;
@@ -242,6 +263,7 @@ component WidgetView inherits Rectangle {
         if root.shown && root.state.mode != VoiceMode.transcribing
                 && root.widget == Widget.send: IconButton {
             filled: true;
+            zoom: root.zoom;
             label: root.state.busy && !root.recording ? @tr("Stop")
                 : root.state.mode == VoiceMode.dictation ? @tr("Finish dictation")
                 : root.starts-note ? @tr("Record voice note") : @tr("Send");
@@ -249,28 +271,35 @@ component WidgetView inherits Rectangle {
                 root.activated(root.widget);
             }
 
-            if root.starts-note: VisualizerIcon { }
+            if root.starts-note: VisualizerIcon {
+                zoom: root.zoom;
+            }
 
             if root.state.mode == VoiceMode.note
                     || (!root.recording && !root.state.busy && root.state.has-message): Icon {
+                width: 18px * root.zoom;
+                height: 18px * root.zoom;
                 commands: "M 12 20 L 12 5 M 5 12 L 12 5 L 19 12";
                 color: Theme.accent-foreground;
             }
 
             if root.state.mode == VoiceMode.dictation: Icon {
+                width: 18px * root.zoom;
+                height: 18px * root.zoom;
                 commands: "M 5 13 L 10 18 L 19 7";
                 color: Theme.accent-foreground;
             }
 
             if root.state.busy && !root.recording: Rectangle {
-                width: 12px;
-                height: 12px;
-                border-radius: 3px;
+                width: 12px * root.zoom;
+                height: 12px * root.zoom;
+                border-radius: 3px * root.zoom;
                 background: Theme.accent-foreground;
             }
         }
 
         if root.shown && root.widget == Widget.folder: Pill {
+            zoom: root.zoom;
             text: root.state.folder;
             label: @tr("Folder: {}", root.state.folder);
             clicked => {
@@ -281,7 +310,8 @@ component WidgetView inherits Rectangle {
                 alignment: center;
 
                 Icon {
-                    width: 18px;
+                    width: 18px * root.zoom;
+                    height: 18px * root.zoom;
                     stroke-width: 1.4px;
                     color: Theme.gray;
                     commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
@@ -290,6 +320,7 @@ component WidgetView inherits Rectangle {
         }
 
         if root.shown && root.state.branch != "" && root.widget == Widget.branch: Pill {
+            zoom: root.zoom;
             text: root.state.branch;
             label: @tr("Branch: {}", root.state.branch);
 
@@ -297,7 +328,8 @@ component WidgetView inherits Rectangle {
                 alignment: center;
 
                 Icon {
-                    width: 18px;
+                    width: 18px * root.zoom;
+                    height: 18px * root.zoom;
                     stroke-width: 1.4px;
                     color: Theme.gray;
                     commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
@@ -306,10 +338,12 @@ component WidgetView inherits Rectangle {
         }
 
         if root.shown && root.widget == Widget.context: Pill {
+            zoom: root.zoom;
             text: @tr("{}% context", round(root.state.context-used * 100));
             highlighted: root.state.context-low;
 
             ContextRing {
+                zoom: root.zoom;
                 used: root.state.context-used;
                 tint: Theme.accent;
             }

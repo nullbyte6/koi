@@ -436,7 +436,7 @@ export component AppWindow inherits Window {
                 prompt-box := PromptBox {
                     row: 1;
                     col: 1;
-                    width: min(root.prompt-width, root.content-width - 32px
+                    width: min(root.prompt-width * Desk.prompt-zoom, root.content-width - 32px
                         - left-widgets.preferred-width - right-widgets.preferred-width);
                     max-text-height: 200px;
                     state: root.widget-state;

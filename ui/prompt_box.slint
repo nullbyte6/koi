@@ -122,6 +122,7 @@ export component PromptBox inherits Rectangle {
                             width: scroller.width;
                             height: scroller.content-height;
                             color: Theme.foreground;
+                            font-size: 14px * Desk.prompt-zoom;
                             single-line: false;
                             wrap: word-wrap;
                             vertical-alignment: center;
@@ -149,6 +150,7 @@ export component PromptBox inherits Rectangle {
                             accessible-role: none;
                             text: @tr("Write a message");
                             color: Theme.gray;
+                            font-size: 14px * Desk.prompt-zoom;
                             vertical-alignment: center;
                         }
                     }

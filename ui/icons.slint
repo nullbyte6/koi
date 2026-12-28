@@ -19,12 +19,13 @@ export component Icon inherits Path {
 export component IconButton inherits Rectangle {
     in property <string> label;
     in property <bool> filled;
+    in property <float> zoom: 1;
 
     callback clicked();
 
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 34px * root.zoom;
+    height: 34px * root.zoom;
+    border-radius: 10px * root.zoom;
     background: root.filled
         ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
         : (touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent);
