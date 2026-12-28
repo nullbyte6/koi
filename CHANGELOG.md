@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the context ring to use the accent color.
 - Add `koi <folder>`, such as `koi .`, to open Koi in a folder. Without one it opens in the home
   folder, and the file tools and commands work there instead of in `Documents\Koi`.
 - Update the file search to skip hidden folders and those that start with a dot.
