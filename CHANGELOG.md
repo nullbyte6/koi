@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add an application icon for the window, the taskbar and the executable.
 - Update the logo into a yin and yang ring, with an eye in each head.
 - Add a language setting with English and Spanish, which changes the interface at once.
 - Add barge-in: saying Koi, once enabled in the settings, silences it and listens, and the talk buttons stop the reply in progress.
