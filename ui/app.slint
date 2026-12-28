@@ -13,6 +13,7 @@ import { Memories, MemoryItem } from "memories.slint";
 import { CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
+import { ContextBar, ContextWarning } from "context_bar.slint";
 import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
@@ -23,6 +24,9 @@ export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, EntryKind
 export component AppWindow inherits Window {
     in property <[ChatEntry]> entries;
     in property <bool> busy;
+    in property <string> folder;
+    in property <string> branch;
+    in property <float> context-used: 0.32;
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
@@ -38,6 +42,9 @@ export component AppWindow inherits Window {
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
+    callback attach();
+    callback choose-folder();
+    callback fork();
     callback stop();
     callback answer(bool);
     callback zoom(int);
@@ -53,6 +60,7 @@ export component AppWindow inherits Window {
     property <bool> sidebar-chord;
     property <bool> sidebar-chord-used;
     property <length> content-width: root.width - sidebar.rail-width;
+    property <bool> context-low: root.context-used >= 0.8;
 
     public function focus-prompt() {
         prompt-box.focus-input();
@@ -203,7 +211,6 @@ export component AppWindow inherits Window {
             x: root.sidebar-on-right ? 0px : sidebar.rail-width;
             width: root.content-width;
             padding: 16px;
-            padding-bottom: 48px;
             spacing: 12px;
 
             Rectangle {
@@ -268,6 +275,20 @@ export component AppWindow inherits Window {
                 }
             }
 
+            if root.context-low: HorizontalLayout {
+                alignment: center;
+
+                ContextWarning {
+                    width: root.prompt-width;
+                    fork => {
+                        root.fork();
+                    }
+                    new-chat => {
+                        root.new-chat();
+                    }
+                }
+            }
+
             HorizontalLayout {
                 alignment: center;
 
@@ -275,6 +296,9 @@ export component AppWindow inherits Window {
                     width: root.prompt-width;
                     max-text-height: 200px;
                     busy: root.busy;
+                    attach => {
+                        root.attach();
+                    }
                     automatic: Preferences.automatic;
                     choose-automatic(on) => {
                         Preferences.flip(Switch.automatic, on);
@@ -301,6 +325,21 @@ export component AppWindow inherits Window {
                     }
                     stop => {
                         root.stop();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: center;
+
+                ContextBar {
+                    width: root.prompt-width;
+                    folder: root.folder;
+                    branch: root.branch;
+                    context-used: root.context-used;
+                    context-low: root.context-low;
+                    choose-folder => {
+                        root.choose-folder();
                     }
                 }
             }

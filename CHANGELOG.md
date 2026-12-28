@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-28
 
+- Add the layout for working on files: a button to attach, pills with the folder, the branch
+  and the used context, and a warning when the context runs low. Attaching, forking and measuring
+  the context do not work yet.
 - Add a contributing guide with how to report bugs, the code style and the commit format.
 - Add a README with the features, the permissions, how to install Koi and its shortcuts.
 - Update the listening for the name to take a small part of the processor: it uses two threads,

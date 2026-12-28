@@ -1,0 +1,209 @@
+//! Pills with the folder, the branch and the used context of a chat, and the warning
+//! shown when the context runs low.
+
+import { Icon } from "icons.slint";
+import { Narrator } from "narrator.slint";
+import { Theme } from "theme.slint";
+
+/// Rounded label that can be pressed. The icon or drawing placed inside it goes before
+/// its text.
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <string> label: root.text;
+    in property <bool> highlighted;
+    in property <bool> filled;
+
+    callback clicked();
+
+    height: 28px;
+    horizontal-stretch: 0;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: root.highlighted || root.filled ? Theme.accent : Theme.border;
+    background: root.filled
+        ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
+        : (touch.has-hover ? Theme.foreground.with-alpha(0.1) : Theme.surface);
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+
+        @children
+
+        Text {
+            text: root.text;
+            color: root.filled ? Theme.accent-foreground : Theme.foreground;
+            font-size: 12px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Ring that fills clockwise with the used fraction of the context.
+component ContextRing inherits Rectangle {
+    in property <float> used;
+    in property <brush> tint;
+
+    property <angle> sweep: max(0.001, min(0.999, root.used)) * 360deg;
+
+    width: 14px;
+
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        border-width: 2.5px;
+        border-color: Theme.outline;
+    }
+
+    Path {
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        stroke: root.tint;
+        stroke-width: 2.5px;
+
+        MoveTo {
+            x: 7;
+            y: 1.25;
+        }
+
+        ArcTo {
+            x: 7 + 5.75 * sin(root.sweep);
+            y: 7 - 5.75 * cos(root.sweep);
+            radius-x: 5.75;
+            radius-y: 5.75;
+            large-arc: root.sweep > 180deg;
+            sweep: true;
+        }
+    }
+}
+
+/// Row with the folder and branch at the start and the used context at the end. The
+/// branch is hidden outside a git repository.
+export component ContextBar inherits HorizontalLayout {
+    in property <string> folder;
+    in property <string> branch;
+    in property <float> context-used;
+    in property <bool> context-low;
+
+    callback choose-folder();
+
+    padding-left: 6px;
+    padding-right: 6px;
+    spacing: 6px;
+
+    Pill {
+        text: root.folder;
+        label: @tr("Folder: {}", root.folder);
+        clicked => {
+            root.choose-folder();
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Icon {
+                width: 18px;
+                stroke-width: 1.4px;
+                color: Theme.gray;
+                commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
+            }
+        }
+    }
+
+    if root.branch != "": Pill {
+        text: root.branch;
+        label: @tr("Branch: {}", root.branch);
+
+        VerticalLayout {
+            alignment: center;
+
+            Icon {
+                width: 18px;
+                stroke-width: 1.4px;
+                color: Theme.gray;
+                commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
+            }
+        }
+    }
+
+    Rectangle {
+        horizontal-stretch: 1;
+    }
+
+    Pill {
+        text: @tr("{}% context", round(root.context-used * 100));
+        highlighted: root.context-low;
+
+        ContextRing {
+            used: root.context-used;
+            tint: root.context-low ? Theme.accent : Theme.gray;
+        }
+    }
+}
+
+/// Card with which Koi proposes to continue elsewhere when the context runs low.
+export component ContextWarning inherits Rectangle {
+    callback fork();
+    callback new-chat();
+
+    height: layout.preferred-height;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.surface;
+
+    layout := VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        Text {
+            text: @tr("This chat is running out of context. So that I don't forget things, let's continue in another one.");
+            color: Theme.foreground;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Pill {
+                text: @tr("New chat");
+                clicked => {
+                    root.new-chat();
+                }
+            }
+
+            Pill {
+                text: @tr("Fork chat");
+                filled: true;
+                clicked => {
+                    root.fork();
+                }
+            }
+        }
+    }
+}
