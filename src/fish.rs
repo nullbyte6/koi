@@ -6,12 +6,18 @@ use std::fmt::Write;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use koi::speech::Speaker;
+use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
 use crate::{AppWindow, ChatEntry, Chats, EntryKind, KoiTone, KoiWave, VoiceMode};
 
 /// Pause between two frames of the animation.
 const FRAME: Duration = Duration::from_millis(33);
+
+/// Least time between two frames of a koi at rest in a window without the focus,
+/// which draws every other frame.
+const BACKGROUND_FRAME: Duration = Duration::from_millis(50);
 
 /// How long a new reminder is announced.
 const REMINDER_TIME: Duration = Duration::from_secs(4);
@@ -341,6 +347,7 @@ struct Animation {
     pace: f32,
     loudness: f32,
     waves: Vec<Wave>,
+    waves_shown: bool,
     next_wave: f32,
     leaving: bool,
     entries: usize,
@@ -361,6 +368,7 @@ impl Animation {
             pace: Mood::Resting.pace(),
             loudness: 0.0,
             waves: Vec::new(),
+            waves_shown: false,
             next_wave: 0.0,
             leaving: false,
             entries: 0,
@@ -368,9 +376,13 @@ impl Animation {
         }
     }
 
-    /// Advances to the present and hands the new shapes to the window.
+    /// Advances to the present and hands the new shapes to the window, unless nobody
+    /// would see the difference.
     fn draw(&mut self, window: &AppWindow) {
         let now: Instant = Instant::now();
+        if self.can_wait(window, now) {
+            return;
+        }
         let step: f32 = (now - self.previous).as_secs_f32().min(0.1);
         let time: f32 = (now - self.started).as_secs_f32();
         self.previous = now;
@@ -392,6 +404,19 @@ impl Animation {
         self.swimmer.swim(step, time, self.pace, field);
         self.ripple(window, step, time);
         self.show(window, (now - self.mood_since).as_secs_f32());
+    }
+
+    /// Whether this frame can be skipped: the window is minimized, or the koi rests
+    /// in a window without the focus and was drawn a moment ago.
+    fn can_wait(&self, window: &AppWindow, now: Instant) -> bool {
+        let (minimized, focused): (bool, bool) = window
+            .window()
+            .with_winit_window(|native: &WinitWindow| {
+                (native.is_minimized() == Some(true), native.has_focus())
+            })
+            .unwrap_or((false, true));
+        let background: bool = !focused && self.mood == Mood::Resting;
+        minimized || (background && now - self.previous < BACKGROUND_FRAME)
     }
 
     /// Ages the waves of the voice and sends out new ones while it sounds.
@@ -417,7 +442,7 @@ impl Animation {
 
     /// Hands the outline, the waves and the colors to the window, `age` seconds into
     /// the current mood.
-    fn show(&self, window: &AppWindow, age: f32) {
+    fn show(&mut self, window: &AppWindow, age: f32) {
         let beating: bool = matches!(self.mood, Mood::Asking | Mood::Reminding) && age % 2.8 < 1.4;
         let beat: f32 = if beating {
             (age % 0.7 / 0.7 * PI).sin().powi(2)
@@ -431,8 +456,11 @@ impl Animation {
         };
         let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15;
         window.set_koi_outline(self.swimmer.outline(puff, shake).into());
-        let waves: Vec<KoiWave> = self.waves.iter().map(Wave::shape).collect();
-        window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
+        if self.waves_shown || !self.waves.is_empty() {
+            let waves: Vec<KoiWave> = self.waves.iter().map(Wave::shape).collect();
+            window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
+            self.waves_shown = !self.waves.is_empty();
+        }
         window.set_koi_tone(self.mood.tone());
     }
 
