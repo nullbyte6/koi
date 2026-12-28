@@ -2,6 +2,10 @@
 
 ## v26.12 - 2026-12-28
 
+- Add LFM3-Omni as an optional voice: when llama.cpp is in `.koi/llama` and the model in
+  `.koi/models`, it writes down voice notes and dictation and speaks the replies, while the chat
+  model keeps doing the thinking. Whisper and the CosyVoice server are used otherwise, and
+  Whisper still listens for the name.
 - Add Tasks, a subsection of Home for things to do with or without a due date, checked off by
   hand or by asking Koi.
 - Add buttons to the notifications of reminders and tasks to accept, snooze 10 minutes, delay

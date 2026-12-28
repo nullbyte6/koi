@@ -1,15 +1,18 @@
-//! Spoken replies: cuts the streamed text into sentences, sends them to the voice server
-//! and hears from it when the voice is sounding.
+//! Spoken replies: cuts the streamed text into sentences and has them spoken, either by
+//! the voice server or by the LFM3-Omni model.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+
+use crate::audio::{Clip, Player};
+use crate::lfm::Lfm;
 
 /// Port where the voice server listens on this computer.
 pub(crate) const PORT: u16 = 18766;
@@ -26,6 +29,18 @@ const ECHO: Duration = Duration::from_secs(20);
 /// Marker that opens and closes a block of code, which is never read aloud.
 const CODE_FENCE: &str = "```";
 
+/// Sentences synthesized ahead of the one that is sounding.
+const AHEAD: usize = 2;
+
+/// Silence added after each sentence, in seconds, so that closing it cuts no sound.
+const TAIL: f32 = 0.15;
+
+/// Time without sentences after which the voice counts as quiet.
+const QUIET: Duration = Duration::from_millis(500);
+
+/// Pause between checks of the sentence that is sounding.
+const PLAYBACK_CHECK: Duration = Duration::from_millis(20);
+
 /// Which voice speaks and the factor applied to its samples.
 #[derive(Clone)]
 pub struct VoiceOutput {
@@ -34,28 +49,43 @@ pub struct VoiceOutput {
     pub muted: bool,
 }
 
-/// Handle to the voice server. Every call returns at once, and nothing is said
-/// while the server is not running.
+/// Handle to the voice. Every call returns at once, and nothing is said while the
+/// program that synthesizes it is not running.
 #[derive(Clone)]
 pub struct Speaker {
     messages: Sender<Value>,
     output: Arc<Mutex<VoiceOutput>>,
     named_at: Arc<Mutex<Option<Instant>>>,
     playing: Arc<AtomicBool>,
+    generation: Arc<AtomicU64>,
 }
 
 impl Speaker {
-    /// Starts the thread that talks to the server.
-    pub fn start(output: VoiceOutput) -> Self {
+    /// Starts the voice, spoken by `lfm` when given and by the voice server otherwise.
+    pub fn start(output: VoiceOutput, lfm: Option<Arc<Lfm>>) -> Self {
         let (messages, queued): (Sender<Value>, Receiver<Value>) = mpsc::channel();
         let playing: Arc<AtomicBool> = Arc::default();
+        let generation: Arc<AtomicU64> = Arc::default();
         let heard: Arc<AtomicBool> = playing.clone();
-        thread::spawn(move || deliver(queued, heard));
+        match lfm {
+            Some(lfm) => {
+                let (clips, ready): (SyncSender<Sentence>, Receiver<Sentence>) =
+                    mpsc::sync_channel(AHEAD);
+                let current: Arc<AtomicU64> = generation.clone();
+                thread::spawn(move || synthesize(queued, &lfm, &current, clips));
+                let current: Arc<AtomicU64> = generation.clone();
+                thread::spawn(move || play(ready, &current, &heard));
+            }
+            None => {
+                thread::spawn(move || deliver(queued, heard));
+            }
+        }
         Self {
             messages,
             output: Arc::new(Mutex::new(output)),
             named_at: Arc::default(),
             playing,
+            generation,
         }
     }
 
@@ -84,16 +114,18 @@ impl Speaker {
             "text": text,
             "voice": output.voice,
             "level": output.level,
+            "generation": self.generation.load(Ordering::Relaxed),
         }));
     }
 
     /// Silences whatever is being said.
     pub fn stop(&self) {
+        self.generation.fetch_add(1, Ordering::Relaxed);
         self.playing.store(false, Ordering::Relaxed);
         let _ = self.messages.send(json!({"type": "stop"}));
     }
 
-    /// Whether the server says that the voice is sounding right now.
+    /// Whether the voice is sounding right now.
     pub fn is_playing(&self) -> bool {
         self.playing.load(Ordering::Relaxed)
     }
@@ -115,6 +147,77 @@ impl Speaker {
                 poisoned.into_inner()
             })
     }
+}
+
+/// A synthesized sentence and the number of stops made before it was asked for.
+type Sentence = (u64, Clip);
+
+/// Turns each sentence that has not been stopped into audio.
+fn synthesize(
+    queued: Receiver<Value>,
+    lfm: &Lfm,
+    current: &AtomicU64,
+    clips: SyncSender<Sentence>,
+) {
+    for message in queued {
+        let generation: u64 = current.load(Ordering::Relaxed);
+        if message["type"] != "speak" || message["generation"] != generation {
+            continue;
+        }
+        let text: String = plain_text(message["text"].as_str().unwrap_or_default());
+        let voice: &str = message["voice"].as_str().unwrap_or_default();
+        let Ok(mut clip) = lfm.speak(&text, voice) else {
+            continue;
+        };
+        let level: f32 = message["level"].as_f64().unwrap_or(1.0) as f32;
+        for sample in &mut clip.samples {
+            *sample = (*sample * level).clamp(-1.0, 1.0);
+        }
+        let tail: usize = (TAIL * clip.sample_rate as f32) as usize;
+        clip.samples.resize(clip.samples.len() + tail, 0.0);
+        if clips.send((generation, clip)).is_err() {
+            return;
+        }
+    }
+}
+
+/// Plays the sentences in order, cutting the one that sounds when the voice is stopped.
+fn play(ready: Receiver<Sentence>, current: &AtomicU64, playing: &AtomicBool) {
+    loop {
+        let (generation, clip): Sentence = match ready.recv_timeout(QUIET) {
+            Ok(sentence) => sentence,
+            Err(RecvTimeoutError::Timeout) => {
+                playing.store(false, Ordering::Relaxed);
+                match ready.recv() {
+                    Ok(sentence) => sentence,
+                    Err(_) => return,
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => return,
+        };
+        if generation != current.load(Ordering::Relaxed) {
+            continue;
+        }
+        let Ok(player) = Player::play(&clip) else {
+            continue;
+        };
+        playing.store(true, Ordering::Relaxed);
+        while !player.is_finished() && generation == current.load(Ordering::Relaxed) {
+            thread::sleep(PLAYBACK_CHECK);
+        }
+    }
+}
+
+/// The sentence without the addresses and the Markdown marks, which are not read aloud.
+fn plain_text(sentence: &str) -> String {
+    let words: Vec<&str> = sentence
+        .split_whitespace()
+        .map(|word: &str| word.split("](").next().unwrap_or(word))
+        .filter(|word: &&str| !word.starts_with("http"))
+        .collect();
+    words
+        .join(" ")
+        .replace(['*', '_', '#', '`', '|', '[', ']', '>'], "")
 }
 
 /// Writes each message to the server, reconnecting when the connection was lost.

@@ -40,6 +40,7 @@ use koi::audit::AuditLog;
 use koi::chat::{Conversation, ReplyEvent};
 use koi::folder;
 use koi::launch;
+use koi::lfm::Lfm;
 use koi::settings::Settings;
 use koi::speech::{Sentences, Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
@@ -276,7 +277,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         window.set_error_text(message.into());
     }
     let _branch: Timer = show_folder(&window, workspace.clone());
-    if let Err(message) = voice_server::start(&data) {
+    let lfm: Option<Arc<Lfm>> = Lfm::installed(&data, runtime.handle().clone()).map(Arc::new);
+    let voice_started: Result<(), String> = match &lfm {
+        Some(lfm) => lfm.start(),
+        None => voice_server::start(&data),
+    };
+    if let Err(message) = voice_started {
         window.set_error_text(message.into());
     }
     let conversing: Conversing = Conversing {
@@ -284,11 +290,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         agent: agent.clone(),
         store: store.clone(),
         runtime: runtime.handle().clone(),
-        speaker: Speaker::start(VoiceOutput {
-            voice: settings.voice.clone(),
-            level: settings.voice_level(),
-            muted: settings.muted,
-        }),
+        speaker: Speaker::start(
+            VoiceOutput {
+                voice: settings.voice.clone(),
+                level: settings.voice_level(),
+                muted: settings.muted,
+            },
+            lfm.clone(),
+        ),
     };
     let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
     about::connect(
@@ -339,8 +348,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     if let Some(server) = pipe {
         instance::serve(&window, server, runtime.handle(), workspace.clone());
     }
-    let _listener: Timer =
-        voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
+    let transcriber: Arc<Transcriber> = Arc::new(Transcriber::new(model_path, lfm));
+    let _listener: Timer = voice::connect(&window, conversing, transcriber);
     due::watch(&window, store, runtime.handle());
     start_server(&window, agent.clone(), runtime.handle());
     connect_answer(&window, session);
