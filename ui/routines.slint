@@ -1,0 +1,240 @@
+//! Page of the sidebar where the user schedules what Koi does by itself.
+
+import { ChoiceButton } from "permission.slint";
+import { Field } from "memories.slint";
+import { Theme } from "theme.slint";
+import { Toggle } from "toggle.slint";
+
+/// One routine as its card shows it.
+export struct RoutineItem {
+    id: int,
+    prompt: string,
+    time: string,
+    days: [bool],
+    enabled: bool,
+}
+
+/// The routines shown and the changes that the user asks for. `error` says why the last
+/// one could not be made.
+export global Routines {
+    in property <[RoutineItem]> items;
+    in property <string> error;
+
+    callback refresh();
+    callback create(string, string, [bool]);
+    callback set-enabled(int, bool);
+    callback run-now(int);
+    callback remove(int);
+}
+
+/// Initial of a day of the week, filled with the accent color when the day is chosen.
+component DayChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> chosen;
+    in property <bool> editable;
+
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: root.chosen ? 0px : 1px;
+    border-color: Theme.outline;
+    background: root.chosen ? Theme.accent : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Text {
+        text: root.label;
+        color: root.chosen ? Theme.accent-foreground : Theme.gray;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        enabled: root.editable;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// The seven days of the week, from Monday.
+component DayRow inherits HorizontalLayout {
+    in property <[bool]> days;
+    in property <bool> editable;
+
+    callback flipped(int);
+
+    property <[string]> initials: [
+        @tr("Mon" => "M"),
+        @tr("Tue" => "T"),
+        @tr("Wed" => "W"),
+        @tr("Thu" => "T"),
+        @tr("Fri" => "F"),
+        @tr("Sat" => "S"),
+        @tr("Sun" => "S"),
+    ];
+
+    alignment: start;
+    spacing: 4px;
+
+    for chosen[index] in root.days: DayChip {
+        label: root.initials[index];
+        chosen: chosen;
+        editable: root.editable;
+        clicked => {
+            root.flipped(index);
+        }
+    }
+}
+
+/// A routine with its switch and the buttons that run or delete it.
+component RoutineCard inherits Rectangle {
+    in property <RoutineItem> item;
+
+    property <bool> deleting;
+
+    height: layout.preferred-height;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    layout := VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        Text {
+            text: root.item.time;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        Text {
+            text: root.item.prompt;
+            wrap: word-wrap;
+        }
+
+        DayRow {
+            days: root.item.days;
+        }
+
+        Toggle {
+            label: @tr("Enabled");
+            checked: root.item.enabled;
+            toggled(on) => {
+                Routines.set-enabled(root.item.id, on);
+            }
+        }
+
+        if !root.deleting: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: @tr("Run now");
+                clicked => {
+                    Routines.run-now(root.item.id);
+                }
+            }
+
+            ChoiceButton {
+                label: @tr("Delete");
+                clicked => {
+                    root.deleting = true;
+                }
+            }
+        }
+
+        if root.deleting: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: @tr("Cancel");
+                clicked => {
+                    root.deleting = false;
+                }
+            }
+
+            ChoiceButton {
+                label: @tr("Confirm");
+                filled: true;
+                clicked => {
+                    Routines.remove(root.item.id);
+                }
+            }
+        }
+    }
+}
+
+/// Form for a new routine above the list of the existing ones.
+export component RoutinesPage inherits VerticalLayout {
+    property <string> prompt;
+    property <string> time: "09:00";
+    property <[bool]> days: [true, true, true, true, true, true, true];
+
+    spacing: 8px;
+
+    Field {
+        label: @tr("What to do");
+        placeholder: @tr("Summarize my pending reminders");
+        text <=> root.prompt;
+    }
+
+    Field {
+        label: @tr("Time (HH:MM)");
+        placeholder: @tr("Time (HH:MM)");
+        text <=> root.time;
+    }
+
+    DayRow {
+        days: root.days;
+        editable: true;
+        flipped(index) => {
+            root.days[index] = !root.days[index];
+        }
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        ChoiceButton {
+            label: @tr("Add routine");
+            filled: true;
+            clicked => {
+                Routines.create(root.prompt, root.time, root.days);
+            }
+        }
+    }
+
+    if Routines.error != "": Text {
+        text: Routines.error;
+        color: #e5484d;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: @tr("Routines run while Koi is open. One missed while it was closed runs on the next start.");
+        color: Theme.gray;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if Routines.items.length == 0: Text {
+        text: @tr("No routines yet");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    for item in Routines.items: RoutineCard {
+        item: item;
+    }
+}

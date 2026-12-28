@@ -18,6 +18,7 @@ use crate::capture;
 use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
+use crate::routine::{self, Routine};
 use crate::store::{Memory, Reminder, ReminderState, Store};
 use crate::undo::{self, Change};
 use crate::web;
@@ -50,24 +51,66 @@ pub struct Environment {
 
 /// A validated tool call, with its paths already resolved inside the workspace.
 pub enum Action {
-    ListDirectory { path: PathBuf },
-    ReadFile { path: PathBuf },
-    SearchFiles { query: String },
-    WriteFile { path: PathBuf, content: String },
-    RunCommand { command: String },
-    SearchMemory { query: String },
-    Remember { content: String, pinned: bool },
-    Forget { id: i64 },
+    ListDirectory {
+        path: PathBuf,
+    },
+    ReadFile {
+        path: PathBuf,
+    },
+    SearchFiles {
+        query: String,
+    },
+    WriteFile {
+        path: PathBuf,
+        content: String,
+    },
+    RunCommand {
+        command: String,
+    },
+    SearchMemory {
+        query: String,
+    },
+    Remember {
+        content: String,
+        pinned: bool,
+    },
+    Forget {
+        id: i64,
+    },
     ListReminders,
-    CreateReminder { content: String, due_at: String },
-    CancelReminder { id: i64 },
+    CreateReminder {
+        content: String,
+        due_at: String,
+    },
+    CancelReminder {
+        id: i64,
+    },
+    ListRoutines,
+    CreateRoutine {
+        prompt: String,
+        time: String,
+        days: u8,
+    },
+    CancelRoutine {
+        id: i64,
+    },
     UndoLastChange,
-    WebSearch { query: String },
-    ShowMedia { query: String },
-    ShowFiles { path: PathBuf },
-    ControlVideo { command: VideoCommand },
+    WebSearch {
+        query: String,
+    },
+    ShowMedia {
+        query: String,
+    },
+    ShowFiles {
+        path: PathBuf,
+    },
+    ControlVideo {
+        command: VideoCommand,
+    },
     LookAtScreen,
-    Open { target: Target },
+    Open {
+        target: Target,
+    },
 }
 
 /// What a call gives back to the model.
@@ -125,6 +168,15 @@ impl Action {
             "cancel_reminder" => Ok(Self::CancelReminder {
                 id: integer_argument(arguments, "id")?,
             }),
+            "list_routines" => Ok(Self::ListRoutines),
+            "create_routine" => Ok(Self::CreateRoutine {
+                prompt: text_argument(arguments, "prompt")?,
+                time: routine::parse_time(&text_argument(arguments, "time")?)?,
+                days: routine::parse_days(&text_argument(arguments, "days").unwrap_or_default())?,
+            }),
+            "cancel_routine" => Ok(Self::CancelRoutine {
+                id: integer_argument(arguments, "id")?,
+            }),
             "undo_last_change" => Ok(Self::UndoLastChange),
             "web_search" => Ok(Self::WebSearch {
                 query: text_argument(arguments, "query")?,
@@ -162,6 +214,7 @@ impl Action {
             | Self::SearchFiles { .. }
             | Self::SearchMemory { .. }
             | Self::ListReminders
+            | Self::ListRoutines
             | Self::ShowFiles { .. }
             | Self::ControlVideo { .. } => Risk::Read,
             Self::WriteFile { .. }
@@ -169,8 +222,9 @@ impl Action {
             | Self::Forget { .. }
             | Self::CreateReminder { .. }
             | Self::CancelReminder { .. }
+            | Self::CancelRoutine { .. }
             | Self::UndoLastChange => Risk::Write,
-            Self::RunCommand { .. } => Risk::Execute,
+            Self::RunCommand { .. } | Self::CreateRoutine { .. } => Risk::Execute,
             Self::WebSearch { .. } | Self::ShowMedia { .. } => Risk::Network,
             Self::LookAtScreen => Risk::Screen,
             Self::Open {
@@ -221,6 +275,15 @@ impl Action {
                     reminder.due_at, reminder.content
                 ),
                 _ => format!("Cancel reminder #{id}"),
+            },
+            Self::ListRoutines => "List the routines".to_string(),
+            Self::CreateRoutine { prompt, time, days } => format!(
+                "Routine at {time}, {}\n\n{prompt}",
+                routine::describe_days(*days)
+            ),
+            Self::CancelRoutine { id } => match environment.store.routine(*id) {
+                Ok(Some(routine)) => format!("Delete the routine: {}", routine.prompt),
+                _ => format!("Delete routine #{id}"),
             },
             Self::UndoLastChange => "Undo the last change".to_string(),
             Self::WebSearch { query } => format!("Search the web (DuckDuckGo): “{query}”"),
@@ -273,6 +336,11 @@ impl Action {
             Self::ListReminders => list_reminders(store),
             Self::CreateReminder { content, due_at } => create_reminder(store, content, due_at),
             Self::CancelReminder { id } => cancel_reminder(store, *id),
+            Self::ListRoutines => list_routines(store),
+            Self::CreateRoutine { prompt, time, days } => {
+                create_routine(store, prompt, time, *days)
+            }
+            Self::CancelRoutine { id } => cancel_routine(store, *id),
             Self::UndoLastChange => undo::undo_last(store, &environment.backups),
             Self::WebSearch { query } => web::search(query).await.map(truncate),
             Self::ShowMedia { query } => Ok(put_on_screen(media::search(query).await?, show)),
@@ -392,8 +460,21 @@ pub fn definitions() -> Vec<ToolInfo> {
             &["id"],
         ),
         definition(
+            "create_routine",
+            "Schedule something to do by yourself again and again, such as every morning or every Friday. prompt is the complete request to carry out then. time is 'HH:MM' in local time. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
+            &[("prompt", "string"), ("time", "string"), ("days", "string")],
+            &["prompt", "time"],
+        ),
+        definition("list_routines", "List the routines.", &[], &[]),
+        definition(
+            "cancel_routine",
+            "Delete a routine by its id.",
+            &[("id", "integer")],
+            &["id"],
+        ),
+        definition(
             "undo_last_change",
-            "Revert the last file, memory or reminder change. Commands cannot be undone.",
+            "Revert the last file, memory, reminder or routine change. Commands cannot be undone.",
             &[],
             &[],
         ),
@@ -726,6 +807,54 @@ fn cancel_reminder(store: &Store, id: i64) -> Result<String, String> {
         .map_err(database)?;
     let summary: String = format!("cancelled: {id}");
     Ok(journaled(store, &Change::ReminderCancelled { id }, summary))
+}
+
+/// Schedules a routine.
+fn create_routine(store: &Store, prompt: &str, time: &str, days: u8) -> Result<String, String> {
+    let id: i64 = store
+        .add_routine(prompt, time, days)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let summary: String = format!(
+        "routine {id} set at {time}, {}. It runs while Koi is open.",
+        routine::describe_days(days)
+    );
+    Ok(journaled(store, &Change::RoutineAdded { id }, summary))
+}
+
+/// Lists the routines.
+fn list_routines(store: &Store) -> Result<String, String> {
+    let routines: Vec<Routine> = store
+        .routines()
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    if routines.is_empty() {
+        return Ok("no routines".to_string());
+    }
+    let lines: Vec<String> = routines
+        .iter()
+        .map(|routine: &Routine| {
+            let state: &str = if routine.enabled { "" } else { " (off)" };
+            format!(
+                "{}: {} {}{state} - {}",
+                routine.id,
+                routine.time,
+                routine::describe_days(routine.days),
+                routine.prompt
+            )
+        })
+        .collect();
+    Ok(truncate(lines.join("\n")))
+}
+
+/// Deletes a routine, keeping it in the journal.
+fn cancel_routine(store: &Store, id: i64) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    let routine: Routine = store
+        .routine(id)
+        .map_err(database)?
+        .ok_or_else(|| format!("there is no routine with id {id}"))?;
+    store.delete_routine(id).map_err(database)?;
+    let change: Change = Change::RoutineRemoved { routine };
+    Ok(journaled(store, &change, format!("deleted: {id}")))
 }
 
 /// Runs a PowerShell command and returns its exit code and output.

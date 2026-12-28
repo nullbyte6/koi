@@ -11,6 +11,7 @@ import { Theme } from "theme.slint";
 import { Toggle } from "toggle.slint";
 import { Narrator } from "narrator.slint";
 import { Chats, HistoryPage } from "history.slint";
+import { Routines, RoutinesPage } from "routines.slint";
 
 /// Accent color that can replace the one of Windows.
 export struct AccentChoice {
@@ -92,6 +93,7 @@ enum Section {
     danger-zone,
     about,
     history,
+    routines,
 }
 
 /// Entry of the rail: an icon that stays visible and a name that shows when it is expanded.
@@ -538,7 +540,7 @@ component DangerPage inherits VerticalLayout {
 
     ErasureCard {
         label: @tr("Delete everything");
-        explanation: @tr("Memories, reminders, logs, file backups, settings and the chat history. Your files and the installed models stay.");
+        explanation: @tr("Memories, reminders, routines, logs, file backups, settings and the chat history. Your files and the installed models stay.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.everything);
@@ -590,6 +592,8 @@ export component Sidebar inherits Rectangle {
             root.toggle-section(Section.about);
         } else if (number == 5) {
             root.toggle-section(Section.history);
+        } else if (number == 6) {
+            root.toggle-section(Section.routines);
         }
     }
 
@@ -607,6 +611,9 @@ export component Sidebar inherits Rectangle {
             root.panel-open = true;
             if (chosen == Section.memories) {
                 Memories.refresh();
+            }
+            if (chosen == Section.routines) {
+                Routines.refresh();
             }
             if (chosen == Section.history) {
                 Chats.refresh();
@@ -642,6 +649,7 @@ export component Sidebar inherits Rectangle {
                 Text {
                     text: root.section == Section.settings ? @tr("Settings")
                         : root.section == Section.memories ? @tr("Memories")
+                        : root.section == Section.routines ? @tr("Routines")
                         : root.section == Section.danger-zone ? @tr("Danger zone")
                         : root.section == Section.history ? @tr("History") : @tr("About");
                     font-size: 16px;
@@ -659,6 +667,8 @@ export component Sidebar inherits Rectangle {
                     if root.section == Section.settings: SettingsPage { }
 
                     if root.section == Section.memories: MemoriesPage { }
+
+                    if root.section == Section.routines: RoutinesPage { }
 
                     if root.section == Section.about: AboutPage { }
 
@@ -745,6 +755,19 @@ export component Sidebar inherits Rectangle {
             x: 8px;
             y: 176px;
             width: parent.width - 16px;
+            label: @tr("Routines");
+            icon: "M 4 12 A 8 8 0 0 1 18 7 M 18 3 L 18 7 L 14 7 M 20 12 A 8 8 0 0 1 6 17 M 6 21 L 6 17 L 10 17";
+            label-opacity: root.label-opacity;
+            selected: root.panel-open && root.section == Section.routines;
+            clicked => {
+                root.toggle-section(Section.routines);
+            }
+        }
+
+        SectionRow {
+            x: 8px;
+            y: 214px;
+            width: parent.width - 16px;
             label: @tr("Danger zone");
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
             label-opacity: root.label-opacity;
@@ -756,7 +779,7 @@ export component Sidebar inherits Rectangle {
 
         SectionRow {
             x: 8px;
-            y: 214px;
+            y: 252px;
             width: parent.width - 16px;
             label: @tr("About");
             icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12 8";

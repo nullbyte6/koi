@@ -56,6 +56,7 @@ impl Conversation {
              To open a program, folder or file anywhere on the PC, call open. \
              Use remember only when the user asks you to remember something or states a lasting fact about themselves, \
              search_memory to retrieve it and create_reminder to notify them later. \
+             When the user wants something done repeatedly at a set time, call create_routine. \
              When the user asks to see something, or for photos or videos, call show_media; \
              to pause, resume or close the video, call control_video. \
              When the user asks about something on their screen, call look_at_screen. \

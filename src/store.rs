@@ -5,6 +5,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
+use crate::routine::Routine;
+
 /// Most memories returned by a search or loaded at startup.
 const MAX_MEMORIES: i64 = 40;
 
@@ -78,6 +80,14 @@ impl Store {
                 content TEXT NOT NULL,
                 due_at TEXT NOT NULL,
                 state TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS routines (
+                id INTEGER PRIMARY KEY,
+                prompt TEXT NOT NULL,
+                time TEXT NOT NULL,
+                days INTEGER NOT NULL,
+                next_run TEXT NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 1
             );
             CREATE TABLE IF NOT EXISTS changes (
                 id INTEGER PRIMARY KEY,
@@ -280,6 +290,119 @@ impl Store {
             .collect()
     }
 
+    /// First moment after now that falls at `time` on one of the `days`.
+    pub fn next_run(&self, time: &str, days: u8) -> rusqlite::Result<String> {
+        self.lock().query_row(
+            "WITH RECURSIVE ahead(offset) AS (
+                SELECT 0 UNION ALL SELECT offset + 1 FROM ahead WHERE offset < 7
+            ),
+            candidates AS (
+                SELECT date('now', 'localtime', '+' || offset || ' days') || ' ' || ?1 AS moment
+                FROM ahead
+            )
+            SELECT moment FROM candidates
+            WHERE moment > strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
+                AND (?2 >> ((CAST(strftime('%w', moment) AS INTEGER) + 6) % 7)) & 1
+            ORDER BY moment LIMIT 1",
+            params![time, days],
+            |row: &Row<'_>| row.get(0),
+        )
+    }
+
+    /// Schedules a routine from its next occurrence and returns its identifier.
+    pub fn add_routine(&self, prompt: &str, time: &str, days: u8) -> rusqlite::Result<i64> {
+        let next_run: String = self.next_run(time, days)?;
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        connection.execute(
+            "INSERT INTO routines (prompt, time, days, next_run) VALUES (?1, ?2, ?3, ?4)",
+            params![prompt, time, days, next_run],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    /// Puts back a deleted routine under its previous identifier.
+    pub fn restore_routine(&self, routine: &Routine) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "INSERT INTO routines (id, prompt, time, days, next_run, enabled)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                routine.id,
+                routine.prompt,
+                routine.time,
+                routine.days,
+                routine.next_run,
+                routine.enabled
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Returns the routine with the given identifier.
+    pub fn routine(&self, id: i64) -> rusqlite::Result<Option<Routine>> {
+        self.lock()
+            .query_row(
+                "SELECT id, prompt, time, days, next_run, enabled FROM routines WHERE id = ?1",
+                params![id],
+                read_routine,
+            )
+            .optional()
+    }
+
+    /// Returns every routine, ordered by its time of day.
+    pub fn routines(&self) -> rusqlite::Result<Vec<Routine>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT id, prompt, time, days, next_run, enabled FROM routines ORDER BY time, id",
+        )?;
+        statement.query_map((), read_routine)?.collect()
+    }
+
+    /// Returns the enabled routine that has waited the longest among those that are due.
+    pub fn due_routine(&self) -> rusqlite::Result<Option<Routine>> {
+        self.lock()
+            .query_row(
+                "SELECT id, prompt, time, days, next_run, enabled FROM routines
+                 WHERE enabled AND next_run <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
+                 ORDER BY next_run LIMIT 1",
+                (),
+                read_routine,
+            )
+            .optional()
+    }
+
+    /// Turns a routine on or off. Turning it on counts from now, so that nothing missed
+    /// while it was off runs.
+    pub fn set_routine_enabled(&self, id: i64, enabled: bool) -> rusqlite::Result<()> {
+        if enabled {
+            self.schedule_next_run(id)?;
+        }
+        self.lock().execute(
+            "UPDATE routines SET enabled = ?2 WHERE id = ?1",
+            params![id, enabled],
+        )?;
+        Ok(())
+    }
+
+    /// Moves a routine to its next occurrence after now.
+    pub fn schedule_next_run(&self, id: i64) -> rusqlite::Result<()> {
+        let Some(routine) = self.routine(id)? else {
+            return Ok(());
+        };
+        let next_run: String = self.next_run(&routine.time, routine.days)?;
+        self.lock().execute(
+            "UPDATE routines SET next_run = ?2 WHERE id = ?1",
+            params![id, next_run],
+        )?;
+        Ok(())
+    }
+
+    /// Removes a routine.
+    pub fn delete_routine(&self, id: i64) -> rusqlite::Result<()> {
+        self.lock()
+            .execute("DELETE FROM routines WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     /// Appends an encoded change to the journal.
     pub fn push_change(&self, change: &str) -> rusqlite::Result<()> {
         self.lock()
@@ -385,11 +508,12 @@ impl Store {
         )
     }
 
-    /// Erases every fact, reminder and entry of the undo history.
+    /// Erases every fact, reminder, routine and entry of the undo history.
     pub fn erase_all(&self) -> rusqlite::Result<()> {
         self.erase_memories()?;
         self.lock().execute_batch(
             "DELETE FROM reminders;
+            DELETE FROM routines;
             DELETE FROM changes;
             VACUUM;",
         )
@@ -418,5 +542,17 @@ fn read_reminder(row: &Row<'_>) -> rusqlite::Result<Reminder> {
         id: row.get(0)?,
         content: row.get(1)?,
         due_at: row.get(2)?,
+    })
+}
+
+/// Builds a routine from an `id, prompt, time, days, next_run, enabled` row.
+fn read_routine(row: &Row<'_>) -> rusqlite::Result<Routine> {
+    Ok(Routine {
+        id: row.get(0)?,
+        prompt: row.get(1)?,
+        time: row.get(2)?,
+        days: row.get(3)?,
+        next_run: row.get(4)?,
+        enabled: row.get(5)?,
     })
 }

@@ -22,7 +22,7 @@ export global Memories {
 }
 
 /// Rounded box where a fact is written.
-component Field inherits Rectangle {
+export component Field inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
     in-out property <string> text <=> input.text;

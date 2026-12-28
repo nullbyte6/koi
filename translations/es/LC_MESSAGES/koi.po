@@ -121,8 +121,8 @@ msgstr "Sonido"
 msgid "Memories"
 msgstr "Recuerdos"
 
-msgid "Memories, reminders, logs, file backups, settings and the chat history. Your files and the installed models stay."
-msgstr "Recuerdos, recordatorios, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
+msgid "Memories, reminders, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "Recuerdos, recordatorios, rutinas, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
 
 msgid "Memory"
 msgstr "Recuerdo"
@@ -333,3 +333,58 @@ msgstr "Quitar {}"
 
 msgid "Water ripples"
 msgstr "Ondas en el agua"
+
+msgid "Routines"
+msgstr "Rutinas"
+
+msgid "Enabled"
+msgstr "Activada"
+
+msgid "Run now"
+msgstr "Ejecutar ahora"
+
+msgid "What to do"
+msgstr "Qué hacer"
+
+msgid "Summarize my pending reminders"
+msgstr "Resume mis recordatorios pendientes"
+
+msgid "Time (HH:MM)"
+msgstr "Hora (HH:MM)"
+
+msgid "Add routine"
+msgstr "Añadir rutina"
+
+msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
+msgstr "Las rutinas se ejecutan con Koi abierto. La que se pierda con Koi cerrado se ejecuta al volver a abrirlo."
+
+msgid "No routines yet"
+msgstr "Aún no hay rutinas"
+
+msgctxt "Mon"
+msgid "M"
+msgstr "L"
+
+msgctxt "Tue"
+msgid "T"
+msgstr "M"
+
+msgctxt "Wed"
+msgid "W"
+msgstr "X"
+
+msgctxt "Thu"
+msgid "T"
+msgstr "J"
+
+msgctxt "Fri"
+msgid "F"
+msgstr "V"
+
+msgctxt "Sat"
+msgid "S"
+msgstr "S"
+
+msgctxt "Sun"
+msgid "S"
+msgstr "D"
