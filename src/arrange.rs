@@ -130,7 +130,8 @@ fn show(window: &AppWindow, layout: &Layout) {
         enabled: layout.player.enabled,
         zoom: zoom(layout.player),
     });
-    desk.set_player_on_left(layout.player.column == 0);
+    desk.set_player_column(layout.player.column.into());
+    desk.set_player_row(layout.player.row.into());
     let cells: Vec<ModelRc<Placed>> = cells.into_iter().map(model).collect();
     desk.set_cells(ModelRc::new(VecModel::from(cells)));
 }

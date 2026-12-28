@@ -61,7 +61,8 @@ export global Desk {
     in property <[Placed]> start-widgets;
     in property <[[Placed]]> cells;
     in property <Placed> player;
-    in property <bool> player-on-left;
+    in property <int> player-column: 2;
+    in property <int> player-row: 1;
 
     callback place(Widget, int, int);
     callback toggle(Widget);

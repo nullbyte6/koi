@@ -63,8 +63,8 @@ impl Placement {
 }
 
 /// Placement of every widget. The cells of the prompt box and the player are ones of the
-/// whole window, the player using only the left and right columns; the cell of any other
-/// widget is relative to the prompt box, the middle one being inside it.
+/// whole window; the cell of any other widget is relative to the prompt box, the middle one
+/// being inside it.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Layout {

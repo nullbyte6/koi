@@ -3,8 +3,9 @@
 ## v26.12 - 2026-12-28
 
 - Add a player for the song or video that any application is playing on Windows, with its
-  cover, title, artist and album, and buttons to pause, skip and seek. It sits at one side of the
-  window, moves to the other while Alt is held, and shrinks to a strip when the sides are taken.
+  cover, title, artist and album, and buttons to pause, skip and seek. It sits at the right,
+  moves to any of the nine cells of the window while Alt is held, and shrinks to a strip when
+  the sides are taken.
 - Add Tasks, a subsection of Home for things to do with or without a due date, checked off by
   hand or by asking Koi.
 - Add buttons to the notifications of reminders and tasks to accept, snooze 10 minutes, delay
