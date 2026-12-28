@@ -5,8 +5,8 @@
 mod about;
 mod chats;
 mod command_palette;
-mod commas;
 mod display;
+mod fish;
 mod memories;
 mod narrator;
 mod screen;
@@ -269,7 +269,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     window.show()?;
     place_window(&window, settings, settings_path)?;
-    let _commas: Timer = commas::animate(&window);
+    let _fish: Timer = fish::animate(&window);
     slint::run_event_loop()?;
     Ok(())
 }

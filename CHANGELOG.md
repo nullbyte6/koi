@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the logo to a single koi curled on itself, in the animation and in the icon.
 - Add photos and videos on screen: Koi searches them, or takes them from its folder, shows
   them as cards and plays the videos inside the window with WebView2.
 - Add a transition to a new chat: the messages slide down while the commas rise and turn twice.

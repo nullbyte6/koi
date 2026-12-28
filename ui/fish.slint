@@ -1,0 +1,30 @@
+//! The koi of the application icon, which shows what Koi is doing.
+
+import { Theme } from "theme.slint";
+
+/// Whether the koi wears the color of the application or warns about something.
+export enum KoiTone {
+    normal,
+    asking,
+    failing,
+}
+
+/// The koi, filled from the outline that the animation draws in the coordinates of the
+/// figure.
+export component Fish inherits Path {
+    in property <string> outline;
+    in property <KoiTone> tone;
+
+    property <color> alert: root.tone == KoiTone.asking ? #ef9f27 : #e5484d;
+
+    commands: root.outline;
+    fill: root.tone == KoiTone.normal ? Theme.accent : root.alert;
+    viewbox-x: -80;
+    viewbox-y: -80;
+    viewbox-width: 160;
+    viewbox-height: 160;
+
+    animate fill {
+        duration: 300ms;
+    }
+}
