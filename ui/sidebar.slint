@@ -50,10 +50,12 @@ export global Preferences {
     in property <int> personality-index;
     in property <int> tone-index;
     in property <int> length-index;
+    in property <int> mode-index;
 
     callback choose-personality(int);
     callback choose-tone(int);
     callback choose-length(int);
+    callback choose-mode(int);
     callback choose-language(int);
     callback choose-voice(int);
     callback choose-accent(int);
@@ -259,7 +261,7 @@ component NamedDropdown inherits VerticalLayout {
     }
 }
 
-/// How Koi talks.
+/// How Koi talks and which model answers.
 component StyleOptions inherits VerticalLayout {
     spacing: 8px;
 
@@ -291,6 +293,15 @@ component StyleOptions inherits VerticalLayout {
         selected: Preferences.length-index;
         chosen(index) => {
             Preferences.choose-length(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Mode");
+        options: [@tr("Automatic"), @tr("Conversation"), @tr("Agent")];
+        selected: Preferences.mode-index;
+        chosen(index) => {
+            Preferences.choose-mode(index);
         }
     }
 }

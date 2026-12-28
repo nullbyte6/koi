@@ -6,7 +6,7 @@ use ollama_rs::Ollama;
 use ollama_rs::error::Result as OllamaResult;
 use ollama_rs::generation::chat::request::ChatMessageRequest;
 use ollama_rs::generation::chat::{ChatMessage, ChatMessageResponse, ChatMessageResponseStream};
-use ollama_rs::generation::tools::ToolCall;
+use ollama_rs::generation::tools::{ToolCall, ToolInfo};
 use ollama_rs::models::ModelOptions;
 use tokio::sync::oneshot;
 use tokio_stream::StreamExt;
@@ -15,10 +15,29 @@ use crate::audit::AuditLog;
 use crate::chat::{ConfirmationRequest, ReplyEvent};
 use crate::permissions::{Verdict, evaluate};
 use crate::server::OllamaServer;
+use crate::style::Mode;
 use crate::tools::{self, Action, Environment};
 
-/// Model used for general conversation.
-pub const MODEL_NAME: &str = "qwen3.5:4b";
+/// Small model that chats and titles the chats.
+pub const CONVERSATION_MODEL: &str = "qwen3.5:4b";
+
+/// Large model that uses the tools and works through several steps.
+pub const AGENT_MODEL: &str = "qwen3.5:9b";
+
+/// Tool that only the small model has, to pass a demanding request to the large one.
+const HAND_OVER_TOOL: &str = "use_agent_mode";
+
+/// When the small model must pass a request on.
+const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
+    answering, only when the user asks to act on their files, run a command, save or recall \
+    a memory or a reminder, look something up on the web or know current events, or when the \
+    task needs several steps, code, maths or a plan. Never call it for greetings, small talk, \
+    jokes, opinions, feelings or general knowledge: answer those yourself.";
+
+/// What the small model is also told when it must not use tools.
+const TALKER_INSTRUCTIONS: &str = "\n\nYou are in conversation mode and have no tools: \
+    never claim to have done something. If the user asks you to act on files, commands, \
+    memories, reminders or the web, tell them to switch to agent mode in the settings.";
 
 /// Context window requested from Ollama, in tokens.
 pub const CONTEXT_TOKENS: u64 = 32_768;
@@ -72,9 +91,10 @@ impl Agent {
             ChatMessage::system(TITLE_INSTRUCTIONS.to_string()),
             ChatMessage::user(message.to_string()),
         ];
-        let request: ChatMessageRequest = ChatMessageRequest::new(MODEL_NAME.to_string(), messages)
-            .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
-            .think(false);
+        let request: ChatMessageRequest =
+            ChatMessageRequest::new(CONVERSATION_MODEL.to_string(), messages)
+                .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
+                .think(false);
         let response: ChatMessageResponse = Ollama::default()
             .send_chat_messages(request)
             .await
@@ -90,38 +110,69 @@ impl Agent {
     }
 
     /// Answers the conversation, reporting progress through `on_event`.
-    pub async fn reply(&self, messages: Vec<ChatMessage>, on_event: impl Fn(ReplyEvent)) {
-        match self.run_steps(messages, &on_event).await {
+    pub async fn reply(
+        &self,
+        messages: Vec<ChatMessage>,
+        mode: Mode,
+        on_event: impl Fn(ReplyEvent),
+    ) {
+        match self.run_steps(messages, mode, &on_event).await {
             Ok(()) => on_event(ReplyEvent::Finished),
             Err(message) => on_event(ReplyEvent::Failed(message)),
         }
     }
 
     /// Alternates model requests and tool calls until the model stops calling tools.
+    ///
+    /// In the automatic mode the small model answers until it reaches for a tool. That
+    /// answer is then dropped, without running anything, and the large model takes over.
     async fn run_steps(
         &self,
         mut messages: Vec<ChatMessage>,
+        mode: Mode,
         on_event: &impl Fn(ReplyEvent),
     ) -> Result<(), String> {
         self.start_server().await?;
+        let mut role: Role = Role::first(mode);
         for _ in 0..MAX_STEPS {
-            let answer: ChatMessage = request_answer(messages.clone(), on_event).await?;
+            let answer: ChatMessage = request_answer(role, messages.clone(), on_event).await?;
             if answer.tool_calls.is_empty() {
                 return Ok(());
             }
-            let calls: Vec<ToolCall> = answer.tool_calls.clone();
-            let mut step: Vec<ChatMessage> = vec![answer];
-            for call in calls {
-                let result: String = self.run_tool(&call, on_event).await;
-                let mut message: ChatMessage =
-                    ChatMessage::tool(result).with_tool_name(call.function.name);
-                message.tool_call_id = call.id;
-                step.push(message);
+            match role {
+                Role::Router => {
+                    role = Role::Agent;
+                    on_event(ReplyEvent::HandOver);
+                }
+                Role::Talker => {
+                    return Err("that needs the agent mode, in the settings".to_string());
+                }
+                Role::Agent => {
+                    let step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
+                    messages.extend(step.iter().cloned());
+                    on_event(ReplyEvent::Step(step));
+                }
             }
-            messages.extend(step.iter().cloned());
-            on_event(ReplyEvent::Step(step));
         }
         Err("this turn reached the maximum number of steps".to_string())
+    }
+
+    /// Runs the calls of an answer and returns it followed by their results.
+    async fn run_calls(
+        &self,
+        answer: ChatMessage,
+        on_event: &impl Fn(ReplyEvent),
+    ) -> Vec<ChatMessage> {
+        let calls: Vec<ToolCall> = answer.tool_calls.clone();
+        let mut step: Vec<ChatMessage> = vec![answer];
+        for call in calls {
+            let result: String = self.run_tool(&call, on_event).await;
+            let mut message: ChatMessage =
+                ChatMessage::tool(result).with_tool_name(call.function.name);
+            message.tool_call_id = call.id;
+            step.push(message);
+        }
+        step
     }
 
     /// Validates, authorizes, records and runs one call, returning the text for the model.
@@ -184,15 +235,63 @@ impl Agent {
     }
 }
 
+/// Part that a model plays in a turn.
+#[derive(Clone, Copy)]
+enum Role {
+    Router,
+    Talker,
+    Agent,
+}
+
+impl Role {
+    /// Part that opens a turn in the given mode.
+    fn first(mode: Mode) -> Self {
+        match mode {
+            Mode::Automatic => Self::Router,
+            Mode::Conversation => Self::Talker,
+            Mode::Agent => Self::Agent,
+        }
+    }
+
+    /// Model that plays it.
+    fn model(self) -> &'static str {
+        match self {
+            Self::Router | Self::Talker => CONVERSATION_MODEL,
+            Self::Agent => AGENT_MODEL,
+        }
+    }
+
+    /// Tools it is offered. The router gets none of the real ones, because the small
+    /// model reaches for them even to answer a greeting.
+    fn tools(self) -> Vec<ToolInfo> {
+        match self {
+            Self::Router => vec![tools::definition(
+                HAND_OVER_TOOL,
+                HAND_OVER_DESCRIPTION,
+                &[],
+                &[],
+            )],
+            Self::Talker => Vec::new(),
+            Self::Agent => tools::definitions(),
+        }
+    }
+}
+
 /// Sends one request and collects the streamed answer, including its tool calls.
 async fn request_answer(
-    messages: Vec<ChatMessage>,
+    role: Role,
+    mut messages: Vec<ChatMessage>,
     on_event: &impl Fn(ReplyEvent),
 ) -> Result<ChatMessage, String> {
+    if matches!(role, Role::Talker)
+        && let Some(instructions) = messages.first_mut()
+    {
+        instructions.content.push_str(TALKER_INSTRUCTIONS);
+    }
     let options: ModelOptions = ModelOptions::default().num_ctx(CONTEXT_TOKENS);
-    let request: ChatMessageRequest = ChatMessageRequest::new(MODEL_NAME.to_string(), messages)
+    let request: ChatMessageRequest = ChatMessageRequest::new(role.model().to_string(), messages)
         .options(options)
-        .tools(tools::definitions())
+        .tools(role.tools())
         .think(false);
 
     let response: OllamaResult<ChatMessageResponseStream> =

@@ -10,7 +10,7 @@ use std::sync::MutexGuard;
 use koi::settings::{ACCENTS, Accent, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
-use koi::style::{Length, Personality, Tone};
+use koi::style::{Length, Mode, Personality, Tone};
 use koi::voice_server;
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
@@ -51,10 +51,11 @@ impl Sidebar {
         }
     }
 
-    /// Makes the next reply follow the chosen style.
+    /// Makes the next reply follow the chosen style and mode.
     fn apply_to_conversation(&self, settings: &Settings) {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.conversation.set_style(settings.style());
+        session.mode = settings.mode;
     }
 
     /// Writes the preferences into the controls and colors the window with the accent.
@@ -71,6 +72,7 @@ impl Sidebar {
         preferences.set_personality_index(position(&Personality::ALL, settings.personality));
         preferences.set_tone_index(position(&Tone::ALL, settings.tone));
         preferences.set_length_index(position(&Length::ALL, settings.length));
+        preferences.set_mode_index(position(&Mode::ALL, settings.mode));
         preferences.set_muted(settings.muted);
         preferences.set_high_contrast(settings.high_contrast);
         preferences.set_narrator(settings.narrator);
@@ -277,7 +279,7 @@ pub fn connect(
     });
 }
 
-/// Stores the personality, tone and length that the user picks.
+/// Stores the personality, tone, length and mode that the user picks.
 fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
     preferences.on_choose_personality(choose(window, sidebar, &Personality::ALL, |settings| {
@@ -288,6 +290,9 @@ fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     }));
     preferences.on_choose_length(choose(window, sidebar, &Length::ALL, |settings| {
         &mut settings.length
+    }));
+    preferences.on_choose_mode(choose(window, sidebar, &Mode::ALL, |settings| {
+        &mut settings.mode
     }));
 }
 

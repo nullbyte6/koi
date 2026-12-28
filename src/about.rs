@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use koi::agent::{CONTEXT_TOKENS, MODEL_NAME};
+use koi::agent::{AGENT_MODEL, CONTEXT_TOKENS, CONVERSATION_MODEL};
 use koi::system;
 use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
 use tokio::runtime::Handle;
@@ -35,7 +35,8 @@ pub fn connect(
     let application: Vec<Fact> = vec![
         fact("Koi version", &version()),
         fact("License", "GNU GPL v3"),
-        fact("Ollama model", MODEL_NAME),
+        fact("Conversation model", CONVERSATION_MODEL),
+        fact("Agent model", AGENT_MODEL),
         fact("Context window", &format!("{CONTEXT_TOKENS} tokens")),
         fact("Speech to text", &format!("Whisper ({whisper})")),
         fact("Voice model", VOICE_MODEL),

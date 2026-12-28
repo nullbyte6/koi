@@ -1,4 +1,4 @@
-//! How Koi talks, as the user chooses in the settings.
+//! How Koi talks and which of its models answers, as the user chooses in the settings.
 
 use serde::{Deserialize, Serialize};
 
@@ -98,6 +98,20 @@ impl Length {
             Self::Long => "Answer in detail, with explanations and examples.",
         }
     }
+}
+
+/// Which model answers.
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub enum Mode {
+    #[default]
+    Automatic,
+    Conversation,
+    Agent,
+}
+
+impl Mode {
+    /// Every mode, in the order the settings offer them.
+    pub const ALL: [Self; 3] = [Self::Automatic, Self::Conversation, Self::Agent];
 }
 
 /// The three choices that shape the wording of the replies.

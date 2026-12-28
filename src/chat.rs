@@ -14,6 +14,7 @@ pub enum ReplyEvent {
     Activity(String),
     Confirm(ConfirmationRequest),
     Step(Vec<ChatMessage>),
+    HandOver,
     Finished,
     Failed(String),
 }
@@ -110,6 +111,11 @@ impl Conversation {
     /// Accumulates a fragment of the reply in progress.
     pub fn append_reply(&mut self, chunk: &str) {
         self.pending_reply.push_str(chunk);
+    }
+
+    /// Forgets the reply in progress and tells whether there was any of it.
+    pub fn discard_reply(&mut self) -> bool {
+        !std::mem::take(&mut self.pending_reply).is_empty()
     }
 
     /// Stores a completed tool step, which already contains the text streamed so far.

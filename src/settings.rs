@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::slider::SliderRange;
-use crate::style::{Length, Personality, Style, Tone};
+use crate::style::{Length, Mode, Personality, Style, Tone};
 
 /// Smallest interface zoom, in percent.
 const MIN_ZOOM: u32 = 70;
@@ -96,6 +96,7 @@ pub struct Settings {
     pub personality: Personality,
     pub tone: Tone,
     pub length: Length,
+    pub mode: Mode,
 }
 
 impl Default for Settings {
@@ -115,6 +116,7 @@ impl Default for Settings {
             personality: Personality::default(),
             tone: Tone::default(),
             length: Length::default(),
+            mode: Mode::default(),
         }
     }
 }

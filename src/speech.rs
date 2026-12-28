@@ -152,6 +152,12 @@ impl Sentences {
         self.speakable(&rest)
     }
 
+    /// Forgets the unfinished sentence of a reply that will be written again.
+    pub fn restart(&mut self) {
+        self.pending.clear();
+        self.in_code = false;
+    }
+
     /// Discards the rest of the current reply.
     pub fn mute(&mut self) {
         self.muted = true;

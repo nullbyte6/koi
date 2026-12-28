@@ -27,6 +27,7 @@ use koi::chat::{Conversation, ReplyEvent};
 use koi::settings::Settings;
 use koi::speech::{Sentences, Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
+use koi::style::Mode;
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::voice_server;
@@ -100,6 +101,7 @@ impl Conversing {
         };
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         let messages: Vec<_> = state.conversation.begin_turn(prompt, &now);
+        let mode: Mode = state.mode;
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
@@ -113,7 +115,7 @@ impl Conversing {
                     apply_event(&window, &mut lock(&session), &speaker, turn, event);
                 });
             };
-            agent.reply(messages, on_event).await;
+            agent.reply(messages, mode, on_event).await;
         }));
     }
 
@@ -173,6 +175,7 @@ struct Session {
     sentences: Sentences,
     chat: Option<i64>,
     keeper: chats::Keeper,
+    mode: Mode,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -210,6 +213,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             agent: agent.clone(),
             runtime: runtime.handle().clone(),
         },
+        mode: settings.mode,
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -474,6 +478,13 @@ fn apply_event(
             show_confirmation(window, &request.description);
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
+        ReplyEvent::HandOver => {
+            session.sentences.restart();
+            if session.conversation.discard_reply() {
+                remove_last_entry(window);
+            }
+            push_entry(window, EntryKind::Tool, "Switched to agent mode".into());
+        }
         ReplyEvent::Finished => {
             say_rest(session, speaker);
             finish_turn(window, session);
@@ -524,6 +535,16 @@ fn push_entry(window: &AppWindow, kind: EntryKind, content: SharedString) {
             content,
             ..ChatEntry::default()
         });
+    }
+}
+
+/// Removes the last message of the conversation shown in the window.
+fn remove_last_entry(window: &AppWindow) {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>()
+        && let Some(last) = model.row_count().checked_sub(1)
+    {
+        model.remove(last);
     }
 }
 

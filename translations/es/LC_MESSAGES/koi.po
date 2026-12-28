@@ -282,3 +282,15 @@ msgstr "Medio"
 
 msgid "Long"
 msgstr "Largo"
+
+msgid "Mode"
+msgstr "Modo"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Conversation"
+msgstr "Conversación"
+
+msgid "Agent"
+msgstr "Agente"

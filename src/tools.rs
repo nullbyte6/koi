@@ -290,7 +290,7 @@ pub fn definitions() -> Vec<ToolInfo> {
 }
 
 /// Builds one function definition from its `(name, type)` parameters.
-fn definition(
+pub(crate) fn definition(
     name: &str,
     description: &str,
     parameters: &[(&str, &str)],
