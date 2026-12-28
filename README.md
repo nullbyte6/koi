@@ -83,4 +83,5 @@ To open any folder with `koi .`, run `cargo install --path .`.
 
 ## More
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [GPL v3 license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) ·
+[Changelog](CHANGELOG.md) · [GPL v3 license](LICENSE)
