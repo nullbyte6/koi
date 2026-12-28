@@ -63,11 +63,13 @@ fn open_log(folder: &Path) -> Result<File, String> {
     File::create(folder.join("voice.log")).map_err(describe)
 }
 
-/// Finds `voice/server.py` next to the executable or in one of the folders above it.
+/// Finds `voice/server.py` next to the executable or in one of the folders above it,
+/// falling back to the sources Koi was built from, as after `cargo install`.
 fn server_script() -> Option<PathBuf> {
     let executable: PathBuf = std::env::current_exe().ok()?;
     executable
         .ancestors()
+        .chain([Path::new(env!("CARGO_MANIFEST_DIR"))])
         .map(|folder: &Path| folder.join("voice").join("server.py"))
         .find(|script: &PathBuf| script.is_file())
 }
