@@ -1,4 +1,4 @@
-//! Rumbo desktop application: connects the Slint window to the core library.
+//! Koi desktop application: connects the Slint window to the core library.
 
 #![windows_subsystem = "windows"]
 
@@ -8,20 +8,20 @@ mod voice;
 use std::cell::RefCell;
 use std::error::Error;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use rumbo::agent::Agent;
-use rumbo::audio::Clip;
-use rumbo::audit::AuditLog;
-use rumbo::chat::{Conversation, ReplyEvent};
-use rumbo::settings::Settings;
-use rumbo::speech::{Sentences, Speaker};
-use rumbo::store::{Memory, Store};
-use rumbo::tools::Environment;
-use rumbo::transcribe::Transcriber;
+use koi::agent::Agent;
+use koi::audio::Clip;
+use koi::audit::AuditLog;
+use koi::chat::{Conversation, ReplyEvent};
+use koi::settings::Settings;
+use koi::speech::{Sentences, Speaker};
+use koi::store::{Memory, Store};
+use koi::tools::Environment;
+use koi::transcribe::Transcriber;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
@@ -32,10 +32,16 @@ use tokio::task::JoinHandle;
 slint::include_modules!();
 
 /// Name of the application and of its folders.
-const ASSISTANT_NAME: &str = "Rumbo";
+const ASSISTANT_NAME: &str = "Koi";
+
+/// Name the application had before, whose documents folder is taken over.
+const FORMER_NAME: &str = "Rumbo";
 
 /// Folder in the user's home that holds all the application data.
-const DATA_FOLDER: &str = ".rum";
+const DATA_FOLDER: &str = ".koi";
+
+/// Data folder used under the former name.
+const FORMER_DATA_FOLDER: &str = ".rum";
 
 /// Pause between checks for due reminders.
 const REMINDER_CHECK_INTERVAL: Duration = Duration::from_secs(10);
@@ -272,6 +278,8 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
     let home: PathBuf = dirs::home_dir().ok_or("home folder not found")?;
     let workspace: PathBuf = documents.join(ASSISTANT_NAME);
     let data: PathBuf = home.join(DATA_FOLDER);
+    adopt_folder(&documents.join(FORMER_NAME), &workspace)?;
+    adopt_folder(&home.join(FORMER_DATA_FOLDER), &data)?;
     let databases: PathBuf = data.join("db");
     let logs: PathBuf = data.join("log");
     fs::create_dir_all(&workspace)?;
@@ -292,6 +300,25 @@ fn create_application() -> Result<Application, Box<dyn Error>> {
         settings_path: data.join("json").join("config.json"),
         model_path: data.join("models").join("ggml-small.bin"),
     })
+}
+
+/// Moves what `former` holds into `current`, keeping anything that already exists there.
+fn adopt_folder(former: &Path, current: &Path) -> std::io::Result<()> {
+    if !former.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(current)?;
+    for entry in fs::read_dir(former)? {
+        let entry: fs::DirEntry = entry?;
+        let target: PathBuf = current.join(entry.file_name());
+        if !target.exists() {
+            fs::rename(entry.path(), target)?;
+        }
+    }
+    if fs::read_dir(former)?.next().is_none() {
+        fs::remove_dir(former)?;
+    }
+    Ok(())
 }
 
 /// Shows each reminder in the conversation when it becomes due.

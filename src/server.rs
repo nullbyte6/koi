@@ -32,7 +32,7 @@ pub struct OllamaServer {
 impl OllamaServer {
     /// Returns once the server accepts connections, launching it if needed.
     ///
-    /// The server is left running when Rumbo closes.
+    /// The server is left running when Koi closes.
     pub async fn ensure_running(&self) -> Result<(), String> {
         let _starting: MutexGuard<'_, ()> = self.starting.lock().await;
         if is_listening() {

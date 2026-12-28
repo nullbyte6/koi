@@ -35,7 +35,7 @@ impl Conversation {
     /// The instructions stay first and unchanged so that Ollama can reuse its prompt cache.
     pub fn new(workspace: &Path, pinned: &[Memory]) -> Self {
         let mut instructions: String = format!(
-            "You are Rumbo, a desktop assistant for Windows. \
+            "You are Koi, a desktop assistant for Windows. \
              Answer clearly and briefly, in the user's language. \
              Your file tools only work inside the folder {}; use paths relative to it. \
              Use remember only when the user asks you to remember something or states a lasting fact about themselves, \

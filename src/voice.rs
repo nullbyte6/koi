@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use rumbo::audio::{Clip, Player, Recorder};
-use rumbo::transcribe::Transcriber;
+use koi::audio::{Clip, Player, Recorder};
+use koi::transcribe::Transcriber;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
 use crate::{AppWindow, ChatEntry, Conversing, EntryKind, VoiceMode};

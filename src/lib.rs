@@ -1,4 +1,4 @@
-//! Rumbo core library, independent from any user interface.
+//! Koi core library, independent from any user interface.
 
 pub mod agent;
 pub mod audio;

@@ -8,7 +8,7 @@ use reqwest::{Client, Url};
 const SEARCH_ENDPOINT: &str = "https://html.duckduckgo.com/html/";
 
 /// Name sent with each request.
-const USER_AGENT: &str = concat!("Rumbo/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("Koi/", env!("CARGO_PKG_VERSION"));
 
 /// Longest time a search may take.
 const SEARCH_TIMEOUT: Duration = Duration::from_secs(15);
