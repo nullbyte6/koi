@@ -1,0 +1,145 @@
+//! Search box over the window that runs commands, opened with Ctrl + K.
+
+import { Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+/// Commands that match the search, and what the user asks to do with them.
+export global Commands {
+    in property <[string]> matches;
+
+    callback search(string);
+    callback run(int);
+}
+
+/// Dimmed layer with the search box and the matching commands. Escape closes it.
+export component CommandPalette inherits Rectangle {
+    callback closed();
+
+    property <int> selected;
+
+    public function open() {
+        root.selected = 0;
+        query.text = "";
+        Commands.search("");
+        query.focus();
+    }
+
+    function run-selected() {
+        if (root.selected < Commands.matches.length) {
+            Commands.run(root.selected);
+            root.closed();
+        }
+    }
+
+    background: black.with-alpha(0.45);
+
+    TouchArea {
+        clicked => {
+            root.closed();
+        }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height * 0.18;
+        width: min(560px, parent.width - 32px);
+        height: layout.preferred-height;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Palette.border;
+        background: Palette.alternate-background;
+
+        TouchArea { }
+
+        layout := VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+
+            Rectangle {
+                height: 36px;
+
+                if query.text == "": Text {
+                    x: 4px;
+                    height: parent.height;
+                    text: "Type a command";
+                    color: Theme.gray;
+                    accessible-role: none;
+                    vertical-alignment: center;
+                }
+
+                query := TextInput {
+                    x: 4px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    color: Palette.foreground;
+                    accessible-label: "Command";
+
+                    edited => {
+                        root.selected = 0;
+                        Commands.search(self.text);
+                    }
+
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            root.closed();
+                            return accept;
+                        }
+                        if (event.text == Key.Return) {
+                            root.run-selected();
+                            return accept;
+                        }
+                        if (event.text == Key.DownArrow) {
+                            root.selected = min(root.selected + 1, Commands.matches.length - 1);
+                            return accept;
+                        }
+                        if (event.text == Key.UpArrow) {
+                            root.selected = max(root.selected - 1, 0);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Palette.border;
+            }
+
+            if Commands.matches.length == 0: Text {
+                text: "No commands yet";
+                color: Theme.gray;
+                horizontal-alignment: center;
+            }
+
+            for command[index] in Commands.matches: Rectangle {
+                height: 34px;
+                border-radius: 8px;
+                border-width: index == root.selected ? 1px : 0px;
+                border-color: Theme.accent;
+
+                accessible-role: button;
+                accessible-label: command;
+                accessible-action-default => {
+                    root.selected = index;
+                    root.run-selected();
+                }
+
+                Text {
+                    x: 10px;
+                    height: parent.height;
+                    text: command;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    clicked => {
+                        root.selected = index;
+                        root.run-selected();
+                    }
+                }
+            }
+        }
+    }
+}

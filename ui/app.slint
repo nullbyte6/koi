@@ -10,9 +10,10 @@ import { SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
 import { AboutKoi, Fact } from "about.slint";
 import { Memories, MemoryItem } from "memories.slint";
+import { CommandPalette, Commands } from "command_palette.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, CommaShape, CommaTone, EntryKind, Erasure, Fact, Memories, MemoryItem, Preferences, SliderLimits, Theme, VoiceMode }
+export { AboutKoi, AccentChoice, ChatEntry, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, Preferences, SliderLimits, Theme, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -41,6 +42,7 @@ export component AppWindow inherits Window {
     callback toggle-playback(int);
 
     property <bool> messages-hidden;
+    property <bool> palette-open;
     property <bool> sidebar-on-right;
     property <bool> sidebar-chord;
     property <bool> sidebar-chord-used;
@@ -69,6 +71,15 @@ export component AppWindow inherits Window {
         height: root.height;
 
         capture-key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "k" || event.text == "K")) {
+                root.palette-open = !root.palette-open;
+                if (root.palette-open) {
+                    palette.open();
+                } else {
+                    prompt-box.focus-input();
+                }
+                return accept;
+            }
             if (event.text == Key.Control || event.text == Key.ControlR) {
                 root.sidebar-chord = false;
             }
@@ -241,6 +252,18 @@ export component AppWindow inherits Window {
             height: parent.height;
             locked: root.busy || root.voice-mode != VoiceMode.idle;
             closed => {
+                prompt-box.focus-input();
+            }
+        }
+
+        palette := CommandPalette {
+            visible: root.palette-open;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            closed => {
+                root.palette-open = false;
                 prompt-box.focus-input();
             }
         }

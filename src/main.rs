@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod about;
+mod command_palette;
 mod commas;
 mod display;
 mod memories;
@@ -226,6 +227,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         folders,
         conversing.clone(),
     );
+    command_palette::connect(&window);
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
