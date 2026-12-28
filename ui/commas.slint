@@ -1,4 +1,4 @@
-//! The two commas, a yin and yang ring, that show what Koi is doing.
+//! The two commas, the yin and yang of the application icon, that show what Koi is doing.
 
 import { Theme } from "theme.slint";
 
@@ -13,7 +13,6 @@ export enum CommaTone {
 export struct CommaShape {
     tail: string,
     head: string,
-    eye: string,
 }
 
 /// One filled outline drawn over the area of the whole figure.
@@ -29,18 +28,17 @@ component Stroke inherits Path {
     viewbox-height: 160;
 }
 
-/// Both commas, with the tails under the heads so that no head is ever cut, and in
-/// each head an eye of the color of the other comma.
+/// Both commas, with the tails under the heads so that no head is ever cut. The first
+/// is the yin, in the gray of the prompt box, and the second the yang, in the accent.
 export component Commas inherits Rectangle {
     in property <CommaShape> first;
     in property <CommaShape> second;
     in property <CommaTone> tone;
 
     property <color> alert: root.tone == CommaTone.asking ? #ef9f27 : #e5484d;
-    property <brush> first-tint: root.tone == CommaTone.normal
-        ? Theme.accent : root.alert;
-    property <brush> second-tint: root.tone == CommaTone.normal
-        ? Theme.gray : root.alert;
+    property <brush> yin: Theme.high-contrast ? Theme.gray : Theme.surface;
+    property <brush> first-tint: root.tone == CommaTone.normal ? root.yin : root.alert;
+    property <brush> second-tint: root.tone == CommaTone.normal ? Theme.accent : root.alert;
 
     Stroke {
         commands: root.first.tail;
@@ -60,15 +58,5 @@ export component Commas inherits Rectangle {
     Stroke {
         commands: root.second.head;
         fill: root.second-tint;
-    }
-
-    Stroke {
-        commands: root.first.eye;
-        fill: root.second-tint;
-    }
-
-    Stroke {
-        commands: root.second.eye;
-        fill: root.first-tint;
     }
 }

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the logo to the shape of the icon, with the yin in the gray of the prompt box, and
+  give the icon the lightened accent that the interface shows.
 - Add an application icon for the window, the taskbar and the executable, drawn with
   the accent color of Windows each time it is compiled.
 - Update the logo into a yin and yang ring, with an eye in each head.

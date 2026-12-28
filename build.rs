@@ -1,4 +1,5 @@
-//! Compiles the interface and draws the application icon with the accent color of Windows.
+//! Compiles the interface and draws the application icon with the accent color that the
+//! interface shows.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -11,6 +12,9 @@ const PLACEHOLDER: &str = "#ff7a6e";
 
 /// Accent used when Windows does not tell its own.
 const DEFAULT_ACCENT: &str = "#0078d4";
+
+/// Color whose lightness the interface gives the accent on a dark theme.
+const LIGHTNESS_REFERENCE: [u8; 3] = [0x60, 0xcd, 0xff];
 
 /// Sides of the images stored in the icon, in pixels.
 const ICON_SIDES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 128, 256];
@@ -34,7 +38,7 @@ fn create_icon() {
     println!("cargo:rerun-if-changed=accent-color-of-windows");
     let template: String =
         std::fs::read_to_string("assets/icon.svg").expect("the icon template must exist");
-    let drawing: String = template.replace(PLACEHOLDER, &accent_color());
+    let drawing: String = template.replace(PLACEHOLDER, &shown_accent(&accent_color()));
     let folder: PathBuf = std::env::var_os("OUT_DIR")
         .expect("Cargo sets the output folder")
         .into();
@@ -70,6 +74,61 @@ fn accent_color() -> String {
             Some(format!("#{:06x}", color & 0x00ff_ffff))
         })
         .unwrap_or_else(|| DEFAULT_ACCENT.to_string())
+}
+
+/// The accent as the interface draws it on a dark theme: the chroma and hue of the
+/// accent of Windows with the lightness of the reference color, in the Oklab space.
+fn shown_accent(accent: &str) -> String {
+    let channel = |start: usize| -> u8 {
+        accent
+            .get(start..start + 2)
+            .and_then(|digits: &str| u8::from_str_radix(digits, 16).ok())
+            .unwrap_or(0)
+    };
+    let [_, a, b]: [f32; 3] = to_oklab([channel(1), channel(3), channel(5)]);
+    let [lightness, _, _]: [f32; 3] = to_oklab(LIGHTNESS_REFERENCE);
+    let [red, green, blue]: [u8; 3] = from_oklab([lightness, a, b]);
+    format!("#{red:02x}{green:02x}{blue:02x}")
+}
+
+/// Oklab coordinates of an sRGB color.
+fn to_oklab(color: [u8; 3]) -> [f32; 3] {
+    let [red, green, blue]: [f32; 3] = color.map(|channel: u8| {
+        let value: f32 = f32::from(channel) / 255.0;
+        if value <= 0.04045 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    let long: f32 = (0.412_221_46 * red + 0.536_332_55 * green + 0.051_445_995 * blue).cbrt();
+    let medium: f32 = (0.211_903_5 * red + 0.680_699_5 * green + 0.107_396_96 * blue).cbrt();
+    let short: f32 = (0.088_302_46 * red + 0.281_718_85 * green + 0.629_978_7 * blue).cbrt();
+    [
+        0.210_454_26 * long + 0.793_617_8 * medium - 0.004_072_047 * short,
+        1.977_998_5 * long - 2.428_592_2 * medium + 0.450_593_7 * short,
+        0.025_904_037 * long + 0.782_771_77 * medium - 0.808_675_77 * short,
+    ]
+}
+
+/// sRGB color of some Oklab coordinates, clipped to what a screen can show.
+fn from_oklab([lightness, a, b]: [f32; 3]) -> [u8; 3] {
+    let long: f32 = (lightness + 0.396_337_78 * a + 0.215_803_76 * b).powi(3);
+    let medium: f32 = (lightness - 0.105_561_346 * a - 0.063_854_17 * b).powi(3);
+    let short: f32 = (lightness - 0.089_484_18 * a - 1.291_485_5 * b).powi(3);
+    [
+        4.076_741_7 * long - 3.307_711_6 * medium + 0.230_969_94 * short,
+        -1.268_438 * long + 2.609_757_4 * medium - 0.341_319_38 * short,
+        -0.004_196_086_3 * long - 0.703_418_6 * medium + 1.707_614_7 * short,
+    ]
+    .map(|linear: f32| {
+        let value: f32 = if linear <= 0.003_130_8 {
+            linear * 12.92
+        } else {
+            1.055 * linear.powf(1.0 / 2.4) - 0.055
+        };
+        (value.clamp(0.0, 1.0) * 255.0).round() as u8
+    })
 }
 
 /// Content of an ICO file holding the drawing at every size.
