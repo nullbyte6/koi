@@ -79,6 +79,7 @@ impl Sidebar {
         preferences.set_muted(settings.muted);
         preferences.set_high_contrast(settings.high_contrast);
         preferences.set_narrator(settings.narrator);
+        preferences.set_ripples(settings.ripples);
         preferences.set_listening(settings.listen_for_name);
         preferences.set_automatic(settings.automatic_permissions);
 
@@ -258,6 +259,7 @@ pub fn connect(
                 Switch::Mute => settings.muted = on,
                 Switch::HighContrast => settings.high_contrast = on,
                 Switch::Narrator => settings.narrator = on,
+                Switch::Ripples => settings.ripples = on,
                 Switch::ListenForName => settings.listen_for_name = on,
                 Switch::Automatic => settings.automatic_permissions = on,
             });

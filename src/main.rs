@@ -12,6 +12,7 @@ mod fish;
 mod fork;
 mod memories;
 mod narrator;
+mod ripples;
 mod screen;
 mod sidebar;
 mod voice;
@@ -39,6 +40,7 @@ use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::voice_server;
 use ollama_rs::generation::images::Image;
+use ripples::Ripples;
 use sidebar::Folders;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -308,7 +310,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_answer(&window, session);
 
     window.show()?;
-    place_window(&window, settings, settings_path)?;
+    let ripples: Ripples = Ripples::default();
+    place_window(&window, settings, settings_path, ripples)?;
     let _fish: Timer = fish::animate(&window, speaker);
     slint::run_event_loop()?;
     Ok(())
@@ -319,6 +322,7 @@ fn place_window(
     window: &AppWindow,
     settings: Rc<RefCell<Settings>>,
     settings_path: PathBuf,
+    ripples: Ripples,
 ) -> Result<(), Box<dyn Error>> {
     let window_handle: Weak<AppWindow> = window.as_weak();
     let zoomed: Rc<RefCell<Settings>> = settings.clone();
@@ -343,14 +347,15 @@ fn place_window(
             window.set_error_text(format!("Could not maximize the window: {error}").into());
         }
         display::apply_zoom(window.window(), settings.borrow().zoom);
-        watch_window_events(&window, settings);
+        watch_window_events(&window, settings, ripples);
     })?;
     Ok(())
 }
 
-/// Applies the zoom again after a monitor change resets the scale of the window, and ends
-/// the arranging when the window loses the focus, as the release of Alt is then lost.
-fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>) {
+/// Applies the zoom again after a monitor change resets the scale of the window, ends the
+/// arranging when the window loses the focus, as the release of Alt is then lost, and
+/// lets the mouse disturb the water.
+fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripples: Ripples) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window
         .window()
@@ -368,6 +373,9 @@ fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>) {
                         display::apply_zoom(window.window(), settings.borrow().zoom);
                     }
                 });
+            }
+            if let Some(window) = window_handle.upgrade() {
+                ripples.follow(&window, event);
             }
             EventResult::Propagate
         });

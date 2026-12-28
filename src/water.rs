@@ -98,7 +98,7 @@ impl Water {
 
     /// Paints the glints in one color into `pixels`, four bytes of RGBA for each cell.
     pub fn paint(&self, color: [u8; 3], pixels: &mut [u8]) {
-        for (cell, pixel) in pixels.chunks_exact_mut(4).enumerate() {
+        for (cell, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             let opacity: f32 = (self.slope(cell).abs() * GLINT).min(BRIGHTEST);
             pixel[..3].copy_from_slice(&color);
             pixel[3] = (opacity * 255.0) as u8;

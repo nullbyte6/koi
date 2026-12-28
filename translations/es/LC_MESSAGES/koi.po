@@ -330,3 +330,6 @@ msgstr "Nuevo chat"
 
 msgid "Remove {}"
 msgstr "Quitar {}"
+
+msgid "Water ripples"
+msgstr "Ondas en el agua"

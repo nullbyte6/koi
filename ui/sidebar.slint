@@ -30,6 +30,7 @@ export enum Switch {
     mute,
     high-contrast,
     narrator,
+    ripples,
     listen-for-name,
     automatic,
 }
@@ -67,6 +68,7 @@ export global Preferences {
     in property <bool> muted;
     in property <bool> high-contrast;
     in property <bool> narrator;
+    in property <bool> ripples;
     in property <bool> listening;
 
     callback flip(Switch, bool);
@@ -369,6 +371,14 @@ component SettingsPage inherits VerticalLayout {
             clicked => {
                 Preferences.choose-accent(index);
             }
+        }
+    }
+
+    Toggle {
+        label: @tr("Water ripples");
+        checked: Preferences.ripples;
+        toggled(on) => {
+            Preferences.flip(Switch.ripples, on);
         }
     }
 

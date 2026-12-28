@@ -42,6 +42,11 @@ export component AppWindow inherits Window {
     out property <float> koi-field-width: water.field-width;
     out property <float> koi-field-height: water.field-height;
     in property <KoiTone> koi-tone;
+    in property <image> ripple-picture;
+    out property <length> prompt-box-x: prompt-box.absolute-position.x;
+    out property <length> prompt-box-y: prompt-box.absolute-position.y;
+    out property <length> prompt-box-width: prompt-box.width;
+    out property <length> prompt-box-height: prompt-box.height;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
@@ -583,6 +588,16 @@ export component AppWindow inherits Window {
                 root.palette-open = false;
                 prompt-box.focus-input();
             }
+        }
+
+        Image {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            source: root.ripple-picture;
+            image-fit: fill;
+            accessible-role: none;
         }
     }
 
