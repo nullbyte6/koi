@@ -150,7 +150,7 @@ installed Koi looks for it in `%USERPROFILE%\.koi\voice`.
 | `voice/` | Python voice server |
 | `assets/` | Icon and fonts |
 
-Contributors and coding agents follow [AGENTS.md](AGENTS.md). Changes are listed in
+To help, read [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## License
