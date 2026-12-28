@@ -244,6 +244,9 @@ impl Animation {
             let ripple: f32 = (placement.ripple - along * 3.2).sin() * self.pose.wave * along * 6.0;
             let room: f32 = placement.circle - other_head_reach(placement, angle);
             let width: f32 = (half * 2.0 * (1.0 + ripple)).min(room).max(0.0);
+            if width == 0.0 && segment > 0 {
+                break;
+            }
             let point = |distance: f32| {
                 (
                     placement.center.0 + angle.cos() * distance,
