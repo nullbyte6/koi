@@ -1,0 +1,245 @@
+//! Panel that slides in from one side of the window, opened and closed with its menu button.
+
+import { Palette, ScrollView } from "std-widgets.slint";
+import { IconButton, Icon } from "icons.slint";
+import { LabeledSlider, SliderLimits } from "slider.slint";
+import { Theme } from "theme.slint";
+
+/// Accent color that can replace the one of Windows.
+export struct AccentChoice {
+    name: string,
+    tint: color,
+}
+
+/// Values shown by the settings and the changes that the user asks for.
+///
+/// An `accent-index` of -1 follows the accent color of Windows.
+export global Preferences {
+    in property <[string]> voices;
+    in property <int> voice-index;
+    in property <[AccentChoice]> accents;
+    in property <int> accent-index: -1;
+    in property <SliderLimits> volume-limits;
+    in-out property <int> volume;
+    in property <SliderLimits> gain-limits;
+    in-out property <int> gain;
+
+    callback choose-voice(int);
+    callback choose-accent(int);
+    callback change-volume(int);
+    callback change-gain(int);
+}
+
+/// Small gray title above a group of options.
+component Caption inherits Text {
+    color: Theme.gray;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/// Full-width row that can be picked, marked with the accent color when selected.
+component OptionRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+
+    callback clicked();
+
+    height: 34px;
+    border-radius: 10px;
+    border-width: root.selected ? 1px : 0px;
+    border-color: Theme.accent;
+    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.selected;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        Text {
+            text: root.label;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Round sample of an accent color.
+component Swatch inherits Rectangle {
+    in property <string> label;
+    in property <brush> tint;
+    in property <bool> selected;
+
+    callback clicked();
+
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    border-width: root.selected ? 2px : 0px;
+    border-color: Palette.foreground;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.selected;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Rectangle {
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.tint;
+    }
+
+    TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Voice, accent color and loudness.
+component SettingsPage inherits VerticalLayout {
+    spacing: 8px;
+
+    Caption {
+        text: "Voice";
+    }
+
+    if Preferences.voices.length == 0: Text {
+        text: "The voice is not installed";
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    for voice[index] in Preferences.voices: OptionRow {
+        label: voice;
+        selected: index == Preferences.voice-index;
+        clicked => {
+            Preferences.choose-voice(index);
+        }
+    }
+
+    Caption {
+        text: "Accent color";
+    }
+
+    OptionRow {
+        label: "Use the Windows accent";
+        selected: Preferences.accent-index < 0;
+        clicked => {
+            Preferences.choose-accent(-1);
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+
+        for accent[index] in Preferences.accents: Swatch {
+            label: accent.name;
+            tint: accent.tint;
+            selected: index == Preferences.accent-index;
+            clicked => {
+                Preferences.choose-accent(index);
+            }
+        }
+    }
+
+    Caption {
+        text: "Loudness";
+    }
+
+    LabeledSlider {
+        label: "Volume";
+        unit: "%";
+        limits: Preferences.volume-limits;
+        value <=> Preferences.volume;
+        edited(value) => {
+            Preferences.change-volume(value);
+        }
+    }
+
+    LabeledSlider {
+        label: "Gain";
+        unit: " dB";
+        limits: Preferences.gain-limits;
+        value <=> Preferences.gain;
+        edited(value) => {
+            Preferences.change-gain(value);
+        }
+    }
+}
+
+/// Menu button and the panel it expands and collapses.
+export component Sidebar inherits Rectangle {
+    in property <bool> on-right;
+
+    callback closed();
+
+    property <bool> open;
+    property <float> slide: root.open ? 1 : 0;
+
+    animate slide {
+        duration: 250ms;
+        easing: ease-in-out;
+    }
+
+    panel := Rectangle {
+        x: root.on-right ? root.width - self.width * root.slide : self.width * (root.slide - 1);
+        width: 300px;
+        visible: root.slide > 0;
+        background: Palette.alternate-background;
+
+        TouchArea { }
+
+        Rectangle {
+            x: root.on-right ? 0px : parent.width - 1px;
+            width: 1px;
+            background: Palette.border;
+        }
+
+        VerticalLayout {
+            padding-top: 58px;
+
+            ScrollView {
+                content-width: self.visible-width;
+
+                VerticalLayout {
+                    alignment: start;
+                    padding: 16px;
+
+                    SettingsPage { }
+                }
+            }
+        }
+    }
+
+    IconButton {
+        x: root.on-right ? root.width - self.width - 12px : 12px;
+        y: 12px;
+        label: root.open ? "Collapse the sidebar" : "Expand the sidebar";
+        clicked => {
+            root.open = !root.open;
+            if (!root.open) {
+                root.closed();
+            }
+        }
+
+        Icon {
+            commands: "M 4 7 L 20 7 M 4 12 L 20 12 M 4 17 L 20 17";
+            color: Palette.foreground;
+        }
+    }
+}

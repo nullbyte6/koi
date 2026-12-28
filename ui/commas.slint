@@ -1,6 +1,6 @@
 //! The two commas that show what Koi is doing.
 
-import { Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
 
 /// Whether the commas wear the colors of the application or warn about something.
 export enum CommaTone {
@@ -35,10 +35,10 @@ export component Commas inherits Rectangle {
     in property <CommaTone> tone;
 
     property <color> alert: root.tone == CommaTone.asking ? #ef9f27 : #e5484d;
-    property <color> first-tint: root.tone == CommaTone.normal
-        ? Palette.accent-background : root.alert;
-    property <color> second-tint: root.tone == CommaTone.normal
-        ? Palette.foreground.mix(Palette.background, 0.4) : root.alert;
+    property <brush> first-tint: root.tone == CommaTone.normal
+        ? Theme.accent : root.alert;
+    property <brush> second-tint: root.tone == CommaTone.normal
+        ? Theme.gray : root.alert;
 
     Stroke {
         commands: root.first.tail;

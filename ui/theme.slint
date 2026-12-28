@@ -1,0 +1,14 @@
+//! The three colors of the interface: the accent, a gray and the colors of the system theme.
+
+import { Palette } from "std-widgets.slint";
+
+/// Accent and gray shared by every component. The accent is the one of Windows unless
+/// the user chose another.
+export global Theme {
+    in property <bool> custom-accent;
+    in property <color> chosen-accent;
+
+    out property <brush> accent: root.custom-accent ? root.chosen-accent : Palette.accent-background;
+    out property <brush> accent-foreground: root.custom-accent ? white : Palette.accent-foreground;
+    out property <color> gray: Palette.foreground.mix(Palette.background, 0.4);
+}

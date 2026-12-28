@@ -4,6 +4,7 @@
 
 mod commas;
 mod display;
+mod sidebar;
 mod voice;
 
 use std::cell::RefCell;
@@ -208,6 +209,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             level: settings.voice_level(),
         }),
     };
+    let speaker: Speaker = conversing.speaker.clone();
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
@@ -217,6 +219,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     window.show()?;
     let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
+    sidebar::connect(
+        &window,
+        settings.clone(),
+        settings_path.clone(),
+        &data,
+        speaker,
+    );
     place_window(&window, settings, settings_path)?;
     let _commas: Timer = commas::animate(&window);
     slint::run_event_loop()?;

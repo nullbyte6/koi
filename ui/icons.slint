@@ -1,5 +1,6 @@
 //! Square icon buttons and line icons shared by the interface.
 
+import { Theme } from "theme.slint";
 import { Palette } from "std-widgets.slint";
 
 /// Line icon drawn on a 24 by 24 grid.
@@ -25,7 +26,7 @@ export component IconButton inherits Rectangle {
     height: 34px;
     border-radius: 10px;
     background: root.filled
-        ? (touch.has-hover ? Palette.accent-background.with-alpha(0.85) : Palette.accent-background)
+        ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
         : (touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent);
 
     accessible-role: button;

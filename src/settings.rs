@@ -38,6 +38,40 @@ pub const GAIN: SliderRange = SliderRange {
     default: 0,
 };
 
+/// Accent color that can replace the one of Windows.
+pub struct Accent {
+    pub name: &'static str,
+    pub rgb: [u8; 3],
+}
+
+/// Accent colors offered besides the one of Windows.
+pub const ACCENTS: [Accent; 6] = [
+    Accent {
+        name: "Blue",
+        rgb: [37, 99, 235],
+    },
+    Accent {
+        name: "Teal",
+        rgb: [13, 148, 136],
+    },
+    Accent {
+        name: "Green",
+        rgb: [22, 140, 70],
+    },
+    Accent {
+        name: "Purple",
+        rgb: [124, 58, 237],
+    },
+    Accent {
+        name: "Pink",
+        rgb: [219, 39, 119],
+    },
+    Accent {
+        name: "Orange",
+        rgb: [217, 100, 20],
+    },
+];
+
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow

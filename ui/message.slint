@@ -1,5 +1,6 @@
 //! Speech bubbles and notices shown in the conversation.
 
+import { Theme } from "theme.slint";
 import { Palette } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
 
@@ -51,7 +52,7 @@ component Bubble inherits Rectangle {
 
         if root.title != "": Text {
             text: root.title;
-            color: Palette.accent-background;
+            color: Theme.accent;
             font-weight: 600;
         }
 
@@ -73,11 +74,11 @@ component Avatar inherits Rectangle {
     width: 30px;
     height: 30px;
     border-radius: 15px;
-    background: Palette.accent-background;
+    background: Theme.accent;
 
     Text {
         text: "R";
-        color: Palette.accent-foreground;
+        color: Theme.accent-foreground;
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -95,7 +96,7 @@ component VoiceNote inherits Rectangle {
     height: layout.preferred-height;
     border-radius: 18px;
     border-bottom-right-radius: 6px;
-    background: Palette.accent-background;
+    background: Theme.accent;
 
     layout := VerticalLayout {
         padding: 10px;
@@ -114,13 +115,13 @@ component VoiceNote inherits Rectangle {
 
                 if !root.playing: Icon {
                     commands: "M 8 5 L 19 12 L 8 19 Z";
-                    color: Palette.accent-foreground;
-                    fill: Palette.accent-foreground;
+                    color: Theme.accent-foreground;
+                    fill: Theme.accent-foreground;
                 }
 
                 if root.playing: Icon {
                     commands: "M 8 6 L 8 18 M 16 6 L 16 18";
-                    color: Palette.accent-foreground;
+                    color: Theme.accent-foreground;
                 }
             }
 
@@ -133,13 +134,13 @@ component VoiceNote inherits Rectangle {
                     width: max(2px, parent.width / root.entry.waveform.length - 2px);
                     height: max(3px, peak * 28px);
                     border-radius: self.width / 2;
-                    background: Palette.accent-foreground;
+                    background: Theme.accent-foreground;
                 }
             }
 
             Text {
                 text: root.entry.duration;
-                color: Palette.accent-foreground;
+                color: Theme.accent-foreground;
                 font-size: 12px;
                 vertical-alignment: center;
             }
@@ -148,7 +149,7 @@ component VoiceNote inherits Rectangle {
         TextInput {
             width: root.width - 28px;
             text: root.entry.content;
-            color: Palette.accent-foreground.with-alpha(0.75);
+            color: Theme.accent-foreground.with-alpha(0.75);
             font-size: 12px;
             read-only: true;
             single-line: false;
@@ -183,8 +184,8 @@ export component Message inherits VerticalLayout {
         Bubble {
             content: root.entry.content;
             widest: root.column-width * 0.75;
-            text-color: Palette.accent-foreground;
-            background: Palette.accent-background;
+            text-color: Theme.accent-foreground;
+            background: Theme.accent;
             border-bottom-right-radius: 6px;
         }
     }
@@ -205,7 +206,7 @@ export component Message inherits VerticalLayout {
             widest: root.column-width - 80px;
             background: Palette.foreground.with-alpha(0.07);
             border-width: 1px;
-            border-color: root.entry.kind == EntryKind.reminder ? Palette.accent-background : Palette.foreground.with-alpha(0.1);
+            border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Palette.foreground.with-alpha(0.1);
             border-top-left-radius: 6px;
         }
     }
@@ -222,7 +223,7 @@ export component Message inherits VerticalLayout {
                 width: 6px;
                 height: 6px;
                 border-radius: 3px;
-                background: Palette.accent-background;
+                background: Theme.accent;
             }
         }
 

@@ -5,9 +5,12 @@ import { Commas, CommaShape, CommaTone } from "commas.slint";
 import { PermissionCard } from "permission.slint";
 import { PromptBox, VoiceMode } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
+import { AccentChoice, Preferences, Sidebar } from "sidebar.slint";
+import { SliderLimits } from "slider.slint";
+import { Theme } from "theme.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { ChatEntry, CommaShape, CommaTone, EntryKind, VoiceMode }
+export { AccentChoice, ChatEntry, CommaShape, CommaTone, EntryKind, Preferences, SliderLimits, Theme, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -99,6 +102,7 @@ export component AppWindow inherits Window {
 
         VerticalLayout {
             padding: 16px;
+            padding-top: 54px;
             padding-bottom: 48px;
             spacing: 12px;
 
@@ -193,6 +197,16 @@ export component AppWindow inherits Window {
                         root.stop();
                     }
                 }
+            }
+        }
+
+        Sidebar {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            closed => {
+                prompt-box.focus-input();
             }
         }
     }

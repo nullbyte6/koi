@@ -1,5 +1,6 @@
 //! Card that asks the user to approve a tool call.
 
+import { Theme } from "theme.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 
 /// Rounded text button, filled with the accent color when it is the affirmative choice.
@@ -15,7 +16,7 @@ component ChoiceButton inherits Rectangle {
     border-width: root.filled ? 0px : 1px;
     border-color: Palette.foreground.with-alpha(0.2);
     background: root.filled
-        ? (touch.has-hover ? Palette.accent-background.with-alpha(0.85) : Palette.accent-background)
+        ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
         : (touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent);
 
     accessible-role: button;
@@ -26,7 +27,7 @@ component ChoiceButton inherits Rectangle {
 
     caption := Text {
         text: root.label;
-        color: root.filled ? Palette.accent-foreground : Palette.foreground;
+        color: root.filled ? Theme.accent-foreground : Palette.foreground;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -49,7 +50,7 @@ export component PermissionCard inherits Rectangle {
     height: layout.preferred-height;
     border-radius: 18px;
     border-width: 1px;
-    border-color: Palette.accent-background;
+    border-color: Theme.accent;
     background: Palette.alternate-background;
 
     layout := VerticalLayout {
@@ -63,11 +64,11 @@ export component PermissionCard inherits Rectangle {
                 width: 30px;
                 height: 30px;
                 border-radius: 15px;
-                background: Palette.accent-background;
+                background: Theme.accent;
 
                 Text {
                     text: "R";
-                    color: Palette.accent-foreground;
+                    color: Theme.accent-foreground;
                     font-weight: 700;
                     horizontal-alignment: center;
                     vertical-alignment: center;

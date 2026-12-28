@@ -51,6 +51,23 @@ pub fn start(data: &Path) -> Result<(), String> {
     command.spawn().map(drop).map_err(describe)
 }
 
+/// File names of the voices that the installed server can use, in order.
+pub fn voices(data: &Path) -> Vec<String> {
+    let folder: Option<PathBuf> =
+        server_script(data).and_then(|script: PathBuf| Some(script.parent()?.join("voices")));
+    let Some(entries) = folder.and_then(|folder: PathBuf| fs::read_dir(folder).ok()) else {
+        return Vec::new();
+    };
+    let mut voices: Vec<String> = entries
+        .filter_map(|entry: std::io::Result<fs::DirEntry>| {
+            entry.ok()?.file_name().into_string().ok()
+        })
+        .filter(|name: &String| name.ends_with(".wav"))
+        .collect();
+    voices.sort();
+    voices
+}
+
 /// Whether a server already accepts connections.
 fn is_listening() -> bool {
     let address: SocketAddr = SocketAddr::from(([127, 0, 0, 1], PORT));
