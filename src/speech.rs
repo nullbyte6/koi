@@ -26,6 +26,7 @@ const CODE_FENCE: &str = "```";
 pub struct VoiceOutput {
     pub voice: String,
     pub level: f32,
+    pub muted: bool,
 }
 
 /// Handle to the voice server. Every call returns at once, and nothing is said
@@ -47,14 +48,21 @@ impl Speaker {
         }
     }
 
-    /// Changes how the sentences queued from now on sound.
+    /// Changes how the sentences queued from now on sound. Muting silences at once.
     pub fn set_output(&self, output: VoiceOutput) {
+        let muted: bool = output.muted;
         *self.lock_output() = output;
+        if muted {
+            self.stop();
+        }
     }
 
     /// Queues a sentence to be spoken.
     pub fn say(&self, text: String) {
         let output: VoiceOutput = self.lock_output().clone();
+        if output.muted {
+            return;
+        }
         let _ = self.messages.send(json!({
             "type": "speak",
             "text": text,

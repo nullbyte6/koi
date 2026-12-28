@@ -84,6 +84,9 @@ pub struct Settings {
     pub volume: i32,
     pub gain: i32,
     pub accent: Option<String>,
+    pub muted: bool,
+    pub high_contrast: bool,
+    pub narrator: bool,
 }
 
 impl Default for Settings {
@@ -95,6 +98,9 @@ impl Default for Settings {
             volume: VOLUME.default,
             gain: GAIN.default,
             accent: None,
+            muted: false,
+            high_contrast: false,
+            narrator: false,
         }
     }
 }

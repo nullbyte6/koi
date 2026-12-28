@@ -1,6 +1,5 @@
 //! Search box over the window that runs commands, opened with Ctrl + K.
 
-import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 
 /// Commands that match the search, and what the user asks to do with them.
@@ -46,8 +45,8 @@ export component CommandPalette inherits Rectangle {
         height: layout.preferred-height;
         border-radius: 14px;
         border-width: 1px;
-        border-color: Palette.border;
-        background: Palette.alternate-background;
+        border-color: Theme.border;
+        background: Theme.surface;
 
         TouchArea { }
 
@@ -72,7 +71,7 @@ export component CommandPalette inherits Rectangle {
                     width: parent.width - 8px;
                     height: parent.height;
                     vertical-alignment: center;
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     accessible-label: "Command";
 
                     edited => {
@@ -104,7 +103,7 @@ export component CommandPalette inherits Rectangle {
 
             Rectangle {
                 height: 1px;
-                background: Palette.border;
+                background: Theme.border;
             }
 
             if Commands.matches.length == 0: Text {

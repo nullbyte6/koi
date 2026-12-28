@@ -26,7 +26,7 @@ export struct ChatEntry {
 component Bubble inherits Rectangle {
     in property <string> content;
     in property <string> title;
-    in property <color> text-color: Palette.foreground;
+    in property <color> text-color: Theme.foreground;
     in property <length> widest;
 
     width: min(max(measure.preferred-width, heading.preferred-width) + 34px, root.widest);
@@ -204,9 +204,9 @@ export component Message inherits VerticalLayout {
             content: root.entry.content;
             title: root.entry.kind == EntryKind.reminder ? "Reminder" : "";
             widest: root.column-width - 80px;
-            background: Palette.foreground.with-alpha(0.07);
+            background: Theme.foreground.with-alpha(0.07);
             border-width: 1px;
-            border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Palette.foreground.with-alpha(0.1);
+            border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Theme.outline;
             border-top-left-radius: 6px;
         }
     }
@@ -231,7 +231,7 @@ export component Message inherits VerticalLayout {
             horizontal-stretch: 1;
             height: min(self.preferred-height, 56px);
             text: root.entry.content;
-            color: Palette.foreground.with-alpha(0.6);
+            color: Theme.gray;
             font-size: 12px;
             wrap: word-wrap;
             overflow: elide;

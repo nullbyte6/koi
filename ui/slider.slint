@@ -1,6 +1,6 @@
 //! Horizontal slider with a caption, reusable for any whole-number setting.
 
-import { Palette } from "std-widgets.slint";
+import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
 /// Limits of a slider and the distance between its positions.
@@ -27,6 +27,7 @@ export component LabeledSlider inherits VerticalLayout {
         if (clamp(target, root.limits.minimum, root.limits.maximum) != root.value) {
             root.value = clamp(target, root.limits.minimum, root.limits.maximum);
             root.edited(root.value);
+            Narrator.announce(root.value + root.unit);
         }
     }
 
@@ -82,7 +83,7 @@ export component LabeledSlider inherits VerticalLayout {
             width: parent.width - 16px;
             height: 4px;
             border-radius: 2px;
-            background: Palette.foreground.with-alpha(0.15);
+            background: Theme.foreground.with-alpha(0.15);
 
             Rectangle {
                 x: 0px;
@@ -100,10 +101,15 @@ export component LabeledSlider inherits VerticalLayout {
             border-radius: 8px;
             background: Theme.accent;
             border-width: keys.has-focus ? 2px : 0px;
-            border-color: Palette.foreground;
+            border-color: Theme.foreground;
         }
 
         touch := TouchArea {
+            changed has-hover => {
+                if (self.has-hover) {
+                    Narrator.announce(root.label + " " + root.value + root.unit);
+                }
+            }
             pointer-event(event) => {
                 if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
                     keys.focus();

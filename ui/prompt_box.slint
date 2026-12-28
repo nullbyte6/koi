@@ -1,7 +1,6 @@
 //! Prompt field that grows with its text, records voice and holds the send button.
 
 import { Theme } from "theme.slint";
-import { Palette } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
 
 /// What the prompt box is doing with the microphone.
@@ -53,8 +52,8 @@ export component PromptBox inherits Rectangle {
     height: layout.preferred-height;
     border-radius: 18px;
     border-width: 1px;
-    border-color: root.recording ? Theme.accent : Palette.border;
-    background: Palette.alternate-background;
+    border-color: root.recording ? Theme.accent : Theme.border;
+    background: Theme.surface;
 
     layout := HorizontalLayout {
         padding: 8px;
@@ -72,7 +71,7 @@ export component PromptBox inherits Rectangle {
 
                 Icon {
                     commands: "M 6 6 L 18 18 M 18 6 L 6 18";
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                 }
             }
         }
@@ -94,7 +93,7 @@ export component PromptBox inherits Rectangle {
                     input := TextInput {
                         width: scroller.width;
                         height: scroller.content-height;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         single-line: false;
                         wrap: word-wrap;
                         vertical-alignment: center;
@@ -121,7 +120,7 @@ export component PromptBox inherits Rectangle {
                         height: scroller.height;
                         accessible-role: none;
                         text: "Write a message";
-                        color: Palette.foreground.with-alpha(0.5);
+                        color: Theme.gray;
                         vertical-alignment: center;
                     }
                 }
@@ -131,7 +130,7 @@ export component PromptBox inherits Rectangle {
 
                     Text {
                         text: root.recording-time;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
 
@@ -151,7 +150,7 @@ export component PromptBox inherits Rectangle {
 
                 if root.mode == VoiceMode.transcribing: Text {
                     text: "Transcribing…";
-                    color: Palette.foreground.with-alpha(0.6);
+                    color: Theme.gray;
                     vertical-alignment: center;
                 }
             }
@@ -168,7 +167,7 @@ export component PromptBox inherits Rectangle {
 
                 Icon {
                     commands: "M 9 6 C 9 2 15 2 15 6 L 15 11 C 15 15 9 15 9 11 Z M 6 11 C 6 19 18 19 18 11 M 12 17 L 12 21";
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     stroke-width: 1px;
                 }
             }

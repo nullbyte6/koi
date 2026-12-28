@@ -1,0 +1,57 @@
+//! Checkbox with a caption, drawn with the colors of the application.
+
+import { Theme } from "theme.slint";
+import { Narrator } from "narrator.slint";
+
+/// Square mark and its label; clicking anywhere on the row flips it.
+export component Toggle inherits Rectangle {
+    in property <string> label;
+    in-out property <bool> checked;
+
+    callback toggled(bool);
+
+    function flip() {
+        root.checked = !root.checked;
+        root.toggled(root.checked);
+    }
+
+    height: 24px;
+
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => {
+        root.flip();
+    }
+
+    Rectangle {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: root.checked ? Theme.accent : Theme.gray;
+        background: root.checked ? Theme.accent : transparent;
+    }
+
+    Text {
+        x: 24px;
+        height: parent.height;
+        text: root.label;
+        accessible-role: none;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.flip();
+        }
+    }
+}

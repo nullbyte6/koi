@@ -7,6 +7,7 @@ mod command_palette;
 mod commas;
 mod display;
 mod memories;
+mod narrator;
 mod sidebar;
 mod voice;
 
@@ -205,6 +206,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         speaker: Speaker::start(VoiceOutput {
             voice: settings.voice.clone(),
             level: settings.voice_level(),
+            muted: settings.muted,
         }),
     };
     let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
@@ -216,6 +218,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &workspace,
     );
     memories::connect(&window, conversing.clone(), workspace.clone());
+    narrator::connect(&window, settings.clone(), conversing.speaker.clone());
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),

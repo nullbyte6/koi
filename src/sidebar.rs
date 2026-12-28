@@ -16,7 +16,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak
 
 use crate::{
     AccentChoice, AppWindow, ChatEntry, Conversing, Erasure, Preferences, Session, SliderLimits,
-    Theme, display, lock,
+    Switch, Theme, display, lock,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -42,6 +42,7 @@ impl Sidebar {
         self.conversing.speaker.set_output(VoiceOutput {
             voice: settings.voice.clone(),
             level: settings.voice_level(),
+            muted: settings.muted,
         });
         self.show(window, &settings);
         if let Err(error) = settings.save(&self.settings_path) {
@@ -59,12 +60,16 @@ impl Sidebar {
         preferences.set_voice_index(voice_index.map_or(-1, |index: usize| index as i32));
         preferences.set_volume(settings.volume);
         preferences.set_gain(settings.gain);
+        preferences.set_muted(settings.muted);
+        preferences.set_high_contrast(settings.high_contrast);
+        preferences.set_narrator(settings.narrator);
 
         let accent_index: Option<usize> = ACCENTS
             .iter()
             .position(|accent: &Accent| settings.accent.as_deref() == Some(accent.name));
         preferences.set_accent_index(accent_index.map_or(-1, |index: usize| index as i32));
         let theme: Theme<'_> = window.global::<Theme>();
+        theme.set_high_contrast(settings.high_contrast);
         theme.set_custom_accent(accent_index.is_some());
         if let Some(index) = accent_index {
             theme.set_chosen_accent(color(&ACCENTS[index]));
@@ -198,6 +203,18 @@ pub fn connect(
         if let Some(window) = handle.upgrade() {
             shared.change(&window, |settings: &mut Settings| {
                 settings.volume = VOLUME.snap(volume)
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_flip(move |switch: Switch, on: bool| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| match switch {
+                Switch::Mute => settings.muted = on,
+                Switch::HighContrast => settings.high_contrast = on,
+                Switch::Narrator => settings.narrator = on,
             });
         }
     });

@@ -1,7 +1,8 @@
 //! Card that asks the user to approve a tool call.
 
+import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
-import { ScrollView, Palette } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 
 /// Rounded text button, filled with the accent color when it is the affirmative choice.
 export component ChoiceButton inherits Rectangle {
@@ -14,10 +15,10 @@ export component ChoiceButton inherits Rectangle {
     height: 34px;
     border-radius: 10px;
     border-width: root.filled ? 0px : 1px;
-    border-color: Palette.foreground.with-alpha(0.2);
+    border-color: Theme.outline;
     background: root.filled
         ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
-        : (touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent);
+        : (touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent);
 
     accessible-role: button;
     accessible-label: root.label;
@@ -27,13 +28,18 @@ export component ChoiceButton inherits Rectangle {
 
     caption := Text {
         text: root.label;
-        color: root.filled ? Theme.accent-foreground : Palette.foreground;
+        color: root.filled ? Theme.accent-foreground : Theme.foreground;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
 
     touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
         clicked => {
             root.clicked();
         }
@@ -51,7 +57,7 @@ export component PermissionCard inherits Rectangle {
     border-radius: 18px;
     border-width: 1px;
     border-color: Theme.accent;
-    background: Palette.alternate-background;
+    background: Theme.surface;
 
     layout := VerticalLayout {
         padding: 16px;
@@ -85,7 +91,7 @@ export component PermissionCard inherits Rectangle {
 
                 Text {
                     text: root.action;
-                    color: Palette.foreground.with-alpha(0.6);
+                    color: Theme.gray;
                     font-size: 12px;
                     wrap: word-wrap;
                 }
@@ -95,7 +101,7 @@ export component PermissionCard inherits Rectangle {
         if root.detail != "": Rectangle {
             height: min(code.preferred-height, 160px) + 20px;
             border-radius: 10px;
-            background: Palette.foreground.with-alpha(0.07);
+            background: Theme.foreground.with-alpha(0.07);
 
             ScrollView {
                 x: 12px;
@@ -109,7 +115,7 @@ export component PermissionCard inherits Rectangle {
 
                     code := TextInput {
                         text: root.detail;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-family: "Consolas";
                         read-only: true;
                         single-line: false;

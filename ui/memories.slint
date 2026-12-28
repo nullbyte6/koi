@@ -1,8 +1,8 @@
 //! Page of the sidebar where the user creates, edits and deletes what Koi remembers.
 
-import { Palette } from "std-widgets.slint";
 import { ChoiceButton } from "permission.slint";
 import { Theme } from "theme.slint";
+import { Toggle } from "toggle.slint";
 
 /// One remembered fact. A pinned one is known to every conversation.
 export struct MemoryItem {
@@ -30,7 +30,7 @@ component Field inherits Rectangle {
     height: max(input.preferred-height, 34px) + 16px;
     border-radius: 10px;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.accent : Palette.foreground.with-alpha(0.2);
+    border-color: input.has-focus ? Theme.accent : Theme.outline;
 
     if input.text == "": Text {
         x: 10px;
@@ -47,51 +47,11 @@ component Field inherits Rectangle {
         y: 8px;
         width: parent.width - 20px;
         height: parent.height - 16px;
-        color: Palette.foreground;
+        color: Theme.foreground;
         single-line: false;
         wrap: word-wrap;
         vertical-alignment: center;
         accessible-label: root.label;
-    }
-}
-
-/// Switch that decides whether every conversation knows the fact.
-component PinToggle inherits Rectangle {
-    in-out property <bool> pinned;
-
-    height: 24px;
-
-    accessible-role: checkbox;
-    accessible-label: "Always keep in mind";
-    accessible-checkable: true;
-    accessible-checked: root.pinned;
-    accessible-action-default => {
-        root.pinned = !root.pinned;
-    }
-
-    Rectangle {
-        x: 0px;
-        y: (parent.height - self.height) / 2;
-        width: 16px;
-        height: 16px;
-        border-radius: 4px;
-        border-width: 1px;
-        border-color: root.pinned ? Theme.accent : Theme.gray;
-        background: root.pinned ? Theme.accent : transparent;
-    }
-
-    Text {
-        x: 24px;
-        height: parent.height;
-        text: "Always keep in mind";
-        accessible-role: none;
-        vertical-alignment: center;
-    }
-
-    TouchArea {
-        clicked => {
-            root.pinned = !root.pinned;
-        }
     }
 }
 
@@ -107,7 +67,7 @@ component MemoryCard inherits Rectangle {
     height: layout.preferred-height;
     border-radius: 12px;
     border-width: 1px;
-    border-color: Palette.border;
+    border-color: Theme.border;
 
     layout := VerticalLayout {
         padding: 10px;
@@ -129,8 +89,9 @@ component MemoryCard inherits Rectangle {
             text <=> root.draft;
         }
 
-        if root.editing: PinToggle {
-            pinned <=> root.draft-pinned;
+        if root.editing: Toggle {
+            label: "Always keep in mind";
+            checked <=> root.draft-pinned;
         }
 
         if !root.editing && !root.deleting: HorizontalLayout {
@@ -194,8 +155,9 @@ export component MemoriesPage inherits VerticalLayout {
         text <=> root.draft;
     }
 
-    PinToggle {
-        pinned <=> root.draft-pinned;
+    Toggle {
+        label: "Always keep in mind";
+        checked <=> root.draft-pinned;
     }
 
     HorizontalLayout {

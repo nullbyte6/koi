@@ -11,9 +11,11 @@ import { Theme } from "theme.slint";
 import { AboutKoi, Fact } from "about.slint";
 import { Memories, MemoryItem } from "memories.slint";
 import { CommandPalette, Commands } from "command_palette.slint";
+import { Switch } from "sidebar.slint";
+import { Narrator } from "narrator.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, Preferences, SliderLimits, Theme, VoiceMode }
+export { AboutKoi, AccentChoice, ChatEntry, CommaShape, CommaTone, Commands, EntryKind, Erasure, Fact, Memories, MemoryItem, Narrator, Preferences, SliderLimits, Switch, Theme, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -56,6 +58,12 @@ export component AppWindow inherits Window {
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> commas-size: min(272px, root.height * 0.34);
 
+    property <bool> contrasted: Theme.high-contrast;
+    changed contrasted => {
+        Palette.color-scheme = self.contrasted ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    background: Theme.background;
     title: "Koi";
     default-font-family: "Inter";
     default-font-size: 14px;
@@ -71,6 +79,7 @@ export component AppWindow inherits Window {
         height: root.height;
 
         capture-key-pressed(event) => {
+            Narrator.announce-key(event.text, event.modifiers.control);
             if (event.modifiers.control && (event.text == "k" || event.text == "K")) {
                 root.palette-open = !root.palette-open;
                 if (root.palette-open) {

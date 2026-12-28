@@ -1,0 +1,8 @@
+//! What the controls report so that Koi can read the interface aloud.
+
+/// Controls announce their label when the pointer or the focus reaches them, and the
+/// window announces each key. Nothing is spoken unless the narrator is on.
+export global Narrator {
+    callback announce(string);
+    callback announce-key(string, bool);
+}

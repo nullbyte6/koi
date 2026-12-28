@@ -1,6 +1,6 @@
 //! Rail of sections that its menu button expands, and the panel that shows the chosen one.
 
-import { Palette, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
 import { AboutKoi, AboutPage } from "about.slint";
 import { Memories, MemoriesPage } from "memories.slint";
@@ -8,6 +8,8 @@ import { Dropdown } from "dropdown.slint";
 import { ChoiceButton } from "permission.slint";
 import { LabeledSlider, SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
+import { Toggle } from "toggle.slint";
+import { Narrator } from "narrator.slint";
 
 /// Accent color that can replace the one of Windows.
 export struct AccentChoice {
@@ -20,6 +22,13 @@ export enum Erasure {
     memories,
     logs,
     everything,
+}
+
+/// Setting that is either on or off.
+export enum Switch {
+    mute,
+    high-contrast,
+    narrator,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -39,6 +48,12 @@ export global Preferences {
     callback choose-accent(int);
     callback change-volume(int);
     callback change-gain(int);
+
+    in property <bool> muted;
+    in property <bool> high-contrast;
+    in property <bool> narrator;
+
+    callback flip(Switch, bool);
 
     in property <string> outcome;
 
@@ -73,7 +88,7 @@ component SectionRow inherits Rectangle {
     border-radius: 10px;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
-    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+    background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
     clip: true;
 
     accessible-role: button;
@@ -87,7 +102,7 @@ component SectionRow inherits Rectangle {
         x: 12px;
         y: (parent.height - self.height) / 2;
         commands: root.icon;
-        color: Palette.foreground;
+        color: Theme.foreground;
         stroke-width: 1.5px;
     }
 
@@ -101,6 +116,11 @@ component SectionRow inherits Rectangle {
     }
 
     touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
         clicked => {
             root.clicked();
         }
@@ -118,7 +138,7 @@ component OptionRow inherits Rectangle {
     border-radius: 10px;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
-    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+    background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
 
     accessible-role: button;
     accessible-label: root.label;
@@ -138,6 +158,11 @@ component OptionRow inherits Rectangle {
     }
 
     touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
         clicked => {
             root.clicked();
         }
@@ -156,7 +181,7 @@ component Swatch inherits Rectangle {
     height: 28px;
     border-radius: 14px;
     border-width: root.selected ? 2px : 0px;
-    border-color: Palette.foreground;
+    border-color: Theme.foreground;
 
     accessible-role: button;
     accessible-label: root.label;
@@ -173,6 +198,11 @@ component Swatch inherits Rectangle {
     }
 
     TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
         clicked => {
             root.clicked();
         }
@@ -242,6 +272,14 @@ component SettingsPage inherits VerticalLayout {
         }
     }
 
+    Toggle {
+        label: "Mute Koi";
+        checked: Preferences.muted;
+        toggled(on) => {
+            Preferences.flip(Switch.mute, on);
+        }
+    }
+
     LabeledSlider {
         label: "Gain";
         unit: " dB";
@@ -249,6 +287,26 @@ component SettingsPage inherits VerticalLayout {
         value <=> Preferences.gain;
         edited(value) => {
             Preferences.change-gain(value);
+        }
+    }
+
+    Caption {
+        text: "Accessibility";
+    }
+
+    Toggle {
+        label: "High contrast";
+        checked: Preferences.high-contrast;
+        toggled(on) => {
+            Preferences.flip(Switch.high-contrast, on);
+        }
+    }
+
+    Toggle {
+        label: "Narrator";
+        checked: Preferences.narrator;
+        toggled(on) => {
+            Preferences.flip(Switch.narrator, on);
         }
     }
 }
@@ -409,14 +467,14 @@ export component Sidebar inherits Rectangle {
             : root.width-shown + self.width * (root.reveal - 1);
         width: root.panel-width;
         visible: root.reveal > 0;
-        background: Palette.alternate-background;
+        background: Theme.surface;
 
         TouchArea { }
 
         Rectangle {
             x: root.on-right ? 0px : parent.width - 1px;
             width: 1px;
-            background: Palette.border;
+            background: Theme.border;
         }
 
         VerticalLayout {
@@ -458,14 +516,14 @@ export component Sidebar inherits Rectangle {
     rail := Rectangle {
         x: root.on-right ? root.width - self.width : 0px;
         width: root.width-shown;
-        background: Palette.alternate-background.with-alpha(root.rail-fill);
+        background: Theme.surface.with-alpha(root.rail-fill);
 
         TouchArea { }
 
         Rectangle {
             x: root.on-right ? 0px : parent.width - 1px;
             width: 1px;
-            background: Palette.border;
+            background: Theme.border;
             opacity: root.rail-fill;
         }
 
@@ -479,7 +537,7 @@ export component Sidebar inherits Rectangle {
 
             Icon {
                 commands: "M 6 4 L 18 4 A 3 3 0 0 1 21 7 L 21 17 A 3 3 0 0 1 18 20 L 6 20 A 3 3 0 0 1 3 17 L 3 7 A 3 3 0 0 1 6 4 Z M 8 9 L 8 15";
-                color: Palette.foreground;
+                color: Theme.foreground;
                 stroke-width: 1.5px;
             }
         }

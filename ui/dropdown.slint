@@ -1,6 +1,6 @@
 //! Field that shows the chosen option and opens the list of the others.
 
-import { Palette } from "std-widgets.slint";
+import { Narrator } from "narrator.slint";
 import { Icon } from "icons.slint";
 import { Theme } from "theme.slint";
 
@@ -15,7 +15,7 @@ component Entry inherits Rectangle {
     border-radius: 8px;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
-    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+    background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
 
     accessible-role: button;
     accessible-label: root.label;
@@ -35,6 +35,11 @@ component Entry inherits Rectangle {
     }
 
     touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
         clicked => {
             root.clicked();
         }
@@ -52,8 +57,8 @@ export component Dropdown inherits Rectangle {
     height: 36px;
     border-radius: 10px;
     border-width: 1px;
-    border-color: Palette.foreground.with-alpha(0.2);
-    background: touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+    border-color: Theme.outline;
+    background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
 
     accessible-role: combobox;
     accessible-label: root.label;
@@ -84,6 +89,11 @@ export component Dropdown inherits Rectangle {
     }
 
     touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
         clicked => {
             list.show();
         }
@@ -97,8 +107,8 @@ export component Dropdown inherits Rectangle {
         Rectangle {
             border-radius: 10px;
             border-width: 1px;
-            border-color: Palette.border;
-            background: Palette.alternate-background;
+            border-color: Theme.border;
+            background: Theme.surface;
 
             VerticalLayout {
                 padding: 4px;
