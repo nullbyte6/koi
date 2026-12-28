@@ -73,13 +73,17 @@ pub const ACCENTS: [Accent; 6] = [
     },
 ];
 
+/// Name that the settings store when the user picked the accent color freely.
+pub const CUSTOM_ACCENT: &str = "Custom";
+
 /// Codes of the languages of the interface, in the order they are offered.
 pub const LANGUAGES: [&str; 2] = ["en", "es"];
 
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow
-/// the accent color of Windows.
+/// the accent color of Windows. With [`CUSTOM_ACCENT`] it is `custom_accent`, which is
+/// kept while another accent is in use.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -88,6 +92,7 @@ pub struct Settings {
     pub volume: i32,
     pub gain: i32,
     pub accent: Option<String>,
+    pub custom_accent: [u8; 3],
     pub muted: bool,
     pub high_contrast: bool,
     pub narrator: bool,
@@ -110,6 +115,7 @@ impl Default for Settings {
             volume: VOLUME.default,
             gain: GAIN.default,
             accent: None,
+            custom_accent: ACCENTS[0].rgb,
             muted: false,
             high_contrast: false,
             narrator: false,

@@ -223,6 +223,9 @@ const COMMANDS: &[Command] = &[
     command("Accent: orange", "Acento: naranja", |window, _| {
         choose_accent(window, 5)
     }),
+    command("Accent: custom", "Acento: personalizado", |window, _| {
+        choose_accent(window, 6)
+    }),
     command(
         "Open the working folder",
         "Abrir la carpeta de trabajo",

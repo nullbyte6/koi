@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add a custom accent color, chosen with a color picker or from a palette of 8 rows and 16
+  columns.
 - Add a player for the song or video that any application is playing on Windows, with its
   cover, title, artist and album, and buttons to pause, skip and seek. It sits at the right,
   moves while Alt is held to any of the nine places inside each of the nine cells of the window, and shrinks to a strip when

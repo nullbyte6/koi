@@ -43,6 +43,9 @@ msgstr "Confirmar"
 msgid "Context window"
 msgstr "Ventana de contexto"
 
+msgid "Custom color"
+msgstr "Color personalizado"
+
 msgid "Danger zone"
 msgstr "Zona de peligro"
 
@@ -66,6 +69,15 @@ msgstr "Denegar"
 
 msgid "Dictate"
 msgstr "Dictar"
+
+msgid "Hue"
+msgstr "Matiz"
+
+msgid "Palette color {}, row {}"
+msgstr "Color {} de la paleta, fila {}"
+
+msgid "Saturation and brightness"
+msgstr "Saturación y brillo"
 
 msgid "Working folder"
 msgstr "Carpeta de trabajo"

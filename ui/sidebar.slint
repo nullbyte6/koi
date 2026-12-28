@@ -1,6 +1,7 @@
 //! Rail of sections that its menu button expands, and the panel that shows the chosen one.
 
 import { ScrollView } from "std-widgets.slint";
+import { ColorPicker } from "color_picker.slint";
 import { IconButton, Icon } from "icons.slint";
 import { AboutKoi, AboutPage } from "about.slint";
 import { Memories, MemoriesPage } from "memories.slint";
@@ -39,7 +40,8 @@ export enum Switch {
 
 /// Values shown by the settings and the changes that the user asks for.
 ///
-/// An `accent-index` of -1 follows the accent color of Windows.
+/// An `accent-index` of -1 follows the accent color of Windows, and one equal to the
+/// number of `accents` uses `custom-accent`.
 export global Preferences {
     in property <bool> automatic;
     in property <int> language-index;
@@ -47,6 +49,7 @@ export global Preferences {
     in property <int> voice-index;
     in property <[AccentChoice]> accents;
     in property <int> accent-index: -1;
+    in property <color> custom-accent;
     in property <SliderLimits> volume-limits;
     in-out property <int> volume;
     in property <SliderLimits> gain-limits;
@@ -64,6 +67,7 @@ export global Preferences {
     callback choose-language(int);
     callback choose-voice(int);
     callback choose-accent(int);
+    callback choose-custom-accent(color);
     callback change-volume(int);
     callback change-gain(int);
 
@@ -382,6 +386,23 @@ component SettingsPage inherits VerticalLayout {
             clicked => {
                 Preferences.choose-accent(index);
             }
+        }
+
+        Swatch {
+            label: @tr("Custom color");
+            tint: @conic-gradient(#ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg,
+                #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg);
+            selected: Preferences.accent-index == Preferences.accents.length;
+            clicked => {
+                Preferences.choose-accent(Preferences.accents.length);
+            }
+        }
+    }
+
+    if Preferences.accent-index == Preferences.accents.length: ColorPicker {
+        chosen: Preferences.custom-accent;
+        picked(tint) => {
+            Preferences.choose-custom-accent(tint);
         }
     }
 

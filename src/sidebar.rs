@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::MutexGuard;
 
-use koi::settings::{ACCENTS, Accent, GAIN, LANGUAGES, Settings, VOLUME};
+use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
 use koi::style::{Length, Mode, Personality, Tone};
@@ -83,15 +83,22 @@ impl Sidebar {
         preferences.set_listening(settings.listen_for_name);
         preferences.set_automatic(settings.automatic_permissions);
 
-        let accent_index: Option<usize> = ACCENTS
-            .iter()
-            .position(|accent: &Accent| settings.accent.as_deref() == Some(accent.name));
+        let accent_index: Option<usize> = match settings.accent.as_deref() {
+            Some(CUSTOM_ACCENT) => Some(ACCENTS.len()),
+            chosen => ACCENTS
+                .iter()
+                .position(|accent: &Accent| chosen == Some(accent.name)),
+        };
         preferences.set_accent_index(accent_index.map_or(-1, |index: usize| index as i32));
+        preferences.set_custom_accent(color(settings.custom_accent));
         let theme: Theme<'_> = window.global::<Theme>();
         theme.set_high_contrast(settings.high_contrast);
         theme.set_custom_accent(accent_index.is_some());
         if let Some(index) = accent_index {
-            theme.set_chosen_accent(color(&ACCENTS[index]));
+            let rgb: [u8; 3] = ACCENTS
+                .get(index)
+                .map_or(settings.custom_accent, |accent: &Accent| accent.rgb);
+            theme.set_chosen_accent(color(rgb));
         }
     }
 }
@@ -232,12 +239,25 @@ pub fn connect(
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<Sidebar> = sidebar.clone();
     preferences.on_choose_accent(move |index: i32| {
-        let accent: Option<String> = usize::try_from(index)
-            .ok()
-            .and_then(|index: usize| ACCENTS.get(index))
-            .map(|accent: &Accent| accent.name.to_string());
+        let accent: Option<String> = usize::try_from(index).ok().map(|index: usize| {
+            ACCENTS
+                .get(index)
+                .map_or(CUSTOM_ACCENT, |accent: &Accent| accent.name)
+                .to_string()
+        });
         if let Some(window) = handle.upgrade() {
             shared.change(&window, |settings: &mut Settings| settings.accent = accent);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_choose_custom_accent(move |tint: Color| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.custom_accent = [tint.red(), tint.green(), tint.blue()];
+                settings.accent = Some(CUSTOM_ACCENT.to_string());
+            });
         }
     });
 
@@ -333,7 +353,7 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
         .iter()
         .map(|accent: &Accent| AccentChoice {
             name: accent.name.into(),
-            tint: color(accent),
+            tint: color(accent.rgb),
         })
         .collect();
     preferences.set_accents(ModelRc::new(VecModel::from(accents)));
@@ -353,8 +373,8 @@ fn title(voice: &str) -> SharedString {
 }
 
 /// Color of an accent as the interface understands it.
-fn color(accent: &Accent) -> Color {
-    let [red, green, blue]: [u8; 3] = accent.rgb;
+fn color(rgb: [u8; 3]) -> Color {
+    let [red, green, blue]: [u8; 3] = rgb;
     Color::from_rgb_u8(red, green, blue)
 }
 
