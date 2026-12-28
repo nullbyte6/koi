@@ -12,6 +12,13 @@ use crate::{AboutKoi, AppWindow, Fact};
 /// Model that speaks the replies.
 const VOICE_MODEL: &str = "Fun-CosyVoice3-0.5B";
 
+/// Version of Koi as `vyy.MM`, the year and month of the release.
+fn version() -> String {
+    let year: &str = env!("CARGO_PKG_VERSION_MAJOR");
+    let month: &str = env!("CARGO_PKG_VERSION_MINOR");
+    format!("v{year}.{month:0>2}")
+}
+
 /// Fills the facts of the application and reads those of the computer on first request.
 pub fn connect(
     window: &AppWindow,
@@ -26,7 +33,7 @@ pub fn connect(
         .to_string_lossy()
         .into_owned();
     let application: Vec<Fact> = vec![
-        fact("Koi version", env!("CARGO_PKG_VERSION")),
+        fact("Koi version", &version()),
         fact("License", "GNU GPL v3"),
         fact("Ollama model", MODEL_NAME),
         fact("Context window", &format!("{CONTEXT_TOKENS} tokens")),

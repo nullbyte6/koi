@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.1.0 - 2026-12-28
+## v26.12 - 2026-12-28
 
+- Update the versioning to `vyy.MM`, the year and month of the release.
 - Add an About page with the version of Koi, its models and the details of the computer.
 - Add a Memories page to create, edit and delete what Koi remembers.
 - Update the danger zone icon to a trash can.
@@ -26,7 +27,7 @@
 - Update the interface, error messages and model instructions from Spanish to English.
 - Fix the dictation icon, which was drawn with a stroke that was too heavy.
 
-## 0.1.0 - 2026-12-27
+## v26.12 - 2026-12-27
 
 - Add the chat core: conversation history and streamed replies from `qwen3.5:4b` through `ollama-rs`.
 - Add the Slint chat window with a prompt field, a stop button, automatic scrolling and error messages.
