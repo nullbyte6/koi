@@ -87,6 +87,7 @@ pub struct Settings {
     pub muted: bool,
     pub high_contrast: bool,
     pub narrator: bool,
+    pub listen_for_name: bool,
 }
 
 impl Default for Settings {
@@ -101,6 +102,7 @@ impl Default for Settings {
             muted: false,
             high_contrast: false,
             narrator: false,
+            listen_for_name: false,
         }
     }
 }

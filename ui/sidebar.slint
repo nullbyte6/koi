@@ -29,6 +29,7 @@ export enum Switch {
     mute,
     high-contrast,
     narrator,
+    listen-for-name,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -52,6 +53,7 @@ export global Preferences {
     in property <bool> muted;
     in property <bool> high-contrast;
     in property <bool> narrator;
+    in property <bool> listening;
 
     callback flip(Switch, bool);
 
@@ -287,6 +289,18 @@ component SettingsPage inherits VerticalLayout {
         value <=> Preferences.gain;
         edited(value) => {
             Preferences.change-gain(value);
+        }
+    }
+
+    Caption {
+        text: "Listening";
+    }
+
+    Toggle {
+        label: "Stop and listen when I say Koi";
+        checked: Preferences.listening;
+        toggled(on) => {
+            Preferences.flip(Switch.listen-for-name, on);
         }
     }
 

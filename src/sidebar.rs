@@ -63,6 +63,7 @@ impl Sidebar {
         preferences.set_muted(settings.muted);
         preferences.set_high_contrast(settings.high_contrast);
         preferences.set_narrator(settings.narrator);
+        preferences.set_listening(settings.listen_for_name);
 
         let accent_index: Option<usize> = ACCENTS
             .iter()
@@ -215,6 +216,7 @@ pub fn connect(
                 Switch::Mute => settings.muted = on,
                 Switch::HighContrast => settings.high_contrast = on,
                 Switch::Narrator => settings.narrator = on,
+                Switch::ListenForName => settings.listen_for_name = on,
             });
         }
     });

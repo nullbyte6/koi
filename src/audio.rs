@@ -126,6 +126,22 @@ impl Recorder {
         lock(&self.capture).samples.len() as f32 / self.sample_rate.max(1) as f32
     }
 
+    /// Returns what was captured so far and keeps listening.
+    pub fn drain(&self) -> Clip {
+        Clip {
+            samples: std::mem::take(&mut lock(&self.capture).samples),
+            sample_rate: self.sample_rate,
+        }
+    }
+
+    /// Forgets everything but the last `seconds` of audio.
+    pub fn keep_last(&self, seconds: f32) {
+        let wanted: usize = (seconds * self.sample_rate as f32) as usize;
+        let mut capture: MutexGuard<'_, Capture> = lock(&self.capture);
+        let excess: usize = capture.samples.len().saturating_sub(wanted);
+        capture.samples.drain(..excess);
+    }
+
     /// Closes the microphone and returns what was captured.
     pub fn finish(self) -> Clip {
         let samples: Vec<f32> = std::mem::take(&mut lock(&self.capture).samples);

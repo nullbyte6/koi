@@ -1,6 +1,8 @@
 //! Voice notes and dictation: connects the microphone and Whisper to the window.
 
-use std::cell::RefCell;
+mod wake;
+
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -28,6 +30,15 @@ const MIN_SECONDS: f32 = 0.4;
 /// Recordings are finished automatically at this length, in seconds.
 const MAX_SECONDS: f32 = 300.0;
 
+/// Loudness of the meter from which someone is taken to be speaking.
+const LOUD_LEVEL: f32 = 0.15;
+
+/// Quiet updates of the meter that finish a recording started by calling Koi.
+const HANDS_FREE_PAUSE: u32 = 25;
+
+/// Time a recording started by calling Koi waits for speech, in seconds.
+const HANDS_FREE_WAIT: f32 = 8.0;
+
 /// Recording, playback and transcription state, owned by the interface thread.
 struct Voice {
     conversing: Conversing,
@@ -39,10 +50,11 @@ struct Voice {
     dictation: Arc<AtomicU64>,
     meter: Timer,
     playback: Timer,
+    hands_free: Cell<Option<(bool, u32)>>,
 }
 
 /// Wires the recording, dictation and playback controls of the window.
-pub fn connect(window: &AppWindow, conversing: Conversing, transcriber: Arc<Transcriber>) {
+pub fn connect(window: &AppWindow, conversing: Conversing, transcriber: Arc<Transcriber>) -> Timer {
     let voice: Rc<Voice> = Rc::new(Voice {
         conversing,
         transcriber,
@@ -53,6 +65,7 @@ pub fn connect(window: &AppWindow, conversing: Conversing, transcriber: Arc<Tran
         dictation: Arc::new(AtomicU64::new(0)),
         meter: Timer::default(),
         playback: Timer::default(),
+        hands_free: Cell::new(None),
     });
 
     let handle: Weak<AppWindow> = window.as_weak();
@@ -93,11 +106,13 @@ pub fn connect(window: &AppWindow, conversing: Conversing, transcriber: Arc<Tran
     });
 
     let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Voice> = voice.clone();
     window.on_toggle_playback(move |note: i32| {
         if let Some(window) = handle.upgrade() {
-            toggle_playback(&window, &voice, note);
+            toggle_playback(&window, &shared, note);
         }
     });
+    wake::watch(window, voice)
 }
 
 /// Opens the microphone and starts drawing the meter.
@@ -106,7 +121,11 @@ fn start_recording(window: &AppWindow, voice: &Rc<Voice>, mode: VoiceMode) {
         return;
     }
     stop_playback(window, voice);
+    if window.get_busy() {
+        window.invoke_stop();
+    }
     voice.conversing.hush();
+    voice.hands_free.set(None);
     let recorder: Recorder = match Recorder::start() {
         Ok(recorder) => recorder,
         Err(message) => {
@@ -149,8 +168,24 @@ fn refresh_meter(window: &AppWindow, voice: &Rc<Voice>) {
 
     window.set_levels(ModelRc::new(VecModel::from(bars)));
     window.set_recording_time(clock(seconds).into());
-    if seconds >= MAX_SECONDS {
+    if seconds >= MAX_SECONDS || speech_is_over(voice, level, seconds) {
         finish_recording(window, voice);
+    }
+}
+
+/// Whether a recording started by calling Koi has nothing left to wait for.
+fn speech_is_over(voice: &Voice, level: f32, seconds: f32) -> bool {
+    let Some((heard, quiet)) = voice.hands_free.get() else {
+        return false;
+    };
+    let loud: bool = level > LOUD_LEVEL;
+    let heard: bool = heard || loud;
+    let quiet: u32 = if loud { 0 } else { quiet + 1 };
+    voice.hands_free.set(Some((heard, quiet)));
+    if heard {
+        quiet >= HANDS_FREE_PAUSE
+    } else {
+        seconds >= HANDS_FREE_WAIT
     }
 }
 

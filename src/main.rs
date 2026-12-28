@@ -233,7 +233,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     command_palette::connect(&window);
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
-    voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
+    let _listener: Timer =
+        voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
     start_server(&window, agent.clone(), runtime.handle());
     connect_answer(&window, session);

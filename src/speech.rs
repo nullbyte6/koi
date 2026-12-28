@@ -5,7 +5,7 @@ use std::net::{SocketAddr, TcpStream};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -17,6 +17,9 @@ const CONNECT_TIMEOUT: Duration = Duration::from_millis(300);
 
 /// Shortest sentence that is spoken on its own, in bytes.
 const MIN_SENTENCE: usize = 12;
+
+/// Time during which a spoken mention of the name may still reach the microphone.
+const ECHO: Duration = Duration::from_secs(20);
 
 /// Marker that opens and closes a block of code, which is never read aloud.
 const CODE_FENCE: &str = "```";
@@ -35,6 +38,7 @@ pub struct VoiceOutput {
 pub struct Speaker {
     messages: Sender<Value>,
     output: Arc<Mutex<VoiceOutput>>,
+    named_at: Arc<Mutex<Option<Instant>>>,
 }
 
 impl Speaker {
@@ -45,6 +49,7 @@ impl Speaker {
         Self {
             messages,
             output: Arc::new(Mutex::new(output)),
+            named_at: Arc::default(),
         }
     }
 
@@ -63,6 +68,11 @@ impl Speaker {
         if output.muted {
             return;
         }
+        if text.to_lowercase().contains("koi")
+            && let Ok(mut named_at) = self.named_at.lock()
+        {
+            *named_at = Some(Instant::now());
+        }
         let _ = self.messages.send(json!({
             "type": "speak",
             "text": text,
@@ -74,6 +84,15 @@ impl Speaker {
     /// Silences whatever is being said.
     pub fn stop(&self) {
         let _ = self.messages.send(json!({"type": "stop"}));
+    }
+
+    /// Whether Koi said its own name a moment ago, so hearing it is not a call.
+    pub fn named_itself_recently(&self) -> bool {
+        self.named_at
+            .lock()
+            .is_ok_and(|named_at: MutexGuard<'_, Option<Instant>>| {
+                named_at.is_some_and(|moment: Instant| moment.elapsed() < ECHO)
+            })
     }
 
     /// Locks the voice output, which stays usable even if another holder panicked.
