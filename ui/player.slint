@@ -161,6 +161,7 @@ export component PlayerPanel inherits Rectangle {
             text: Playback.track.title;
             font-size: 14px * root.zoom;
             font-weight: 600;
+            wrap: word-wrap;
         }
 
         if Playback.track.artist != "": Line {
