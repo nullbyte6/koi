@@ -3,6 +3,7 @@
 pub mod agent;
 pub mod audio;
 pub mod audit;
+pub mod capture;
 pub mod chat;
 pub mod media;
 pub mod permissions;
