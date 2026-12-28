@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the sidebar button icon to a panel outline.
 - Add Ctrl + B to expand or collapse the sidebar, and Ctrl + B + 1 to 4 to open its sections.
 - Update the versioning to `vyy.MM`, the year and month of the release.
 - Add an About page with the version of Koi, its models and the details of the computer.
