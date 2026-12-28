@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the drawing of the koi to fade each path on its own, without redrawing a texture as
+  large as the window in every frame.
 - Add a look at the screen: Koi steps aside, takes one picture of the main screen and reads it
   with the local model. It always asks first, even when it acts without asking.
 - Add a switch in the prompt box, and in the settings, between asking before Koi acts and

@@ -30,12 +30,16 @@ component Water inherits Path {
 }
 
 /// The koi and the waves of its voice, filled from the outlines that the animation
-/// draws. `unit` sets the size of the koi.
+/// draws. `unit` sets the size of the koi and `presence` how visible they are.
+///
+/// Each path fades on its own: an opacity on the whole component would make the
+/// renderer draw it into a texture as large as the window in every frame.
 export component Fish inherits Rectangle {
     in property <length> unit;
     in property <string> outline;
     in property <[KoiWave]> waves;
     in property <KoiTone> tone;
+    in property <float> presence: 1;
 
     out property <float> field-width: self.width / self.unit;
     out property <float> field-height: self.height / self.unit;
@@ -49,13 +53,14 @@ export component Fish inherits Rectangle {
         stroke: root.tint;
         stroke-width: (1.5px + wave.strength * 2px);
         fill: transparent;
-        opacity: (1 - wave.fade) * 0.9;
+        opacity: (1 - wave.fade) * 0.9 * root.presence;
     }
 
     Water {
         unit: root.unit;
         commands: root.outline;
         fill: root.tint;
+        opacity: root.presence;
 
         animate fill {
             duration: 300ms;

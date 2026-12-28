@@ -189,12 +189,12 @@ export component AppWindow inherits Window {
             width: main.width;
             height: parent.height;
             unit: root.koi-unit;
-            opacity: root.messages-hidden || root.entries.length == 0 || Chats.leaving ? 1 : 0.25;
+            presence: root.messages-hidden || root.entries.length == 0 || Chats.leaving ? 1 : 0.25;
             outline: root.koi-outline;
             waves: root.koi-waves;
             tone: root.koi-tone;
 
-            animate opacity {
+            animate presence {
                 duration: 450ms;
             }
         }
