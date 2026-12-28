@@ -75,6 +75,37 @@ pub fn gather(store: &Store, project: Option<&Path>) -> Result<String, String> {
     Ok(filled.join("\n\n"))
 }
 
+/// The same description, only when something is pending: uncommitted changes, a task due
+/// today or overdue, or a reminder for today.
+pub fn gather_if_pending(store: &Store, project: Option<&Path>) -> Result<Option<String>, String> {
+    let now: String = store
+        .time_after(0)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let today: &str = day(&now);
+    let tasks: Vec<Task> = store
+        .tasks()
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let task_due: bool = tasks.iter().any(|task: &Task| {
+        !task.done
+            && task
+                .due_at
+                .as_deref()
+                .is_some_and(|due: &str| day(due) <= today)
+    });
+    let uncommitted: bool =
+        project.is_some_and(|folder: &Path| !git(folder, &["status", "--porcelain"], 1).is_empty());
+    if uncommitted || task_due || !reminders_section(store, &now)?.is_empty() {
+        gather(store, project).map(Some)
+    } else {
+        Ok(None)
+    }
+}
+
+/// Date part of a `YYYY-MM-DD HH:MM` time.
+fn day(time: &str) -> &str {
+    time.split(' ').next().unwrap_or(time)
+}
+
 /// A titled list, or nothing when it has no lines.
 fn section(title: &str, lines: Vec<String>) -> String {
     if lines.is_empty() {
@@ -202,19 +233,13 @@ fn tasks_section(store: &Store, now: &str) -> Result<String, String> {
 
 /// Pending reminders that are due before the day ends.
 fn reminders_section(store: &Store, now: &str) -> Result<String, String> {
-    let today: &str = now.split(' ').next().unwrap_or(now);
+    let today: &str = day(now);
     let reminders: Vec<Reminder> = store
         .pending_reminders()
         .map_err(|error: rusqlite::Error| error.to_string())?;
     let lines: Vec<String> = reminders
         .into_iter()
-        .filter(|reminder: &Reminder| {
-            reminder
-                .due_at
-                .split(' ')
-                .next()
-                .is_some_and(|day: &str| day <= today)
-        })
+        .filter(|reminder: &Reminder| day(&reminder.due_at) <= today)
         .map(|reminder: Reminder| format!("{} ({})", reminder.content, reminder.due_at))
         .collect();
     Ok(section("Reminders for today", lines))

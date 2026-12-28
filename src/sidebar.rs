@@ -82,6 +82,7 @@ impl Sidebar {
         preferences.set_ripples(settings.ripples);
         preferences.set_listening(settings.listen_for_name);
         preferences.set_automatic(settings.automatic_permissions);
+        preferences.set_welcome_back(settings.welcome_back);
 
         let accent_index: Option<usize> = match settings.accent.as_deref() {
             Some(CUSTOM_ACCENT) => Some(ACCENTS.len()),
@@ -282,6 +283,7 @@ pub fn connect(
                 Switch::Ripples => settings.ripples = on,
                 Switch::ListenForName => settings.listen_for_name = on,
                 Switch::Automatic => settings.automatic_permissions = on,
+                Switch::WelcomeBack => settings.welcome_back = on,
             });
         }
     });

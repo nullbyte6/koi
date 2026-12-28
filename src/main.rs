@@ -24,6 +24,7 @@ mod sidebar;
 mod tasks_page;
 mod tray;
 mod voice;
+mod welcome;
 
 use std::cell::RefCell;
 use std::error::Error;
@@ -306,6 +307,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     screen::connect(&window, runtime.handle().clone(), data.clone());
     arrange::connect(&window, data.join("json").join("layout.json"));
     let data_folder: PathBuf = data.clone();
+    let project_file: PathBuf = data.join("json").join(catch_up::PROJECT_FILE);
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),
@@ -334,6 +336,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     tasks_page::connect(&window, store.clone());
     player_panel::connect(&window);
     let _routines: Timer = routines_page::connect(&window, conversing.clone(), workspace.clone());
+    let _welcome: Timer =
+        welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();

@@ -36,6 +36,7 @@ export enum Switch {
     ripples,
     listen-for-name,
     automatic,
+    welcome-back,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -75,6 +76,7 @@ export global Preferences {
     in property <bool> high-contrast;
     in property <bool> narrator;
     in property <bool> ripples;
+    in property <bool> welcome-back;
     in property <bool> listening;
 
     callback flip(Switch, bool);
@@ -411,6 +413,14 @@ component SettingsPage inherits VerticalLayout {
         checked: Preferences.ripples;
         toggled(on) => {
             Preferences.flip(Switch.ripples, on);
+        }
+    }
+
+    Toggle {
+        label: @tr("Tell me where I left off");
+        checked: Preferences.welcome-back;
+        toggled(on) => {
+            Preferences.flip(Switch.welcome-back, on);
         }
     }
 

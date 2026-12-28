@@ -169,6 +169,14 @@ const COMMANDS: &[Command] = &[
         },
     ),
     command(
+        "Tell me where I left off when I return, on or off",
+        "Decirme dónde me quedé al volver, sí o no",
+        |window, _| {
+            let on: bool = window.global::<Preferences>().get_welcome_back();
+            flip(window, Switch::WelcomeBack, !on);
+        },
+    ),
+    command(
         "High contrast on or off",
         "Alto contraste sí o no",
         |window, _| {
