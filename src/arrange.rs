@@ -29,7 +29,11 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             let mut layout: RefMut<'_, Layout> = placed.borrow_mut();
             let column: u8 = u8::try_from(column).unwrap_or(0);
             let row: u8 = u8::try_from(row).unwrap_or(0);
-            placement(&mut layout, widget).move_to(column, row);
+            if widget == Widget::Player {
+                layout.move_player(column, row);
+            } else {
+                placement(&mut layout, widget).move_to(column, row);
+            }
             show(&window, &layout);
         });
 
@@ -130,8 +134,9 @@ fn show(window: &AppWindow, layout: &Layout) {
         enabled: layout.player.enabled,
         zoom: zoom(layout.player),
     });
-    desk.set_player_column(layout.player.column.into());
-    desk.set_player_row(layout.player.row.into());
+    let (player_column, player_row): (u8, u8) = layout.player_position();
+    desk.set_player_column(player_column.into());
+    desk.set_player_row(player_row.into());
     let cells: Vec<ModelRc<Placed>> = cells.into_iter().map(model).collect();
     desk.set_cells(ModelRc::new(VecModel::from(cells)));
 }

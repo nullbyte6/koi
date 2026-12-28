@@ -4,7 +4,7 @@
 
 - Add a player for the song or video that any application is playing on Windows, with its
   cover, title, artist and album, and buttons to pause, skip and seek. It sits at the right,
-  moves to any of the nine cells of the window while Alt is held, and shrinks to a strip when
+  moves while Alt is held to any of the nine places inside each of the nine cells of the window, and shrinks to a strip when
   the sides are taken.
 - Add Tasks, a subsection of Home for things to do with or without a due date, checked off by
   hand or by asking Koi.

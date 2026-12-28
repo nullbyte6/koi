@@ -117,9 +117,14 @@ export component AppWindow inherits Window {
     property <int> window-column: max(0, min(2,
         floor((Desk.pointer-x - main.x) / (main.width / 3))));
     property <int> window-row: max(0, min(2, floor(Desk.pointer-y / (main.height / 3))));
-    property <bool> window-widget: Desk.dragged == Widget.prompt || Desk.dragged == Widget.player;
-    property <int> target-column: root.window-widget ? root.window-column : root.widget-column;
-    property <int> target-row: root.window-widget ? root.window-row : root.widget-row;
+    property <bool> player-held: Desk.dragging && Desk.dragged == Widget.player;
+    property <int> spot-column: max(0, min(8,
+        floor((Desk.pointer-x - main.x) / (main.width / 9))));
+    property <int> spot-row: max(0, min(8, floor(Desk.pointer-y / (main.height / 9))));
+    property <int> target-column: Desk.dragged == Widget.prompt ? root.window-column
+        : Desk.dragged == Widget.player ? root.spot-column : root.widget-column;
+    property <int> target-row: Desk.dragged == Widget.prompt ? root.window-row
+        : Desk.dragged == Widget.player ? root.spot-row : root.widget-row;
     property <bool> box-held: Desk.dragging && Desk.dragged == Widget.prompt;
     property <WidgetState> widget-state: {
         mode: root.voice-mode,
@@ -210,13 +215,14 @@ export component AppWindow inherits Window {
     property <bool> player-shown: Playback.track.title != "" && !Playback.dismissed
         && (Desk.player.enabled || Desk.arranging);
     property <length> player-room: 212px * Desk.player.zoom + 32px;
+    property <bool> player-at-edge: Desk.player-column == 0 || Desk.player-column == 8;
     property <bool> player-compact: root.player-shown
         && (Screen.items.length > 0
-            || (Desk.player-column != 1 && root.content-width < 2 * root.player-room + 400px));
+            || (root.player-at-edge && root.content-width < 2 * root.player-room + 400px));
     property <bool> player-full: root.player-shown && !root.player-compact;
     property <length> strip-space: root.player-compact ? 48px : 0px;
     property <length> margins: Screen.items.length > 0 ? 2 * root.card-width + 64px
-        : root.player-full && Desk.player-column != 1 ? 2 * root.player-room : 32px;
+        : root.player-full && root.player-at-edge ? 2 * root.player-room : 32px;
     property <length> column-width: max(min(root.content-width / 2, root.content-width - root.margins),
         min(root.content-width - root.margins, 720px));
 
@@ -591,12 +597,10 @@ export component AppWindow inherits Window {
         if root.player-full: PlayerPanel {
             property <bool> held: Desk.dragging && Desk.dragged == Widget.player;
 
-            property <length> rest-x: Desk.player-column == 0 ? main.x + 16px
-                : Desk.player-column == 1 ? main.x + (main.width - self.width) / 2
-                : main.x + main.width - self.width - 16px;
-            property <length> cell-y: Desk.player-row == 0 ? 16px
-                : Desk.player-row == 1 ? (root.height - self.height) / 2
-                : root.height - self.height - 16px;
+            property <length> rest-x: main.x + max(16px, min(main.width - self.width - 16px,
+                (Desk.player-column + 0.5) * main.width / 9 - self.width / 2));
+            property <length> cell-y: max(16px, min(root.height - self.height - 16px,
+                (Desk.player-row + 0.5) * root.height / 9 - self.height / 2));
             property <bool> covers-box: self.rest-x < main.x + composer.x + composer.width
                 && self.rest-x + self.width > main.x + composer.x
                 && self.cell-y < composer.y + composer.height
@@ -629,9 +633,10 @@ export component AppWindow inherits Window {
             y: 0px;
             width: main.width;
             height: parent.height;
-            target-column: root.window-column;
-            target-row: root.window-row;
-            highlighted: root.window-widget;
+            target-column: root.player-held ? root.spot-column : root.window-column;
+            target-row: root.player-held ? root.spot-row : root.window-row;
+            highlighted: Desk.dragged == Widget.prompt || Desk.dragged == Widget.player;
+            fine: root.player-held;
         }
 
         if Desk.arranging && !root.box-held: WidgetGrid {

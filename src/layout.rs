@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 /// Last column and row of a grid of three by three cells.
 const LAST_CELL: u8 = 2;
 
+/// Parts into which each side of a cell is split to place the player.
+const SPOTS: u8 = 3;
+
 /// Smallest size of a widget, in percent.
 const MIN_SIZE: u32 = 70;
 
@@ -62,6 +65,13 @@ impl Placement {
     }
 }
 
+/// Part of a cell, one of three by three, where the player sits.
+#[derive(Serialize, Deserialize, Clone, Copy)]
+pub struct Spot {
+    pub column: u8,
+    pub row: u8,
+}
+
 /// Placement of every widget. The cells of the prompt box and the player are ones of the
 /// whole window; the cell of any other widget is relative to the prompt box, the middle one
 /// being inside it.
@@ -77,6 +87,7 @@ pub struct Layout {
     pub branch: Placement,
     pub context: Placement,
     pub player: Placement,
+    pub player_spot: Spot,
 }
 
 impl Default for Layout {
@@ -93,6 +104,7 @@ impl Default for Layout {
             branch: Placement::at(0, 2),
             context: Placement::at(2, 2),
             player: Placement::at(2, 1),
+            player_spot: Spot { column: 2, row: 1 },
         }
     }
 }
@@ -124,8 +136,29 @@ impl Layout {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
         }
+        self.player_spot.column = self.player_spot.column.min(SPOTS - 1);
+        self.player_spot.row = self.player_spot.row.min(SPOTS - 1);
         self.prompt.enabled = true;
         self.send.enabled = true;
+    }
+
+    /// Column and row of the player among the nine by nine places of the window.
+    pub fn player_position(&self) -> (u8, u8) {
+        (
+            self.player.column * SPOTS + self.player_spot.column,
+            self.player.row * SPOTS + self.player_spot.row,
+        )
+    }
+
+    /// Moves the player to one of those places, keeping it inside the window.
+    pub fn move_player(&mut self, column: u8, row: u8) {
+        let last: u8 = (LAST_CELL + 1) * SPOTS - 1;
+        let (column, row): (u8, u8) = (column.min(last), row.min(last));
+        self.player.move_to(column / SPOTS, row / SPOTS);
+        self.player_spot = Spot {
+            column: column % SPOTS,
+            row: row % SPOTS,
+        };
     }
 
     /// Writes the file, creating its folder if needed.
