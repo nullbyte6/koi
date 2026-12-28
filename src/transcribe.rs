@@ -16,6 +16,17 @@ const MIN_SAMPLES: usize = 17_600;
 /// Threads used for one transcription.
 const THREADS: i32 = 8;
 
+/// Threads used to look for the name, few so that listening leaves the computer free.
+const SPOTTING_THREADS: i32 = 2;
+
+/// Audio positions that the model examines while looking for the name, 50 per second.
+/// Fewer make it quicker; these cover the longest utterance listened to at once.
+const SPOTTING_CONTEXT: i32 = 384;
+
+/// Language assumed while looking for the name. Detecting it would cost as much as
+/// examining thirty seconds of audio, and English spells the name well.
+const SPOTTING_LANGUAGE: &str = "en";
+
 /// Turns clips into text, loading the model the first time it is needed.
 pub struct Transcriber {
     model_path: PathBuf,
@@ -34,6 +45,27 @@ impl Transcriber {
 
     /// Returns what is said in `clip`, detecting the language. Blocks while it works.
     pub fn transcribe(&self, clip: &Clip) -> Result<String, String> {
+        let mut params: FullParams<'_, '_> = parameters();
+        params.set_language(Some("auto"));
+        params.set_n_threads(THREADS);
+        self.run(clip, params)
+    }
+
+    /// Returns a rough text of a short `clip`, enough to tell whether it names Koi, at a
+    /// small part of the cost of `transcribe`. Blocks while it works.
+    pub fn spot(&self, clip: &Clip) -> Result<String, String> {
+        let mut params: FullParams<'_, '_> = parameters();
+        params.set_language(Some(SPOTTING_LANGUAGE));
+        params.set_n_threads(SPOTTING_THREADS);
+        params.set_audio_ctx(SPOTTING_CONTEXT);
+        params.set_single_segment(true);
+        params.set_no_timestamps(true);
+        params.set_temperature_inc(0.0);
+        self.run(clip, params)
+    }
+
+    /// Runs the model over `clip`, loading it first if needed.
+    fn run(&self, clip: &Clip, params: FullParams<'_, '_>) -> Result<String, String> {
         let mut guard: MutexGuard<'_, Option<WhisperContext>> = self.context.lock().unwrap_or_else(
             |poisoned: PoisonError<MutexGuard<'_, Option<WhisperContext>>>| poisoned.into_inner(),
         );
@@ -43,16 +75,6 @@ impl Transcriber {
         };
         let mut samples: Vec<f32> = clip.resampled(WHISPER_SAMPLE_RATE);
         samples.resize(samples.len().max(MIN_SAMPLES), 0.0);
-
-        let mut params: FullParams<'_, '_> =
-            FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
-        params.set_language(Some("auto"));
-        params.set_n_threads(THREADS);
-        params.set_no_context(true);
-        params.set_suppress_blank(true);
-        params.set_suppress_nst(true);
-        params.set_print_progress(false);
-        params.set_print_realtime(false);
 
         let mut state: whisper_rs::WhisperState = context
             .create_state()
@@ -84,4 +106,15 @@ impl Transcriber {
         WhisperContext::new_with_params(&self.model_path, WhisperContextParameters::default())
             .map_err(|error: whisper_rs::WhisperError| error.to_string())
     }
+}
+
+/// Settings shared by every transcription.
+fn parameters<'a, 'b>() -> FullParams<'a, 'b> {
+    let mut params: FullParams<'a, 'b> = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+    params.set_no_context(true);
+    params.set_suppress_blank(true);
+    params.set_suppress_nst(true);
+    params.set_print_progress(false);
+    params.set_print_realtime(false);
+    params
 }

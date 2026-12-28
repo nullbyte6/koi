@@ -111,7 +111,7 @@ impl Listener {
             self.voice.transcriber.clone();
         let results: Sender<Heard> = self.results.clone();
         self.voice.conversing.runtime().spawn_blocking(move || {
-            let text: String = transcriber.transcribe(&clip).unwrap_or_default();
+            let text: String = transcriber.spot(&clip).unwrap_or_default();
             let _ = results.send((clip, text));
         });
     }
