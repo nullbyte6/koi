@@ -1,4 +1,4 @@
-//! The two commas that show what Koi is doing.
+//! The two commas, a yin and yang ring, that show what Koi is doing.
 
 import { Theme } from "theme.slint";
 
@@ -13,6 +13,7 @@ export enum CommaTone {
 export struct CommaShape {
     tail: string,
     head: string,
+    eye: string,
 }
 
 /// One filled outline drawn over the area of the whole figure.
@@ -28,7 +29,8 @@ component Stroke inherits Path {
     viewbox-height: 160;
 }
 
-/// Both commas, with the tails under the heads so that no head is ever cut.
+/// Both commas, with the tails under the heads so that no head is ever cut, and in
+/// each head an eye of the color of the other comma.
 export component Commas inherits Rectangle {
     in property <CommaShape> first;
     in property <CommaShape> second;
@@ -58,5 +60,15 @@ export component Commas inherits Rectangle {
     Stroke {
         commands: root.second.head;
         fill: root.second-tint;
+    }
+
+    Stroke {
+        commands: root.first.eye;
+        fill: root.second-tint;
+    }
+
+    Stroke {
+        commands: root.second.eye;
+        fill: root.first-tint;
     }
 }

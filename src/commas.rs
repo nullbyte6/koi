@@ -18,7 +18,13 @@ const REMINDER_TIME: Duration = Duration::from_secs(4);
 const CIRCLE: f32 = 67.0;
 
 /// Radius of each head.
-const HEAD: f32 = 23.0;
+const HEAD: f32 = 22.0;
+
+/// Radius of the eye of a head, relative to the radius of the head.
+const EYE: f32 = 0.27;
+
+/// Space kept between the tip of a tail and the head of the other comma.
+const GAP: f32 = 3.5;
 
 /// Straight pieces used to draw each side of a tail.
 const SEGMENTS: usize = 60;
@@ -51,13 +57,13 @@ impl Mood {
     /// Pose that the figure drifts towards in this mood.
     fn pose(self) -> Pose {
         let (speed, separation, tail_degrees, wave): (f32, f32, f32, f32) = match self {
-            Mood::Resting => (0.25, 0.0, 160.0, 0.032),
-            Mood::Listening => (0.15, 4.0, 150.0, 0.020),
-            Mood::Thinking => (2.4, 0.0, 130.0, 0.015),
-            Mood::Speaking => (0.6, 0.0, 160.0, 0.050),
-            Mood::Asking => (0.08, 0.0, 160.0, 0.020),
-            Mood::Failing => (0.0, 14.0, 120.0, 0.0),
-            Mood::Reminding => (0.4, 0.0, 165.0, 0.045),
+            Mood::Resting => (0.25, 0.0, 180.0, 0.032),
+            Mood::Listening => (0.15, 4.0, 170.0, 0.020),
+            Mood::Thinking => (2.4, 0.0, 145.0, 0.015),
+            Mood::Speaking => (0.6, 0.0, 180.0, 0.050),
+            Mood::Asking => (0.08, 0.0, 180.0, 0.020),
+            Mood::Failing => (0.0, 14.0, 135.0, 0.0),
+            Mood::Reminding => (0.4, 0.0, 185.0, 0.045),
         };
         Pose {
             speed,
@@ -121,7 +127,7 @@ impl Animation {
             mood: Mood::Resting,
             mood_since: now,
             pose: Mood::Resting.pose(),
-            angle: -0.5,
+            angle: -1.05,
             ripple: 0.0,
             loudness: 0.0,
             entries: 0,
@@ -219,12 +225,14 @@ impl Animation {
             CommaShape {
                 tail: self.tail(&placement).into(),
                 head: head_outline(&placement).into(),
+                eye: eye_outline(&placement).into(),
             }
         })
     }
 
     /// Outline of a tail, whose outer side lies on the bounding circle while the inner
-    /// side leaves the head smoothly and ripples more towards the tip.
+    /// side leaves the head smoothly, ripples more towards the tip and stops short of
+    /// the head of the other comma.
     fn tail(&self, placement: &Placement) -> String {
         let length: f32 = self.pose.tail_degrees / 360.0 * TAU;
         let mut outer: Vec<(f32, f32)> = Vec::with_capacity(SEGMENTS + 1);
@@ -232,9 +240,10 @@ impl Animation {
         for segment in 0..=SEGMENTS {
             let along: f32 = segment as f32 / SEGMENTS as f32;
             let angle: f32 = placement.angle - length * along;
-            let half: f32 = placement.head * (1.0 - along.powf(1.7)).max(0.0).powf(1.45);
+            let half: f32 = placement.head * (1.0 - along.powf(1.3)).max(0.0).powf(1.1);
             let ripple: f32 = (placement.ripple - along * 3.2).sin() * self.pose.wave * along * 6.0;
-            let width: f32 = (half * 2.0 * (1.0 + ripple)).max(0.0);
+            let room: f32 = placement.circle - other_head_reach(placement, angle);
+            let width: f32 = (half * 2.0 * (1.0 + ripple)).min(room).max(0.0);
             let point = |distance: f32| {
                 (
                     placement.center.0 + angle.cos() * distance,
@@ -255,12 +264,41 @@ impl Animation {
     }
 }
 
+/// Distance from the center, in the direction of `angle`, up to which the head of the
+/// other comma and the gap around it reach.
+fn other_head_reach(placement: &Placement, angle: f32) -> f32 {
+    let delta: f32 = angle - placement.angle - PI;
+    let distance: f32 = placement.circle - placement.head;
+    let radius: f32 = placement.head + GAP;
+    let aside: f32 = distance * delta.sin();
+    if delta.cos() > 0.0 && aside.abs() < radius {
+        distance * delta.cos() + (radius * radius - aside * aside).sqrt()
+    } else {
+        0.0
+    }
+}
+
 /// Outline of the round head of a comma, which touches the bounding circle from inside.
 fn head_outline(placement: &Placement) -> String {
-    let radius: f32 = placement.head;
-    let distance: f32 = placement.circle - radius;
-    let x: f32 = placement.center.0 + placement.angle.cos() * distance;
-    let y: f32 = placement.center.1 + placement.angle.sin() * distance;
+    disc(head_center(placement), placement.head)
+}
+
+/// Outline of the dot in the middle of a head.
+fn eye_outline(placement: &Placement) -> String {
+    disc(head_center(placement), placement.head * EYE)
+}
+
+/// Center of the head of a comma.
+fn head_center(placement: &Placement) -> (f32, f32) {
+    let distance: f32 = placement.circle - placement.head;
+    (
+        placement.center.0 + placement.angle.cos() * distance,
+        placement.center.1 + placement.angle.sin() * distance,
+    )
+}
+
+/// Path commands of a filled circle.
+fn disc((x, y): (f32, f32), radius: f32) -> String {
     let left: f32 = x - radius;
     let right: f32 = x + radius;
     format!(
