@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Add the commands of the palette: chats, voice, the sections of the sidebar, zoom, settings,
+  folders and more, searched in English or Spanish and shown with their shortcuts.
 - Add a mini window with the koi over the other applications, opened and closed from anywhere
   with Ctrl + Shift + K, to ask, speak, approve and read the reply without the whole window.
 - Add routines: requests that Koi carries out by itself at a time of the chosen days, in a new

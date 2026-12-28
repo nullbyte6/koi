@@ -136,8 +136,8 @@ msgstr "Narrador"
 msgid "New memory"
 msgstr "Nuevo recuerdo"
 
-msgid "No commands yet"
-msgstr "Aún no hay comandos"
+msgid "No matching command"
+msgstr "Ningún comando coincide"
 
 msgid "Ollama model"
 msgstr "Modelo de Ollama"

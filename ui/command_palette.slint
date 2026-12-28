@@ -2,9 +2,15 @@
 
 import { Theme } from "theme.slint";
 
+/// A command as the list shows it, with its keyboard shortcut if it has one.
+export struct CommandMatch {
+    name: string,
+    shortcut: string,
+}
+
 /// Commands that match the search, and what the user asks to do with them.
 export global Commands {
-    in property <[string]> matches;
+    in property <[CommandMatch]> matches;
 
     callback search(string);
     callback run(int);
@@ -15,10 +21,21 @@ export component CommandPalette inherits Rectangle {
     callback closed();
 
     property <int> selected;
+    property <length> row-height: 34px;
+    property <length> row-space: 4px;
+
+    /// Scrolls the list just enough to show the selected command.
+    function reveal() {
+        list.content-y = max(list.content-y,
+            -root.selected * (root.row-height + root.row-space));
+        list.content-y = min(list.content-y,
+            list.height - root.row-height - root.selected * (root.row-height + root.row-space));
+    }
 
     public function open() {
         root.selected = 0;
         query.text = "";
+        list.content-y = 0px;
         Commands.search("");
         query.focus();
     }
@@ -76,6 +93,7 @@ export component CommandPalette inherits Rectangle {
 
                     edited => {
                         root.selected = 0;
+                        list.content-y = 0px;
                         Commands.search(self.text);
                     }
 
@@ -90,10 +108,12 @@ export component CommandPalette inherits Rectangle {
                         }
                         if (event.text == Key.DownArrow) {
                             root.selected = min(root.selected + 1, Commands.matches.length - 1);
+                            root.reveal();
                             return accept;
                         }
                         if (event.text == Key.UpArrow) {
                             root.selected = max(root.selected - 1, 0);
+                            root.reveal();
                             return accept;
                         }
                         return reject;
@@ -107,35 +127,54 @@ export component CommandPalette inherits Rectangle {
             }
 
             if Commands.matches.length == 0: Text {
-                text: @tr("No commands yet");
+                text: @tr("No matching command");
                 color: Theme.gray;
                 horizontal-alignment: center;
             }
 
-            for command[index] in Commands.matches: Rectangle {
-                height: 34px;
-                border-radius: 8px;
-                border-width: index == root.selected ? 1px : 0px;
-                border-color: Theme.accent;
+            list := Flickable {
+                height: min(rows.preferred-height, root.height * 0.5);
+                content-height: rows.preferred-height;
 
-                accessible-role: button;
-                accessible-label: command;
-                accessible-action-default => {
-                    root.selected = index;
-                    root.run-selected();
-                }
+                rows := VerticalLayout {
+                    alignment: start;
+                    spacing: root.row-space;
 
-                Text {
-                    x: 10px;
-                    height: parent.height;
-                    text: command;
-                    vertical-alignment: center;
-                }
+                    for command[index] in Commands.matches: Rectangle {
+                        height: root.row-height;
+                        border-radius: 8px;
+                        border-width: index == root.selected ? 1px : 0px;
+                        border-color: Theme.accent;
 
-                TouchArea {
-                    clicked => {
-                        root.selected = index;
-                        root.run-selected();
+                        accessible-role: button;
+                        accessible-label: command.name;
+                        accessible-action-default => {
+                            root.selected = index;
+                            root.run-selected();
+                        }
+
+                        Text {
+                            x: 10px;
+                            height: parent.height;
+                            text: command.name;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            x: parent.width - self.width - 10px;
+                            height: parent.height;
+                            text: command.shortcut;
+                            color: Theme.gray;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.selected = index;
+                                root.run-selected();
+                            }
+                        }
                     }
                 }
             }

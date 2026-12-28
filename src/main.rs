@@ -293,7 +293,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     narrator::connect(&window, settings.clone(), conversing.speaker.clone());
     screen::connect(&window, runtime.handle().clone(), data.clone());
     arrange::connect(&window, data.join("json").join("layout.json"));
-    let notification_data: PathBuf = data.clone();
+    let data_folder: PathBuf = data.clone();
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),
@@ -306,10 +306,17 @@ fn main() -> Result<(), Box<dyn Error>> {
         conversing.clone(),
     );
     show_app_icon(&window);
-    if let Err(error) = notify::register(&notification_data) {
+    if let Err(error) = notify::register(&data_folder) {
         window.set_error_text(format!("Could not set up the notifications: {error}").into());
     }
-    command_palette::connect(&window);
+    command_palette::connect(
+        &window,
+        command_palette::Context {
+            store: store.clone(),
+            data: data_folder,
+            workspace: workspace.clone(),
+        },
+    );
     attach::connect(&window, conversing.clone(), workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
     let _routines: Timer = routines_page::connect(&window, conversing.clone(), workspace.clone());

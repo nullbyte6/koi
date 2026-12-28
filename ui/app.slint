@@ -11,7 +11,7 @@ import { Theme } from "theme.slint";
 import { AboutKoi, Fact } from "about.slint";
 import { Memories, MemoryItem } from "memories.slint";
 import { RoutineItem, Routines } from "routines.slint";
-import { CommandPalette, Commands } from "command_palette.slint";
+import { CommandMatch, CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
 import { MiniWindow } from "mini.slint";
@@ -22,7 +22,7 @@ import { Desk, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetSta
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, Preferences, RoutineItem, Routines, Screen, SliderLimits, Switch, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, Preferences, RoutineItem, Routines, Screen, SliderLimits, Switch, Theme, VoiceMode, Widget }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -142,9 +142,22 @@ export component AppWindow inherits Window {
         prompt-box.focus-input();
     }
 
+    /// Opens or closes the section of the sidebar at `number`.
+    public function open-section(number: int) {
+        sidebar.pick-section(number);
+    }
+
+    public function toggle-sidebar() {
+        sidebar.toggle-rail();
+    }
+
+    public function toggle-conversation() {
+        root.messages-hidden = !root.messages-hidden;
+    }
+
     /// Starts an empty chat. A chat on screen first slides down while the koi swims
     /// a loop.
-    function new-chat() {
+    public function new-chat() {
         if (Chats.leaving) {
             return;
         }

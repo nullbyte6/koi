@@ -1,23 +1,277 @@
 //! Command palette: the commands it offers and how it searches and runs them.
 
 use std::cell::RefCell;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
+use koi::store::Store;
+use koi::undo;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
-use crate::{AppWindow, Commands};
+use crate::{
+    AppWindow, CommandMatch, Commands, EntryKind, Preferences, Switch, VoiceMode, push_entry,
+};
 
-/// Something the user can run by name.
-struct Command {
-    name: &'static str,
-    run: fn(&AppWindow),
+/// What some commands work with besides the window.
+pub struct Context {
+    pub store: Arc<Store>,
+    pub data: PathBuf,
+    pub workspace: PathBuf,
 }
 
-/// Every command of the palette. New commands are added here.
-const COMMANDS: [Command; 0] = [];
+/// Something the user can run by its name, which can be searched in either language.
+struct Command {
+    english: &'static str,
+    spanish: &'static str,
+    shortcut: &'static str,
+    run: fn(&AppWindow, &Context),
+}
+
+/// A command without a keyboard shortcut.
+const fn command(
+    english: &'static str,
+    spanish: &'static str,
+    run: fn(&AppWindow, &Context),
+) -> Command {
+    shortcut(english, spanish, "", run)
+}
+
+/// A command that the keyboard also runs.
+const fn shortcut(
+    english: &'static str,
+    spanish: &'static str,
+    shortcut: &'static str,
+    run: fn(&AppWindow, &Context),
+) -> Command {
+    Command {
+        english,
+        spanish,
+        shortcut,
+        run,
+    }
+}
+
+/// Every command of the palette, in the order it lists them. New commands are added here.
+const COMMANDS: &[Command] = &[
+    shortcut("New chat", "Nuevo chat", "Ctrl + N", |window, _| {
+        window.invoke_new_chat()
+    }),
+    shortcut(
+        "Mini window",
+        "Mini ventana",
+        "Ctrl + Shift + K",
+        |window, _| window.invoke_toggle_mini(),
+    ),
+    command("Stop the reply", "Parar la respuesta", |window, _| {
+        if window.get_busy() {
+            window.invoke_stop();
+        }
+    }),
+    command(
+        "Continue in another chat",
+        "Continuar en otro chat",
+        |window, _| {
+            if !window.get_busy() {
+                window.invoke_fork();
+            }
+        },
+    ),
+    command("Attach files", "Adjuntar archivos", |window, _| {
+        window.invoke_attach()
+    }),
+    command("Dictate", "Dictar", |window, _| window.invoke_dictate()),
+    command(
+        "Record a voice note",
+        "Grabar una nota de voz",
+        |window, _| {
+            if !window.get_busy() && window.get_voice_mode() == VoiceMode::Idle {
+                window.invoke_record_note();
+            }
+        },
+    ),
+    command(
+        "Undo the last change",
+        "Deshacer el último cambio",
+        undo_last,
+    ),
+    shortcut("History", "Historial", "Ctrl + H", |window, _| {
+        window.invoke_open_section(5)
+    }),
+    shortcut("Settings", "Ajustes", "Ctrl + B, 1", |window, _| {
+        window.invoke_open_section(1)
+    }),
+    shortcut("Memories", "Recuerdos", "Ctrl + B, 2", |window, _| {
+        window.invoke_open_section(2)
+    }),
+    shortcut("Routines", "Rutinas", "Ctrl + B, 6", |window, _| {
+        window.invoke_open_section(6)
+    }),
+    shortcut(
+        "Danger zone",
+        "Zona de peligro",
+        "Ctrl + B, 3",
+        |window, _| window.invoke_open_section(3),
+    ),
+    shortcut("About Koi", "Acerca de Koi", "Ctrl + B, 4", |window, _| {
+        window.invoke_open_section(4)
+    }),
+    shortcut(
+        "Expand or collapse the sidebar",
+        "Expandir o contraer la barra lateral",
+        "Ctrl + B",
+        |window, _| window.invoke_toggle_sidebar(),
+    ),
+    shortcut(
+        "Hide or show the conversation",
+        "Ocultar o mostrar la conversación",
+        "Ctrl + Shift + C",
+        |window, _| window.invoke_toggle_conversation(),
+    ),
+    shortcut("Zoom in", "Ampliar", "Ctrl + +", |window, _| {
+        window.invoke_zoom(1)
+    }),
+    shortcut("Zoom out", "Reducir", "Ctrl + -", |window, _| {
+        window.invoke_zoom(-1)
+    }),
+    shortcut(
+        "Reset the zoom",
+        "Restablecer el zoom",
+        "Ctrl + 0",
+        |window, _| window.invoke_zoom(0),
+    ),
+    command(
+        "Ask before acting, or act without asking",
+        "Preguntar antes de actuar, o actuar sin preguntar",
+        |window, _| {
+            let on: bool = window.global::<Preferences>().get_automatic();
+            flip(window, Switch::Automatic, !on);
+        },
+    ),
+    command(
+        "Mute or unmute Koi",
+        "Silenciar o activar a Koi",
+        |window, _| {
+            let on: bool = window.global::<Preferences>().get_muted();
+            flip(window, Switch::Mute, !on);
+        },
+    ),
+    command(
+        "Water ripples on or off",
+        "Ondas del agua sí o no",
+        |window, _| {
+            let on: bool = window.global::<Preferences>().get_ripples();
+            flip(window, Switch::Ripples, !on);
+        },
+    ),
+    command(
+        "High contrast on or off",
+        "Alto contraste sí o no",
+        |window, _| {
+            let on: bool = window.global::<Preferences>().get_high_contrast();
+            flip(window, Switch::HighContrast, !on);
+        },
+    ),
+    command("Narrator on or off", "Narrador sí o no", |window, _| {
+        let on: bool = window.global::<Preferences>().get_narrator();
+        flip(window, Switch::Narrator, !on);
+    }),
+    command(
+        "Listen for the name of Koi, on or off",
+        "Escuchar el nombre de Koi, sí o no",
+        |window, _| {
+            let on: bool = window.global::<Preferences>().get_listening();
+            flip(window, Switch::ListenForName, !on);
+        },
+    ),
+    command("Mode: automatic", "Modo: automático", |window, _| {
+        window.global::<Preferences>().invoke_choose_mode(0)
+    }),
+    command("Mode: conversation", "Modo: conversación", |window, _| {
+        window.global::<Preferences>().invoke_choose_mode(1)
+    }),
+    command("Mode: agent", "Modo: agente", |window, _| {
+        window.global::<Preferences>().invoke_choose_mode(2)
+    }),
+    command("Language: English", "Idioma: inglés", |window, _| {
+        window.global::<Preferences>().invoke_choose_language(0)
+    }),
+    command("Language: Spanish", "Idioma: español", |window, _| {
+        window.global::<Preferences>().invoke_choose_language(1)
+    }),
+    command("Accent: Windows", "Acento: el de Windows", |window, _| {
+        choose_accent(window, -1)
+    }),
+    command("Accent: blue", "Acento: azul", |window, _| {
+        choose_accent(window, 0)
+    }),
+    command("Accent: teal", "Acento: verde azulado", |window, _| {
+        choose_accent(window, 1)
+    }),
+    command("Accent: green", "Acento: verde", |window, _| {
+        choose_accent(window, 2)
+    }),
+    command("Accent: purple", "Acento: morado", |window, _| {
+        choose_accent(window, 3)
+    }),
+    command("Accent: pink", "Acento: rosa", |window, _| {
+        choose_accent(window, 4)
+    }),
+    command("Accent: orange", "Acento: naranja", |window, _| {
+        choose_accent(window, 5)
+    }),
+    command(
+        "Choose the working folder",
+        "Elegir la carpeta de trabajo",
+        |window, _| window.invoke_choose_folder(),
+    ),
+    command(
+        "Open the working folder",
+        "Abrir la carpeta de trabajo",
+        |window, context| open_folder(window, &context.workspace),
+    ),
+    command(
+        "Open the data folder",
+        "Abrir la carpeta de datos",
+        |window, context| open_folder(window, &context.data),
+    ),
+    command("Quit Koi", "Salir de Koi", |window, _| {
+        if let Err(error) = slint::quit_event_loop() {
+            window.set_error_text(format!("Could not quit: {error}").into());
+        }
+    }),
+];
+
+/// Turns one of the switches of the settings on or off.
+fn flip(window: &AppWindow, switch: Switch, on: bool) {
+    window.global::<Preferences>().invoke_flip(switch, on);
+}
+
+/// Chooses the accent color at `index` in the settings, or the one of Windows with -1.
+fn choose_accent(window: &AppWindow, index: i32) {
+    window.global::<Preferences>().invoke_choose_accent(index);
+}
+
+/// Reverts the newest change of a file, memory, reminder or routine.
+fn undo_last(window: &AppWindow, context: &Context) {
+    if window.get_busy() {
+        return;
+    }
+    match undo::undo_last(&context.store, &context.data.join("backups")) {
+        Ok(summary) => push_entry(window, EntryKind::Tool, summary.into()),
+        Err(error) => window.set_error_text(format!("Could not undo: {error}").into()),
+    }
+}
+
+/// Shows a folder in the file manager of Windows.
+fn open_folder(window: &AppWindow, folder: &Path) {
+    if let Err(error) = std::process::Command::new("explorer").arg(folder).spawn() {
+        window.set_error_text(format!("Could not open the folder: {error}").into());
+    }
+}
 
 /// Fills the palette and reacts to what the user types and picks in it.
-pub fn connect(window: &AppWindow) {
+pub fn connect(window: &AppWindow, context: Context) {
     let shown: Rc<RefCell<Vec<&'static Command>>> = Rc::new(RefCell::new(Vec::new()));
     let commands: Commands<'_> = window.global::<Commands>();
 
@@ -28,14 +282,7 @@ pub fn connect(window: &AppWindow) {
             return;
         };
         matches.replace(search(&query));
-        let names: Vec<SharedString> = matches
-            .borrow()
-            .iter()
-            .map(|command: &&Command| command.name.into())
-            .collect();
-        window
-            .global::<Commands>()
-            .set_matches(ModelRc::new(VecModel::from(names)));
+        list(&window, &matches.borrow());
     });
 
     let handle: Weak<AppWindow> = window.as_weak();
@@ -44,16 +291,38 @@ pub fn connect(window: &AppWindow) {
             .ok()
             .and_then(|index: usize| shown.borrow().get(index).copied());
         if let (Some(window), Some(command)) = (handle.upgrade(), command) {
-            (command.run)(&window);
+            (command.run)(&window, &context);
         }
     });
 }
 
-/// Commands whose name contains `query`, ignoring case.
+/// Shows the matching commands in the language of the interface.
+fn list(window: &AppWindow, matches: &[&Command]) {
+    let spanish: bool = window.global::<Preferences>().get_language_index() == 1;
+    let items: Vec<CommandMatch> = matches
+        .iter()
+        .map(|command: &&Command| CommandMatch {
+            name: if spanish {
+                command.spanish.into()
+            } else {
+                command.english.into()
+            },
+            shortcut: command.shortcut.into(),
+        })
+        .collect();
+    window
+        .global::<Commands>()
+        .set_matches(ModelRc::new(VecModel::from(items)));
+}
+
+/// Commands whose name in either language contains `query`, ignoring case.
 fn search(query: &str) -> Vec<&'static Command> {
     let wanted: String = query.trim().to_lowercase();
     COMMANDS
         .iter()
-        .filter(|command: &&Command| command.name.to_lowercase().contains(&wanted))
+        .filter(|command: &&Command| {
+            command.english.to_lowercase().contains(&wanted)
+                || command.spanish.to_lowercase().contains(&wanted)
+        })
         .collect()
 }

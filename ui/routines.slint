@@ -211,6 +211,9 @@ export component RoutinesPage inherits VerticalLayout {
             filled: true;
             clicked => {
                 Routines.create(root.prompt, root.time, root.days);
+                if (Routines.error == "") {
+                    root.prompt = "";
+                }
             }
         }
     }
