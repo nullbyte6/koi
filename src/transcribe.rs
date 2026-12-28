@@ -1,12 +1,11 @@
-//! Local speech to text, with the LFM3-Omni model when it is installed and Whisper otherwise.
+//! Local speech to text with Whisper.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 use crate::audio::Clip;
-use crate::lfm::Lfm;
 
 /// Sample rate that Whisper expects.
 const WHISPER_SAMPLE_RATE: u32 = 16_000;
@@ -28,40 +27,24 @@ const SPOTTING_CONTEXT: i32 = 384;
 /// examining thirty seconds of audio, and English spells the name well.
 const SPOTTING_LANGUAGE: &str = "en";
 
-/// Turns clips into text, loading Whisper the first time it is needed.
+/// Turns clips into text, loading the model the first time it is needed.
 pub struct Transcriber {
     model_path: PathBuf,
     context: Mutex<Option<WhisperContext>>,
-    lfm: Option<Arc<Lfm>>,
 }
 
 impl Transcriber {
-    /// Creates a transcriber for the Whisper model file at `model_path`, which `lfm`
-    /// replaces for whole transcriptions when given.
-    pub fn new(model_path: PathBuf, lfm: Option<Arc<Lfm>>) -> Self {
+    /// Creates a transcriber for the model file at `model_path`.
+    pub fn new(model_path: PathBuf) -> Self {
         whisper_rs::install_logging_hooks();
         Self {
             model_path,
             context: Mutex::new(None),
-            lfm,
         }
     }
 
     /// Returns what is said in `clip`, detecting the language. Blocks while it works.
-    ///
-    /// Whisper takes over if LFM3-Omni fails, for instance while it is still loading.
     pub fn transcribe(&self, clip: &Clip) -> Result<String, String> {
-        let Some(lfm) = &self.lfm else {
-            return self.transcribe_with_whisper(clip);
-        };
-        lfm.transcribe(clip).or_else(|message: String| {
-            self.transcribe_with_whisper(clip)
-                .map_err(|_: String| message)
-        })
-    }
-
-    /// Returns what Whisper hears in `clip`.
-    fn transcribe_with_whisper(&self, clip: &Clip) -> Result<String, String> {
         let mut params: FullParams<'_, '_> = parameters();
         params.set_language(Some("auto"));
         params.set_n_threads(THREADS);

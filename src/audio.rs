@@ -50,63 +50,6 @@ impl Clip {
         peaks.iter().map(|peak: &f32| peak / loudest).collect()
     }
 
-    /// The clip as a WAV file of 16-bit mono samples.
-    pub fn to_wav(&self) -> Vec<u8> {
-        let size: u32 = (self.samples.len() * 2) as u32;
-        let mut file: Vec<u8> = Vec::with_capacity(44 + self.samples.len() * 2);
-        file.extend(b"RIFF");
-        file.extend((36 + size).to_le_bytes());
-        file.extend(b"WAVEfmt ");
-        file.extend(16_u32.to_le_bytes());
-        file.extend(1_u16.to_le_bytes());
-        file.extend(1_u16.to_le_bytes());
-        file.extend(self.sample_rate.to_le_bytes());
-        file.extend((self.sample_rate * 2).to_le_bytes());
-        file.extend(2_u16.to_le_bytes());
-        file.extend(16_u16.to_le_bytes());
-        file.extend(b"data");
-        file.extend(size.to_le_bytes());
-        for sample in &self.samples {
-            let value: i16 = (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)) as i16;
-            file.extend(value.to_le_bytes());
-        }
-        file
-    }
-
-    /// Reads a WAV file of 16-bit mono samples, or nothing if `file` is not one.
-    pub fn from_wav(file: &[u8]) -> Option<Self> {
-        if file.get(..4)? != b"RIFF" || file.get(8..12)? != b"WAVE" {
-            return None;
-        }
-        let mut sample_rate: Option<u32> = None;
-        let mut position: usize = 12;
-        loop {
-            let name: &[u8] = file.get(position..position + 4)?;
-            let size: [u8; 4] = file.get(position + 4..position + 8)?.try_into().ok()?;
-            let size: usize = u32::from_le_bytes(size) as usize;
-            let start: usize = position + 8;
-            let content: &[u8] = &file[start..file.len().min(start.saturating_add(size))];
-            if name == b"fmt " {
-                let rate: [u8; 4] = content.get(4..8)?.try_into().ok()?;
-                sample_rate = Some(u32::from_le_bytes(rate));
-            } else if name == b"data" {
-                let samples: Vec<f32> = content
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|pair: &[u8; 2]| {
-                        f32::from(i16::from_le_bytes(*pair)) / f32::from(i16::MAX)
-                    })
-                    .collect();
-                return Some(Self {
-                    samples,
-                    sample_rate: sample_rate?,
-                });
-            }
-            position = start.saturating_add(size + size % 2);
-        }
-    }
-
     /// Samples converted to another sample rate.
     ///
     /// Downsampling averages each window to limit aliasing; upsampling interpolates.

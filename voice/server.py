@@ -298,12 +298,6 @@ class Voice:
                 stream.write(play_level(samples[start:start + frame], self.level))
 
 
-def installed_voice(requested: str) -> str:
-    """Name of the requested voice file, or of the default one if it is not installed."""
-    name: str = Path(requested).name
-    return name if (VOICES_DIRECTORY / name).is_file() else DEFAULT_VOICE
-
-
 def handle_client(voice: Voice, client: socket.socket) -> None:
     """Obey the commands of one client, dropping it at its first malformed line.
 
@@ -318,7 +312,7 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
                 if message["type"] == "speak":
                     voice.speak(
                         str(message["text"]),
-                        installed_voice(str(message.get("voice", DEFAULT_VOICE))),
+                        Path(str(message.get("voice", DEFAULT_VOICE))).name,
                         float(message.get("level", 1.0)))
                     spoke = True
                 elif message["type"] == "stop":

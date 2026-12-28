@@ -9,7 +9,6 @@ pub mod chat;
 pub mod folder;
 pub mod launch;
 pub mod layout;
-pub mod lfm;
 pub mod media;
 pub mod permissions;
 pub mod routine;

@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::MutexGuard;
 
-use koi::lfm::{self, Lfm};
 use koi::settings::{ACCENTS, Accent, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -65,15 +64,10 @@ impl Sidebar {
     /// Writes the preferences into the controls and colors the window with the accent.
     fn show(&self, window: &AppWindow, settings: &Settings) {
         let preferences: Preferences<'_> = window.global::<Preferences>();
-        let speaks_with_lfm: bool = self
-            .voices
-            .first()
-            .is_some_and(|voice: &String| voice == lfm::VOICES[0]);
         let voice_index: Option<usize> = self
             .voices
             .iter()
-            .position(|voice: &String| *voice == settings.voice)
-            .or_else(|| speaks_with_lfm.then_some(0));
+            .position(|voice: &String| *voice == settings.voice);
         preferences.set_voice_index(voice_index.map_or(-1, |index: usize| index as i32));
         preferences.set_volume(settings.volume);
         show_language(window, &settings.language);
@@ -127,14 +121,12 @@ impl Sidebar {
         Ok(())
     }
 
-    /// Empties the audit log and the logs of the voice.
+    /// Empties the audit log and the log of the voice server.
     fn erase_logs(&self) -> Result<(), String> {
         self.conversing.agent.erase_audit_log()?;
-        for name in ["voice.log", lfm::LOG_FILE] {
-            let log: PathBuf = self.folders.data.join("log").join(name);
-            if log.is_file() {
-                File::create(log).map_err(|error: std::io::Error| error.to_string())?;
-            }
+        let voice_log: PathBuf = self.folders.data.join("log").join("voice.log");
+        if voice_log.is_file() {
+            File::create(voice_log).map_err(|error: std::io::Error| error.to_string())?;
         }
         Ok(())
     }
@@ -203,7 +195,7 @@ pub fn connect(
     let sidebar: Rc<Sidebar> = Rc::new(Sidebar {
         settings,
         settings_path,
-        voices: installed_voices(&folders.data),
+        voices: voice_server::voices(&folders.data),
         folders,
         conversing,
     });
@@ -329,15 +321,6 @@ fn choose<T: Copy + 'static>(
                 *field(settings) = *choice
             });
         }
-    }
-}
-
-/// Voices of whichever program speaks: the LFM3-Omni model or the voice server.
-fn installed_voices(data: &Path) -> Vec<String> {
-    if Lfm::is_installed(data) {
-        lfm::VOICES.map(str::to_string).to_vec()
-    } else {
-        voice_server::voices(data)
     }
 }
 
