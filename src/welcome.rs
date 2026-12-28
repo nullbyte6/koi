@@ -19,7 +19,7 @@ use crate::{
 const CHECK_INTERVAL: Duration = Duration::from_secs(30);
 
 /// Time without input after which the user counts as having been away.
-const AWAY_TIME: Duration = Duration::from_secs(3 * 60 * 60);
+const AWAY_TIME: Duration = Duration::from_secs(2 * 60 * 60);
 
 /// Follows the presence of the user and what is needed to welcome them.
 struct Greeter {
