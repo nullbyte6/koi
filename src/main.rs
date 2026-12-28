@@ -261,6 +261,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     command_palette::connect(&window);
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
+    let speaker: Speaker = conversing.speaker.clone();
     let _listener: Timer =
         voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     watch_reminders(&window, store, runtime.handle());
@@ -269,7 +270,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     window.show()?;
     place_window(&window, settings, settings_path)?;
-    let _fish: Timer = fish::animate(&window);
+    let _fish: Timer = fish::animate(&window, speaker);
     slint::run_event_loop()?;
     Ok(())
 }

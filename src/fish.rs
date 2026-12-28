@@ -1,24 +1,20 @@
-//! Animation of the koi: reads what the window is doing and draws it to match.
+//! Animation of the koi: it swims around the window without stopping, reads what the
+//! window is doing to change its pace and colour, and sends out waves while it talks.
 
-use std::f32::consts::PI;
+use std::f32::consts::{PI, TAU};
 use std::fmt::Write;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, Weak};
+use koi::speech::Speaker;
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
-use crate::{AppWindow, ChatEntry, EntryKind, KoiTone, VoiceMode};
+use crate::{AppWindow, ChatEntry, Chats, EntryKind, KoiTone, KoiWave, VoiceMode};
 
 /// Pause between two frames of the animation.
 const FRAME: Duration = Duration::from_millis(33);
 
 /// How long a new reminder is announced.
 const REMINDER_TIME: Duration = Duration::from_secs(4);
-
-/// Radius of the circle that the figure breathes around.
-const CIRCLE: f32 = 67.0;
-
-/// Radius of the circle that the spine of the koi follows.
-const SPINE: f32 = 46.0;
 
 /// Half width of the body behind the head.
 const BODY: f32 = 20.0;
@@ -30,7 +26,40 @@ const PEDUNCLE: f32 = 2.2;
 const NOSE: f32 = 0.17;
 
 /// Points used to draw each side of the body.
-const SEGMENTS: usize = 70;
+const SEGMENTS: usize = 60;
+
+/// Joints of the spine after the head.
+const JOINTS: usize = 28;
+
+/// Length of the spine, from the nose to the tail fin.
+const LENGTH: f32 = 199.0;
+
+/// Sharpest angle between two pieces of the spine.
+const BEND: f32 = 0.19;
+
+/// Distance kept from the edges when choosing where to swim.
+const MARGIN: f32 = 90.0;
+
+/// Extra distance kept from the bottom, where the prompt box is.
+const PROMPT_MARGIN: f32 = 40.0;
+
+/// Longest time spent heading to the same place, in seconds.
+const PATIENCE: f32 = 9.0;
+
+/// Sharpest turn of an unhurried swim, in radians per second.
+const TURN: f32 = 0.85;
+
+/// Seconds of the loop that greets a new chat.
+const LOOP_SECONDS: f32 = 1.1;
+
+/// Speed during that loop, which keeps it wide enough for the body to follow.
+const LOOP_SPEED: f32 = 230.0;
+
+/// Pause between two waves of the voice, in seconds.
+const WAVE_PAUSE: f32 = 0.24;
+
+/// Time that a wave stays on screen, in seconds.
+const WAVE_SECONDS: f32 = 1.1;
 
 /// Points used to draw each curve of a fin.
 const CURVE_STEPS: usize = 20;
@@ -50,34 +79,21 @@ enum Mood {
     Reminding,
 }
 
-/// Shape and movement of the figure, either wanted by a mood or currently drawn.
-#[derive(Clone, Copy)]
-struct Pose {
-    speed: f32,
-    sweep_degrees: f32,
-    wave: f32,
-}
-
 impl Mood {
-    /// Pose that the figure drifts towards in this mood.
-    fn pose(self) -> Pose {
-        let (speed, sweep_degrees, wave): (f32, f32, f32) = match self {
-            Mood::Resting => (0.25, 248.0, 0.032),
-            Mood::Listening => (0.15, 236.0, 0.020),
-            Mood::Thinking => (2.4, 215.0, 0.015),
-            Mood::Speaking => (0.6, 248.0, 0.050),
-            Mood::Asking => (0.08, 248.0, 0.020),
-            Mood::Failing => (0.0, 190.0, 0.0),
-            Mood::Reminding => (0.4, 256.0, 0.045),
-        };
-        Pose {
-            speed,
-            sweep_degrees,
-            wave,
+    /// How fast the koi swims in this mood, compared with resting.
+    fn pace(self) -> f32 {
+        match self {
+            Mood::Resting => 1.0,
+            Mood::Listening => 0.45,
+            Mood::Thinking => 2.6,
+            Mood::Speaking => 0.8,
+            Mood::Asking => 0.35,
+            Mood::Failing => 0.15,
+            Mood::Reminding => 1.4,
         }
     }
 
-    /// Colors that the figure wears in this mood.
+    /// Colors that the koi wears in this mood.
     fn tone(self) -> KoiTone {
         match self {
             Mood::Asking => KoiTone::Asking,
@@ -87,59 +103,272 @@ impl Mood {
     }
 }
 
-impl Pose {
-    /// Moves this pose a fraction of the way towards `target`.
-    fn approach(&mut self, target: Pose, fraction: f32) {
-        let blend = |from: &mut f32, to: f32| *from += (to - *from) * fraction;
-        blend(&mut self.speed, target.speed);
-        blend(&mut self.sweep_degrees, target.sweep_degrees);
-        blend(&mut self.wave, target.wave);
+/// Source of the random places where the koi swims to.
+struct Chance(u64);
+
+impl Chance {
+    /// A source that differs from one start to the next.
+    fn new() -> Self {
+        let seed: u64 = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(1, |age: Duration| age.as_nanos() as u64);
+        Self(seed | 1)
+    }
+
+    /// A number between `low` and `high`.
+    fn between(&mut self, low: f32, high: f32) -> f32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        low + (high - low).max(0.0) * (self.0 % 10_000) as f32 / 10_000.0
+    }
+}
+
+/// The body in the water: a chain of joints that follows a wandering head.
+struct Swimmer {
+    joints: Vec<(f32, f32)>,
+    heading: f32,
+    turn: f32,
+    speed: f32,
+    stroke: f32,
+    wag: f32,
+    target: (f32, f32),
+    chasing: f32,
+    looping: f32,
+    chance: Chance,
+}
+
+impl Swimmer {
+    /// A koi swimming to the right near the middle of the window.
+    fn new() -> Self {
+        let head: (f32, f32) = (420.0, 260.0);
+        let joints: Vec<(f32, f32)> = (0..=JOINTS)
+            .map(|joint: usize| (head.0 - joint as f32 * LENGTH / JOINTS as f32, head.1))
+            .collect();
+        Self {
+            joints,
+            heading: 0.0,
+            turn: 0.0,
+            speed: 40.0,
+            stroke: 0.0,
+            wag: 5.0,
+            target: head,
+            chasing: PATIENCE,
+            looping: 0.0,
+            chance: Chance::new(),
+        }
+    }
+
+    /// Moves `step` seconds on, inside a field of the given size.
+    fn swim(&mut self, step: f32, time: f32, pace: f32, field: (f32, f32)) {
+        let (mut wanted_turn, mut wanted_speed): (f32, f32) = self.wander(step, time, field);
+        wanted_speed *= pace;
+        wanted_turn *= pace.max(1.0);
+        let mut agility: f32 = 1.8;
+        if self.looping > 0.0 {
+            self.looping -= step;
+            (wanted_turn, wanted_speed, agility) = (TAU / LOOP_SECONDS, LOOP_SPEED, 12.0);
+        }
+        self.turn += (wanted_turn - self.turn) * (step * agility).min(1.0);
+        self.speed += (wanted_speed - self.speed) * (step * agility.max(1.5)).min(1.0);
+        self.heading += self.turn * step;
+        let (x, y): (f32, f32) = self.joints[0];
+        self.joints[0] = (
+            x + self.heading.cos() * self.speed * step,
+            y + self.heading.sin() * self.speed * step,
+        );
+        self.follow();
+        self.stroke += (1.2 + self.speed * 0.07) * step;
+        self.wag += (2.0 + self.speed.min(120.0) * 0.06 - self.wag) * (step * 2.0).min(1.0);
+    }
+
+    /// Turn and speed wanted to reach the current place, choosing another once there.
+    fn wander(&mut self, step: f32, time: f32, field: (f32, f32)) -> (f32, f32) {
+        let head: (f32, f32) = self.joints[0];
+        self.chasing += step;
+        if distance(head, self.target) < 70.0 || self.chasing > PATIENCE {
+            self.chasing = 0.0;
+            self.target = self.pick(head, field);
+        }
+        let bearing: f32 = (self.target.1 - head.1).atan2(self.target.0 - head.0);
+        let turn: f32 = (wrap(bearing - self.heading) * 1.4).clamp(-TURN, TURN);
+        let burst: f32 = (0.5 + 0.5 * (time * 1.3).sin()).powi(3);
+        (turn, 30.0 + 26.0 * burst)
+    }
+
+    /// A place inside the field, far enough from the head to be worth the swim.
+    fn pick(&mut self, head: (f32, f32), field: (f32, f32)) -> (f32, f32) {
+        let far: f32 = field.0.min(field.1) * 0.4;
+        let mut place: (f32, f32) = head;
+        for _ in 0..20 {
+            place = (
+                self.chance.between(MARGIN, field.0 - MARGIN),
+                self.chance
+                    .between(MARGIN, field.1 - MARGIN - PROMPT_MARGIN),
+            );
+            if distance(head, place) >= far {
+                break;
+            }
+        }
+        place
+    }
+
+    /// Drags every joint behind the one before it, without letting the spine kink.
+    fn follow(&mut self) {
+        let length: f32 = LENGTH / JOINTS as f32;
+        let mut previous: f32 = self.heading;
+        for joint in 1..=JOINTS {
+            let (ahead, behind): ((f32, f32), (f32, f32)) =
+                (self.joints[joint - 1], self.joints[joint]);
+            let pull: f32 = (ahead.1 - behind.1).atan2(ahead.0 - behind.0);
+            let angle: f32 = previous + wrap(pull - previous).clamp(-BEND, BEND);
+            self.joints[joint] = (
+                ahead.0 - angle.cos() * length,
+                ahead.1 - angle.sin() * length,
+            );
+            previous = angle;
+        }
+    }
+
+    /// Point of the spine at `along`, from 0 at the nose to 1 at the tail, waving more
+    /// towards the tail.
+    fn spine(&self, along: f32) -> (f32, f32) {
+        let place: f32 = along.clamp(0.0, 1.0) * JOINTS as f32;
+        let joint: usize = (place as usize).min(JOINTS - 1);
+        let past: f32 = place - joint as f32;
+        let (ahead, behind): ((f32, f32), (f32, f32)) =
+            (self.joints[joint], self.joints[joint + 1]);
+        let (x, y): (f32, f32) = (ahead.0 - behind.0, ahead.1 - behind.1);
+        let size: f32 = x.hypot(y).max(f32::EPSILON);
+        let wave: f32 = (self.stroke - along * 3.4).sin() * self.wag * along * along;
+        (
+            ahead.0 - x * past - y / size * wave,
+            ahead.1 - y * past + x / size * wave,
+        )
+    }
+
+    /// Point of the spine at `along` and the unit vector that looks towards the nose.
+    fn frame(&self, along: f32) -> ((f32, f32), (f32, f32)) {
+        let ahead: (f32, f32) = self.spine(along - 0.035);
+        let behind: (f32, f32) = self.spine(along + 0.035);
+        let (x, y): (f32, f32) = (ahead.0 - behind.0, ahead.1 - behind.1);
+        let size: f32 = x.hypot(y).max(f32::EPSILON);
+        (self.spine(along), (x / size, y / size))
+    }
+
+    /// Point at `along` the spine, moved `aside` of it.
+    fn at(&self, along: f32, aside: f32) -> (f32, f32) {
+        let ((x, y), (ahead_x, ahead_y)) = self.frame(along);
+        (x - ahead_y * aside, y + ahead_x * aside)
+    }
+
+    /// Closed path of the body and every fin, widened by `puff` and moved by `shake`.
+    fn outline(&self, puff: f32, shake: f32) -> String {
+        let place = |(along, aside): (f32, f32)| -> (f32, f32) {
+            let (x, y): (f32, f32) = self.at(along, aside * puff);
+            (x + shake, y)
+        };
+        let flap: f32 = (self.stroke * 0.5).sin() * 2.5;
+        let mut commands: String = String::new();
+        add(
+            &mut commands,
+            body_points().into_iter().map(place).collect(),
+        );
+        for side in [1.0, -1.0] {
+            add(
+                &mut commands,
+                side_fin_points(side, flap).into_iter().map(place).collect(),
+            );
+        }
+        let (_, (ahead_x, ahead_y)): ((f32, f32), (f32, f32)) = self.frame(0.95);
+        let tip: (f32, f32) = self.spine(1.0);
+        add(
+            &mut commands,
+            tail_points()
+                .into_iter()
+                .map(|(past, aside): (f32, f32)| {
+                    let aside: f32 = aside * puff;
+                    (
+                        tip.0 - ahead_x * past - ahead_y * aside + shake,
+                        tip.1 - ahead_y * past + ahead_x * aside,
+                    )
+                })
+                .collect(),
+        );
+        commands
+    }
+}
+
+/// One arc of the voice, spreading from where the mouth was.
+struct Wave {
+    origin: (f32, f32),
+    angle: f32,
+    age: f32,
+    strength: f32,
+}
+
+impl Wave {
+    /// The arc as the window draws it.
+    fn shape(&self) -> KoiWave {
+        let radius: f32 = 6.0 + self.age * 70.0;
+        let edge = |angle: f32| -> (f32, f32) {
+            (
+                self.origin.0 + angle.cos() * radius,
+                self.origin.1 + angle.sin() * radius,
+            )
+        };
+        let (from_x, from_y): (f32, f32) = edge(self.angle - 0.8);
+        let (to_x, to_y): (f32, f32) = edge(self.angle + 0.8);
+        KoiWave {
+            outline: format!(
+                "M {from_x:.2} {from_y:.2} A {radius:.2} {radius:.2} 0 0 1 {to_x:.2} {to_y:.2}"
+            )
+            .into(),
+            fade: self.age / WAVE_SECONDS,
+            strength: self.strength,
+        }
     }
 }
 
 /// Everything that changes from one frame to the next.
 struct Animation {
+    speaker: Speaker,
     started: Instant,
     previous: Instant,
     mood: Mood,
     mood_since: Instant,
-    pose: Pose,
-    angle: f32,
-    ripple: f32,
+    swimmer: Swimmer,
+    pace: f32,
     loudness: f32,
+    waves: Vec<Wave>,
+    next_wave: f32,
+    leaving: bool,
     entries: usize,
     reminded: Option<Instant>,
 }
 
-/// Where the spine of the koi lies in the current frame.
-struct Spine {
-    head: f32,
-    sweep: f32,
-    shake: f32,
-    scale: f32,
-    ripple: f32,
-    wag: f32,
-}
-
 impl Animation {
-    /// A figure at rest.
-    fn new() -> Self {
+    /// A koi at rest.
+    fn new(speaker: Speaker) -> Self {
         let now: Instant = Instant::now();
         Self {
+            speaker,
             started: now,
             previous: now,
             mood: Mood::Resting,
             mood_since: now,
-            pose: Mood::Resting.pose(),
-            angle: -0.75,
-            ripple: 0.0,
+            swimmer: Swimmer::new(),
+            pace: Mood::Resting.pace(),
             loudness: 0.0,
+            waves: Vec::new(),
+            next_wave: 0.0,
+            leaving: false,
             entries: 0,
             reminded: None,
         }
     }
 
-    /// Advances to the present and hands the new outline to the window.
+    /// Advances to the present and hands the new shapes to the window.
     fn draw(&mut self, window: &AppWindow) {
         let now: Instant = Instant::now();
         let step: f32 = (now - self.previous).as_secs_f32().min(0.1);
@@ -151,26 +380,67 @@ impl Animation {
             self.mood = mood;
             self.mood_since = now;
         }
-        self.pose.approach(mood.pose(), (step * 3.5).min(1.0));
+        self.pace += (mood.pace() - self.pace) * (step * 2.0).min(1.0);
         let heard: f32 = loudness_of(window, mood, time);
         self.loudness += (heard - self.loudness) * (step * 8.0).min(1.0);
-        self.angle += self.pose.speed * (1.0 + 0.25 * (time * 1.1).sin()) * step;
-        self.ripple += (1.4 + self.pose.speed * 1.6) * step;
-
-        let spine: Spine = self.spine(time, (now - self.mood_since).as_secs_f32());
-        window.set_koi_outline(spine.outline().into());
-        window.set_koi_tone(mood.tone());
+        let leaving: bool = window.global::<Chats>().get_leaving();
+        if leaving && !self.leaving {
+            self.swimmer.looping = LOOP_SECONDS;
+        }
+        self.leaving = leaving;
+        let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
+        self.swimmer.swim(step, time, self.pace, field);
+        self.ripple(window, step, time);
+        self.show(window, (now - self.mood_since).as_secs_f32());
     }
 
-    /// Decides the mood from what the window shows.
+    /// Ages the waves of the voice and sends out new ones while it sounds.
+    fn ripple(&mut self, window: &AppWindow, step: f32, time: f32) {
+        for wave in &mut self.waves {
+            wave.age += step;
+        }
+        self.waves.retain(|wave: &Wave| wave.age < WAVE_SECONDS);
+        self.next_wave -= step;
+        let talking: bool = self.speaker.is_playing() || is_replying(window);
+        let strength: f32 = syllables(time);
+        if talking && self.next_wave <= 0.0 && strength > 0.2 {
+            self.next_wave = WAVE_PAUSE;
+            let (nose, (ahead_x, ahead_y)) = self.swimmer.frame(0.04);
+            self.waves.push(Wave {
+                origin: (nose.0 + ahead_x * 8.0, nose.1 + ahead_y * 8.0),
+                angle: ahead_y.atan2(ahead_x),
+                age: 0.0,
+                strength,
+            });
+        }
+    }
+
+    /// Hands the outline, the waves and the colors to the window, `age` seconds into
+    /// the current mood.
+    fn show(&self, window: &AppWindow, age: f32) {
+        let beating: bool = matches!(self.mood, Mood::Asking | Mood::Reminding) && age % 2.8 < 1.4;
+        let beat: f32 = if beating {
+            (age % 0.7 / 0.7 * PI).sin().powi(2)
+        } else {
+            0.0
+        };
+        let shake: f32 = if self.mood == Mood::Failing && age < SHAKE_SECONDS {
+            (age * 40.0).sin() * 9.0 * (1.0 - age / SHAKE_SECONDS)
+        } else {
+            0.0
+        };
+        let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15;
+        window.set_koi_outline(self.swimmer.outline(puff, shake).into());
+        let waves: Vec<KoiWave> = self.waves.iter().map(Wave::shape).collect();
+        window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
+        window.set_koi_tone(self.mood.tone());
+    }
+
+    /// Decides the mood from what the window shows and whether the voice sounds.
     fn observe(&mut self, window: &AppWindow, now: Instant) -> Mood {
         let entries: ModelRc<ChatEntry> = window.get_entries();
         let count: usize = entries.row_count();
-        let last: Option<EntryKind> = count
-            .checked_sub(1)
-            .and_then(|row: usize| entries.row_data(row))
-            .map(|entry: ChatEntry| entry.kind);
-        if count != self.entries && last == Some(EntryKind::Reminder) {
+        if count != self.entries && last_kind(window) == Some(EntryKind::Reminder) {
             self.reminded = Some(now);
         }
         self.entries = count;
@@ -180,7 +450,7 @@ impl Animation {
             Mood::Asking
         } else if voice == VoiceMode::Note || voice == VoiceMode::Dictation {
             Mood::Listening
-        } else if window.get_busy() && last == Some(EntryKind::Assistant) {
+        } else if self.speaker.is_playing() || is_replying(window) {
             Mood::Speaking
         } else if window.get_busy() || voice == VoiceMode::Transcribing {
             Mood::Thinking
@@ -195,90 +465,64 @@ impl Animation {
             Mood::Resting
         }
     }
-
-    /// Spine of the koi, `age` seconds into the current mood.
-    fn spine(&self, time: f32, age: f32) -> Spine {
-        let beating: bool = matches!(self.mood, Mood::Asking | Mood::Reminding) && age % 2.8 < 1.4;
-        let beat: f32 = if beating {
-            (age % 0.7 / 0.7 * PI).sin().powi(2)
-        } else {
-            0.0
-        };
-        let shake: f32 = if self.mood == Mood::Failing && age < SHAKE_SECONDS {
-            (age * 40.0).sin() * 9.0 * (1.0 - age / SHAKE_SECONDS)
-        } else {
-            0.0
-        };
-        let bounds: f32 = CIRCLE + (time * 1.2).sin() * 1.2 + beat * 5.0 + self.loudness * 7.0;
-        Spine {
-            head: self.angle,
-            sweep: self.pose.sweep_degrees.to_radians(),
-            shake,
-            scale: bounds / CIRCLE,
-            ripple: self.ripple,
-            wag: self.pose.wave * SPINE * 1.5,
-        }
-    }
 }
 
-impl Spine {
-    /// Point at `along` the spine, from 0 at the nose to 1 at the tail, moved `aside`
-    /// away from the center of the figure. The body waves more towards the tail.
-    fn at(&self, along: f32, aside: f32) -> (f32, f32) {
-        let angle: f32 = self.head - self.sweep * along;
-        let wave: f32 = (self.ripple - along * 3.2).sin() * self.wag * along * along;
-        let radius: f32 = (SPINE + aside + wave) * self.scale;
-        (self.shake + angle.cos() * radius, angle.sin() * radius)
-    }
+/// Kind of the newest entry of the conversation.
+fn last_kind(window: &AppWindow) -> Option<EntryKind> {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    entries
+        .row_count()
+        .checked_sub(1)
+        .and_then(|row: usize| entries.row_data(row))
+        .map(|entry: ChatEntry| entry.kind)
+}
 
-    /// Closed path of the body and every fin.
-    fn outline(&self) -> String {
-        let mut commands: String = String::new();
-        self.add(&mut commands, body_points());
-        for side in [1.0, -1.0] {
-            self.add(&mut commands, side_fin_points(side));
-        }
-        self.add(&mut commands, self.tail_points());
-        commands
-    }
+/// Whether the text of a reply is arriving.
+fn is_replying(window: &AppWindow) -> bool {
+    window.get_busy() && last_kind(window) == Some(EntryKind::Assistant)
+}
 
-    /// Appends one closed part, given along and aside the spine.
-    ///
-    /// Slint cuts out a part wound the wrong way, judging it without its closing edge, so
-    /// every part is wound the same way and returns to its first point.
-    fn add(&self, commands: &mut String, part: Vec<(f32, f32)>) {
-        let mut points: Vec<(f32, f32)> = part
-            .into_iter()
-            .map(|(along, aside): (f32, f32)| self.at(along, aside))
-            .collect();
-        if signed_area(&points) > 0.0 {
-            points.reverse();
-        }
-        points.extend(points.first().copied());
-        for (index, (x, y)) in points.iter().enumerate() {
-            let command: char = if index == 0 { 'M' } else { 'L' };
-            let _ = write!(commands, "{command} {x:.2} {y:.2} ");
-        }
-        commands.push_str("Z ");
-    }
+/// Rise and fall of a voice talking, between 0 and 1.
+fn syllables(time: f32) -> f32 {
+    ((time * 5.0).sin() * 0.55 + (time * 9.3).sin() * 0.35 + 0.15).max(0.0)
+}
 
-    /// Forked fin at the end of the spine, along and aside of it.
-    fn tail_points(&self) -> Vec<(f32, f32)> {
-        let length: f32 = self.sweep * SPINE;
-        let root: f32 = half_width(1.0 - 6.0 / length);
-        let flick: f32 = (self.ripple - 4.0).sin() * self.wag * 0.6;
-        let upper: (f32, f32) = (34.0, 19.0 + flick);
-        let lower: (f32, f32) = (34.0, -19.0 + flick);
-        curves(&[
-            [(-6.0, root), (6.0, 2.0), (12.0, 17.0), upper],
-            [upper, (27.0, 8.0), (23.0, 3.0), (17.0, 0.0)],
-            [(17.0, 0.0), (23.0, -3.0), (27.0, -8.0), lower],
-            [lower, (12.0, -17.0), (6.0, -2.0), (-6.0, -root)],
-        ])
-        .into_iter()
-        .map(|(past, aside): (f32, f32)| (1.0 + past / length, aside))
-        .collect()
+/// The same angle between minus half a turn and half a turn.
+fn wrap(angle: f32) -> f32 {
+    angle.sin().atan2(angle.cos())
+}
+
+/// Straight distance between two points.
+fn distance(from: (f32, f32), to: (f32, f32)) -> f32 {
+    (to.0 - from.0).hypot(to.1 - from.1)
+}
+
+/// Appends one closed part to a path.
+///
+/// Slint cuts out a part wound the wrong way, judging it without its closing edge, so
+/// every part is wound the same way and returns to its first point.
+fn add(commands: &mut String, mut points: Vec<(f32, f32)>) {
+    if signed_area(&points) > 0.0 {
+        points.reverse();
     }
+    points.extend(points.first().copied());
+    for (index, (x, y)) in points.iter().enumerate() {
+        let command: char = if index == 0 { 'M' } else { 'L' };
+        let _ = write!(commands, "{command} {x:.2} {y:.2} ");
+    }
+    commands.push_str("Z ");
+}
+
+/// Forked fin at the end of the spine, as distances past its end and aside of it.
+fn tail_points() -> Vec<(f32, f32)> {
+    let upper: (f32, f32) = (34.0, 18.0);
+    let lower: (f32, f32) = (34.0, -18.0);
+    curves(&[
+        [(-6.0, 3.5), (6.0, 2.0), (13.0, 16.0), upper],
+        [upper, (27.0, 8.0), (23.0, 3.0), (18.0, 0.0)],
+        [(18.0, 0.0), (23.0, -3.0), (27.0, -8.0), lower],
+        [lower, (13.0, -16.0), (6.0, -2.0), (-6.0, -3.5)],
+    ])
 }
 
 /// Half width of the body at `along` the spine: a round nose that thins towards the tail.
@@ -307,16 +551,15 @@ fn body_points() -> Vec<(f32, f32)> {
         .collect()
 }
 
-/// One of the fins behind the head, on the outer side when `side` is 1 and on the inner
-/// side when it is -1.
-fn side_fin_points(side: f32) -> Vec<(f32, f32)> {
-    let reach: f32 = BODY + if side > 0.0 { 12.0 } else { 10.0 };
-    let tip: (f32, f32) = (0.45, side * reach);
+/// One of the fins behind the head, on one side when `side` is 1 and on the other when
+/// it is -1. `flap` moves its tip.
+fn side_fin_points(side: f32, flap: f32) -> Vec<(f32, f32)> {
+    let tip: (f32, f32) = (0.45, side * (BODY + 10.0 + flap));
     curves(&[
         [
             (0.19, side * BODY * 0.7),
             (0.23, side * (BODY + 7.0)),
-            (0.33, side * (reach + 3.0)),
+            (0.33, side * (BODY + 13.0 + flap)),
             tip,
         ],
         [
@@ -384,9 +627,9 @@ fn loudness_of(window: &AppWindow, mood: Mood, time: f32) -> f32 {
 }
 
 /// Animates the koi for as long as the returned timer is kept.
-pub fn animate(window: &AppWindow) -> Timer {
+pub fn animate(window: &AppWindow, speaker: Speaker) -> Timer {
     let handle: Weak<AppWindow> = window.as_weak();
-    let mut animation: Animation = Animation::new();
+    let mut animation: Animation = Animation::new(speaker);
     let timer: Timer = Timer::default();
     timer.start(TimerMode::Repeated, FRAME, move || {
         if let Some(window) = handle.upgrade() {

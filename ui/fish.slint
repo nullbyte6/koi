@@ -9,22 +9,56 @@ export enum KoiTone {
     failing,
 }
 
-/// The koi, filled from the outline that the animation draws in the coordinates of the
-/// figure.
-export component Fish inherits Path {
+/// One arc of the voice, in the coordinates of the water. `fade` goes from 0 when it
+/// leaves the mouth to 1 when it is gone.
+export struct KoiWave {
+    outline: string,
+    fade: float,
+    strength: float,
+}
+
+/// A path drawn over the whole water, `unit` being the length of one of its units.
+component Water inherits Path {
+    in property <length> unit;
+
+    width: 100%;
+    height: 100%;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: max(1, self.width / self.unit);
+    viewbox-height: max(1, self.height / self.unit);
+}
+
+/// The koi and the waves of its voice, filled from the outlines that the animation
+/// draws. `unit` sets the size of the koi.
+export component Fish inherits Rectangle {
+    in property <length> unit;
     in property <string> outline;
+    in property <[KoiWave]> waves;
     in property <KoiTone> tone;
 
+    out property <float> field-width: self.width / self.unit;
+    out property <float> field-height: self.height / self.unit;
+
     property <color> alert: root.tone == KoiTone.asking ? #ef9f27 : #e5484d;
+    property <brush> tint: root.tone == KoiTone.normal ? Theme.accent : root.alert;
 
-    commands: root.outline;
-    fill: root.tone == KoiTone.normal ? Theme.accent : root.alert;
-    viewbox-x: -80;
-    viewbox-y: -80;
-    viewbox-width: 160;
-    viewbox-height: 160;
+    for wave in root.waves: Water {
+        unit: root.unit;
+        commands: wave.outline;
+        stroke: root.tint;
+        stroke-width: (1.5px + wave.strength * 2px);
+        fill: transparent;
+        opacity: (1 - wave.fade) * 0.9;
+    }
 
-    animate fill {
-        duration: 300ms;
+    Water {
+        unit: root.unit;
+        commands: root.outline;
+        fill: root.tint;
+
+        animate fill {
+            duration: 300ms;
+        }
     }
 }

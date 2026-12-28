@@ -1,7 +1,7 @@
 //! Main chat window of Koi.
 
 import { ScrollView, Palette } from "std-widgets.slint";
-import { Fish, KoiTone } from "fish.slint";
+import { Fish, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard } from "permission.slint";
 import { PromptBox, VoiceMode } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
@@ -17,7 +17,7 @@ import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, EntryKind, Erasure, Fact, KoiTone, Memories, MemoryItem, MediaCard, Narrator, Preferences, Screen, SliderLimits, Switch, Theme, VoiceMode }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, Commands, EntryKind, Erasure, Fact, KoiTone, KoiWave, Memories, MemoryItem, MediaCard, Narrator, Preferences, Screen, SliderLimits, Switch, Theme, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -31,6 +31,9 @@ export component AppWindow inherits Window {
     in property <string> recording-time;
     in property <int> playing-note: -1;
     in property <string> koi-outline;
+    in property <[KoiWave]> koi-waves;
+    out property <float> koi-field-width: water.field-width;
+    out property <float> koi-field-height: water.field-height;
     in property <KoiTone> koi-tone;
     in-out property <string> prompt <=> prompt-box.text;
 
@@ -55,17 +58,8 @@ export component AppWindow inherits Window {
         prompt-box.focus-input();
     }
 
-    property <float> spins;
-    property <float> spin-progress: root.spins - Math.floor(root.spins);
-    property <length> lift: root.koi-size * 0.2 * Math.pow(Math.sin(root.spin-progress * 180deg), 2);
-
-    animate spins {
-        duration: 1100ms;
-        easing: cubic-bezier(0.65, 0, 0.35, 1);
-    }
-
-    /// Starts an empty chat. A chat on screen first slides down while the koi rises
-    /// and turn twice.
+    /// Starts an empty chat. A chat on screen first slides down while the koi swims
+    /// a loop.
     function new-chat() {
         if (Chats.leaving) {
             return;
@@ -74,7 +68,6 @@ export component AppWindow inherits Window {
             Chats.start();
         } else {
             Chats.leaving = true;
-            root.spins += 1;
         }
         prompt-box.focus-input();
     }
@@ -99,7 +92,7 @@ export component AppWindow inherits Window {
     out property <length> video-height: viewer.frame-height;
     out property <bool> video-covered: root.palette-open || root.confirmation-action != "";
     property <length> prompt-width: max(root.content-width / 3, 420px);
-    property <length> koi-size: min(272px, root.height * 0.34);
+    property <length> koi-unit: max(0.75px, min(1.6px, root.height / 640));
 
     in property <image> app-icon;
     property <bool> contrasted: Theme.high-contrast;
@@ -190,14 +183,15 @@ export component AppWindow inherits Window {
             return reject;
         }
 
-        Fish {
-            x: main.x + (main.width - self.width) / 2;
-            y: (parent.height - self.height) / 2 - root.lift;
-            width: root.koi-size;
-            height: root.koi-size;
-            transform-rotation: root.spin-progress * 720deg;
+        water := Fish {
+            x: main.x;
+            y: 0px;
+            width: main.width;
+            height: parent.height;
+            unit: root.koi-unit;
             opacity: root.messages-hidden || root.entries.length == 0 || Chats.leaving ? 1 : 0.25;
             outline: root.koi-outline;
+            waves: root.koi-waves;
             tone: root.koi-tone;
 
             animate opacity {

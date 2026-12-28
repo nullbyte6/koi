@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-28
 
+- Update the koi to swim around the window without stopping, with waves from its mouth while it
+  talks, reported by the voice server.
 - Update the logo to a single koi curled on itself, in the animation and in the icon.
 - Add photos and videos on screen: Koi searches them, or takes them from its folder, shows
   them as cards and plays the videos inside the window with WebView2.
