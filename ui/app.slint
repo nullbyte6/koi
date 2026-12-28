@@ -1,13 +1,13 @@
 //! Main chat window of Koi.
 
 import { ScrollView, Palette } from "std-widgets.slint";
-import { Commas, CommaShape } from "commas.slint";
+import { Commas, CommaShape, CommaTone } from "commas.slint";
 import { PermissionCard } from "permission.slint";
 import { PromptBox, VoiceMode } from "prompt_box.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { ChatEntry, CommaShape, EntryKind, VoiceMode }
+export { ChatEntry, CommaShape, CommaTone, EntryKind, VoiceMode }
 
 /// Window with the conversation, the approval panel and the prompt box.
 export component AppWindow inherits Window {
@@ -22,6 +22,7 @@ export component AppWindow inherits Window {
     in property <int> playing-note: -1;
     in property <CommaShape> first-comma;
     in property <CommaShape> second-comma;
+    in property <CommaTone> comma-tone;
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
@@ -40,6 +41,7 @@ export component AppWindow inherits Window {
 
     property <length> column-width: max(root.width / 2, min(root.width - 32px, 720px));
     property <length> prompt-width: max(root.width / 3, 420px);
+    property <length> commas-size: min(320px, root.height * 0.4);
 
     title: "Koi";
     default-font-family: "Inter";
@@ -71,6 +73,21 @@ export component AppWindow inherits Window {
                 }
             }
             return reject;
+        }
+
+        Commas {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: root.commas-size;
+            height: root.commas-size;
+            opacity: root.entries.length == 0 ? 1 : 0.25;
+            first: root.first-comma;
+            second: root.second-comma;
+            tone: root.comma-tone;
+
+            animate opacity {
+                duration: 300ms;
+            }
         }
 
         VerticalLayout {
@@ -126,17 +143,6 @@ export component AppWindow inherits Window {
                     answer(approved) => {
                         root.answer(approved);
                     }
-                }
-            }
-
-            HorizontalLayout {
-                alignment: center;
-
-                Commas {
-                    width: 72px;
-                    height: 72px;
-                    first: root.first-comma;
-                    second: root.second-comma;
                 }
             }
 

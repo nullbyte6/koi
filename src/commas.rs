@@ -4,9 +4,9 @@ use std::f32::consts::{PI, TAU};
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use slint::{Color, ComponentHandle, Model, ModelRc, Timer, TimerMode, Weak};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, Weak};
 
-use crate::{AppWindow, ChatEntry, CommaShape, EntryKind, VoiceMode};
+use crate::{AppWindow, ChatEntry, CommaShape, CommaTone, EntryKind, VoiceMode};
 
 /// Pause between two frames of the animation.
 const FRAME: Duration = Duration::from_millis(33);
@@ -25,13 +25,6 @@ const SEGMENTS: usize = 60;
 
 /// Seconds that the figure shakes when something fails.
 const SHAKE_SECONDS: f32 = 0.7;
-
-const CORAL: [f32; 3] = [232.0, 100.0, 60.0];
-const GRAY: [f32; 3] = [140.0, 140.0, 140.0];
-const TEAL: [f32; 3] = [29.0, 158.0, 117.0];
-const AMBER: [f32; 3] = [239.0, 159.0, 39.0];
-const RED: [f32; 3] = [226.0, 75.0, 74.0];
-const VIOLET: [f32; 3] = [127.0, 119.0, 221.0];
 
 /// What the assistant is doing, as far as the window can tell.
 #[derive(Clone, Copy, PartialEq)]
@@ -52,36 +45,34 @@ struct Pose {
     separation: f32,
     tail_degrees: f32,
     wave: f32,
-    first: [f32; 3],
-    second: [f32; 3],
 }
 
 impl Mood {
     /// Pose that the figure drifts towards in this mood.
     fn pose(self) -> Pose {
-        let (speed, separation, tail_degrees, wave, first, second): (
-            f32,
-            f32,
-            f32,
-            f32,
-            [f32; 3],
-            [f32; 3],
-        ) = match self {
-            Mood::Resting => (0.25, -6.0, 131.0, 0.032, CORAL, GRAY),
-            Mood::Listening => (0.15, 4.0, 125.0, 0.020, TEAL, TEAL),
-            Mood::Thinking => (2.4, -8.0, 115.0, 0.015, CORAL, GRAY),
-            Mood::Speaking => (0.6, -3.0, 131.0, 0.050, CORAL, CORAL),
-            Mood::Asking => (0.08, 3.0, 131.0, 0.020, AMBER, AMBER),
-            Mood::Failing => (0.0, 18.0, 105.0, 0.0, RED, RED),
-            Mood::Reminding => (0.4, -4.0, 140.0, 0.045, VIOLET, VIOLET),
+        let (speed, separation, tail_degrees, wave): (f32, f32, f32, f32) = match self {
+            Mood::Resting => (0.25, -6.0, 131.0, 0.032),
+            Mood::Listening => (0.15, 4.0, 125.0, 0.020),
+            Mood::Thinking => (2.4, -8.0, 115.0, 0.015),
+            Mood::Speaking => (0.6, -3.0, 131.0, 0.050),
+            Mood::Asking => (0.08, 3.0, 131.0, 0.020),
+            Mood::Failing => (0.0, 18.0, 105.0, 0.0),
+            Mood::Reminding => (0.4, -4.0, 140.0, 0.045),
         };
         Pose {
             speed,
             separation,
             tail_degrees,
             wave,
-            first,
-            second,
+        }
+    }
+
+    /// Colors that the figure wears in this mood.
+    fn tone(self) -> CommaTone {
+        match self {
+            Mood::Asking => CommaTone::Asking,
+            Mood::Failing => CommaTone::Failing,
+            _ => CommaTone::Normal,
         }
     }
 }
@@ -94,10 +85,6 @@ impl Pose {
         blend(&mut self.separation, target.separation);
         blend(&mut self.tail_degrees, target.tail_degrees);
         blend(&mut self.wave, target.wave);
-        for channel in 0..3 {
-            blend(&mut self.first[channel], target.first[channel]);
-            blend(&mut self.second[channel], target.second[channel]);
-        }
     }
 }
 
@@ -164,6 +151,7 @@ impl Animation {
             self.shapes(time, (now - self.mood_since).as_secs_f32());
         window.set_first_comma(first);
         window.set_second_comma(second);
+        window.set_comma_tone(mood.tone());
     }
 
     /// Decides the mood from what the window shows.
@@ -216,7 +204,7 @@ impl Animation {
         let radius: f32 = RADIUS + (time * 1.2).sin() * 1.2 + beat * 4.0 + self.loudness * 5.0;
         let head: f32 = HEAD + self.loudness * 3.0 + beat * 1.5;
 
-        [(0.0, self.pose.first), (PI, self.pose.second)].map(|(turn, tint): (f32, [f32; 3])| {
+        [0.0, PI].map(|turn: f32| {
             let angle: f32 = self.angle + turn;
             let placement: Placement = Placement {
                 angle,
@@ -231,7 +219,6 @@ impl Animation {
             CommaShape {
                 tail: self.tail(&placement).into(),
                 head: circle(&placement).into(),
-                tint: Color::from_rgb_u8(tint[0] as u8, tint[1] as u8, tint[2] as u8),
             }
         })
     }
