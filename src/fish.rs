@@ -1,5 +1,6 @@
 //! Animation of the koi: it swims around the window without stopping, reads what the
-//! window is doing to change its pace and colour, and sends out waves while it talks.
+//! window is doing to change its pace and colour, sends out waves while it talks and
+//! leaves a wake in the water when it hurries.
 
 use std::f32::consts::{PI, TAU};
 use std::fmt::Write;
@@ -10,6 +11,7 @@ use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
+use crate::ripples::Ripples;
 use crate::{AppWindow, ChatEntry, Chats, EntryKind, KoiTone, KoiWave, VoiceMode};
 
 /// Pause between two frames of the animation.
@@ -72,6 +74,13 @@ const CURVE_STEPS: usize = 20;
 
 /// Seconds that the figure shakes when something fails.
 const SHAKE_SECONDS: f32 = 0.7;
+
+/// Speed above which the koi leaves a wake. A koi at rest stays below it, so that the
+/// water can settle.
+const WAKE_SPEED: f32 = 75.0;
+
+/// Point of the spine where the wake starts.
+const WAKE_ALONG: f32 = 0.8;
 
 /// What the assistant is doing, as far as the window can tell.
 #[derive(Clone, Copy, PartialEq)]
@@ -339,6 +348,7 @@ impl Wave {
 /// Everything that changes from one frame to the next.
 struct Animation {
     speaker: Speaker,
+    ripples: Ripples,
     started: Instant,
     previous: Instant,
     mood: Mood,
@@ -356,10 +366,11 @@ struct Animation {
 
 impl Animation {
     /// A koi at rest.
-    fn new(speaker: Speaker) -> Self {
+    fn new(speaker: Speaker, ripples: Ripples) -> Self {
         let now: Instant = Instant::now();
         Self {
             speaker,
+            ripples,
             started: now,
             previous: now,
             mood: Mood::Resting,
@@ -403,6 +414,7 @@ impl Animation {
         let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
         self.swimmer.swim(step, time, self.pace, field);
         self.ripple(window, step, time);
+        self.leave_wake(window);
         self.show(window, (now - self.mood_since).as_secs_f32());
     }
 
@@ -438,6 +450,17 @@ impl Animation {
                 strength,
             });
         }
+    }
+
+    /// Disturbs the water behind the koi while it swims fast.
+    fn leave_wake(&self, window: &AppWindow) {
+        if self.swimmer.speed < WAKE_SPEED {
+            return;
+        }
+        let (x, y): (f32, f32) = self.swimmer.spine(WAKE_ALONG);
+        let unit: f32 = window.get_koi_field_unit();
+        let point: (f32, f32) = (window.get_koi_field_x() + x * unit, y * unit);
+        self.ripples.wake(window, point);
     }
 
     /// Hands the outline, the waves and the colors to the window, `age` seconds into
@@ -655,9 +678,9 @@ fn loudness_of(window: &AppWindow, mood: Mood, time: f32) -> f32 {
 }
 
 /// Animates the koi for as long as the returned timer is kept.
-pub fn animate(window: &AppWindow, speaker: Speaker) -> Timer {
+pub fn animate(window: &AppWindow, speaker: Speaker, ripples: Ripples) -> Timer {
     let handle: Weak<AppWindow> = window.as_weak();
-    let mut animation: Animation = Animation::new(speaker);
+    let mut animation: Animation = Animation::new(speaker, ripples);
     let timer: Timer = Timer::default();
     timer.start(TimerMode::Repeated, FRAME, move || {
         if let Some(window) = handle.upgrade() {

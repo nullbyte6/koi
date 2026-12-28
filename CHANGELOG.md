@@ -4,6 +4,7 @@
 
 - Add water ripples over the window where the mouse clicks or drags, which bounce off the
   edges and the prompt box. They can be switched off in the settings.
+- Add a wake in the water behind the koi while it swims fast.
 - Add moving the prompt box while Alt is held, to one of the nine cells of a dashed grid,
   saved in `.koi/json/layout.json`.
 - Add moving the buttons and pills around or inside the prompt box while Alt is held, and

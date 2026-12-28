@@ -28,6 +28,9 @@ const CLICK: (f32, f32) = (5.0, 4.0);
 /// Radius, in cells, and force of each drop of a drag.
 const DRAG: (f32, f32) = (3.0, 1.6);
 
+/// Radius, in cells, and force of each drop of the wake of the koi.
+const WAKE: (f32, f32) = (3.0, 0.35);
+
 /// Least distance between two drops of a drag, in logical pixels.
 const DRAG_SPACING: f32 = 12.0;
 
@@ -64,8 +67,13 @@ impl Ripples {
         }
     }
 
+    /// Leaves the wake of the koi at a point of the window, given in logical pixels.
+    pub fn wake(&self, window: &AppWindow, point: (f32, f32)) {
+        self.disturb(window, point, WAKE.0, WAKE.1);
+    }
+
     /// Drops water at a point of the window, given in logical pixels.
-    pub fn disturb(&self, window: &AppWindow, point: (f32, f32), radius: f32, force: f32) {
+    fn disturb(&self, window: &AppWindow, point: (f32, f32), radius: f32, force: f32) {
         if !window.global::<Preferences>().get_ripples() {
             return;
         }

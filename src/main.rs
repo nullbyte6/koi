@@ -311,8 +311,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     window.show()?;
     let ripples: Ripples = Ripples::default();
-    place_window(&window, settings, settings_path, ripples)?;
-    let _fish: Timer = fish::animate(&window, speaker);
+    place_window(&window, settings, settings_path, ripples.clone())?;
+    let _fish: Timer = fish::animate(&window, speaker, ripples);
     slint::run_event_loop()?;
     Ok(())
 }
