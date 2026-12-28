@@ -24,6 +24,7 @@ export enum Widget {
     folder,
     branch,
     context,
+    player,
 }
 
 /// A widget placed in a cell, which may be switched off.
@@ -59,6 +60,8 @@ export global Desk {
     in property <float> prompt-zoom: 1;
     in property <[Placed]> start-widgets;
     in property <[[Placed]]> cells;
+    in property <Placed> player;
+    in property <bool> player-on-left;
 
     callback place(Widget, int, int);
     callback toggle(Widget);

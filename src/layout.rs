@@ -62,8 +62,9 @@ impl Placement {
     }
 }
 
-/// Placement of every widget. The cell of the prompt box is one of the whole window; the
-/// cell of any other widget is relative to the prompt box, the middle one being inside it.
+/// Placement of every widget. The cells of the prompt box and the player are ones of the
+/// whole window, the player using only the left and right columns; the cell of any other
+/// widget is relative to the prompt box, the middle one being inside it.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Layout {
@@ -75,11 +76,12 @@ pub struct Layout {
     pub folder: Placement,
     pub branch: Placement,
     pub context: Placement,
+    pub player: Placement,
 }
 
 impl Default for Layout {
     /// The prompt box at the bottom, in the middle, with its buttons inside and the pills
-    /// below it.
+    /// below it, and the player at the right.
     fn default() -> Self {
         Self {
             prompt: Placement::at(1, 2),
@@ -90,6 +92,7 @@ impl Default for Layout {
             folder: Placement::at(0, 2),
             branch: Placement::at(0, 2),
             context: Placement::at(2, 2),
+            player: Placement::at(2, 1),
         }
     }
 }
@@ -116,6 +119,7 @@ impl Layout {
             &mut self.folder,
             &mut self.branch,
             &mut self.context,
+            &mut self.player,
         ] {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);

@@ -16,6 +16,7 @@ mod memories;
 mod mini;
 mod narrator;
 mod notify;
+mod player_panel;
 mod ripples;
 mod routines_page;
 mod screen;
@@ -330,6 +331,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     attach::connect(&window, conversing.clone(), workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
     tasks_page::connect(&window, store.clone());
+    player_panel::connect(&window);
     let _routines: Timer = routines_page::connect(&window, conversing.clone(), workspace.clone());
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());

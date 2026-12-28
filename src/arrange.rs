@@ -83,6 +83,7 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
         Widget::Folder => &mut layout.folder,
         Widget::Branch => &mut layout.branch,
         Widget::Context => &mut layout.context,
+        Widget::Player => &mut layout.player,
     }
 }
 
@@ -124,6 +125,12 @@ fn show(window: &AppWindow, layout: &Layout) {
     desk.set_row(layout.prompt.row.into());
     desk.set_prompt_zoom(zoom(layout.prompt));
     desk.set_start_widgets(model(before_text));
+    desk.set_player(Placed {
+        widget: Widget::Player,
+        enabled: layout.player.enabled,
+        zoom: zoom(layout.player),
+    });
+    desk.set_player_on_left(layout.player.column == 0);
     let cells: Vec<ModelRc<Placed>> = cells.into_iter().map(model).collect();
     desk.set_cells(ModelRc::new(VecModel::from(cells)));
 }

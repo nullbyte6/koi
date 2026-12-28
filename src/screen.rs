@@ -84,7 +84,7 @@ fn card(item: &MediaItem) -> MediaCard {
 }
 
 /// A decoded picture as the interface draws it.
-fn image(picture: &Picture) -> Image {
+pub fn image(picture: &Picture) -> Image {
     Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
         &picture.pixels,
         picture.width,

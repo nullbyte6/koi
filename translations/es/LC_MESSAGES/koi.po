@@ -454,3 +454,21 @@ msgstr "6 horas"
 
 msgid "1 day"
 msgstr "1 día"
+
+msgid "Play"
+msgstr "Reproducir"
+
+msgid "Pause"
+msgstr "Pausar"
+
+msgid "Close the player"
+msgstr "Cerrar el reproductor"
+
+msgid "Next track"
+msgstr "Pista siguiente"
+
+msgid "Previous track"
+msgstr "Pista anterior"
+
+msgid "Position in the track"
+msgstr "Posición en la pista"
