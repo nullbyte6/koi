@@ -23,4 +23,5 @@ pub mod transcribe;
 pub mod transcript;
 pub mod undo;
 pub mod voice_server;
+pub mod water;
 pub mod web;
