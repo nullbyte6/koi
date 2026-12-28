@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-28
 
+- Add Windows notifications for reminders, seen even while Koi is minimized.
 - Add water ripples over the window where the mouse clicks or drags, which bounce off the
   edges and the prompt box, which stays clear inside. They can be switched off in the
   settings.

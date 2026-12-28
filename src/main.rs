@@ -12,6 +12,7 @@ mod fish;
 mod fork;
 mod memories;
 mod narrator;
+mod notify;
 mod ripples;
 mod screen;
 mod sidebar;
@@ -285,6 +286,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     narrator::connect(&window, settings.clone(), conversing.speaker.clone());
     screen::connect(&window, runtime.handle().clone(), data.clone());
     arrange::connect(&window, data.join("json").join("layout.json"));
+    let notification_data: PathBuf = data.clone();
     let folders: Folders = Folders {
         data,
         workspace: workspace.clone(),
@@ -297,6 +299,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         conversing.clone(),
     );
     show_app_icon(&window);
+    if let Err(error) = notify::register(&notification_data) {
+        window.set_error_text(format!("Could not set up the notifications: {error}").into());
+    }
     command_palette::connect(&window);
     attach::connect(&window, conversing.clone(), workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
@@ -464,6 +469,9 @@ fn watch_reminders(window: &AppWindow, store: Arc<Store>, runtime: &Handle) {
                         let text: String = format!("{}\n{}", reminder.content, reminder.due_at);
                         let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
                             push_entry(&window, EntryKind::Reminder, text.into());
+                            if let Err(message) = notify::show("Reminder", &reminder.content) {
+                                window.set_error_text(message.into());
+                            }
                         });
                     }
                 }
