@@ -11,6 +11,7 @@ pub mod launch;
 pub mod layout;
 pub mod media;
 pub mod permissions;
+pub mod player;
 pub mod routine;
 pub mod server;
 pub mod settings;

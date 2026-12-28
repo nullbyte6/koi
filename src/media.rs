@@ -388,7 +388,7 @@ fn read_file(path: &Path) -> Result<Vec<u8>, String> {
 }
 
 /// Decodes an image and shrinks it to fit within a square of the given side.
-fn decode(bytes: &[u8], side: u32) -> Result<Picture, String> {
+pub fn decode(bytes: &[u8], side: u32) -> Result<Picture, String> {
     let image: DynamicImage =
         image::load_from_memory(bytes).map_err(|error: image::ImageError| error.to_string())?;
     let image: DynamicImage = if image.width() > side || image.height() > side {

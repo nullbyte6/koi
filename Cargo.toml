@@ -21,7 +21,13 @@ tokio = { version = "1.55.0", features = ["io-util", "net", "process", "rt-multi
 tokio-stream = "0.1.19"
 tray-icon = { version = "0.29.0", default-features = false }
 whisper-rs = "0.16.0"
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation_Collections", "UI_Notifications"] }
+windows = { version = "0.62", features = [
+    "Data_Xml_Dom",
+    "Foundation_Collections",
+    "Media_Control",
+    "Storage_Streams",
+    "UI_Notifications",
+] }
 winreg = "0.56.0"
 wry = { version = "0.58.2", default-features = false }
 xcap = "0.11.0"
