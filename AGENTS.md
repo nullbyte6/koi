@@ -69,7 +69,8 @@ Before committing, inspect the working tree and stage only files belonging to th
 **Add important commits to `CHANGELOG.md` under the current day's version. Create the file or the section if it does not exist.**
 
 ### 8. Verification and reporting
-- Verify Rust changes with `cargo fmt --check`, `cargo clippy`, and `cargo build`.
+- Verify Rust changes with `cargo fmt --check`, `cargo clippy --release`, and `cargo build --release`.
+- ALWAYS pass `--release` to Cargo commands that compile. Do not generate `target/debug`.
 - Do not repeat a check that already passed if the relevant code has not changed.
 - Do not run benchmarks, stress tests, or calls to Ollama unless the task requires them.
 - If a verification cannot be performed, say so.
