@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a tool that runs SQL in a temporary database, so that query results are not guessed.
 - Add tables drawn as tables inside replies, with a button to copy them.
 - Fix quotes showing in some labels of flowchart links.
 - Fix labels overlapping the boxes of flowcharts that flow to the right.

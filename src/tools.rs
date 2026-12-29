@@ -21,6 +21,7 @@ use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::routine::{self, Routine};
+use crate::sql;
 use crate::store::{Memory, Reminder, ReminderState, Store, Task};
 use crate::undo::{self, Change};
 use crate::web;
@@ -58,6 +59,9 @@ pub enum Action {
     },
     ReadFile {
         path: PathBuf,
+    },
+    RunSql {
+        script: String,
     },
     SearchFiles {
         query: String,
@@ -166,6 +170,9 @@ impl Action {
                 path: path("path")?,
                 content: text_argument(arguments, "content")?,
             }),
+            "run_sql" => Ok(Self::RunSql {
+                script: text_argument(arguments, "sql")?,
+            }),
             "run_command" => Ok(Self::RunCommand {
                 command: text_argument(arguments, "command")?,
             }),
@@ -269,7 +276,8 @@ impl Action {
             | Self::ShowFiles { .. }
             | Self::ControlVideo { .. }
             | Self::DiskUsage { .. }
-            | Self::CatchUp { .. } => Risk::Read,
+            | Self::CatchUp { .. }
+            | Self::RunSql { .. } => Risk::Read,
             Self::WriteFile { .. }
             | Self::Remember { .. }
             | Self::Forget { .. }
@@ -317,6 +325,7 @@ impl Action {
                 format!("Write {}\n\n{content}", display_path(path))
             }
             Self::RunCommand { command } => format!("Run in PowerShell\n\n{command}"),
+            Self::RunSql { .. } => "Run SQL in a temporary database".to_string(),
             Self::SearchMemory { query } => format!("Search memory: “{query}”"),
             Self::Remember { content, .. } => format!("Remember: {content}"),
             Self::Forget { id } => match environment.store.memory(*id) {
@@ -407,6 +416,7 @@ impl Action {
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
             Self::WriteFile { path, content } => write_file(path, content, environment),
             Self::RunCommand { command } => run_command(command, &environment.workspace).await,
+            Self::RunSql { script } => sql::run(script).await.map(truncate),
             Self::SearchMemory { query } => search_memory(store, query),
             Self::Remember { content, pinned } => remember(store, content, *pinned),
             Self::Forget { id } => forget(store, *id),
@@ -511,6 +521,12 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Run a PowerShell command in the workspace. The app asks the user for approval by itself, so never ask in the chat. It also shuts down or restarts the PC, now or after a delay: to shut down run shutdown /s /t SECONDS /c 'message', and to restart run shutdown /r /t SECONDS /c 'message', where 5 minutes are 300 seconds and no delay is 0. Never add /f. shutdown /a cancels it.",
             &[("command", "string")],
             &["command"],
+        ),
+        definition(
+            "run_sql",
+            "Run SQL in an empty SQLite database that lives only in memory and see what it returns. Nothing is kept between calls, so give in one script the CREATE TABLE statements, the rows and the queries. Always use it to check a query and its result before you report them.",
+            &[("sql", "string")],
+            &["sql"],
         ),
         definition(
             "remember",
