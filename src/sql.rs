@@ -17,6 +17,9 @@ const TIME_LIMIT: Duration = Duration::from_secs(5);
 /// Most rows of a result that are returned.
 const MAX_ROWS: usize = 100;
 
+/// Lines shown on each side of the one where a statement fails.
+const CONTEXT_LINES: usize = 2;
+
 /// Stops whatever the database is running once dropped, also when the reply is stopped.
 struct InterruptGuard(InterruptHandle);
 
@@ -72,12 +75,36 @@ fn written_script(reply: &str) -> Option<String> {
     (!blocks.is_empty()).then(|| blocks.join("\n;\n"))
 }
 
-/// What went wrong, without repeating the script, which the model already has.
+/// What went wrong and where, without repeating the whole script.
 fn describe(error: rusqlite::Error) -> String {
     match error {
-        rusqlite::Error::SqlInputError { msg, .. } => msg,
+        rusqlite::Error::SqlInputError {
+            msg, sql, offset, ..
+        } => match excerpt(&sql, offset) {
+            Some(lines) => format!("{msg}, at the line marked with >\n\n```sql\n{lines}\n```"),
+            None => msg,
+        },
         other => other.to_string(),
     }
+}
+
+/// The lines around the byte `offset` of the statement, marking the one that holds it. There
+/// are none when SQLite does not know where the statement fails, which it reports as -1.
+fn excerpt(statement: &str, offset: i32) -> Option<String> {
+    let offset: usize = usize::try_from(offset).ok()?;
+    let failing: usize = statement.get(..offset)?.matches('\n').count();
+    let first: usize = failing.saturating_sub(CONTEXT_LINES);
+    let lines: Vec<String> = statement
+        .lines()
+        .enumerate()
+        .skip(first)
+        .take(failing - first + CONTEXT_LINES + 1)
+        .map(|(number, line): (usize, &str)| {
+            let mark: char = if number == failing { '>' } else { ' ' };
+            format!("{mark} {line}")
+        })
+        .collect();
+    Some(lines.join("\n"))
 }
 
 /// An empty database in memory that cannot open or create any file.
