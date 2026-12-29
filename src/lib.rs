@@ -15,6 +15,7 @@ pub mod markdown;
 pub mod media;
 pub mod permissions;
 pub mod player;
+pub mod question;
 pub mod routine;
 pub mod server;
 pub mod settings;
