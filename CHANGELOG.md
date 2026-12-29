@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix Koi searching the web when asked to draw a chart or a diagram.
+- Add sliders that move and animate the parameters of a function chart.
 - Add bar, line and function charts drawn inside replies.
 - Update calculations to be worked out with less randomness.
 - Add flowcharts drawn inside replies.

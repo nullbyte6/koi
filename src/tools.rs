@@ -604,7 +604,8 @@ pub fn definitions() -> Vec<ToolInfo> {
             "show_media",
             "Put photos and videos about a subject on the user's screen. Use it when they want \
              to see something or when pictures would answer better than words. Always call it when \
-             they ask you to show them something, or for photos or videos.",
+             they ask you to show them something, or for photos or videos. Never use it to draw, \
+             plot or animate a function, a chart or a diagram: write it in your reply instead.",
             &[("query", "string")],
             &["query"],
         ),
