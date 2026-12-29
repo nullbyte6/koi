@@ -26,7 +26,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Memory and reminders** that last between chats; reminders arrive as Windows notifications.
 - **Routines:** Koi notifies you of something at the time and days you choose.
 - **Always at hand:** a mini window over your other apps, and a command palette for everything.
-- **Your way:** English or Spanish, personality, accent color and accessibility options.
+- **Your way:** English or Spanish, your own instructions, personality, accent color and accessibility options.
 
 ## Running in the background
 

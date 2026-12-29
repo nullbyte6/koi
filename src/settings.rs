@@ -109,6 +109,7 @@ pub struct Settings {
     pub length: Length,
     pub mode: Mode,
     pub automatic_permissions: bool,
+    pub instructions: String,
 }
 
 impl Default for Settings {
@@ -133,6 +134,7 @@ impl Default for Settings {
             length: Length::default(),
             mode: Mode::default(),
             automatic_permissions: false,
+            instructions: String::new(),
         }
     }
 }

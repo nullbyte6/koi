@@ -355,6 +355,12 @@ msgstr "Copiar código"
 msgid "Copied"
 msgstr "Copiado"
 
+msgid "Your instructions"
+msgstr "Tus instrucciones"
+
+msgid "How Koi should treat you"
+msgstr "Cómo quieres que te trate Koi"
+
 msgid "Search chats"
 msgstr "Buscar chats"
 

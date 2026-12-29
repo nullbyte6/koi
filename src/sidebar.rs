@@ -55,6 +55,9 @@ impl Sidebar {
     fn apply_to_conversation(&self, settings: &Settings) {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.conversation.set_style(settings.style());
+        session
+            .conversation
+            .set_instructions(&settings.instructions);
         session.mode = settings.mode;
         self.conversing
             .agent
@@ -84,6 +87,7 @@ impl Sidebar {
         preferences.set_automatic(settings.automatic_permissions);
         preferences.set_welcome_back(settings.welcome_back);
         preferences.set_starts_with_windows(autostart::is_enabled());
+        preferences.set_instructions(settings.instructions.as_str().into());
 
         let accent_index: Option<usize> = match settings.accent.as_deref() {
             Some(CUSTOM_ACCENT) => Some(ACCENTS.len()),
@@ -300,6 +304,16 @@ pub fn connect(
     preferences.on_erase(move |erasure: Erasure| {
         if let Some(window) = handle.upgrade() {
             shared.erase(&window, erasure);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_instructions(move |instructions: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.instructions = instructions.to_string()
+            });
         }
     });
 

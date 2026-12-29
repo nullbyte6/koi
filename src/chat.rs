@@ -13,6 +13,9 @@ use crate::style::Style;
 /// Most characters that a fork takes from the earlier chat.
 const CARRIED_CHARS: usize = 16_000;
 
+/// Longest part of the instructions of the user that the model is told, in characters.
+const INSTRUCTION_CHARS: usize = 2_000;
+
 /// Longest part of each message that a fork takes.
 const CARRIED_MESSAGE_CHARS: usize = 4_000;
 
@@ -44,6 +47,7 @@ pub struct ConfirmationRequest {
 pub struct Conversation {
     base: String,
     style: Style,
+    instructions: String,
     history: Vec<ChatMessage>,
     pending_reply: String,
 }
@@ -90,6 +94,7 @@ impl Conversation {
         let mut conversation: Self = Self {
             base: instructions,
             style: Style::default(),
+            instructions: String::new(),
             history: Vec::new(),
             pending_reply: String::new(),
         };
@@ -103,10 +108,28 @@ impl Conversation {
         self.write_instructions();
     }
 
-    /// Puts the system instructions, with the current style, ahead of the messages.
+    /// Changes what the user wants Koi to always keep to, from the next reply on.
+    pub fn set_instructions(&mut self, instructions: &str) {
+        self.instructions = instructions
+            .trim()
+            .chars()
+            .take(INSTRUCTION_CHARS)
+            .collect();
+        self.write_instructions();
+    }
+
+    /// Puts the system instructions, with the current style and the wishes of the user,
+    /// ahead of the messages.
     fn write_instructions(&mut self) {
-        let message: ChatMessage =
-            ChatMessage::system(format!("{}\n\n{}", self.base, self.style.instructions()));
+        let mut text: String = format!("{}\n\n{}", self.base, self.style.instructions());
+        if !self.instructions.is_empty() {
+            text.push_str(
+                "\n\nThe user wrote how they want you to behave. Follow it, also where it \
+                 differs from the style above:\n",
+            );
+            text.push_str(&self.instructions);
+        }
+        let message: ChatMessage = ChatMessage::system(text);
         match self.history.first_mut() {
             Some(first) => *first = message,
             None => self.history.push(message),

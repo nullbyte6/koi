@@ -4,7 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { ColorPicker } from "color_picker.slint";
 import { IconButton, Icon } from "icons.slint";
 import { AboutKoi, AboutPage } from "about.slint";
-import { Memories, MemoriesPage } from "memories.slint";
+import { Field, Memories, MemoriesPage } from "memories.slint";
 import { Dropdown } from "dropdown.slint";
 import { ChoiceButton } from "permission.slint";
 import { LabeledSlider, SliderLimits } from "slider.slint";
@@ -79,6 +79,8 @@ export global Preferences {
     in property <bool> ripples;
     in property <bool> welcome-back;
     in property <bool> starts-with-windows;
+    in-out property <string> instructions;
+    callback change-instructions(string);
     in property <bool> listening;
 
     callback flip(Switch, bool);
@@ -359,6 +361,20 @@ component ReplySettings inherits VerticalLayout {
         selected: Preferences.mode-index;
         chosen(index) => {
             Preferences.choose-mode(index);
+        }
+    }
+
+    Text {
+        text: @tr("Your instructions");
+        accessible-role: none;
+    }
+
+    Field {
+        label: @tr("Your instructions");
+        placeholder: @tr("How Koi should treat you");
+        text <=> Preferences.instructions;
+        changed text => {
+            Preferences.change-instructions(self.text);
         }
     }
 }
