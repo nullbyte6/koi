@@ -45,6 +45,10 @@ LAUGH_CUES = re.compile(
 LIGHT_CUES = re.compile(
     r"\b(?:funny|joke|hilarious|gracios[oa]s?|chiste|broma|divertid[oa]s?|drôle|lustig|divertente|engraçad[oa])\b",
     re.IGNORECASE)
+STAGE_LAUGHS = re.compile(
+    r"\*\s*(?:chuckl(?:es?|ing)|giggl(?:es?|ing)|laugh(?:s|ing)?|(?:se )?r[ií]e|risas?|risitas?)\s*\*",
+    re.IGNORECASE)
+NO_GIGGLE_CUES = re.compile(r"\b(?:no|not|never|nunca|sin|nada)\b|n't\b|[?¿]|:\s*$", re.IGNORECASE)
 COUGH_CUES = re.compile(r"\b(?:ahem|coughs?|carraspe\w*)\b|\*coughs?\*", re.IGNORECASE)
 SCOFF_CUES = re.compile(r"\b(?:p+f+t*|psh+|tsk|hmph|bah)\b", re.IGNORECASE)
 
@@ -71,6 +75,17 @@ FILLERS = {
 }
 
 
+def voice_actions(text):
+    """Write a laugh acted out between asterisks as a laugh, before Markdown is removed."""
+    return STAGE_LAUGHS.sub("jaja", text)
+
+
+def starts_hesitating(text, fillers):
+    """Whether the phrase already opens with one of the hesitations."""
+    opening: str = text.casefold()
+    return any(opening.startswith(filler.rstrip(".…").casefold()) for filler in fillers)
+
+
 def tidy(text):
     text = re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s+", " ", text)).strip()
     return re.sub(r"\.{4,}", "...", re.sub(r"^[\s,;:]+", "", text))
@@ -83,7 +98,7 @@ def pause_range(text):
 
 
 class Naturalizer:
-    """Plan the silence and embellishment that precede each phrase of one response."""
+    """Plan the silence and embellishment that precede each phrase, counting across replies."""
 
     def __init__(self, rng=None):
         self.rng = rng or random.Random()
@@ -95,18 +110,22 @@ class Naturalizer:
         self.since_sound = SOUND_SPACING
         self.laughed = False
 
-    def plan(self, text, verbatim, language=None, idle=False, prosody=None):
+    def start_reply(self):
+        """Forget the last phrase, keeping the counts that space out the embellishments."""
+        self.previous = None
+
+    def plan(self, text, verbatim, language=None, idle=False, prosody=None, serious=False):
         """Return the seconds of silence to play first and the text to synthesize."""
         previous, self.previous = self.previous, (text, verbatim)
         self.laughed = False
         energy = prosody.energy if prosody else 0.0
         gravity = prosody.gravity if prosody else 0.0
         if ENABLED and not verbatim:
-            text = self._expressions(text, energy, gravity)
-        if not ENABLED or verbatim or previous is None:
+            text = self._expressions(text, energy, gravity, serious)
+        if not ENABLED or verbatim:
             return 0.0, text
-        previous_text, _ = previous
-        pause = self.rng.uniform(*pause_range(previous_text))
+        previous_text: str = previous[0] if previous else ""
+        pause: float = self.rng.uniform(*pause_range(previous_text)) if previous else 0.0
         spoken = text
         self.since_filler += 1
         self.since_breath += 1
@@ -115,10 +134,13 @@ class Naturalizer:
         hesitation = FILLER_CHANCE * (1.0 + 0.4 * max(0.0, gravity) - 0.3 * max(0.0, energy))
         if (fillers and len(text) >= MINIMUM_FILLER_CHARACTERS
                 and self.since_filler > FILLER_SPACING
+                and not starts_hesitating(text, fillers)
                 and self.rng.random() < hesitation):
             spoken = f"{self.rng.choice(fillers)} {text}"
             pause += FILLER_PAUSE_SECONDS
             self.since_filler = 0
+        elif previous is None:
+            return 0.0, text
         elif ((len(previous_text) >= LONG_PHRASE_CHARACTERS or pause >= LONG_PAUSE_SECONDS)
                 and self.since_breath > BREATH_SPACING
                 and self.rng.random() < BREATH_CHANCE):
@@ -132,11 +154,11 @@ class Naturalizer:
             self.since_sound = 0
         return pause * (IDLE_PAUSE_SCALE if idle else 1.0), spoken
 
-    def _expressions(self, text, energy, gravity):
+    def _expressions(self, text, energy, gravity, serious):
         self.since_giggle += 1
         self.since_sound += 1
         free = self.since_sound > SOUND_SPACING
-        light = gravity < SERIOUS_GRAVITY
+        light: bool = gravity < SERIOUS_GRAVITY and not serious
         text, coughs = COUGH_CUES.subn("[cough]" if free else "", text)
         text, scoffs = SCOFF_CUES.subn("[breath]" if free and light else "", text)
         if coughs or scoffs:
@@ -151,7 +173,8 @@ class Naturalizer:
                 self.since_sound = 0
                 self.laughed = True
             return tidy(text) or text
-        if (free and LIGHT_CUES.search(text) and self.since_giggle > GIGGLE_SPACING
+        if (free and light and LIGHT_CUES.search(text) and not NO_GIGGLE_CUES.search(text)
+                and self.since_giggle > GIGGLE_SPACING
                 and gravity < GIGGLE_MAXIMUM_GRAVITY
                 and self.rng.random() < GIGGLE_CHANCE * (1.0 + 0.5 * max(0.0, energy))):
             self.since_giggle = 0

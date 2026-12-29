@@ -152,6 +152,7 @@ impl Conversing {
             Err(error) => format!("unknown ({error})"),
         };
         let saved: bool = self.save_if_asked(window, prompt);
+        self.speaker.hear(&attachments::without_contents(prompt));
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         let mut messages: Vec<_> = state.conversation.begin_turn(prompt, &now, saved);
         if let Some(message) = messages.last_mut()

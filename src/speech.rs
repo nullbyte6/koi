@@ -87,6 +87,14 @@ impl Speaker {
         }));
     }
 
+    /// Tells the server what the user said, so that the reply suits it.
+    pub fn hear(&self, text: &str) {
+        if self.lock_output().muted {
+            return;
+        }
+        let _ = self.messages.send(json!({"type": "context", "text": text}));
+    }
+
     /// Silences whatever is being said.
     pub fn stop(&self) {
         self.playing.store(false, Ordering::Relaxed);

@@ -43,6 +43,13 @@ WARM_STEMS = re.compile(
     r"\b(?:thank|great|awesome|perfect|love|glad|happy|congrat|nice|"
     r"gracias|genial|perfecto|encant|feliz|felicidades|"
     r"merci|super|danke|toll|grazie|bellissimo|obrigad|ótimo)", re.IGNORECASE)
+SERIOUS_STEMS = re.compile(
+    r"\b(?:muri[oó]|muert[eo]|falleci|funeral|luto|enferm|hospital|c[aá]ncer|accidente|"
+    r"llor|deprim|depresi|ansiedad|suicid|despid|despedid|ruptura|divorci|solo y|sola y|"
+    r"mal d[ií]a|fatal|horrible|preocupad|miedo|duele|dolor|"
+    r"died|dead|death|passed away|funeral|grief|sick|illness|hospital|cancer|accident|"
+    r"cry|depress|anxi|suicid|fired|laid off|breakup|divorce|awful|terrible|worried|scared|hurts)",
+    re.IGNORECASE)
 LAST_WORD = re.compile(r"([^\W\d_]{3,})([!?.…\s\"'»”’)\]]*)$")
 
 
@@ -64,6 +71,11 @@ NEUTRAL_LEVEL = 0.0
 
 def clamp(value, low, high):
     return max(low, min(high, value))
+
+
+def is_serious(text):
+    """Whether the text deals with something that nobody should laugh at."""
+    return bool(GRAVE_STEMS.search(text) or SERIOUS_STEMS.search(text))
 
 
 def measure(text):

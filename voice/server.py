@@ -2,7 +2,8 @@
 
 Every line sent to the server is a JSON object. {"type": "speak", "text": "..."} queues a
 sentence, optionally with the "voice" file that says it and the "level" that scales its
-samples, and {"type": "stop"} silences the current reply and starts a new one.
+samples, {"type": "context", "text": "..."} tells what the user said, so that nothing is
+laughed at when it is serious, and {"type": "stop"} silences the current reply and starts a new one.
 
 The server writes back {"type": "voice", "playing": true} when the voice starts to sound and
 the same with false once it has been quiet for a moment.
@@ -35,8 +36,8 @@ sys.path.insert(0, str(VOICE_DIRECTORY / "third_party" / "Matcha-TTS"))
 from cosyvoice.cli.cosyvoice import AutoModel
 from cosyvoice.utils.frontend_utils import contains_chinese, split_paragraph
 
-from naturalness import Naturalizer
-from prosody import ProsodyTracker
+from naturalness import Naturalizer, voice_actions
+from prosody import ProsodyTracker, is_serious
 from speech_text import SpeechNumbers, prepare_speech
 
 HOST: str = "127.0.0.1"
@@ -56,6 +57,7 @@ IDLE_SECONDS: float = 30.0
 QUIET_SECONDS: float = 0.5
 FIRST_CHUNK_TOKENS: int = 15
 FLOW_STEPS: int = 6
+SERIOUS_REPLIES: int = 2
 WARMUP_SENTENCES: tuple[str, ...] = (
     "Sure, I can do that.",
     "I found three files in your documents folder, and the newest one changed today.",
@@ -100,7 +102,7 @@ class Reply:
     def __init__(self) -> None:
         self.cancelled: threading.Event = threading.Event()
         self.numbers: SpeechNumbers = SpeechNumbers()
-        self.naturalizer: Naturalizer = Naturalizer()
+        self.serious: bool = False
         self.prosody: ProsodyTracker = ProsodyTracker()
 
 
@@ -120,6 +122,8 @@ class Voice:
         self.listeners: set[socket.socket] = set()
         self.sentences: queue.Queue[tuple[Reply, str, str]] = queue.Queue()
         self.level: float = 1.0
+        self.naturalizer: Naturalizer = Naturalizer()
+        self.serious_left: int = 0
         self.audio: queue.Queue[tuple[Reply, np.ndarray]] = queue.Queue(maxsize=4)
         threading.Thread(target=self._synthesis_loop, daemon=True).start()
         threading.Thread(target=self._playback_loop, daemon=True).start()
@@ -129,6 +133,13 @@ class Voice:
         with self.lock:
             self.level = max(0.0, level)
             self.sentences.put((self.reply, text, voice))
+
+    def hear(self, text: str) -> None:
+        """Keep the current reply and the next one serious if the user said something that is."""
+        with self.lock:
+            self.serious_left = (
+                SERIOUS_REPLIES if is_serious(text) else max(0, self.serious_left - 1))
+            self.reply.serious = self.serious_left > 0
 
     def stop(self) -> None:
         """Silence the current reply and start a new one."""
@@ -212,6 +223,7 @@ class Voice:
 
     def _synthesis_loop(self) -> None:
         """Turn queued sentences into audio until the server closes."""
+        current: Reply | None = None
         while True:
             reply: Reply
             text: str
@@ -219,6 +231,9 @@ class Voice:
             reply, text, voice = self.sentences.get()
             if reply.cancelled.is_set():
                 continue
+            if reply is not current:
+                current = reply
+                self.naturalizer.start_reply()
             try:
                 self._synthesize(reply, text, voice)
             except Exception:
@@ -226,16 +241,17 @@ class Voice:
 
     def _synthesize(self, reply: Reply, sentence: str, voice: str) -> None:
         """Queue the audio of one sentence, preceded by a natural pause."""
-        text: str = clean_markdown(sentence)
+        text: str = clean_markdown(voice_actions(sentence))
         if not any(character.isalnum() for character in text):
             return
         reply.numbers.observe(text)
         text = reply.numbers.normalize(prepare_speech(text, {}, reply.numbers.code))
+        reply.serious = reply.serious or is_serious(text)
         prosody = reply.prosody.analyze(text, False)
         pause: float
-        pause, text = reply.naturalizer.plan(
+        pause, text = self.naturalizer.plan(
             prosody.text, False, reply.numbers.code,
-            idle=self.audio.empty(), prosody=prosody)
+            idle=self.audio.empty(), prosody=prosody, serious=reply.serious)
         if pause > 0:
             silence: np.ndarray = np.zeros(
                 int(self.sample_rate * pause * prosody.pause_scale), dtype=np.float32)
@@ -315,6 +331,8 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
                         Path(str(message.get("voice", DEFAULT_VOICE))).name,
                         float(message.get("level", 1.0)))
                     spoke = True
+                elif message["type"] == "context":
+                    voice.hear(str(message["text"]))
                 elif message["type"] == "stop":
                     voice.stop()
         except (OSError, ValueError, KeyError, TypeError) as error:

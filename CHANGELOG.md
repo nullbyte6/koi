@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Update the voice to hesitate and breathe in short replies too, and to laugh at *chuckles*
+  or *risas*, but never when you or the reply talk about something serious.
 - Update the messages to be as wide as the message box, and hold Alt to drag them to any of
   the three columns of the window.
 - Fix Koi not always saving what you ask it to remember.
