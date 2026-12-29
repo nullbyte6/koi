@@ -1,0 +1,143 @@
+//! A chart of bars, lines or functions drawn inside a reply, shrunk if it is wider than the
+//! reply.
+
+import { Theme } from "theme.slint";
+
+/// A text of the drawing and its place.
+export struct PlotMark {
+    text: string,
+    x: float,
+    y: float,
+}
+
+/// The path of a series and its name.
+export struct PlotSeries {
+    name: string,
+    path: string,
+}
+
+/// A chart and the size of its drawing. With `bars` the series are filled, else stroked.
+export struct Plot {
+    title: string,
+    bars: bool,
+    width: float,
+    height: float,
+    grid: string,
+    axis: string,
+    values: [PlotMark],
+    labels: [PlotMark],
+    series: [PlotSeries],
+}
+
+/// Path drawn in the coordinates of the chart.
+component Layer inherits Path {
+    in property <Plot> plot;
+
+    viewbox-width: root.plot.width;
+    viewbox-height: root.plot.height;
+}
+
+/// Box that holds a chart, with its title and the names of its series.
+export component ChartBox inherits Rectangle {
+    in property <Plot> plot;
+
+    property <float> zoom: min(1, (root.width - 24px) / 1px / max(1, root.plot.width));
+    property <length> unit: 1px * root.zoom;
+
+    pure function shade(index: int) -> color {
+        return index == 0 ? Theme.accent : index == 1 ? Theme.gray : Theme.foreground;
+    }
+
+    height: layout.preferred-height;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.outline;
+    background: Theme.background;
+
+    layout := VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        if root.plot.title != "": Text {
+            text: root.plot.title;
+            color: Theme.foreground;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        Rectangle {
+            height: root.plot.height * root.unit;
+
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                width: root.plot.width * root.unit;
+
+                Layer {
+                    plot: root.plot;
+                    commands: root.plot.grid;
+                    stroke: Theme.outline;
+                    stroke-width: 1px;
+                }
+
+                for series[index] in root.plot.series: Layer {
+                    plot: root.plot;
+                    commands: series.path;
+                    fill: root.plot.bars ? root.shade(index) : transparent;
+                    stroke: root.plot.bars ? transparent : root.shade(index);
+                    stroke-width: 2px;
+                }
+
+                Layer {
+                    plot: root.plot;
+                    commands: root.plot.axis;
+                    stroke: Theme.gray;
+                    stroke-width: 1px;
+                }
+
+                for value in root.plot.values: Text {
+                    x: value.x * root.unit - self.width;
+                    y: value.y * root.unit - self.height / 2;
+                    text: value.text;
+                    color: Theme.gray;
+                    font-size: 11px * root.zoom;
+                }
+
+                for label in root.plot.labels: Text {
+                    x: label.x * root.unit - self.width / 2;
+                    y: label.y * root.unit - self.height / 2;
+                    text: label.text;
+                    color: Theme.gray;
+                    font-size: 11px * root.zoom;
+                }
+            }
+        }
+
+        if root.plot.series.length > 1: HorizontalLayout {
+            alignment: center;
+            spacing: 14px;
+
+            for series[index] in root.plot.series: HorizontalLayout {
+                spacing: 5px;
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Rectangle {
+                        width: 9px;
+                        height: 9px;
+                        border-radius: 2px;
+                        background: root.shade(index);
+                    }
+                }
+
+                Text {
+                    text: series.name;
+                    color: Theme.gray;
+                    font-size: 11px;
+                }
+            }
+        }
+    }
+}

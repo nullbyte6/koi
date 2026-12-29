@@ -7,6 +7,7 @@ pub mod audit;
 pub mod calculation;
 pub mod capture;
 pub mod catch_up;
+pub mod chart;
 pub mod chat;
 pub mod choices;
 pub mod disk;

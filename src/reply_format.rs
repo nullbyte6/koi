@@ -1,14 +1,18 @@
 //! Gives the interface the blocks of a reply written in Markdown, with its code colored.
 
+use koi::chart::{self, Chart, Kind, Mark, Series};
 use koi::flowchart::{self, Flowchart, Link, Node, Shape};
 use koi::highlight::{self, Role, Span};
 use koi::markdown::{self, Segment};
 use slint::{Color, ModelRc, SharedString, StyledText, StyledTextFromMarkdownError, VecModel};
 
-use crate::{Diagram, DiagramLink, DiagramNode, Reply, ReplyBlock};
+use crate::{Diagram, DiagramLink, DiagramNode, Plot, PlotMark, PlotSeries, Reply, ReplyBlock};
 
 /// Language of the code blocks that are drawn as flowcharts.
 const DIAGRAM_LANGUAGE: &str = "mermaid";
+
+/// Language of the code blocks that are drawn as charts.
+const CHART_LANGUAGE: &str = "chart";
 
 /// Colors of the theme that mark the parts of the code.
 #[derive(Clone, Copy)]
@@ -76,23 +80,28 @@ fn block(segment: Segment, colors: Colors) -> ReplyBlock {
             language,
             code,
             closed,
-        } => match drawn(&language, &code, closed) {
-            Some(diagram) => ReplyBlock {
-                is_diagram: true,
-                diagram,
-                ..ReplyBlock::default()
-            },
-            None => code_block(language, code, colors),
-        },
+        } => closed
+            .then(|| drawing(&language, &code))
+            .flatten()
+            .unwrap_or_else(|| code_block(language, code, colors)),
     }
 }
 
-/// The diagram of a finished block of code that describes a flowchart.
-fn drawn(language: &str, code: &str, closed: bool) -> Option<Diagram> {
-    if !closed || language != DIAGRAM_LANGUAGE {
-        return None;
+/// The block that draws a finished block of code describing a flowchart or a chart.
+fn drawing(language: &str, code: &str) -> Option<ReplyBlock> {
+    match language {
+        DIAGRAM_LANGUAGE => flowchart::read(code).map(|flowchart: Flowchart| ReplyBlock {
+            is_diagram: true,
+            diagram: diagram(flowchart),
+            ..ReplyBlock::default()
+        }),
+        CHART_LANGUAGE => chart::read(code).map(|chart: Chart| ReplyBlock {
+            is_chart: true,
+            plot: plot(chart),
+            ..ReplyBlock::default()
+        }),
+        _ => None,
     }
-    flowchart::read(code).map(diagram)
 }
 
 /// A block with the code colored.
@@ -106,7 +115,7 @@ fn code_block(language: String, code: String, colors: Colors) -> ReplyBlock {
     }
 }
 
-/// The chart as the interface understands it.
+/// The flowchart as the interface understands it.
 fn diagram(chart: Flowchart) -> Diagram {
     let nodes: Vec<DiagramNode> = chart
         .nodes
@@ -139,6 +148,42 @@ fn diagram(chart: Flowchart) -> Diagram {
         nodes: ModelRc::new(VecModel::from(nodes)),
         links: ModelRc::new(VecModel::from(links)),
     }
+}
+
+/// The chart as the interface understands it.
+fn plot(chart: Chart) -> Plot {
+    let series: Vec<PlotSeries> = chart
+        .series
+        .into_iter()
+        .map(|series: Series| PlotSeries {
+            name: series.name.into(),
+            path: series.path.into(),
+        })
+        .collect();
+    Plot {
+        title: chart.title.into(),
+        bars: chart.kind == Kind::Bars,
+        width: chart.width,
+        height: chart.height,
+        grid: chart.grid.into(),
+        axis: chart.axis.into(),
+        values: marks(chart.values),
+        labels: marks(chart.labels),
+        series: ModelRc::new(VecModel::from(series)),
+    }
+}
+
+/// The texts of an axis as the interface understands them.
+fn marks(marks: Vec<Mark>) -> ModelRc<PlotMark> {
+    let marks: Vec<PlotMark> = marks
+        .into_iter()
+        .map(|mark: Mark| PlotMark {
+            text: mark.text.into(),
+            x: mark.x,
+            y: mark.y,
+        })
+        .collect();
+    ModelRc::new(VecModel::from(marks))
 }
 
 /// The Markdown drawn with its format, or the `plain` text if it cannot be.

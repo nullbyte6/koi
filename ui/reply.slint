@@ -5,8 +5,10 @@ import { Palette } from "std-widgets.slint";
 import { Icon, IconButton } from "icons.slint";
 import { Theme } from "theme.slint";
 import { Diagram, DiagramBox } from "diagram.slint";
+import { Plot, ChartBox } from "chart.slint";
 
 export { Diagram, DiagramNode, DiagramLink } from "diagram.slint";
+export { Plot, PlotMark, PlotSeries } from "chart.slint";
 
 /// A stretch of a reply: formatted prose, or code with the name of its language. `text`
 /// draws either one, and `code` is the code as written.
@@ -14,6 +16,8 @@ export struct ReplyBlock {
     is-code: bool,
     is-diagram: bool,
     diagram: Diagram,
+    is-chart: bool,
+    plot: Plot,
     language: string,
     code: string,
     text: styled-text,
@@ -124,7 +128,7 @@ export component ReplyText inherits VerticalLayout {
     spacing: 8px;
 
     for block in root.blocks: VerticalLayout {
-        if !block.is-code && !block.is-diagram: StyledText {
+        if !block.is-code && !block.is-diagram && !block.is-chart: StyledText {
             width: root.width;
             text: block.text;
             default-color: Theme.foreground;
@@ -136,6 +140,11 @@ export component ReplyText inherits VerticalLayout {
         if block.is-diagram: DiagramBox {
             width: root.width;
             diagram: block.diagram;
+        }
+
+        if block.is-chart: ChartBox {
+            width: root.width;
+            plot: block.plot;
         }
 
         if block.is-code: CodeBlock {
