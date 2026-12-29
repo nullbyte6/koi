@@ -3,6 +3,7 @@
 import { Theme } from "theme.slint";
 import { Palette } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
+import { Markdown, Reply, ReplyText } from "reply.slint";
 
 /// Who or what produced a message.
 export enum EntryKind {
@@ -22,14 +23,19 @@ export struct ChatEntry {
     note: int,
 }
 
-/// Selectable text that wraps inside a rounded bubble sized to its content.
+/// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
+/// one reads it as Markdown.
 component Bubble inherits Rectangle {
     in property <string> content;
     in property <string> title;
     in property <color> text-color: Theme.foreground;
     in property <length> widest;
+    in property <bool> formatted;
 
-    width: min(max(measure.preferred-width, heading.preferred-width) + 34px, root.widest);
+    property <Reply> reply: root.formatted ? Markdown.parse(root.content) : { wide: false };
+
+    width: root.reply.wide ? root.widest
+        : min(max(measure.preferred-width, heading.preferred-width) + 34px, root.widest);
     height: layout.preferred-height;
     border-radius: 18px;
 
@@ -56,7 +62,7 @@ component Bubble inherits Rectangle {
             font-weight: 600;
         }
 
-        TextInput {
+        if !root.formatted: TextInput {
             width: root.width - 32px;
             text: root.content;
             color: root.text-color;
@@ -65,6 +71,11 @@ component Bubble inherits Rectangle {
             read-only: true;
             single-line: false;
             wrap: word-wrap;
+        }
+
+        if root.formatted: ReplyText {
+            width: root.width - 32px;
+            blocks: root.reply.blocks;
         }
     }
 }
@@ -202,6 +213,7 @@ export component Message inherits VerticalLayout {
 
         Bubble {
             content: root.entry.content;
+            formatted: root.entry.kind == EntryKind.assistant;
             title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
             widest: root.column-width - 80px;
             background: Theme.foreground.with-alpha(0.07);

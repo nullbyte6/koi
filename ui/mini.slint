@@ -5,12 +5,14 @@ import { ScrollView } from "std-widgets.slint";
 import { Fish, KoiTone, KoiWave } from "fish.slint";
 import { Icon, IconButton } from "icons.slint";
 import { PermissionCard } from "permission.slint";
+import { Markdown, ReplyText } from "reply.slint";
 import { Theme } from "theme.slint";
 import { VoiceMode } from "desk.slint";
 
 /// The koi swimming over the desktop with a card below it. Escape hides it.
 export component MiniWindow inherits Window {
     in property <string> reply;
+    in property <bool> reply-formatted;
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
@@ -95,16 +97,22 @@ export component MiniWindow inherits Window {
                 if root.reply != "": Rectangle {
                     height: min(answered.preferred-height, 220px);
 
-                    ScrollView {
+                    scroll := ScrollView {
                         content-width: self.visible-width;
 
-                        VerticalLayout {
+                        answered := VerticalLayout {
                             alignment: start;
 
-                            answered := Text {
+                            if !root.reply-formatted: Text {
+                                width: scroll.visible-width;
                                 text: root.reply;
                                 color: Theme.foreground;
                                 wrap: word-wrap;
+                            }
+
+                            if root.reply-formatted: ReplyText {
+                                width: scroll.visible-width;
+                                blocks: Markdown.parse(root.reply).blocks;
                             }
                         }
                     }

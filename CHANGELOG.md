@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-29
 
+- Add format to the replies, in both windows: bold, italics, lists and inline code, with code
+  blocks and tables in boxes that have a button to copy them. Links are shown with their
+  address. Text is selected one stretch at a time, between code blocks.
 - Add "Start with Windows" to the settings: Koi starts in the notification area when you sign
   in, so reminders, routines and Ctrl + Shift + K work without opening it. `koi --background`
   does the same by hand.

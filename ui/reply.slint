@@ -1,0 +1,125 @@
+//! A reply written in Markdown: its prose with format and its code in boxes to copy from.
+
+import { Palette } from "std-widgets.slint";
+import { Icon, IconButton } from "icons.slint";
+import { Theme } from "theme.slint";
+
+/// A stretch of a reply: formatted prose, or code with the name of its language.
+export struct ReplyBlock {
+    is-code: bool,
+    language: string,
+    code: string,
+    text: styled-text,
+}
+
+/// The blocks of a reply. A `wide` one takes all the width it is offered.
+export struct Reply {
+    wide: bool,
+    blocks: [ReplyBlock],
+}
+
+/// Turns Markdown into the blocks that draw it.
+export global Markdown {
+    pure callback parse(string) -> Reply;
+}
+
+/// Box with a piece of code, the name of its language and a button that copies it.
+component CodeBlock inherits Rectangle {
+    in property <string> language;
+    in property <string> code;
+
+    property <bool> copied;
+
+    height: layout.preferred-height;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.outline;
+    background: Theme.background;
+
+    layout := VerticalLayout {
+        padding: 6px;
+        padding-left: 12px;
+        padding-bottom: 10px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.language;
+                color: Theme.gray;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            IconButton {
+                label: root.copied ? @tr("Copied") : @tr("Copy code");
+                zoom: 0.8;
+                clicked => {
+                    source.select-all();
+                    source.copy();
+                    source.clear-selection();
+                    root.copied = true;
+                }
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: 15px;
+                    height: 15px;
+                    commands: root.copied ? "M 5 13 L 10 18 L 19 7"
+                        : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+                    color: root.copied ? Theme.accent : Theme.gray;
+                    stroke-width: 1.5px;
+                }
+            }
+        }
+
+        source := TextInput {
+            width: root.width - 24px;
+            text: root.code;
+            color: Theme.foreground;
+            font-family: "Consolas";
+            font-size: 13px;
+            selection-background-color: Palette.selection-background;
+            selection-foreground-color: Palette.selection-foreground;
+            read-only: true;
+            single-line: false;
+            wrap: word-wrap;
+        }
+    }
+
+    Timer {
+        interval: 2s;
+        running: root.copied;
+        triggered => {
+            root.copied = false;
+        }
+    }
+}
+
+/// The blocks of a reply, one below the other, with their text selectable.
+export component ReplyText inherits VerticalLayout {
+    in property <[ReplyBlock]> blocks;
+
+    spacing: 8px;
+
+    for block in root.blocks: VerticalLayout {
+        if !block.is-code: StyledText {
+            width: root.width;
+            text: block.text;
+            default-color: Theme.foreground;
+            selectable: true;
+            selection-background-color: Palette.selection-background;
+            selection-foreground-color: Palette.selection-foreground;
+        }
+
+        if block.is-code: CodeBlock {
+            width: root.width;
+            language: block.language;
+            code: block.code;
+        }
+    }
+}

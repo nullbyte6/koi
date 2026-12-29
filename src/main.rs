@@ -19,6 +19,7 @@ mod mini;
 mod narrator;
 mod notify;
 mod player_panel;
+mod reply_format;
 mod ripples;
 mod routines_page;
 mod screen;
@@ -299,6 +300,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window: AppWindow = AppWindow::new()?;
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
+    window.global::<Markdown>().on_parse(reply_format::parse);
     if let Some(message) = folder_error {
         window.set_error_text(message.into());
     }

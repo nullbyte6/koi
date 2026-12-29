@@ -349,6 +349,12 @@ msgstr "Quitar {}"
 msgid "Water ripples"
 msgstr "Ondas en el agua"
 
+msgid "Copy code"
+msgstr "Copiar código"
+
+msgid "Copied"
+msgstr "Copiado"
+
 msgid "Start with Windows"
 msgstr "Iniciar con Windows"
 

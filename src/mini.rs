@@ -15,7 +15,9 @@ use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, Weak};
 
 use crate::fish::{self, Animation};
-use crate::{AppWindow, ChatEntry, EntryKind, MiniWindow, Theme, VoiceMode, tray};
+use crate::{
+    AppWindow, ChatEntry, EntryKind, Markdown, MiniWindow, Theme, VoiceMode, reply_format, tray,
+};
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
 const SIDE_GAP: u32 = 24;
@@ -94,7 +96,10 @@ impl Mini {
 
     /// Copies what the main window shows.
     fn mirror(&self, main: &AppWindow) {
-        self.window.set_reply(latest_reply(main));
+        let reply: ChatEntry = latest_reply(main);
+        self.window
+            .set_reply_formatted(reply.kind == EntryKind::Assistant);
+        self.window.set_reply(reply.content);
         self.window.set_error_text(main.get_error_text());
         self.window.set_confirmation(main.get_confirmation());
         self.window
@@ -206,14 +211,13 @@ fn corner(native: &WinitWindow, size: PhysicalSize<u32>) -> bool {
 }
 
 /// The newest message since the last one of the user, if there is any.
-fn latest_reply(main: &AppWindow) -> SharedString {
+fn latest_reply(main: &AppWindow) -> ChatEntry {
     let entries: ModelRc<ChatEntry> = main.get_entries();
     entries
         .row_count()
         .checked_sub(1)
         .and_then(|row: usize| entries.row_data(row))
         .filter(|entry: &ChatEntry| !matches!(entry.kind, EntryKind::User | EntryKind::Voice))
-        .map(|entry: ChatEntry| entry.content)
         .unwrap_or_default()
 }
 
@@ -309,6 +313,9 @@ pub fn connect(
         hidden_for_capture: Cell::new(false),
         main_was_minimized: Cell::new(false),
     });
+    mini.window
+        .global::<Markdown>()
+        .on_parse(reply_format::parse);
     connect_controls(&mini);
 
     let shared: Rc<Mini> = mini.clone();
