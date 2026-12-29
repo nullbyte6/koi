@@ -415,6 +415,11 @@ impl Role {
         }
     }
 
+    /// Whether it reasons before answering, which only the large model does.
+    fn thinks(self) -> bool {
+        matches!(self, Self::Agent | Self::Closer)
+    }
+
     /// Tools it is offered. The router gets none of the real ones, because the small
     /// model reaches for them even to answer a greeting.
     fn tools(self) -> Vec<ToolInfo> {
@@ -450,7 +455,7 @@ async fn request_answer(
     let request: ChatMessageRequest = ChatMessageRequest::new(role.model().to_string(), messages)
         .options(options)
         .tools(role.tools())
-        .think(false);
+        .think(role.thinks());
 
     let response: OllamaResult<ChatMessageResponseStream> =
         Ollama::default().send_chat_messages_stream(request).await;
