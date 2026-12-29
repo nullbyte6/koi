@@ -37,6 +37,7 @@ export enum Switch {
     listen-for-name,
     automatic,
     welcome-back,
+    start-with-windows,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -77,6 +78,7 @@ export global Preferences {
     in property <bool> narrator;
     in property <bool> ripples;
     in property <bool> welcome-back;
+    in property <bool> starts-with-windows;
     in property <bool> listening;
 
     callback flip(Switch, bool);
@@ -413,6 +415,14 @@ component SettingsPage inherits VerticalLayout {
         checked: Preferences.ripples;
         toggled(on) => {
             Preferences.flip(Switch.ripples, on);
+        }
+    }
+
+    Toggle {
+        label: @tr("Start with Windows");
+        checked: Preferences.starts-with-windows;
+        toggled(on) => {
+            Preferences.flip(Switch.start-with-windows, on);
         }
     }
 

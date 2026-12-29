@@ -29,7 +29,8 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 
 Closing the window leaves Koi in the notification area, where the mini window shortcut,
 reminders and routines keep working. Click its icon to open it again, or quit from its menu.
-Starting Koi again shows the one already running; `koi <folder>` with another folder replaces
+Turn on **Start with Windows** in the settings to have it there from the moment you sign in,
+without opening its window. Starting Koi again shows the one already running; `koi <folder>` with another folder replaces
 it, unless it is busy.
 
 Routines only show a notification, and only while Koi is running. One missed while Koi was

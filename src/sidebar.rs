@@ -16,7 +16,7 @@ use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, Preferences, Session, SliderLimits,
-    Switch, Theme, chats, display, lock,
+    Switch, Theme, autostart, chats, display, lock,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -83,6 +83,7 @@ impl Sidebar {
         preferences.set_listening(settings.listen_for_name);
         preferences.set_automatic(settings.automatic_permissions);
         preferences.set_welcome_back(settings.welcome_back);
+        preferences.set_starts_with_windows(autostart::is_enabled());
 
         let accent_index: Option<usize> = match settings.accent.as_deref() {
             Some(CUSTOM_ACCENT) => Some(ACCENTS.len()),
@@ -276,6 +277,11 @@ pub fn connect(
     let shared: Rc<Sidebar> = sidebar.clone();
     preferences.on_flip(move |switch: Switch, on: bool| {
         if let Some(window) = handle.upgrade() {
+            if switch == Switch::StartWithWindows
+                && let Err(error) = autostart::set_enabled(on)
+            {
+                window.set_error_text(format!("Could not change the startup: {error}").into());
+            }
             shared.change(&window, |settings: &mut Settings| match switch {
                 Switch::Mute => settings.muted = on,
                 Switch::HighContrast => settings.high_contrast = on,
@@ -284,6 +290,7 @@ pub fn connect(
                 Switch::ListenForName => settings.listen_for_name = on,
                 Switch::Automatic => settings.automatic_permissions = on,
                 Switch::WelcomeBack => settings.welcome_back = on,
+                Switch::StartWithWindows => {}
             });
         }
     });

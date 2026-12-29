@@ -349,6 +349,9 @@ msgstr "Quitar {}"
 msgid "Water ripples"
 msgstr "Ondas en el agua"
 
+msgid "Start with Windows"
+msgstr "Iniciar con Windows"
+
 msgid "Tell me where I left off"
 msgstr "Decirme dónde me quedé"
 

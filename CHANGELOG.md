@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-29
 
+- Add "Start with Windows" to the settings: Koi starts in the notification area when you sign
+  in, so reminders, routines and Ctrl + Shift + K work without opening it. `koi --background`
+  does the same by hand.
 - Update the voice to hesitate and breathe in short replies too, and to laugh at *chuckles*
   or *risas*, but never when you or the reply talk about something serious.
 - Update the messages to be as wide as the message box, and hold Alt to drag them to any of
