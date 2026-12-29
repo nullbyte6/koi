@@ -98,6 +98,7 @@ export component AppWindow inherits Window {
     callback retry();
     callback rate(int, int);
     callback copy-chat();
+    callback read-aloud(int);
     callback toggle-mini();
     callback step-aside(bool);
     callback relabel-tray();
@@ -451,6 +452,9 @@ export component AppWindow inherits Window {
                                     }
                                     rate(value) => {
                                         root.rate(index, value);
+                                    }
+                                    read-aloud => {
+                                        root.read-aloud(index);
                                     }
                                     column-width: root.column-width;
                                     playing-note: root.playing-note;

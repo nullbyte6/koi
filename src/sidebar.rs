@@ -44,7 +44,6 @@ impl Sidebar {
         self.conversing.speaker.set_output(VoiceOutput {
             voice: settings.voice.clone(),
             level: settings.voice_level(),
-            muted: settings.muted,
         });
         self.apply_to_conversation(&settings);
         self.show(window, &settings);
@@ -81,7 +80,6 @@ impl Sidebar {
         preferences.set_tone_index(position(&Tone::ALL, settings.tone));
         preferences.set_length_index(position(&Length::ALL, settings.length));
         preferences.set_mode_index(position(&Mode::ALL, settings.mode));
-        preferences.set_muted(settings.muted);
         preferences.set_high_contrast(settings.high_contrast);
         preferences.set_narrator(settings.narrator);
         preferences.set_ripples(settings.ripples);
@@ -301,7 +299,6 @@ pub fn connect(
                 window.set_error_text(format!("Could not change the startup: {error}").into());
             }
             shared.change(&window, |settings: &mut Settings| match switch {
-                Switch::Mute => settings.muted = on,
                 Switch::HighContrast => settings.high_contrast = on,
                 Switch::Narrator => settings.narrator = on,
                 Switch::Ripples => settings.ripples = on,

@@ -24,6 +24,7 @@ mod notify;
 mod own_commands;
 mod player_panel;
 mod rating;
+mod read_aloud;
 mod reply_format;
 mod retry;
 mod ripples;
@@ -55,7 +56,7 @@ use koi::choices;
 use koi::folder;
 use koi::launch;
 use koi::settings::Settings;
-use koi::speech::{Sentences, Speaker, VoiceOutput};
+use koi::speech::{Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
 use koi::style::Mode;
 use koi::tools::Environment;
@@ -112,7 +113,6 @@ impl Conversing {
 
     /// Silences the voice, including the rest of a reply that is still arriving.
     fn hush(&self) {
-        lock(&self.session).sentences.mute();
         self.speaker.stop();
     }
 
@@ -123,7 +123,6 @@ impl Conversing {
         show_options(window, Vec::new());
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
-        state.sentences = Sentences::default();
         self.speaker.stop();
         state.turn
     }
@@ -197,14 +196,11 @@ impl Conversing {
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
-        let speaker: Speaker = self.speaker.clone();
-
         state.task = Some(self.runtime.spawn(async move {
             let on_event = move |event: ReplyEvent| {
                 let session: Arc<Mutex<Session>> = events_session.clone();
-                let speaker: Speaker = speaker.clone();
                 let _ = events_window.upgrade_in_event_loop(move |window: AppWindow| {
-                    apply_event(&window, &mut lock(&session), &speaker, turn, event);
+                    apply_event(&window, &mut lock(&session), turn, event);
                 });
             };
             agent.reply(messages, mode, on_event).await;
@@ -266,7 +262,6 @@ struct Session {
     confirmation: Option<oneshot::Sender<bool>>,
     question: Option<oneshot::Sender<String>>,
     wants_options: bool,
-    sentences: Sentences,
     chat: Option<i64>,
     keeper: chats::Keeper,
     mode: Mode,
@@ -320,7 +315,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         confirmation: None,
         question: None,
         wants_options: false,
-        sentences: Sentences::default(),
         chat: None,
         keeper: chats::Keeper {
             store: store.clone(),
@@ -352,7 +346,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         speaker: Speaker::start(VoiceOutput {
             voice: settings.voice.clone(),
             level: settings.voice_level(),
-            muted: settings.muted,
         }),
     };
     let settings: Rc<RefCell<Settings>> = Rc::new(RefCell::new(settings));
@@ -425,6 +418,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     retry::connect(&window, conversing.clone());
     rating::connect(&window, conversing.clone());
     copy_chat::connect(&window);
+    read_aloud::connect(&window, conversing.speaker.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =
@@ -743,13 +737,7 @@ fn show_options(window: &AppWindow, options: Vec<String>) {
 }
 
 /// Shows a reply event, ignoring those left over from a stopped turn.
-fn apply_event(
-    window: &AppWindow,
-    session: &mut Session,
-    speaker: &Speaker,
-    turn: u64,
-    event: ReplyEvent,
-) {
+fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: ReplyEvent) {
     if let ReplyEvent::StepAside(aside) = event {
         window.invoke_step_aside(aside);
         return;
@@ -761,12 +749,8 @@ fn apply_event(
         ReplyEvent::Chunk(chunk) => {
             session.conversation.append_reply(&chunk);
             append_reply(window, &chunk);
-            for sentence in session.sentences.push(&chunk) {
-                speaker.say(sentence);
-            }
         }
         ReplyEvent::Activity(text) => {
-            say_rest(session, speaker);
             push_entry(window, EntryKind::Tool, text.into());
         }
         ReplyEvent::Confirm(request) => {
@@ -774,14 +758,6 @@ fn apply_event(
             show_confirmation(window, &request.description);
         }
         ReplyEvent::Ask(request) => {
-            say_rest(session, speaker);
-            for sentence in session
-                .sentences
-                .push(&format!("{}\n", request.question.text))
-            {
-                speaker.say(sentence);
-            }
-            say_rest(session, speaker);
             push_entry(window, EntryKind::Assistant, request.question.text.into());
             show_options(window, request.question.options);
             session.question = Some(request.answer);
@@ -794,14 +770,12 @@ fn apply_event(
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::HandOver => {
-            session.sentences.restart();
             if session.conversation.discard_reply() {
                 remove_last_entry(window);
             }
             push_entry(window, EntryKind::Tool, "Switched to agent mode".into());
         }
         ReplyEvent::Finished => {
-            say_rest(session, speaker);
             let options: Vec<String> = written_options(window, session.wants_options);
             finish_turn(window, session);
             show_options(window, options);
@@ -812,13 +786,6 @@ fn apply_event(
             window.set_error_text(text.into());
             finish_turn(window, session);
         }
-    }
-}
-
-/// Speaks the text still waiting for the end of its sentence.
-fn say_rest(session: &mut Session, speaker: &Speaker) {
-    if let Some(sentence) = session.sentences.flush() {
-        speaker.say(sentence);
     }
 }
 

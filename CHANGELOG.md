@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a button to read a reply aloud. Koi no longer speaks on its own, so "Mute Koi" is gone.
 - Update the large model to reason before answering, for better results in maths and multi-step requests.
 - Add copying the whole chat, from the sidebar or the command palette.
 - Add buttons to like or dislike a reply, saved with the chat.

@@ -1,4 +1,4 @@
-//! Spoken replies: cuts the streamed text into sentences, sends them to the voice server
+//! Spoken replies: cuts a text into sentences, sends them to the voice server
 //! and hears from it when the voice is sounding.
 
 use std::io::{BufRead, BufReader, Write};
@@ -31,7 +31,6 @@ const CODE_FENCE: &str = "```";
 pub struct VoiceOutput {
     pub voice: String,
     pub level: f32,
-    pub muted: bool,
 }
 
 /// Handle to the voice server. Every call returns at once, and nothing is said
@@ -59,21 +58,14 @@ impl Speaker {
         }
     }
 
-    /// Changes how the sentences queued from now on sound. Muting silences at once.
+    /// Changes how the sentences queued from now on sound.
     pub fn set_output(&self, output: VoiceOutput) {
-        let muted: bool = output.muted;
         *self.lock_output() = output;
-        if muted {
-            self.stop();
-        }
     }
 
     /// Queues a sentence to be spoken.
     pub fn say(&self, text: String) {
         let output: VoiceOutput = self.lock_output().clone();
-        if output.muted {
-            return;
-        }
         if text.to_lowercase().contains("koi")
             && let Ok(mut named_at) = self.named_at.lock()
         {
@@ -89,9 +81,6 @@ impl Speaker {
 
     /// Tells the server what the user said, so that the reply suits it.
     pub fn hear(&self, text: &str) {
-        if self.lock_output().muted {
-            return;
-        }
         let _ = self.messages.send(json!({"type": "context", "text": text}));
     }
 
@@ -162,12 +151,11 @@ fn listen(connection: TcpStream, playing: &AtomicBool) {
     playing.store(false, Ordering::Relaxed);
 }
 
-/// Collects a streamed reply and hands it out one sentence at a time.
+/// Collects a text and hands it out one sentence at a time.
 #[derive(Default)]
 pub struct Sentences {
     pending: String,
     in_code: bool,
-    muted: bool,
 }
 
 impl Sentences {
@@ -188,17 +176,6 @@ impl Sentences {
         self.speakable(&rest)
     }
 
-    /// Forgets the unfinished sentence of a reply that will be written again.
-    pub fn restart(&mut self) {
-        self.pending.clear();
-        self.in_code = false;
-    }
-
-    /// Discards the rest of the current reply.
-    pub fn mute(&mut self) {
-        self.muted = true;
-    }
-
     /// Returns the sentence if it must be read aloud, keeping track of code blocks.
     fn speakable(&mut self, sentence: &str) -> Option<String> {
         let trimmed: &str = sentence.trim();
@@ -206,8 +183,7 @@ impl Sentences {
             self.in_code = !self.in_code;
             return None;
         }
-        let silent: bool =
-            self.muted || self.in_code || !trimmed.chars().any(char::is_alphanumeric);
+        let silent: bool = self.in_code || !trimmed.chars().any(char::is_alphanumeric);
         (!silent).then(|| trimmed.to_string())
     }
 }

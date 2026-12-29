@@ -165,14 +165,6 @@ const COMMANDS: &[Command] = &[
         },
     ),
     command(
-        "Mute or unmute Koi",
-        "Silenciar o activar a Koi",
-        |window, _| {
-            let on: bool = window.global::<Preferences>().get_muted();
-            flip(window, Switch::Mute, !on);
-        },
-    ),
-    command(
         "Water ripples on or off",
         "Ondas del agua sí o no",
         |window, _| {

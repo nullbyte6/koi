@@ -142,9 +142,6 @@ msgstr "Recuerdos, recordatorios, tareas, rutinas, registros, copias de archivos
 msgid "Memory"
 msgstr "Recuerdo"
 
-msgid "Mute Koi"
-msgstr "Silenciar a Koi"
-
 msgid "Narrator"
 msgstr "Narrador"
 
@@ -360,6 +357,9 @@ msgstr "Copiar chat"
 
 msgid "You"
 msgstr "Tú"
+
+msgid "Read aloud"
+msgstr "Leer en alto"
 
 msgid "Like"
 msgstr "Me gusta"

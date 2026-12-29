@@ -30,7 +30,6 @@ export enum Erasure {
 
 /// Setting that is either on or off.
 export enum Switch {
-    mute,
     high-contrast,
     narrator,
     ripples,
@@ -81,7 +80,6 @@ export global Preferences {
     callback change-volume(int);
     callback change-gain(int);
 
-    in property <bool> muted;
     in property <bool> high-contrast;
     in property <bool> narrator;
     in property <bool> ripples;
@@ -478,14 +476,6 @@ component VoiceSettings inherits VerticalLayout {
         value <=> Preferences.gain;
         edited(value) => {
             Preferences.change-gain(value);
-        }
-    }
-
-    Toggle {
-        label: @tr("Mute Koi");
-        checked: Preferences.muted;
-        toggled(on) => {
-            Preferences.flip(Switch.mute, on);
         }
     }
 
