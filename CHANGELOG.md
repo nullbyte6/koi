@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix the empty space below long replies, taken up by the hidden text that their copy button uses.
 - Fix the chat sliding up while a reply longer than the window arrives.
 - Add the lines where an SQL statement fails to its error.
 - When an answer has SQL that Koi did not run itself, run it afterwards and show its real result below.
