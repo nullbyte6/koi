@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix Koi asking for confirmation or only promising instead of using its tools.
+- Fix shutting down and restarting the PC, now or after a delay, and cancelling it.
 - Add a row of 8 columns inside the message box: hold Alt to drop each widget in one of
   them. The text takes the widest free space, and the box widens when the widgets need it.
 - Add asking Koi where you left off: it reads the git changes and recent files of a folder,

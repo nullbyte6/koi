@@ -486,13 +486,13 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "run_command",
-            "Run a PowerShell command in the workspace. The user must approve it.",
+            "Run a PowerShell command in the workspace. The app asks the user for approval by itself, so never ask in the chat. It also shuts down or restarts the PC, now or after a delay: to shut down run shutdown /s /t SECONDS /c 'message', and to restart run shutdown /r /t SECONDS /c 'message', where 5 minutes are 300 seconds and no delay is 0. Never add /f. shutdown /a cancels it.",
             &[("command", "string")],
             &["command"],
         ),
         definition(
             "remember",
-            "Save a lasting fact about the user, only when they ask you to remember it or state it about themselves. Never use it for reminders, events or your own actions. Set pinned to false for details only needed on request.",
+            "Save a lasting fact or preference about the user, such as how they want something done from now on, only when they ask you to remember it or state it about themselves. Never use it for reminders, events or things you have done. Set pinned to false for details only needed on request.",
             &[("content", "string"), ("pinned", "boolean")],
             &["content"],
         ),
@@ -510,7 +510,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "create_reminder",
-            "Remind the user later. Give either in_minutes, or at as 'YYYY-MM-DD HH:MM' in local time.",
+            "Remind the user later. It only shows a notification and runs nothing. Give either in_minutes, or at as 'YYYY-MM-DD HH:MM' in local time.",
             &[
                 ("content", "string"),
                 ("in_minutes", "integer"),
