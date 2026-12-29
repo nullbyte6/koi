@@ -1,0 +1,124 @@
+//! A flowchart drawn inside a reply, shrunk if it is wider than the reply.
+
+import { Theme } from "theme.slint";
+
+/// A node with its place in the drawing. A decision has the path of its diamond as
+/// `outline`.
+export struct DiagramNode {
+    label: string,
+    rounded: bool,
+    circle: bool,
+    outline: string,
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+}
+
+/// The paths of a link and its arrow head, with the place of its label.
+export struct DiagramLink {
+    line: string,
+    head: string,
+    label: string,
+    label-x: float,
+    label-y: float,
+}
+
+/// A chart and the size of its drawing.
+export struct Diagram {
+    width: float,
+    height: float,
+    nodes: [DiagramNode],
+    links: [DiagramLink],
+}
+
+/// Box that holds a chart.
+export component DiagramBox inherits Rectangle {
+    in property <Diagram> diagram;
+
+    property <float> zoom: min(1, (root.width - 24px) / 1px / max(1, root.diagram.width));
+    property <length> unit: 1px * root.zoom;
+
+    height: root.diagram.height * root.unit + 24px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.outline;
+    background: Theme.background;
+
+    drawing := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 12px;
+        width: root.diagram.width * root.unit;
+        height: root.diagram.height * root.unit;
+
+        for link in root.diagram.links: Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: root.diagram.width;
+            viewbox-height: root.diagram.height;
+            commands: link.line;
+            stroke: Theme.gray;
+            stroke-width: 1.5px;
+        }
+
+        for link in root.diagram.links: Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: root.diagram.width;
+            viewbox-height: root.diagram.height;
+            commands: link.head;
+            fill: Theme.gray;
+        }
+
+        for node in root.diagram.nodes: Rectangle {
+            x: node.x * root.unit;
+            y: node.y * root.unit;
+            width: node.width * root.unit;
+            height: node.height * root.unit;
+
+            if node.outline == "": Rectangle {
+                border-radius: node.circle ? self.width / 2 : node.rounded ? self.height / 2 : 8px;
+                border-width: 1px;
+                border-color: node.circle ? Theme.accent : Theme.outline;
+                background: Theme.surface;
+            }
+
+            if node.outline != "": Path {
+                viewbox-width: node.width;
+                viewbox-height: node.height;
+                commands: node.outline;
+                fill: Theme.surface;
+                stroke: Theme.accent;
+                stroke-width: 1.5px;
+            }
+
+            Text {
+                x: 6px;
+                width: parent.width - 12px;
+                height: parent.height;
+                text: node.label;
+                color: Theme.foreground;
+                font-size: 13px * root.zoom;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        for link in root.diagram.links: Rectangle {
+            visible: link.label != "";
+            x: link.label-x * root.unit - self.width / 2;
+            y: link.label-y * root.unit - self.height / 2;
+            width: caption.preferred-width + 8px;
+            height: caption.preferred-height + 2px;
+            border-radius: 4px;
+            background: Theme.background;
+
+            caption := Text {
+                text: link.label;
+                color: Theme.gray;
+                font-size: 11px * root.zoom;
+            }
+        }
+    }
+}

@@ -1,10 +1,14 @@
 //! Gives the interface the blocks of a reply written in Markdown, with its code colored.
 
+use koi::flowchart::{self, Flowchart, Link, Node, Shape};
 use koi::highlight::{self, Role, Span};
 use koi::markdown::{self, Segment};
 use slint::{Color, ModelRc, SharedString, StyledText, StyledTextFromMarkdownError, VecModel};
 
-use crate::{Reply, ReplyBlock};
+use crate::{Diagram, DiagramLink, DiagramNode, Reply, ReplyBlock};
+
+/// Language of the code blocks that are drawn as flowcharts.
+const DIAGRAM_LANGUAGE: &str = "mermaid";
 
 /// Colors of the theme that mark the parts of the code.
 #[derive(Clone, Copy)]
@@ -68,12 +72,72 @@ fn block(segment: Segment, colors: Colors) -> ReplyBlock {
             text: styled(&text, &text),
             ..ReplyBlock::default()
         },
-        Segment::Code { language, code } => ReplyBlock {
-            is_code: true,
-            text: styled(&colored(&language, &code, colors), &code),
-            language: language.into(),
-            code: code.into(),
+        Segment::Code {
+            language,
+            code,
+            closed,
+        } => match drawn(&language, &code, closed) {
+            Some(diagram) => ReplyBlock {
+                is_diagram: true,
+                diagram,
+                ..ReplyBlock::default()
+            },
+            None => code_block(language, code, colors),
         },
+    }
+}
+
+/// The diagram of a finished block of code that describes a flowchart.
+fn drawn(language: &str, code: &str, closed: bool) -> Option<Diagram> {
+    if !closed || language != DIAGRAM_LANGUAGE {
+        return None;
+    }
+    flowchart::read(code).map(diagram)
+}
+
+/// A block with the code colored.
+fn code_block(language: String, code: String, colors: Colors) -> ReplyBlock {
+    ReplyBlock {
+        is_code: true,
+        text: styled(&colored(&language, &code, colors), &code),
+        language: language.into(),
+        code: code.into(),
+        ..ReplyBlock::default()
+    }
+}
+
+/// The chart as the interface understands it.
+fn diagram(chart: Flowchart) -> Diagram {
+    let nodes: Vec<DiagramNode> = chart
+        .nodes
+        .into_iter()
+        .map(|node: Node| DiagramNode {
+            label: node.label.into(),
+            rounded: matches!(node.shape, Shape::Rounded | Shape::Circle),
+            circle: node.shape == Shape::Circle,
+            outline: node.outline.into(),
+            x: node.x,
+            y: node.y,
+            width: node.width,
+            height: node.height,
+        })
+        .collect();
+    let links: Vec<DiagramLink> = chart
+        .links
+        .into_iter()
+        .map(|link: Link| DiagramLink {
+            line: link.line.into(),
+            head: link.head.into(),
+            label: link.label.into(),
+            label_x: link.label_x,
+            label_y: link.label_y,
+        })
+        .collect();
+    Diagram {
+        width: chart.width,
+        height: chart.height,
+        nodes: ModelRc::new(VecModel::from(nodes)),
+        links: ModelRc::new(VecModel::from(links)),
     }
 }
 

@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add flowcharts drawn inside replies.
 - Add a stop button with a progress ring while a reply is read aloud.
 - Add readable maths formulas in replies, instead of raw TeX.
 - Update automatic mode to send calculations and proofs to the large model.

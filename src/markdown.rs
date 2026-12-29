@@ -9,7 +9,11 @@ const SPACER: &str = "\u{a0}";
 /// A stretch of a reply that is drawn in one way.
 pub enum Segment {
     Prose(String),
-    Code { language: String, code: String },
+    Code {
+        language: String,
+        code: String,
+        closed: bool,
+    },
 }
 
 /// The segments of a reply, in order. A code block left open, as while the reply is still
@@ -85,6 +89,7 @@ impl<'a> Fence<'a> {
         let block: Segment = Segment::Code {
             language: self.language.to_string(),
             code: code.join("\n"),
+            closed: end.is_some(),
         };
         (block, end.map_or(lines.len(), |end: usize| end + 1))
     }
@@ -120,6 +125,7 @@ fn read_table(lines: &[&str]) -> (Segment, usize) {
     let block: Segment = Segment::Code {
         language: String::new(),
         code: rows.join("\n"),
+        closed: true,
     };
     (block, rows.len())
 }
