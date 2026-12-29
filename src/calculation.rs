@@ -1,18 +1,19 @@
 //! Recognizes a request that takes working out, so that the large model, which reasons,
 //! answers it without depending on the small one handing it over.
 
-/// Parts of a message that ask for a calculation or a proof.
+/// Parts of a message that ask for a calculation, a proof or the solution of an exercise,
+/// written without accents.
 const REQUESTS: [&str; 16] = [
-    "resuelve",
+    "resuelv",
     "resolver",
     "calcula",
     "demuestra",
+    "ejercicio",
     "probabilidad",
-    "ecuación",
     "ecuacion",
     "derivada",
     "integral de",
-    "raíz cuadrada",
+    "raiz cuadrada",
     "solve",
     "calculate",
     "prove that",
@@ -21,16 +22,16 @@ const REQUESTS: [&str; 16] = [
     "square root",
 ];
 
-/// Parts of a question that asks for a result when the message gives numbers.
-const QUESTIONS: [&str; 8] = [
-    "cuánt",
+/// Parts of a question that asks for a result when the message gives numbers, written
+/// without accents.
+const QUESTIONS: [&str; 7] = [
     "cuant",
-    "cuál es",
     "cual es",
-    "qué velocidad",
+    "que velocidad",
     "how much",
     "how many",
     "what is",
+    "what's",
 ];
 
 /// Fewest numbers in a question for it to need working out.
@@ -38,12 +39,24 @@ const NUMBERS: usize = 2;
 
 /// Whether the message asks Koi to work something out.
 pub fn asks_for_calculation(message: &str) -> bool {
-    let text: String = message.to_lowercase();
+    let text: String = message.to_lowercase().chars().map(unaccented).collect();
     let asks: bool = REQUESTS.iter().any(|request: &&str| text.contains(request));
     let questions: bool = QUESTIONS
         .iter()
         .any(|question: &&str| text.contains(question));
     asks || (questions && count_numbers(&text) >= NUMBERS)
+}
+
+/// The vowel without its accent, so that a word is found however it is written.
+fn unaccented(letter: char) -> char {
+    match letter {
+        'á' => 'a',
+        'é' => 'e',
+        'í' => 'i',
+        'ó' => 'o',
+        'ú' => 'u',
+        other => other,
+    }
 }
 
 /// How many numbers the text writes with digits.
