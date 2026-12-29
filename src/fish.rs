@@ -459,7 +459,7 @@ impl Animation {
                     native.is_minimized() == Some(true) || native.is_visible() == Some(false);
                 (unseen, native.has_focus())
             })
-            .unwrap_or((false, true));
+            .unwrap_or((true, false));
         let background: bool = !focused && self.mood == Mood::Resting;
         minimized || (background && now - self.previous < BACKGROUND_FRAME)
     }

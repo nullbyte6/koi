@@ -5,6 +5,7 @@
 mod about;
 mod arrange;
 mod attach;
+mod autostart;
 mod chats;
 mod command_palette;
 mod display;
@@ -248,10 +249,13 @@ fn show_app_icon(window: &AppWindow) {
     }
 }
 
-/// Opens the window and runs it until the user quits.
+/// Runs Koi until the user quits, with its window open unless it starts in the background.
 fn main() -> Result<(), Box<dyn Error>> {
     let runtime: Runtime = Runtime::new()?;
-    let argument: Option<PathBuf> = std::env::args_os().nth(1).map(PathBuf::from);
+    let mut argument: Option<PathBuf> = std::env::args_os().nth(1).map(PathBuf::from);
+    let background: bool = argument
+        .take_if(|argument: &mut PathBuf| argument.as_os_str() == autostart::BACKGROUND_ARGUMENT)
+        .is_some();
     let pipe: Option<NamedPipeServer> = match runtime.block_on(instance::claim(argument.as_deref()))
     {
         instance::Claim::Only(server) => Some(server),
@@ -372,7 +376,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     start_server(&window, agent.clone(), runtime.handle());
     connect_answer(&window, session);
 
-    window.show()?;
+    if !background || _tray.is_none() {
+        window.show()?;
+    }
     let ripples: Ripples = Ripples::default();
     place_window(&window, settings, settings_path, ripples.clone())?;
     let _fish: Timer = fish::animate(&window, speaker, ripples);
@@ -380,7 +386,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Opens the window maximized and keeps its zoom, which the user changes from the keyboard.
+/// Maximizes the window once it first opens and keeps its zoom, which the user changes
+/// from the keyboard.
 fn place_window(
     window: &AppWindow,
     settings: Rc<RefCell<Settings>>,

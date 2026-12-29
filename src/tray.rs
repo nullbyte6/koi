@@ -17,16 +17,23 @@ const ICON_RESOURCE: u16 = 1;
 /// Identifiers of the menu entries, in the order of the menu.
 const ENTRIES: [&str; 3] = ["open", "mini", "quit"];
 
-/// Whether the main window has been closed into the notification area.
+/// Whether the main window is in the notification area, closed into it or never opened.
 pub fn is_hidden(window: &AppWindow) -> bool {
     window
         .window()
         .with_winit_window(|native: &WinitWindow| native.is_visible() == Some(false))
-        .unwrap_or(false)
+        .unwrap_or(true)
 }
 
 /// Brings the main window back, from the notification area or from the taskbar.
 pub fn reveal(window: &AppWindow) {
+    let never_opened: bool = window
+        .window()
+        .with_winit_window(|_: &WinitWindow| ())
+        .is_none();
+    if never_opened && let Err(error) = window.show() {
+        window.set_error_text(format!("Could not open the window: {error}").into());
+    }
     window
         .window()
         .with_winit_window(|native: &WinitWindow| native.set_visible(true));
