@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix the blank window when opening Koi after it started together with Windows.
 - Fix the buttons not showing when you ask for options: such a request goes to agent mode,
   and options that a reply writes as a list get buttons too.
 - Add questions with buttons: in agent mode Koi can ask you to choose between a few options,

@@ -2,17 +2,21 @@
 //! that its shortcut, reminders and routines keep working.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::window::Window as WinitWindow;
-use slint::{CloseRequestResponse, ComponentHandle, Model, ModelRc, SharedString, Weak};
+use slint::{CloseRequestResponse, ComponentHandle, Model, ModelRc, SharedString, Timer, Weak};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-use crate::{AppWindow, Screen, VoiceMode};
+use crate::{AppWindow, Desk, Screen, VoiceMode};
 
 /// Resource of the executable that holds the application icon.
 const ICON_RESOURCE: u16 = 1;
+
+/// Time for the key that Windows is sent to focus the window to arrive.
+const FOCUS_KEY_TIME: Duration = Duration::from_millis(200);
 
 /// Identifiers of the menu entries, in the order of the menu.
 const ENTRIES: [&str; 3] = ["open", "mini", "quit"];
@@ -27,11 +31,9 @@ pub fn is_hidden(window: &AppWindow) -> bool {
 
 /// Brings the main window back, from the notification area or from the taskbar.
 pub fn reveal(window: &AppWindow) {
-    let never_opened: bool = window
-        .window()
-        .with_winit_window(|_: &WinitWindow| ())
-        .is_none();
-    if never_opened && let Err(error) = window.show() {
+    if !window.window().is_visible()
+        && let Err(error) = window.show()
+    {
         window.set_error_text(format!("Could not open the window: {error}").into());
     }
     window
@@ -42,6 +44,18 @@ pub fn reveal(window: &AppWindow) {
         .window()
         .with_winit_window(|native: &WinitWindow| native.focus_window());
     window.invoke_focus_prompt();
+    stop_arranging_soon(window);
+}
+
+/// Ends the arranging of widgets that focusing the window can start, as it sends a press
+/// of Alt.
+fn stop_arranging_soon(window: &AppWindow) {
+    let handle: Weak<AppWindow> = window.as_weak();
+    Timer::single_shot(FOCUS_KEY_TIME, move || {
+        if let Some(window) = handle.upgrade() {
+            window.global::<Desk>().invoke_stop();
+        }
+    });
 }
 
 /// Takes the main window off the screen and the taskbar, ending what needs it in sight.
