@@ -17,9 +17,11 @@ schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 slint = { version = "1.19.1", features = ["unstable-winit-030"] }
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-onig"] }
 tokio = { version = "1.55.0", features = ["io-util", "net", "process", "rt-multi-thread", "sync", "time"] }
 tokio-stream = "0.1.19"
 tray-icon = { version = "0.29.0", default-features = false }
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-onig"] }
 whisper-rs = "0.16.0"
 windows = { version = "0.62", features = [
     "Data_Xml_Dom",
@@ -38,6 +40,3 @@ xcap = "0.11.0"
 resvg = { version = "0.49.0", default-features = false }
 slint-build = "1.19.1"
 winresource = "0.1.34"
-
-[profile.dev.package.whisper-rs-sys]
-opt-level = 3

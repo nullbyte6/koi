@@ -112,7 +112,7 @@ export component MiniWindow inherits Window {
 
                             if root.reply-formatted: ReplyText {
                                 width: scroll.visible-width;
-                                blocks: Markdown.parse(root.reply).blocks;
+                                blocks: Markdown.read(root.reply).blocks;
                             }
                         }
                     }

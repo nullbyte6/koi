@@ -32,7 +32,7 @@ component Bubble inherits Rectangle {
     in property <length> widest;
     in property <bool> formatted;
 
-    property <Reply> reply: root.formatted ? Markdown.parse(root.content) : { wide: false };
+    property <Reply> reply: root.formatted ? Markdown.read(root.content) : { wide: false };
 
     width: root.reply.wide ? root.widest
         : min(max(measure.preferred-width, heading.preferred-width) + 34px, root.widest);

@@ -16,7 +16,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 ## Features
 
 - **Local models** for conversation and tools.
-- **Readable replies:** formatted text, and code in boxes with a button to copy it.
+- **Readable replies:** formatted text, and code highlighted in boxes with a button to copy it.
 - **Voice:** dictation, voice notes and spoken replies. Say "Koi" to interrupt it.
 - **Your PC:** works with files, runs PowerShell, opens programs and looks at your screen.
 - **Web:** searches DuckDuckGo and shows photos and videos.

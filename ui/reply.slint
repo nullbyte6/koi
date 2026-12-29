@@ -1,10 +1,12 @@
-//! A reply written in Markdown: its prose with format and its code in boxes to copy from.
+//! A reply written in Markdown: its prose with format and its code, colored, in boxes to
+//! copy from.
 
 import { Palette } from "std-widgets.slint";
 import { Icon, IconButton } from "icons.slint";
 import { Theme } from "theme.slint";
 
-/// A stretch of a reply: formatted prose, or code with the name of its language.
+/// A stretch of a reply: formatted prose, or code with the name of its language. `text`
+/// draws either one, and `code` is the code as written.
 export struct ReplyBlock {
     is-code: bool,
     language: string,
@@ -18,15 +20,20 @@ export struct Reply {
     blocks: [ReplyBlock],
 }
 
-/// Turns Markdown into the blocks that draw it.
+/// Turns Markdown into the blocks that draw it, colored for the theme.
 export global Markdown {
-    pure callback parse(string) -> Reply;
+    pure callback parse(string, color, color, color) -> Reply;
+
+    public pure function read(content: string) -> Reply {
+        return root.parse(content, Theme.accent, Theme.foreground, Theme.gray);
+    }
 }
 
 /// Box with a piece of code, the name of its language and a button that copies it.
 component CodeBlock inherits Rectangle {
     in property <string> language;
     in property <string> code;
+    in property <styled-text> highlighted;
 
     property <bool> copied;
 
@@ -77,18 +84,23 @@ component CodeBlock inherits Rectangle {
             }
         }
 
-        source := TextInput {
+        StyledText {
             width: root.width - 24px;
-            text: root.code;
-            color: Theme.foreground;
-            font-family: "Consolas";
-            font-size: 13px;
+            text: root.highlighted;
+            default-color: Theme.foreground;
+            default-font-family: "Consolas";
+            default-font-size: 13px;
+            selectable: true;
             selection-background-color: Palette.selection-background;
             selection-foreground-color: Palette.selection-foreground;
-            read-only: true;
-            single-line: false;
-            wrap: word-wrap;
         }
+    }
+
+    source := TextInput {
+        visible: false;
+        text: root.code;
+        read-only: true;
+        single-line: false;
     }
 
     Timer {
@@ -120,6 +132,7 @@ export component ReplyText inherits VerticalLayout {
             width: root.width;
             language: block.language;
             code: block.code;
+            highlighted: block.text;
         }
     }
 }

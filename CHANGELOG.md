@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Add syntax highlighting to the code blocks of the replies, with syntect, in the accent color
+  and the grays of the theme.
 - Update the settings to group them as General, Replies, Permissions, Voice, Appearance and
   Accessibility.
 - Add searching the history by title or by what was said, without regard to case or accents.

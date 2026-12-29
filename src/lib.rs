@@ -8,6 +8,7 @@ pub mod capture;
 pub mod catch_up;
 pub mod chat;
 pub mod folder;
+pub mod highlight;
 pub mod launch;
 pub mod layout;
 pub mod markdown;
