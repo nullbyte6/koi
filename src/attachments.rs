@@ -51,6 +51,9 @@ impl Attachment {
             .unwrap_or_default()
             .to_string_lossy()
             .to_lowercase();
+        if path.is_dir() {
+            return Err(format!("{name}: folders cannot be attached"));
+        }
         let content: Result<Content, String> = if PICTURE_EXTENSIONS.contains(&extension.as_str()) {
             load_picture(path)
         } else {

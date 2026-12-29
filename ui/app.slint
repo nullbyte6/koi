@@ -75,6 +75,8 @@ export component AppWindow inherits Window {
     callback attach();
     callback remove-attachment(int);
     callback choose-folder();
+    callback drop-file(string);
+    callback paste-attachment() -> bool;
     callback fork();
     callback stop();
     callback answer(bool);
@@ -282,6 +284,10 @@ export component AppWindow inherits Window {
             }
             if (Desk.arranging && !event.modifiers.alt) {
                 Desk.stop();
+            }
+            if (event.modifiers.control && (event.text == "v" || event.text == "V")
+                    && prompt-box.focused && root.paste-attachment()) {
+                return accept;
             }
             if (event.modifiers.control && event.modifiers.shift
                     && (event.text == "k" || event.text == "K")) {

@@ -445,8 +445,8 @@ fn place_window(
 }
 
 /// Applies the zoom again after a monitor change resets the scale of the window, ends the
-/// arranging when the window loses the focus, as the release of Alt is then lost, and
-/// lets the mouse disturb the water.
+/// arranging when the window loses the focus, as the release of Alt is then lost, attaches
+/// the files dropped on it and lets the mouse disturb the water.
 fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripples: Ripples) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window
@@ -467,6 +467,9 @@ fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripp
                 });
             }
             if let Some(window) = window_handle.upgrade() {
+                if let WinitEvent::DroppedFile(path) = event {
+                    window.invoke_drop_file(path.to_string_lossy().as_ref().into());
+                }
                 ripples.follow(&window, event);
             }
             EventResult::Propagate

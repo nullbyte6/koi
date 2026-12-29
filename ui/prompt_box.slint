@@ -17,6 +17,7 @@ export component PromptBox inherits Rectangle {
     in property <string> recording-time;
     in property <[string]> attachments;
     out property <length> content-min-width: layout.min-width;
+    out property <bool> focused: input.has-focus;
 
     property <float> zoom: Desk.prompt-zoom;
     property <VoiceMode> mode: root.state.mode;

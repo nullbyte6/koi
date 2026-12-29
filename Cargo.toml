@@ -4,6 +4,7 @@ version = "26.12.0"
 edition = "2024"
 
 [dependencies]
+arboard = "3.7"
 base64 = "0.23.1"
 cpal = "0.18.2"
 dirs = "7.0.0"
