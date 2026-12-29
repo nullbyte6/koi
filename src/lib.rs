@@ -10,6 +10,7 @@ pub mod chat;
 pub mod choices;
 pub mod disk;
 pub mod folder;
+pub mod git;
 pub mod highlight;
 pub mod launch;
 pub mod layout;

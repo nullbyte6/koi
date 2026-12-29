@@ -1,0 +1,137 @@
+//! Card with which Koi offers to commit or push the work of a repository.
+
+import { ChoiceButton } from "permission.slint";
+import { Theme } from "theme.slint";
+
+/// What the card offers.
+export enum GitOffer {
+    none,
+    commit,
+    push,
+}
+
+/// Button of the card that was pressed.
+export enum GitAction {
+    commit,
+    commit-and-push,
+    push,
+    open-oxide,
+    dismiss,
+}
+
+/// The offer shown by the card and what the user picks in it.
+export global Git {
+    in property <GitOffer> offer;
+    in property <string> repository;
+    in property <string> branch;
+    in property <string> files;
+    in property <int> changed;
+    in property <int> ahead;
+    in property <bool> upstream;
+    in property <bool> oxide;
+    in property <bool> working;
+    in-out property <string> message;
+
+    callback act(GitAction);
+}
+
+/// The files to commit and their message, or the commits to push.
+export component GitCard inherits Rectangle {
+    height: layout.preferred-height;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.surface;
+
+    layout := VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        Text {
+            text: Git.offer == GitOffer.push
+                ? @tr("{0} · {1}: {2} commits to push", Git.repository, Git.branch, Git.ahead)
+                : @tr("{0} · {1}: {2} files to commit", Git.repository, Git.branch, Git.changed);
+            color: Theme.foreground;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+
+        if Git.offer == GitOffer.commit: Text {
+            text: Git.files;
+            color: Theme.gray;
+            font-size: 12px;
+            overflow: elide;
+        }
+
+        if Git.offer == GitOffer.commit: Rectangle {
+            height: 34px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: input.has-focus ? Theme.accent : Theme.outline;
+            background: Theme.background;
+
+            input := TextInput {
+                x: 10px;
+                width: parent.width - 20px;
+                height: parent.height;
+                text <=> Git.message;
+                enabled: !Git.working;
+                color: Theme.foreground;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.accent-foreground;
+                single-line: true;
+                vertical-alignment: center;
+                accessible-label: @tr("Commit message");
+            }
+        }
+
+        if Git.working: Text {
+            text: @tr("Working…");
+            color: Theme.gray;
+            font-size: 12px;
+        }
+
+        if !Git.working: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: @tr("Not now");
+                clicked => {
+                    Git.act(GitAction.dismiss);
+                }
+            }
+
+            if Git.oxide: ChoiceButton {
+                label: @tr("Open in Oxide");
+                clicked => {
+                    Git.act(GitAction.open-oxide);
+                }
+            }
+
+            if Git.offer == GitOffer.commit: ChoiceButton {
+                label: @tr("Commit");
+                filled: !Git.upstream;
+                clicked => {
+                    Git.act(GitAction.commit);
+                }
+            }
+
+            if Git.offer == GitOffer.commit && Git.upstream: ChoiceButton {
+                label: @tr("Commit and push");
+                filled: true;
+                clicked => {
+                    Git.act(GitAction.commit-and-push);
+                }
+            }
+
+            if Git.offer == GitOffer.push: ChoiceButton {
+                label: @tr("Push");
+                filled: true;
+                clicked => {
+                    Git.act(GitAction.push);
+                }
+            }
+        }
+    }
+}

@@ -38,6 +38,7 @@ export enum Switch {
     automatic,
     welcome-back,
     start-with-windows,
+    git-suggestions,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -78,6 +79,7 @@ export global Preferences {
     in property <bool> narrator;
     in property <bool> ripples;
     in property <bool> welcome-back;
+    in property <bool> git-suggestions;
     in property <bool> starts-with-windows;
     in-out property <string> instructions;
     callback change-instructions(string);
@@ -316,6 +318,14 @@ component GeneralSettings inherits VerticalLayout {
         checked: Preferences.welcome-back;
         toggled(on) => {
             Preferences.flip(Switch.welcome-back, on);
+        }
+    }
+
+    Toggle {
+        label: @tr("Offer to commit my work");
+        checked: Preferences.git-suggestions;
+        toggled(on) => {
+            Preferences.flip(Switch.git-suggestions, on);
         }
     }
 }

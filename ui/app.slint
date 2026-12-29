@@ -4,6 +4,7 @@ import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard } from "permission.slint";
 import { QuestionCard } from "question.slint";
+import { Git, GitAction, GitCard, GitOffer } from "git.slint";
 import { PromptBox } from "prompt_box.slint";
 import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
@@ -26,7 +27,7 @@ import { Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGrou
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Commands, Desk, EntryKind, Erasure, Fact, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, Playback, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TaskItem, Tasks, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Commands, Desk, EntryKind, Erasure, Fact, Git, GitAction, GitOffer, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, Playback, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TaskItem, Tasks, Theme, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -75,6 +76,7 @@ export component AppWindow inherits Window {
     callback attach();
     callback remove-attachment(int);
     callback choose-folder();
+    callback check-git();
     callback drop-file(string);
     callback paste-attachment() -> bool;
     callback fork();
@@ -245,7 +247,7 @@ export component AppWindow inherits Window {
     out property <length> video-width: viewer.frame-width;
     out property <length> video-height: viewer.frame-height;
     out property <bool> video-covered: root.palette-open || root.confirmation-action != ""
-        || root.question-options.length > 0;
+        || root.question-options.length > 0 || Git.offer != GitOffer.none;
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> koi-unit: max(0.75px, min(1.6px, root.height / 640));
 
@@ -474,6 +476,14 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                if Git.offer != GitOffer.none: HorizontalLayout {
+                    alignment: center;
+
+                    GitCard {
+                        width: root.column-width;
+                    }
+                }
+
                 if root.context-low && !root.busy: HorizontalLayout {
                     alignment: center;
 
@@ -668,7 +678,7 @@ export component AppWindow inherits Window {
             width: root.content-width - sidebar.covered-width;
             height: parent.height;
             visible: Screen.open >= 0 && root.confirmation-action == ""
-                && root.question-options.length == 0;
+                && root.question-options.length == 0 && Git.offer == GitOffer.none;
         }
 
         if Desk.arranging: LayoutGrid {

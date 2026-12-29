@@ -514,3 +514,33 @@ msgstr "Pista anterior"
 
 msgid "Position in the track"
 msgstr "Posición en la pista"
+
+msgid "{0} · {1}: {2} commits to push"
+msgstr "{0} · {1}: {2} commits por subir"
+
+msgid "{0} · {1}: {2} files to commit"
+msgstr "{0} · {1}: {2} archivos por confirmar"
+
+msgid "Commit message"
+msgstr "Mensaje del commit"
+
+msgid "Working…"
+msgstr "Trabajando…"
+
+msgid "Not now"
+msgstr "Ahora no"
+
+msgid "Open in Oxide"
+msgstr "Abrir en Oxide"
+
+msgid "Commit"
+msgstr "Commit"
+
+msgid "Commit and push"
+msgstr "Commit y push"
+
+msgid "Push"
+msgstr "Push"
+
+msgid "Offer to commit my work"
+msgstr "Ofrecer commits de mi trabajo"

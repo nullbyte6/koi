@@ -4,6 +4,8 @@
 
 - Attach files and pictures by dropping them on the window or pasting them with `Ctrl + V`.
 - Press the pill of the folder to choose another working folder.
+- Add offers to commit and push your work: Koi writes the message once the changes have
+  settled, or when you ask from the command palette. You can turn it off in the settings.
 - Fix long tasks ending in an error: Koi takes up to 16 steps and, if they run out, tells
   you what it found.
 - Ask Koi what fills your disk: it measures the free space and the largest folders without

@@ -255,6 +255,11 @@ const COMMANDS: &[Command] = &[
         |window, _| window.invoke_choose_folder(),
     ),
     command(
+        "Commit or push with git",
+        "Hacer commit o push con git",
+        |window, _| window.invoke_check_git(),
+    ),
+    command(
         "Open the data folder",
         "Abrir la carpeta de datos",
         |window, context| open_folder(window, &context.data),

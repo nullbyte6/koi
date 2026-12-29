@@ -19,6 +19,8 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Readable replies:** formatted text, and code highlighted in boxes with a button to copy it.
 - **Attachments:** drop files and pictures on the window, or paste them with `Ctrl + V`.
 - **Voice:** dictation, voice notes and spoken replies. Say "Koi" to interrupt it.
+- **Git:** offers to commit and push your work with a message it writes; nothing runs until you
+  press a button.
 - **Questions with buttons:** when there are a few ways to go on, pick one with a click.
 - **Your PC:** works with files, runs PowerShell, opens programs and looks at your screen.
   Press the pill of the folder to work in another one.

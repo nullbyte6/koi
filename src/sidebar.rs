@@ -86,6 +86,7 @@ impl Sidebar {
         preferences.set_listening(settings.listen_for_name);
         preferences.set_automatic(settings.automatic_permissions);
         preferences.set_welcome_back(settings.welcome_back);
+        preferences.set_git_suggestions(settings.git_suggestions);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
 
@@ -294,6 +295,7 @@ pub fn connect(
                 Switch::ListenForName => settings.listen_for_name = on,
                 Switch::Automatic => settings.automatic_permissions = on,
                 Switch::WelcomeBack => settings.welcome_back = on,
+                Switch::GitSuggestions => settings.git_suggestions = on,
                 Switch::StartWithWindows => {}
             });
         }

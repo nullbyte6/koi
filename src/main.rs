@@ -13,6 +13,7 @@ mod due;
 mod fish;
 mod folder_picker;
 mod fork;
+mod git_helper;
 mod instance;
 mod memories;
 mod memory_request;
@@ -381,6 +382,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     tasks_page::connect(&window, store.clone());
     player_panel::connect(&window);
     let _routines: Timer = routines_page::connect(&window, store.clone());
+    let _git: Timer = git_helper::connect(
+        &window,
+        conversing.clone(),
+        workspace.clone(),
+        project_file.clone(),
+        settings.clone(),
+    );
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
     connect_send(&window, conversing.clone());
