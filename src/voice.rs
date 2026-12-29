@@ -220,6 +220,7 @@ fn send_note(window: &AppWindow, voice: &Rc<Voice>, clip: Clip) {
         waveform: ModelRc::new(VecModel::from(clip.waveform(NOTE_BARS))),
         duration: clock(clip.seconds()).into(),
         note,
+        rating: 0,
     };
     voice.notes.borrow_mut().push(clip.clone());
 

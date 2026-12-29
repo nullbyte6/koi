@@ -355,6 +355,12 @@ msgstr "Copiar código"
 msgid "Copy reply"
 msgstr "Copiar respuesta"
 
+msgid "Like"
+msgstr "Me gusta"
+
+msgid "Dislike"
+msgstr "No me gusta"
+
 msgid "Retry"
 msgstr "Reintentar"
 

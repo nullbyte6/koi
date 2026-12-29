@@ -96,6 +96,7 @@ export component AppWindow inherits Window {
     callback cancel-recording();
     callback toggle-playback(int);
     callback retry();
+    callback rate(int, int);
     callback toggle-mini();
     callback step-aside(bool);
     callback relabel-tray();
@@ -445,6 +446,9 @@ export component AppWindow inherits Window {
                                     streaming: root.busy && index == root.entries.length - 1;
                                     retry => {
                                         root.retry();
+                                    }
+                                    rate(value) => {
+                                        root.rate(index, value);
                                     }
                                     column-width: root.column-width;
                                     playing-note: root.playing-note;

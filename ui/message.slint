@@ -21,6 +21,7 @@ export struct ChatEntry {
     waveform: [float],
     duration: string,
     note: int,
+    rating: int,
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
@@ -169,14 +170,16 @@ component VoiceNote inherits Rectangle {
     }
 }
 
-/// Buttons that act on a reply: copy it and, on the latest one, generate it again.
+/// Buttons that act on a reply: copy it, rate it and, on the latest one, generate it again.
 component ReplyActions inherits HorizontalLayout {
     in property <string> content;
     in property <bool> retryable;
+    in property <int> rating;
 
     property <bool> copied;
 
     callback retry();
+    callback rate(int);
 
     alignment: start;
     spacing: 2px;
@@ -199,6 +202,44 @@ component ReplyActions inherits HorizontalLayout {
             commands: root.copied ? "M 5 13 L 10 18 L 19 7"
                 : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
             color: root.copied ? Theme.accent : Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+
+    IconButton {
+        label: @tr("Like");
+        zoom: 0.8;
+        clicked => {
+            root.rate(1);
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            commands: "M 3 11 L 7 11 L 7 20 L 3 20 Z M 7 11 L 11 4 C 13 3 15 5 14 7 L 13 10 L 19 10 C 21 10 21 12 21 13 L 19 19 C 18 20 18 20 16 20 L 7 20";
+            color: root.rating == 1 ? Theme.accent : Theme.gray;
+            fill: root.rating == 1 ? Theme.accent : transparent;
+            stroke-width: 1.5px;
+        }
+    }
+
+    IconButton {
+        label: @tr("Dislike");
+        zoom: 0.8;
+        clicked => {
+            root.rate(-1);
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            commands: "M 3 13 L 7 13 L 7 4 L 3 4 Z M 7 13 L 11 20 C 13 21 15 19 14 17 L 13 14 L 19 14 C 21 14 21 12 21 11 L 19 5 C 18 4 18 4 16 4 L 7 4";
+            color: root.rating == -1 ? Theme.accent : Theme.gray;
+            fill: root.rating == -1 ? Theme.accent : transparent;
             stroke-width: 1.5px;
         }
     }
@@ -248,6 +289,7 @@ export component Message inherits VerticalLayout {
 
     callback toggle-playback(int);
     callback retry();
+    callback rate(int);
 
     if root.entry.kind == EntryKind.voice: HorizontalLayout {
         alignment: end;
@@ -301,7 +343,11 @@ export component Message inherits VerticalLayout {
                 }
 
                 if root.entry.kind == EntryKind.assistant: ReplyActions {
-                    visible: hover.has-hover && !root.streaming;
+                    visible: (hover.has-hover || root.entry.rating != 0) && !root.streaming;
+                    rating: root.entry.rating;
+                    rate(value) => {
+                        root.rate(value);
+                    }
                     content: root.entry.content;
                     retryable: root.retryable;
                     retry => {

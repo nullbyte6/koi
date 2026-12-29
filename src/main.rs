@@ -22,6 +22,7 @@ mod narrator;
 mod notify;
 mod own_commands;
 mod player_panel;
+mod rating;
 mod reply_format;
 mod retry;
 mod ripples;
@@ -421,6 +422,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         settings.clone(),
     );
     retry::connect(&window, conversing.clone());
+    rating::connect(&window);
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =
