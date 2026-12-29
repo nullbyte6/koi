@@ -7,6 +7,7 @@ use ollama_rs::generation::images::Image;
 use tokio::sync::oneshot;
 
 use crate::attachments;
+use crate::calculation;
 use crate::media::Screen;
 use crate::question::{self, Question};
 use crate::store::Memory;
@@ -27,6 +28,28 @@ const SAVED_NOTE: &str = "\n[This message is already saved in memory. Do not cal
 
 /// How the message of a turn starts, which tells it apart from other messages of the user.
 const TURN_PREFIX: &str = "[Current date and time: ";
+
+/// What the user wrote in a message, without the date and notes that travel with a turn.
+fn prompt_of(content: &str) -> &str {
+    if !content.starts_with(TURN_PREFIX) {
+        return content;
+    }
+    content
+        .split_once("\n\n")
+        .map_or(content, |(_, prompt): (&str, &str)| prompt)
+}
+
+/// Whether any prompt of the chat asked to work something out. The prompts that follow it
+/// are taken to be about the same exercise, though they seldom say so.
+pub fn holds_calculation(messages: &[ChatMessage]) -> bool {
+    messages
+        .iter()
+        .filter(|message: &&ChatMessage| matches!(message.role, MessageRole::User))
+        .any(|message: &ChatMessage| {
+            let prompt: &str = prompt_of(&message.content);
+            calculation::asks_for_calculation(&attachments::without_contents(prompt))
+        })
+}
 
 /// A turn taken back so that its reply can be generated again.
 pub struct Retry {
@@ -268,11 +291,7 @@ impl Conversation {
             .count();
         self.history.truncate(start + 1);
         self.pending_reply.clear();
-        let content: &str = &self.history[start].content;
-        let prompt: String = content
-            .split_once("\n\n")
-            .map_or(content, |(_, prompt): (&str, &str)| prompt)
-            .to_string();
+        let prompt: String = prompt_of(&self.history[start].content).to_string();
         Some(Retry {
             messages: self.history.clone(),
             prompt,

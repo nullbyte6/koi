@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix follow-up questions about an exercise going to the small model.
 - Add a notice while the large model reasons before answering.
 - Fix hard exercises leaving the large model reasoning without ever answering.
 - Update `release.bat` to run from any folder on any PC with the repository.

@@ -50,9 +50,8 @@ use koi::agent::{Agent, CONTEXT_TOKENS};
 use koi::attachments::{self, Attachment};
 use koi::audio::Clip;
 use koi::audit::AuditLog;
-use koi::calculation;
 use koi::catch_up;
-use koi::chat::{Conversation, ReplyEvent};
+use koi::chat::{self, Conversation, ReplyEvent};
 use koi::choices;
 use koi::folder;
 use koi::launch;
@@ -190,8 +189,7 @@ impl Conversing {
             message.content.push_str(choices::NOTE);
             mode = Mode::Agent;
         }
-        let calculation: bool =
-            calculation::asks_for_calculation(&attachments::without_contents(prompt));
+        let calculation: bool = chat::holds_calculation(&messages);
         if mode == Mode::Automatic && calculation {
             mode = Mode::Agent;
         }
