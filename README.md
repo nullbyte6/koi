@@ -17,7 +17,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 
 - **Local models** for conversation and tools.
 - **Readable replies:** formatted text, and code highlighted in boxes with a button to copy it, maths formulas,
-  flowcharts and charts drawn in place.
+  flowcharts and charts drawn in place, with sliders that move and animate functions.
 - **Attachments:** drop files and pictures on the window, or paste them with `Ctrl + V`.
 - **Voice:** dictation, voice notes and a button that reads a reply aloud. Say "Koi" to interrupt it.
 - **Your koi:** choose its shape, spots, size, speed and how it swims.

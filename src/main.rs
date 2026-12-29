@@ -337,6 +337,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let entries: ModelRc<ChatEntry> = ModelRc::new(VecModel::<ChatEntry>::default());
     window.set_entries(entries);
     window.global::<Markdown>().on_parse(reply_format::parse);
+    window.global::<Charts>().on_draw(reply_format::redraw);
     if let Some(message) = folder_error {
         window.set_error_text(message.into());
     }

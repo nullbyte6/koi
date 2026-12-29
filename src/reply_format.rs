@@ -1,12 +1,14 @@
 //! Gives the interface the blocks of a reply written in Markdown, with its code colored.
 
-use koi::chart::{self, Chart, Kind, Mark, Series};
+use koi::chart::{self, Chart, Kind, Mark, Parameter, Series};
 use koi::flowchart::{self, Flowchart, Link, Node, Shape};
 use koi::highlight::{self, Role, Span};
 use koi::markdown::{self, Segment};
 use slint::{Color, ModelRc, SharedString, StyledText, StyledTextFromMarkdownError, VecModel};
 
-use crate::{Diagram, DiagramLink, DiagramNode, Plot, PlotMark, PlotSeries, Reply, ReplyBlock};
+use crate::{
+    Diagram, DiagramLink, DiagramNode, Plot, PlotMark, PlotParameter, PlotSeries, Reply, ReplyBlock,
+};
 
 /// Language of the code blocks that are drawn as flowcharts.
 const DIAGRAM_LANGUAGE: &str = "mermaid";
@@ -95,9 +97,9 @@ fn drawing(language: &str, code: &str) -> Option<ReplyBlock> {
             diagram: diagram(flowchart),
             ..ReplyBlock::default()
         }),
-        CHART_LANGUAGE => chart::read(code).map(|chart: Chart| ReplyBlock {
+        CHART_LANGUAGE => chart::read(code, &[]).map(|chart: Chart| ReplyBlock {
             is_chart: true,
-            plot: plot(chart),
+            plot: plot(code, chart),
             ..ReplyBlock::default()
         }),
         _ => None,
@@ -150,8 +152,16 @@ fn diagram(chart: Flowchart) -> Diagram {
     }
 }
 
-/// The chart as the interface understands it.
-fn plot(chart: Chart) -> Plot {
+/// The chart of `code` with its parameters moved to these values.
+pub fn redraw(code: SharedString, first: f32, second: f32, third: f32) -> Plot {
+    let chosen: [f64; 3] = [first.into(), second.into(), third.into()];
+    chart::read(&code, &chosen)
+        .map(|chart: Chart| plot(&code, chart))
+        .unwrap_or_default()
+}
+
+/// The chart as the interface understands it, with the code that draws it.
+fn plot(code: &str, chart: Chart) -> Plot {
     let series: Vec<PlotSeries> = chart
         .series
         .into_iter()
@@ -160,7 +170,19 @@ fn plot(chart: Chart) -> Plot {
             path: series.path.into(),
         })
         .collect();
+    let parameters: Vec<PlotParameter> = chart
+        .parameters
+        .into_iter()
+        .map(|parameter: Parameter| PlotParameter {
+            name: parameter.name.into(),
+            from: parameter.from as f32,
+            to: parameter.to as f32,
+            value: parameter.value as f32,
+        })
+        .collect();
     Plot {
+        code: code.into(),
+        parameters: ModelRc::new(VecModel::from(parameters)),
         title: chart.title.into(),
         bars: chart.kind == Kind::Bars,
         width: chart.width,

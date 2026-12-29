@@ -6,10 +6,14 @@ const DEPTH: usize = 32;
 /// A function of one number that a formula may call, such as `sin`.
 type Mathematical = fn(f64) -> f64;
 
+/// Letters that are taken as parameters when a formula uses them.
+const PARAMETER_LETTERS: &str = "abckmnt";
+
 /// A formula ready to be computed.
 pub enum Expression {
     Number(f64),
     Variable,
+    Parameter(usize),
     Negative(Box<Expression>),
     Operation(Operator, Box<Expression>, Box<Expression>),
     Function(Mathematical, Box<Expression>),
@@ -26,8 +30,9 @@ pub enum Operator {
 }
 
 impl Expression {
-    /// The formula written in `text`, or none if it cannot be read.
-    pub fn parse(text: &str) -> Option<Self> {
+    /// The formula written in `text`, or none if it cannot be read. `parameters` are the
+    /// letters known to stand for one, and those the formula adds are appended to them.
+    pub fn parse(text: &str, parameters: &mut Vec<String>) -> Option<Self> {
         let text: String = text
             .replace('²', "^2")
             .replace('³', "^3")
@@ -36,7 +41,8 @@ impl Expression {
             .replace('−', "-")
             .replace('π', "pi")
             .to_lowercase();
-        let mut reader: Reader = Reader {
+        let mut reader: Reader<'_> = Reader {
+            parameters,
             characters: text.chars().filter(|next: &char| *next != ' ').collect(),
             position: 0,
             depth: 0,
@@ -45,15 +51,17 @@ impl Expression {
         (reader.position == reader.characters.len()).then_some(expression)
     }
 
-    /// Value of the formula at `x`, which is not finite where it has none.
-    pub fn at(&self, x: f64) -> f64 {
+    /// Value of the formula at `x` with these values of its parameters, which is not
+    /// finite where it has none.
+    pub fn at(&self, x: f64, parameters: &[f64]) -> f64 {
         match self {
             Self::Number(number) => *number,
             Self::Variable => x,
-            Self::Negative(inner) => -inner.at(x),
-            Self::Function(function, inner) => function(inner.at(x)),
+            Self::Parameter(index) => parameters.get(*index).copied().unwrap_or(f64::NAN),
+            Self::Negative(inner) => -inner.at(x, parameters),
+            Self::Function(function, inner) => function(inner.at(x, parameters)),
             Self::Operation(operator, left, right) => {
-                let (left, right): (f64, f64) = (left.at(x), right.at(x));
+                let (left, right): (f64, f64) = (left.at(x, parameters), right.at(x, parameters));
                 match operator {
                     Operator::Add => left + right,
                     Operator::Subtract => left - right,
@@ -67,13 +75,14 @@ impl Expression {
 }
 
 /// Position while a formula is read.
-struct Reader {
+struct Reader<'a> {
+    parameters: &'a mut Vec<String>,
     characters: Vec<char>,
     position: usize,
     depth: usize,
 }
 
-impl Reader {
+impl Reader<'_> {
     /// The character that comes next.
     fn next(&self) -> Option<char> {
         self.characters.get(self.position).copied()
@@ -152,7 +161,7 @@ impl Reader {
         ))
     }
 
-    /// A number, `x`, a constant, a function or a formula in parentheses.
+    /// A number, `x`, a parameter, a constant, a function or a formula in parentheses.
     fn value(&mut self) -> Option<Expression> {
         if self.take('(') {
             let inner: Expression = self.sum()?;
@@ -180,7 +189,7 @@ impl Reader {
         digits.parse().ok().map(Expression::Number)
     }
 
-    /// The variable, a constant or a function with its argument.
+    /// The variable, a constant, a function with its argument or a parameter.
     fn named(&mut self) -> Option<Expression> {
         if self.word("x") {
             return Some(Expression::Variable);
@@ -207,8 +216,29 @@ impl Reader {
                 return Some(Expression::Function(function, Box::new(argument)));
             }
         }
-        self.word("e")
-            .then_some(Expression::Number(std::f64::consts::E))
+        if self.word("e") {
+            return Some(Expression::Number(std::f64::consts::E));
+        }
+        self.parameter()
+    }
+
+    /// The parameter that comes next, which is added to the known ones if it is new.
+    fn parameter(&mut self) -> Option<Expression> {
+        let letter: char = self.next()?;
+        let known: Option<usize> = self
+            .parameters
+            .iter()
+            .position(|name: &String| name.chars().eq([letter]));
+        let index: usize = match known {
+            Some(index) => index,
+            None if PARAMETER_LETTERS.contains(letter) => {
+                self.parameters.push(letter.to_string());
+                self.parameters.len() - 1
+            }
+            None => return None,
+        };
+        self.position += 1;
+        Some(Expression::Parameter(index))
     }
 
     /// Moves past `word` if it comes next.

@@ -1,6 +1,7 @@
 //! A chart of bars, lines or functions drawn inside a reply, shrunk if it is wider than the
-//! reply.
+//! reply. The parameters of the functions are moved by hand or animated.
 
+import { Icon, IconButton } from "icons.slint";
 import { Theme } from "theme.slint";
 
 /// A text of the drawing and its place.
@@ -16,8 +17,19 @@ export struct PlotSeries {
     path: string,
 }
 
+/// A number of the functions that is moved between `from` and `to`.
+export struct PlotParameter {
+    name: string,
+    from: float,
+    to: float,
+    value: float,
+}
+
 /// A chart and the size of its drawing. With `bars` the series are filled, else stroked.
+/// `code` is what the chart was read from.
 export struct Plot {
+    code: string,
+    parameters: [PlotParameter],
     title: string,
     bars: bool,
     width: float,
@@ -27,6 +39,137 @@ export struct Plot {
     values: [PlotMark],
     labels: [PlotMark],
     series: [PlotSeries],
+}
+
+/// Draws a chart again with its parameters moved to these values.
+export global Charts {
+    pure callback draw(string, float, float, float) -> Plot;
+}
+
+/// Track of a parameter with its value and a button that animates it. Time starts over at
+/// the end and any other parameter goes back and forth.
+component ParameterSlider inherits HorizontalLayout {
+    in property <PlotParameter> parameter;
+    in property <float> value;
+
+    callback moved(float);
+
+    property <bool> playing;
+    property <float> direction: 1;
+    property <float> span: root.parameter.to - root.parameter.from;
+    property <float> fraction: clamp((root.value - root.parameter.from) / max(0.000001, root.span), 0, 1);
+
+    function advance() {
+        if (root.parameter.name == "t") {
+            root.moved(root.value >= root.parameter.to ? root.parameter.from
+                : min(root.parameter.to, root.value + root.span / 100));
+            return;
+        }
+        if (root.value >= root.parameter.to) {
+            root.direction = -1;
+        }
+        if (root.value <= root.parameter.from) {
+            root.direction = 1;
+        }
+        root.moved(clamp(root.value + root.direction * root.span / 100,
+            root.parameter.from, root.parameter.to));
+    }
+
+    spacing: 8px;
+
+    IconButton {
+        label: root.playing ? @tr("Pause") : @tr("Animate");
+        zoom: 0.8;
+        clicked => {
+            root.playing = !root.playing;
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            commands: root.playing ? "M 8 5 L 8 19 M 16 5 L 16 19" : "M 8 5 L 19 12 L 8 19 Z";
+            color: root.playing ? Theme.accent : Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+
+    Text {
+        width: 76px;
+        text: root.parameter.name + " = " + round(root.value * 100) / 100;
+        color: Theme.foreground;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+
+    Rectangle {
+        horizontal-stretch: 1;
+        height: 24px;
+        accessible-role: slider;
+        accessible-label: root.parameter.name;
+        accessible-value: root.value;
+        accessible-value-minimum: root.parameter.from;
+        accessible-value-maximum: root.parameter.to;
+        accessible-action-increment => {
+            root.moved(min(root.parameter.to, root.value + root.span / 20));
+        }
+        accessible-action-decrement => {
+            root.moved(max(root.parameter.from, root.value - root.span / 20));
+        }
+
+        track := Rectangle {
+            x: 8px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 16px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.foreground.with-alpha(0.15);
+
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.fraction;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+        }
+
+        Rectangle {
+            x: track.x + track.width * root.fraction - self.width / 2;
+            y: (parent.height - self.height) / 2;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            background: Theme.accent;
+        }
+
+        touch := TouchArea {
+            function drag() {
+                root.playing = false;
+                root.moved(root.parameter.from
+                    + clamp((self.mouse-x - track.x) / track.width, 0, 1) * root.span);
+            }
+
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    self.drag();
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    self.drag();
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 40ms;
+        running: root.playing;
+        triggered => {
+            root.advance();
+        }
+    }
 }
 
 /// Path drawn in the coordinates of the chart.
@@ -41,11 +184,22 @@ component Layer inherits Path {
 export component ChartBox inherits Rectangle {
     in property <Plot> plot;
 
+    property <bool> redrawn;
+    property <Plot> latest;
+    property <Plot> shown: root.redrawn ? root.latest : root.plot;
     property <float> zoom: min(1, (root.width - 24px) / 1px / max(1, root.plot.width));
     property <length> unit: 1px * root.zoom;
 
     pure function shade(index: int) -> color {
         return index == 0 ? Theme.accent : index == 1 ? Theme.gray : Theme.foreground;
+    }
+
+    function move(index: int, value: float) {
+        root.latest = Charts.draw(root.plot.code,
+            index == 0 ? value : root.shown.parameters[0].value,
+            index == 1 ? value : root.shown.parameters[1].value,
+            index == 2 ? value : root.shown.parameters[2].value);
+        root.redrawn = true;
     }
 
     height: layout.preferred-height;
@@ -76,12 +230,12 @@ export component ChartBox inherits Rectangle {
 
                 Layer {
                     plot: root.plot;
-                    commands: root.plot.grid;
+                    commands: root.shown.grid;
                     stroke: Theme.outline;
                     stroke-width: 1px;
                 }
 
-                for series[index] in root.plot.series: Layer {
+                for series[index] in root.shown.series: Layer {
                     plot: root.plot;
                     commands: series.path;
                     fill: root.plot.bars ? root.shade(index) : transparent;
@@ -91,7 +245,7 @@ export component ChartBox inherits Rectangle {
 
                 Layer {
                     plot: root.plot;
-                    commands: root.plot.axis;
+                    commands: root.shown.axis;
                     stroke: Theme.gray;
                     stroke-width: 1px;
                 }
@@ -111,6 +265,14 @@ export component ChartBox inherits Rectangle {
                     color: Theme.gray;
                     font-size: 11px * root.zoom;
                 }
+            }
+        }
+
+        for parameter[index] in root.plot.parameters: ParameterSlider {
+            parameter: parameter;
+            value: root.shown.parameters[index].value;
+            moved(value) => {
+                root.move(index, value);
             }
         }
 

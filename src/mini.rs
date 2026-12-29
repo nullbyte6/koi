@@ -17,7 +17,8 @@ use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer,
 
 use crate::fish::{self, Animation};
 use crate::{
-    AppWindow, ChatEntry, EntryKind, Markdown, MiniWindow, Theme, VoiceMode, reply_format, tray,
+    AppWindow, Charts, ChatEntry, EntryKind, Markdown, MiniWindow, Theme, VoiceMode, reply_format,
+    tray,
 };
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
@@ -328,6 +329,7 @@ pub fn connect(
     mini.window
         .global::<Markdown>()
         .on_parse(reply_format::parse);
+    mini.window.global::<Charts>().on_draw(reply_format::redraw);
     connect_controls(&mini);
 
     let shared: Rc<Mini> = mini.clone();

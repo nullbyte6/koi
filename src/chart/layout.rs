@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use super::parse::{Data, Values};
-use super::{Chart, Kind, Mark, Series};
+use super::{Chart, Kind, Mark, Parameter, Series};
 
 /// Size of the whole drawing.
 const WIDTH: f64 = 460.0;
@@ -82,9 +82,18 @@ pub fn arrange(data: Data) -> Chart {
     line(&mut axis, (plot.left, base), (WIDTH - RIGHT, base));
     line(&mut axis, (plot.left, TOP), (plot.left, HEIGHT - BOTTOM));
 
+    let mut parameters: Vec<Parameter> = Vec::new();
     let (labels, series): (Vec<Mark>, Vec<Series>) = match data.values {
         Values::Listed { labels, series } => listed(&plot, data.kind, labels, series),
-        Values::Functions { range, series } => functions(&plot, range, series),
+        Values::Functions {
+            range,
+            series,
+            parameters: moved,
+            reach: _,
+        } => {
+            parameters = moved;
+            functions(&plot, range, series)
+        }
     };
     Chart {
         title: data.title,
@@ -96,6 +105,7 @@ pub fn arrange(data: Data) -> Chart {
         values,
         labels,
         series,
+        parameters,
     }
 }
 
@@ -106,12 +116,7 @@ fn span(data: &Data) -> (f64, f64) {
             .iter()
             .flat_map(|(_, values): &(String, Vec<f64>)| values.iter().copied())
             .collect(),
-        Values::Functions { series, .. } => series
-            .iter()
-            .flat_map(|(_, points): &(String, Vec<(f64, f64)>)| points)
-            .map(|(_, y): &(f64, f64)| *y)
-            .filter(|y: &f64| y.is_finite())
-            .collect(),
+        Values::Functions { reach, .. } => reach.clone(),
     };
     numbers.sort_by(f64::total_cmp);
     let at = |part: f64| -> f64 { numbers[((numbers.len() - 1) as f64 * part) as usize] };

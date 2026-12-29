@@ -3,7 +3,8 @@
 //!
 //! A block holds one setting per line: `type: bar` or `type: line`, `title: …`,
 //! `labels: a, b, c`, and then either one `name: 1, 2, 3` line per series or one `y = …`
-//! line per function, whose range is `x: -5..5`.
+//! line per function, whose range is `x: -5..5`. A line such as `a: -3..3` gives the
+//! functions a parameter that the user moves.
 
 mod expression;
 mod layout;
@@ -30,6 +31,15 @@ pub struct Series {
     pub path: String,
 }
 
+/// A number of the functions that the user moves between `from` and `to`.
+#[derive(Clone)]
+pub struct Parameter {
+    pub name: String,
+    pub from: f64,
+    pub to: f64,
+    pub value: f64,
+}
+
 /// A chart ready to be drawn.
 pub struct Chart {
     pub title: String,
@@ -41,9 +51,12 @@ pub struct Chart {
     pub values: Vec<Mark>,
     pub labels: Vec<Mark>,
     pub series: Vec<Series>,
+    pub parameters: Vec<Parameter>,
 }
 
-/// The chart that `code` describes, or none if it cannot be drawn.
-pub fn read(code: &str) -> Option<Chart> {
-    parse::data(code).map(layout::arrange)
+/// The chart that `code` describes, or none if it cannot be drawn. `chosen` holds the
+/// values of the first parameters, in the order they are written; the others start at
+/// their own.
+pub fn read(code: &str, chosen: &[f64]) -> Option<Chart> {
+    parse::data(code, chosen).map(layout::arrange)
 }

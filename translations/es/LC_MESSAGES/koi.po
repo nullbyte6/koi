@@ -631,3 +631,6 @@ msgstr "Un mensaje, o > y un comando"
 
 msgid "Add command"
 msgstr "Añadir comando"
+
+msgid "Animate"
+msgstr "Animar"
