@@ -1,0 +1,100 @@
+//! What Koi is doing while a reply is on its way.
+
+import { Theme } from "theme.slint";
+
+/// A spinning wheel with the current step and the time spent on it, above the latest of
+/// the reasoning of the model, which a click hides. The count starts when it appears.
+export component Working inherits VerticalLayout {
+    in property <string> activity;
+    in property <string> thought;
+    in property <bool> writing;
+
+    property <int> seconds;
+    property <bool> open: true;
+    property <string> step: root.activity != "" ? root.activity
+        : root.writing ? @tr("Writing")
+        : root.thought != "" ? @tr("Thinking") : @tr("Working");
+    property <string> spent: root.seconds < 60 ? root.seconds + " s"
+        : floor(root.seconds / 60) + " min " + mod(root.seconds, 60) + " s";
+
+    padding-left: 40px;
+    spacing: 4px;
+
+    Timer {
+        interval: 1s;
+        running: true;
+        triggered => {
+            root.seconds += 1;
+        }
+    }
+
+    header := TouchArea {
+        height: 20px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.step;
+        accessible-action-default => {
+            root.open = !root.open;
+        }
+        clicked => {
+            root.open = !root.open;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+
+            VerticalLayout {
+                alignment: center;
+
+                Path {
+                    property <angle> turn: animation-tick() / 900ms * 360deg;
+
+                    width: 14px;
+                    height: 14px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: "M " + (12 + 9 * cos(self.turn)) + " " + (12 + 9 * sin(self.turn))
+                        + " A 9 9 0 1 1 " + (12 + 9 * cos(self.turn + 260deg)) + " "
+                        + (12 + 9 * sin(self.turn + 260deg));
+                    fill: transparent;
+                    stroke: Theme.accent;
+                    stroke-width: 2px;
+                }
+            }
+
+            Text {
+                width: min(self.preferred-width, root.width - 130px);
+                text: root.step;
+                color: Theme.foreground;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.spent;
+                color: Theme.gray;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if root.open && root.thought != "": HorizontalLayout {
+        spacing: 10px;
+
+        Rectangle {
+            width: 2px;
+            background: Theme.accent;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.thought;
+            color: Theme.gray;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}

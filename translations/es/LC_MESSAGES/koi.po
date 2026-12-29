@@ -649,3 +649,12 @@ msgstr "Animar"
 
 msgid "took {}"
 msgstr "tardó {}"
+
+msgid "Writing"
+msgstr "Escribiendo"
+
+msgid "Thinking"
+msgstr "Pensando"
+
+msgid "Working"
+msgstr "Trabajando"

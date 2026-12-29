@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a spinner with the current step, the time spent and the latest reasoning while a reply is on its way, in place of the reasoning notice.
 - Add the time of each reply and how long it took, next to its buttons.
 - Add the prompt box in the middle of an empty chat, which slides to its place with the first message.
 - Update the koi to keep its full color behind the messages, and make the reply bubbles opaque.

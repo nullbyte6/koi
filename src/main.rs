@@ -23,6 +23,7 @@ mod narrator;
 mod notify;
 mod own_commands;
 mod player_panel;
+mod progress;
 mod rating;
 mod read_aloud;
 mod reply_format;
@@ -125,6 +126,7 @@ impl Conversing {
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
         state.turn_started = Some(Instant::now());
+        state.progress.step(window, "");
         self.speaker.stop();
         state.turn
     }
@@ -271,6 +273,7 @@ struct Session {
     context_tokens: u64,
     last_turn: Option<Instant>,
     turn_started: Option<Instant>,
+    progress: progress::Progress,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -329,6 +332,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         context_tokens: 0,
         last_turn: None,
         turn_started: None,
+        progress: progress::Progress::default(),
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -753,9 +757,12 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
     match event {
         ReplyEvent::Chunk(chunk) => {
             session.conversation.append_reply(&chunk);
+            session.progress.step(window, "");
             append_reply(window, &chunk);
         }
+        ReplyEvent::Thought(chunk) => session.progress.think(window, &chunk),
         ReplyEvent::Activity(text) => {
+            session.progress.step(window, &text);
             push_entry(window, EntryKind::Tool, text.into());
         }
         ReplyEvent::QueryResult(tables) => {

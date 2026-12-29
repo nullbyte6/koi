@@ -4,6 +4,7 @@ import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard } from "permission.slint";
 import { QuestionCard } from "question.slint";
+import { Working } from "working.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
 import { PromptBox } from "prompt_box.slint";
 import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
@@ -63,6 +64,8 @@ export component AppWindow inherits Window {
     in property <float> reading-progress;
     in property <KoiShape> koi-shape;
     in property <string> koi-bubble;
+    in property <string> activity;
+    in property <string> thought;
     in property <float> koi-head-x;
     in property <float> koi-head-y;
     in property <[KoiWave]> koi-waves;
@@ -488,6 +491,14 @@ export component AppWindow inherits Window {
                                     toggle-playback(note) => {
                                         root.toggle-playback(note);
                                     }
+                                }
+
+                                if root.busy: Working {
+                                    activity: root.activity;
+                                    thought: root.thought;
+                                    writing: root.entries.length > 0
+                                        && root.entries[root.entries.length - 1].kind
+                                            == EntryKind.assistant;
                                 }
                             }
                         }

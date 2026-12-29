@@ -59,9 +59,6 @@ pub const CONTEXT_TOKENS: u64 = 32_768;
 /// model has by default for chatting.
 const CALCULATION_TEMPERATURE: f32 = 0.6;
 
-/// What the window shows while the model reasons, as none of the reasoning is shown.
-const REASONING_NOTICE: &str = "Reasoning before answering, which can take a few minutes";
-
 /// Most tokens the large model may generate for one request, reasoning included, so a
 /// request it cannot solve ends instead of running on.
 const GENERATION_LIMIT: u16 = 24_000;
@@ -520,7 +517,6 @@ async fn request_answer(
         response.map_err(|error: ollama_rs::error::OllamaError| error.to_string())?;
     let mut answer: ChatMessage = ChatMessage::assistant(String::new());
     let mut context_tokens: Option<u64> = None;
-    let mut reasoning_shown: bool = false;
     let mut generated_tokens: u64 = 0;
 
     while let Some(item) = stream.next().await {
@@ -531,13 +527,10 @@ async fn request_answer(
             generated_tokens = totals.eval_count;
         }
         answer.tool_calls.extend(part.message.tool_calls);
-        let reasons: bool = part
-            .message
-            .thinking
-            .is_some_and(|thought: String| !thought.is_empty());
-        if reasons && !reasoning_shown {
-            reasoning_shown = true;
-            on_event(ReplyEvent::Activity(REASONING_NOTICE.to_string()));
+        if let Some(thought) = part.message.thinking
+            && !thought.is_empty()
+        {
+            on_event(ReplyEvent::Thought(thought));
         }
         if !part.message.content.is_empty() {
             answer.content.push_str(&part.message.content);

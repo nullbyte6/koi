@@ -62,6 +62,7 @@ pub struct Retry {
 pub enum ReplyEvent {
     Chunk(String),
     Activity(String),
+    Thought(String),
     QueryResult(String),
     Confirm(ConfirmationRequest),
     Ask(QuestionRequest),
