@@ -58,6 +58,7 @@ export component AppWindow inherits Window {
     in property <[float]> levels;
     in property <string> recording-time;
     in property <int> playing-note: -1;
+    in property <bool> retryable;
     in property <string> koi-outline;
     in property <string> koi-spots;
     in property <string> koi-bubble;
@@ -94,6 +95,7 @@ export component AppWindow inherits Window {
     callback finish-recording();
     callback cancel-recording();
     callback toggle-playback(int);
+    callback retry();
     callback toggle-mini();
     callback step-aside(bool);
     callback relabel-tray();
@@ -439,7 +441,11 @@ export component AppWindow inherits Window {
 
                                 for entry[index] in root.entries: Message {
                                     entry: entry;
+                                    retryable: root.retryable && index == root.entries.length - 1;
                                     streaming: root.busy && index == root.entries.length - 1;
+                                    retry => {
+                                        root.retry();
+                                    }
                                     column-width: root.column-width;
                                     playing-note: root.playing-note;
                                     toggle-playback(note) => {

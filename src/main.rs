@@ -23,6 +23,7 @@ mod notify;
 mod own_commands;
 mod player_panel;
 mod reply_format;
+mod retry;
 mod ripples;
 mod routines_page;
 mod screen;
@@ -59,6 +60,7 @@ use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::user_command;
 use koi::voice_server;
+use ollama_rs::generation::chat::ChatMessage;
 use ollama_rs::generation::images::Image;
 use ripples::Ripples;
 use sidebar::Folders;
@@ -163,12 +165,24 @@ impl Conversing {
         let saved: bool = self.save_if_asked(window, prompt);
         self.speaker.hear(&attachments::without_contents(prompt));
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
-        let mut messages: Vec<_> = state.conversation.begin_turn(prompt, &now, saved);
+        let mut messages: Vec<ChatMessage> = state.conversation.begin_turn(prompt, &now, saved);
         if let Some(message) = messages.last_mut()
             && !pictures.is_empty()
         {
             message.images = Some(pictures);
         }
+        self.generate(window, &mut state, messages, prompt, turn);
+    }
+
+    /// Asks the model to answer `messages`, the last of which holds `prompt`.
+    fn generate(
+        &self,
+        window: &AppWindow,
+        state: &mut Session,
+        mut messages: Vec<ChatMessage>,
+        prompt: &str,
+        turn: u64,
+    ) {
         state.wants_options = choices::asks_for_options(&attachments::without_contents(prompt));
         let mut mode: Mode = state.mode;
         if state.wants_options
@@ -406,6 +420,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         workspace.clone(),
         settings.clone(),
     );
+    retry::connect(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =
@@ -806,6 +821,7 @@ fn say_rest(session: &mut Session, speaker: &Speaker) {
 /// Closes the current turn and lets the user write again.
 fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.conversation.end_turn();
+    window.set_retryable(session.conversation.can_retry());
     session.keeper.keep(
         window,
         &mut session.chat,

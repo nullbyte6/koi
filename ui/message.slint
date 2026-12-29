@@ -169,10 +169,14 @@ component VoiceNote inherits Rectangle {
     }
 }
 
-/// Button that copies a reply.
+/// Buttons that act on a reply: copy it and, on the latest one, generate it again.
 component ReplyActions inherits HorizontalLayout {
     in property <string> content;
+    in property <bool> retryable;
+
     property <bool> copied;
+
+    callback retry();
 
     alignment: start;
     spacing: 2px;
@@ -199,6 +203,24 @@ component ReplyActions inherits HorizontalLayout {
         }
     }
 
+    if root.retryable: IconButton {
+        label: @tr("Retry");
+        zoom: 0.8;
+        clicked => {
+            root.retry();
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            commands: "M 20 12 A 8 8 0 1 1 17.7 6.3 M 18 2 L 18 7 L 13 7";
+            color: Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+
     source := TextInput {
         visible: false;
         width: 0px;
@@ -221,9 +243,11 @@ export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
     in property <length> column-width;
     in property <int> playing-note;
+    in property <bool> retryable;
     in property <bool> streaming;
 
     callback toggle-playback(int);
+    callback retry();
 
     if root.entry.kind == EntryKind.voice: HorizontalLayout {
         alignment: end;
@@ -279,6 +303,10 @@ export component Message inherits VerticalLayout {
                 if root.entry.kind == EntryKind.assistant: ReplyActions {
                     visible: hover.has-hover && !root.streaming;
                     content: root.entry.content;
+                    retryable: root.retryable;
+                    retry => {
+                        root.retry();
+                    }
                 }
             }
         }

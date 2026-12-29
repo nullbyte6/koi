@@ -237,6 +237,7 @@ impl History {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.chat = Some(id);
         session.conversation.resume(transcript.messages);
+        window.set_retryable(session.conversation.can_retry());
         session.context_tokens = transcript.context_tokens;
         show_context(window, transcript.context_tokens);
         self.conversing.agent.set_tainted(transcript.tainted);

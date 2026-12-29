@@ -7,7 +7,7 @@ use tokio::sync::oneshot;
 
 use crate::attachments;
 use crate::media::Screen;
-use crate::question::Question;
+use crate::question::{self, Question};
 use crate::store::Memory;
 use crate::style::Style;
 
@@ -23,6 +23,16 @@ const CARRIED_MESSAGE_CHARS: usize = 4_000;
 /// What travels with a prompt that was saved to memory before reaching the model.
 const SAVED_NOTE: &str = "\n[This message is already saved in memory. Do not call remember; \
     confirm it briefly.]";
+
+/// How the message of a turn starts, which tells it apart from other messages of the user.
+const TURN_PREFIX: &str = "[Current date and time: ";
+
+/// A turn taken back so that its reply can be generated again.
+pub struct Retry {
+    pub messages: Vec<ChatMessage>,
+    pub prompt: String,
+    pub answered: usize,
+}
 
 /// Progress of a reply that is being generated.
 pub enum ReplyEvent {
@@ -197,9 +207,48 @@ impl Conversation {
     pub fn begin_turn(&mut self, prompt: &str, now: &str, saved: bool) -> Vec<ChatMessage> {
         let note: &str = if saved { SAVED_NOTE } else { "" };
         self.history.push(ChatMessage::user(format!(
-            "[Current date and time: {now}]{note}\n\n{prompt}"
+            "{TURN_PREFIX}{now}]{note}\n\n{prompt}"
         )));
         self.history.clone()
+    }
+
+    /// Where the latest turn starts, unless something else was added to the chat after it.
+    fn last_turn_start(&self) -> Option<usize> {
+        let start: usize = self
+            .history
+            .iter()
+            .rposition(|message: &ChatMessage| matches!(message.role, MessageRole::User))?;
+        self.history[start]
+            .content
+            .starts_with(TURN_PREFIX)
+            .then_some(start)
+    }
+
+    /// Whether the latest reply can be generated again.
+    pub fn can_retry(&self) -> bool {
+        self.last_turn_start().is_some()
+    }
+
+    /// Forgets the reply of the latest turn and returns what is needed to ask for it again,
+    /// with the number of questions that the user had answered in it.
+    pub fn retry(&mut self) -> Option<Retry> {
+        let start: usize = self.last_turn_start()?;
+        let answered: usize = self.history[start..]
+            .iter()
+            .filter(|message: &&ChatMessage| message.tool_name.as_deref() == Some(question::TOOL))
+            .count();
+        self.history.truncate(start + 1);
+        self.pending_reply.clear();
+        let content: &str = &self.history[start].content;
+        let prompt: String = content
+            .split_once("\n\n")
+            .map_or(content, |(_, prompt): (&str, &str)| prompt)
+            .to_string();
+        Some(Retry {
+            messages: self.history.clone(),
+            prompt,
+            answered,
+        })
     }
 
     /// Accumulates a fragment of the reply in progress.

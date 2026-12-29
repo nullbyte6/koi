@@ -355,6 +355,9 @@ msgstr "Copiar código"
 msgid "Copy reply"
 msgstr "Copiar respuesta"
 
+msgid "Retry"
+msgstr "Reintentar"
+
 msgid "Copied"
 msgstr "Copiado"
 
