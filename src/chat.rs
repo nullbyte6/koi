@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use ollama_rs::generation::chat::{ChatMessage, MessageRole};
+use ollama_rs::generation::images::Image;
 use tokio::sync::oneshot;
 
 use crate::attachments;
@@ -223,12 +224,20 @@ impl Conversation {
     /// Adds the user prompt and returns the messages to send to the model.
     ///
     /// `now` travels with the prompt so that the system instructions never change, and
-    /// so does a note when the prompt was `saved` to memory.
-    pub fn begin_turn(&mut self, prompt: &str, now: &str, saved: bool) -> Vec<ChatMessage> {
+    /// so does a note when the prompt was `saved` to memory. The attached `pictures` stay
+    /// with the prompt for as long as the chat lasts.
+    pub fn begin_turn(
+        &mut self,
+        prompt: &str,
+        now: &str,
+        saved: bool,
+        pictures: Vec<Image>,
+    ) -> Vec<ChatMessage> {
         let note: &str = if saved { SAVED_NOTE } else { "" };
-        self.history.push(ChatMessage::user(format!(
-            "{TURN_PREFIX}{now}]{note}\n\n{prompt}"
-        )));
+        let mut message: ChatMessage =
+            ChatMessage::user(format!("{TURN_PREFIX}{now}]{note}\n\n{prompt}"));
+        message.images = (!pictures.is_empty()).then_some(pictures);
+        self.history.push(message);
         self.history.clone()
     }
 

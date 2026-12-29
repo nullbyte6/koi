@@ -152,7 +152,7 @@ impl Conversing {
         }
     }
 
-    /// Sends `prompt` and some pictures, which the chat does not keep, to the model.
+    /// Sends `prompt` and the pictures attached to it to the model.
     fn reply_with_pictures(
         &self,
         window: &AppWindow,
@@ -167,12 +167,8 @@ impl Conversing {
         let saved: bool = self.save_if_asked(window, prompt);
         self.speaker.hear(&attachments::without_contents(prompt));
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
-        let mut messages: Vec<ChatMessage> = state.conversation.begin_turn(prompt, &now, saved);
-        if let Some(message) = messages.last_mut()
-            && !pictures.is_empty()
-        {
-            message.images = Some(pictures);
-        }
+        let messages: Vec<ChatMessage> =
+            state.conversation.begin_turn(prompt, &now, saved, pictures);
         self.generate(window, &mut state, messages, prompt, turn);
     }
 

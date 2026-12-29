@@ -24,7 +24,7 @@ pub fn connect(window: &AppWindow, conversing: Conversing) {
 }
 
 /// Takes the latest turn back to its prompt, on screen and in the conversation, and sends
-/// it again. Pictures that were attached to it are not kept, so they are not sent.
+/// it again, with the pictures that were attached to it.
 fn retry(window: &AppWindow, conversing: &Conversing) {
     let taken: Option<Retry> = lock(&conversing.session).conversation.retry();
     let Some(again) = taken else {

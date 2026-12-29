@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add keeping attached pictures for the whole chat, also when it is reopened or retried.
 - Fix attached pictures being lost after the first tool call.
 - Fix exercises written with accents going to the small model.
 - Fix Koi searching the web when asked to draw a chart or a diagram.

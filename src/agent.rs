@@ -392,7 +392,7 @@ fn failure(error: String) -> Outcome {
 }
 
 /// Removes the pictures that tools took, so that only the latest one is sent and none is
-/// kept in the chat. Those the user attached stay for the whole turn.
+/// kept in the chat. Those the user attached stay.
 fn forget_pictures(messages: &mut [ChatMessage]) {
     for message in messages {
         if message.role != MessageRole::User {
