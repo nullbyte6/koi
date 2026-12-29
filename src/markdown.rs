@@ -1,6 +1,8 @@
 //! Splits a reply written in Markdown into prose and code blocks, and rewrites the prose
 //! into the part of Markdown that the interface can draw.
 
+use crate::math;
+
 /// Paragraph with nothing to see, which leaves the space of an empty line.
 const SPACER: &str = "\u{a0}";
 
@@ -13,7 +15,8 @@ pub enum Segment {
 /// The segments of a reply, in order. A code block left open, as while the reply is still
 /// arriving, runs to the end. Tables are kept as code so that their columns stay aligned.
 pub fn split(reply: &str) -> Vec<Segment> {
-    let lines: Vec<&str> = reply.lines().collect();
+    let readable: String = math::readable_markdown(reply);
+    let lines: Vec<&str> = readable.lines().collect();
     let mut segments: Vec<Segment> = Vec::new();
     let mut prose: Vec<String> = Vec::new();
     let mut next: usize = 0;

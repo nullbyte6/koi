@@ -17,6 +17,7 @@ pub mod launch;
 pub mod layout;
 pub mod look;
 pub mod markdown;
+pub mod math;
 pub mod media;
 pub mod permissions;
 pub mod player;

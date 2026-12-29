@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 
+use koi::math;
 use koi::speech::{Sentences, Speaker};
 use slint::{ComponentHandle, Model, Weak};
 
@@ -34,7 +35,7 @@ pub fn connect(window: &AppWindow, speaker: Speaker) {
 /// Queues the sentences of a message, leaving out its blocks of code.
 fn read(speaker: &Speaker, entry: &ChatEntry) {
     let mut sentences: Sentences = Sentences::default();
-    let mut ready: Vec<String> = sentences.push(&entry.content);
+    let mut ready: Vec<String> = sentences.push(&math::readable(&entry.content));
     ready.extend(sentences.flush());
     for sentence in ready {
         speaker.say(sentence);
