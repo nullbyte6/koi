@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Update `release.bat` to run from any folder on any PC with the repository.
 - Add keeping attached pictures for the whole chat, also when it is reopened or retried.
 - Fix attached pictures being lost after the first tool call.
 - Fix exercises written with accents going to the small model.
