@@ -196,7 +196,7 @@ fn read_link(text: &str) -> Option<(String, bool, &str)> {
     if matches!(mark, "--" | "==" | "-.") {
         let close: &str = if mark == "-." { ".-" } else { mark };
         let end: usize = rest.find(close)?;
-        label = clean(rest[..end].trim_matches('"'));
+        label = clean(rest[..end].trim().trim_matches('"'));
         let (second, after): (&str, &str) = read_mark(&rest[end..])?;
         arrow = second.ends_with(['>', 'x', 'o']);
         rest = after;
