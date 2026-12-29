@@ -53,7 +53,11 @@ const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);
 pub const CONTEXT_TOKENS: u64 = 32_768;
 
 /// Most model requests allowed within one turn.
-const MAX_STEPS: usize = 8;
+const MAX_STEPS: usize = 16;
+
+/// What the model is told when a turn has no steps left for tools.
+const LAST_STEP_NOTE: &str = "[No steps are left and you cannot call tools now. Tell the \
+    user, in their language, what you found, what is still missing and how to go on.]";
 
 /// What the model is told when it titles a chat.
 const TITLE_INSTRUCTIONS: &str = "Write a title of at most five words that summarizes the \
@@ -177,7 +181,7 @@ impl Agent {
                 Role::Talker => {
                     return Err("that needs the agent mode, in the settings".to_string());
                 }
-                Role::Agent => {
+                Role::Agent | Role::Closer => {
                     let mut step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
                     forget_pictures(&mut messages);
                     messages.extend(step.iter().cloned());
@@ -186,7 +190,9 @@ impl Agent {
                 }
             }
         }
-        Err("this turn reached the maximum number of steps".to_string())
+        messages.push(ChatMessage::user(LAST_STEP_NOTE.to_string()));
+        request_answer(Role::Closer, messages, on_event).await?;
+        Ok(())
     }
 
     /// Runs the calls of an answer and returns it followed by their results.
@@ -357,6 +363,7 @@ enum Role {
     Router,
     Talker,
     Agent,
+    Closer,
 }
 
 impl Role {
@@ -373,7 +380,7 @@ impl Role {
     fn model(self) -> &'static str {
         match self {
             Self::Router | Self::Talker => CONVERSATION_MODEL,
-            Self::Agent => AGENT_MODEL,
+            Self::Agent | Self::Closer => AGENT_MODEL,
         }
     }
 
@@ -387,7 +394,7 @@ impl Role {
                 &[],
                 &[],
             )],
-            Self::Talker => Vec::new(),
+            Self::Talker | Self::Closer => Vec::new(),
             Self::Agent => {
                 let mut offered: Vec<ToolInfo> = tools::definitions();
                 offered.push(question::definition());
