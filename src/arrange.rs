@@ -1,10 +1,11 @@
 //! Connects the arranging of widgets, done while Alt is held, with the stored layout.
 
 use std::cell::{RefCell, RefMut};
+use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use koi::layout::{Layout, Placement};
+use koi::layout::{BOX_COLUMNS, Layout, Placement};
 use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 
 use crate::{AppWindow, Desk, Placed, Widget};
@@ -20,9 +21,8 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
 
     let window_handle: Weak<AppWindow> = window.as_weak();
     let placed: Rc<RefCell<Layout>> = layout.clone();
-    window
-        .global::<Desk>()
-        .on_place(move |widget: Widget, column: i32, row: i32| {
+    window.global::<Desk>().on_place(
+        move |widget: Widget, column: i32, row: i32, box_column: i32| {
             let Some(window) = window_handle.upgrade() else {
                 return;
             };
@@ -32,10 +32,13 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             if widget == Widget::Player {
                 layout.move_player(column, row);
             } else {
-                placement(&mut layout, widget).move_to(column, row);
+                let moved: &mut Placement = placement(&mut layout, widget);
+                moved.move_to(column, row);
+                moved.move_within_box(u8::try_from(box_column).unwrap_or(0));
             }
             show(&window, &layout);
-        });
+        },
+    );
 
     let window_handle: Weak<AppWindow> = window.as_weak();
     let toggled: Rc<RefCell<Layout>> = layout.clone();
@@ -91,8 +94,35 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
     }
 }
 
-/// Places the widgets of the window as the layout says. Inside the prompt box, attaching
-/// goes before the text, everything else after it, and they all scale with the box.
+/// Column inside the prompt box. A widget never moved within it takes the first one if it
+/// attaches files and the last one otherwise.
+fn box_column(widget: Widget, placement: Placement) -> u8 {
+    let untouched: u8 = if widget == Widget::Attach {
+        0
+    } else {
+        BOX_COLUMNS - 1
+    };
+    placement.box_column.unwrap_or(untouched)
+}
+
+/// The widest run of columns inside the prompt box that holds no widget, where the text
+/// goes. The first one wins a tie.
+fn text_columns(taken: &[u8]) -> Range<u8> {
+    let mut widest: Range<u8> = 0..0;
+    let mut start: u8 = 0;
+    for column in 0..=BOX_COLUMNS {
+        if column == BOX_COLUMNS || taken.contains(&column) {
+            if column - start > widest.end - widest.start {
+                widest = start..column;
+            }
+            start = column + 1;
+        }
+    }
+    widest
+}
+
+/// Places the widgets of the window as the layout says. Inside the prompt box they follow
+/// the order of their columns, around the text, and they all scale with the box.
 fn show(window: &AppWindow, layout: &Layout) {
     let widgets: [(Widget, Placement); 7] = [
         (Widget::Attach, layout.attach),
@@ -103,7 +133,7 @@ fn show(window: &AppWindow, layout: &Layout) {
         (Widget::Branch, layout.branch),
         (Widget::Context, layout.context),
     ];
-    let mut before_text: Vec<Placed> = Vec::new();
+    let mut inside: Vec<(u8, Placed)> = Vec::new();
     let mut cells: [Vec<Placed>; 9] = Default::default();
     for (widget, placement) in widgets {
         let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
@@ -117,10 +147,25 @@ fn show(window: &AppWindow, layout: &Layout) {
             enabled: placement.enabled,
             zoom: zoom(placement) * box_zoom,
         };
-        if cell == INSIDE && widget == Widget::Attach {
-            before_text.push(placed);
+        if cell == INSIDE {
+            inside.push((box_column(widget, placement), placed));
         } else {
             cells[cell].push(placed);
+        }
+    }
+
+    inside.sort_by_key(|(column, _): &(u8, Placed)| *column);
+    let taken: Vec<u8> = inside
+        .iter()
+        .map(|(column, _): &(u8, Placed)| *column)
+        .collect();
+    let text_start: u8 = text_columns(&taken).start;
+    let mut before_text: Vec<Placed> = Vec::new();
+    for (column, placed) in inside {
+        if column < text_start {
+            before_text.push(placed);
+        } else {
+            cells[INSIDE].push(placed);
         }
     }
 

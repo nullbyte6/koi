@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 /// Last column and row of a grid of three by three cells.
 const LAST_CELL: u8 = 2;
 
+/// Columns of the single row inside the prompt box.
+pub const BOX_COLUMNS: u8 = 8;
+
 /// Parts into which each side of a cell is split to place the player.
 const SPOTS: u8 = 3;
 
@@ -23,7 +26,8 @@ const DEFAULT_SIZE: u32 = 100;
 /// Change applied by one resizing step, in percent.
 const SIZE_STEP: u32 = 10;
 
-/// Cell of a grid, size in percent and whether the widget placed in it is shown.
+/// Cell of a grid, size in percent, column inside the prompt box and whether the widget
+/// placed in it is shown.
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Placement {
     pub column: u8,
@@ -31,6 +35,8 @@ pub struct Placement {
     pub enabled: bool,
     #[serde(default = "default_size")]
     pub size: u32,
+    #[serde(default)]
+    pub box_column: Option<u8>,
 }
 
 /// Size given to a widget stored without one.
@@ -46,6 +52,7 @@ impl Placement {
             row,
             enabled: true,
             size: DEFAULT_SIZE,
+            box_column: None,
         }
     }
 
@@ -53,6 +60,11 @@ impl Placement {
     pub fn move_to(&mut self, column: u8, row: u8) {
         self.column = column.min(LAST_CELL);
         self.row = row.min(LAST_CELL);
+    }
+
+    /// Moves to a column inside the prompt box, keeping it inside the row.
+    pub fn move_within_box(&mut self, column: u8) {
+        self.box_column = Some(column.min(BOX_COLUMNS - 1));
     }
 
     /// Enlarges the widget if `direction` is positive and shrinks it if negative.
@@ -135,6 +147,9 @@ impl Layout {
         ] {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
+            placement.box_column = placement
+                .box_column
+                .map(|column: u8| column.min(BOX_COLUMNS - 1));
         }
         self.player_spot.column = self.player_spot.column.min(SPOTS - 1);
         self.player_spot.row = self.player_spot.row.min(SPOTS - 1);

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a row of 8 columns inside the message box: hold Alt to drop each widget in one of
+  them. The text takes the widest free space, and the box widens when the widgets need it.
 - Add asking Koi where you left off: it reads the git changes and recent files of a folder,
   your pending tasks and reminders and the latest chats, and says what to go on with. Outside a git repository it looks at the last project Koi was
   opened in, and lists no loose files.

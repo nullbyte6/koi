@@ -16,6 +16,7 @@ export component PromptBox inherits Rectangle {
     in property <[float]> levels;
     in property <string> recording-time;
     in property <[string]> attachments;
+    out property <length> content-min-width: layout.min-width;
 
     property <float> zoom: Desk.prompt-zoom;
     property <VoiceMode> mode: root.state.mode;
@@ -114,6 +115,7 @@ export component PromptBox inherits Rectangle {
                 horizontal-stretch: 1;
 
                 Rectangle {
+                    min-width: 160px * root.zoom;
                     height: root.mode == VoiceMode.idle ? scroller.height : 34px * root.zoom;
 
                     scroller := Flickable {

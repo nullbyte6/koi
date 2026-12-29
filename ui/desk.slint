@@ -64,7 +64,7 @@ export global Desk {
     in property <int> player-column: 8;
     in property <int> player-row: 4;
 
-    callback place(Widget, int, int);
+    callback place(Widget, int, int, int);
     callback toggle(Widget);
     callback resize(Widget, int);
     callback keep();
@@ -447,7 +447,8 @@ export component LayoutGrid inherits Rectangle {
     }
 }
 
-/// Grid of three by three cells around the prompt box, where the other widgets go.
+/// Grid of three by three cells around the prompt box, where the other widgets go. The
+/// middle one, the box itself, is split into a row of eight columns.
 export component WidgetGrid inherits Rectangle {
     in property <length> box-x;
     in property <length> box-y;
@@ -455,8 +456,10 @@ export component WidgetGrid inherits Rectangle {
     in property <length> box-height;
     in property <int> target-column;
     in property <int> target-row;
+    in property <int> target-box-column;
     in property <bool> highlighted;
 
+    property <bool> inside: root.target-row == 1 && root.target-column == 1;
     property <length> reach: 56px;
     property <length> left: root.box-x - root.reach;
     property <length> top: root.box-y - root.reach;
@@ -464,16 +467,26 @@ export component WidgetGrid inherits Rectangle {
     property <length> span-height: root.box-height + 2 * root.reach;
 
     if Desk.dragging && root.highlighted: Rectangle {
-        x: root.target-row == 1
+        x: root.inside ? root.box-x + root.target-box-column * root.box-width / 8
+            : root.target-row == 1
             ? (root.target-column == 0 ? root.left
                 : root.target-column == 1 ? root.box-x : root.box-x + root.box-width)
             : root.box-x + root.target-column * root.box-width / 3;
         y: root.target-row == 0 ? root.top
             : root.target-row == 1 ? root.box-y : root.box-y + root.box-height;
-        width: root.target-row == 1
+        width: root.inside ? root.box-width / 8
+            : root.target-row == 1
             ? (root.target-column == 1 ? root.box-width : root.reach) : root.box-width / 3;
         height: root.target-row == 1 ? root.box-height : root.reach;
         background: Theme.accent.with-alpha(0.12);
+    }
+
+    for index in 7: DashedLine {
+        x: root.box-x + (index + 1) * root.box-width / 8;
+        y: root.box-y;
+        width: 1px;
+        height: root.box-height;
+        vertical: true;
     }
 
     for line in [root.box-y, root.box-y + root.box-height]: DashedLine {
