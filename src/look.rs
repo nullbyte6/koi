@@ -1,4 +1,4 @@
-//! How the user wants their koi: its shape and markings, how it swims and what it says.
+//! How the user wants their koi: its shape, face and markings, how it swims and what it says.
 
 use serde::{Deserialize, Serialize};
 
@@ -44,6 +44,8 @@ pub struct Look {
     pub girth: i32,
     pub fins: i32,
     pub tail: i32,
+    pub whiskers: i32,
+    pub eyes: i32,
     pub markings: i32,
     pub swimming: Swimming,
     pub bubbles: bool,
@@ -59,6 +61,8 @@ impl Look {
             girth: TRAIT.snap(self.girth),
             fins: TRAIT.snap(self.fins),
             tail: TRAIT.snap(self.tail),
+            whiskers: TRAIT.snap(self.whiskers),
+            eyes: TRAIT.snap(self.eyes),
             markings: MARKINGS.snap(self.markings),
             ..self
         }
@@ -84,6 +88,8 @@ impl Default for Look {
             girth: TRAIT.default,
             fins: TRAIT.default,
             tail: TRAIT.default,
+            whiskers: TRAIT.default,
+            eyes: TRAIT.default,
             markings: MARKINGS.default,
             swimming: Swimming::default(),
             bubbles: true,

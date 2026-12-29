@@ -101,7 +101,7 @@ const CHATTER: (f32, f32) = (20.0, 45.0);
 /// Points used to draw each edge of the fin on the back.
 const DORSAL_STEPS: usize = 24;
 
-/// Points used to draw a spot.
+/// Points used to draw a spot or an eye.
 const SPOT_STEPS: usize = 24;
 
 /// Places of the spots as the point of the spine, the offset across the body and the half
@@ -125,6 +125,8 @@ struct Build {
     body: f32,
     fin: f32,
     tail: f32,
+    whiskers: f32,
+    eyes: f32,
     spots: usize,
     spot_size: f32,
 }
@@ -137,6 +139,8 @@ impl Build {
             body: look::between(koi.girth, 11.0, 20.0, 32.0),
             fin: look::between(koi.fins, 0.5, 1.0, 2.0),
             tail: look::between(koi.tail, 0.5, 1.0, 2.1),
+            whiskers: look::between(koi.whiskers, 0.0, 1.0, 1.8),
+            eyes: look::between(koi.eyes, 0.0, 3.6, 5.5),
             spots: (share * SPOTS.len() as f32).ceil() as usize,
             spot_size: 0.7 + 0.5 * share,
         }
@@ -378,9 +382,12 @@ impl Swimmer {
         KoiShape {
             fins: self.fins(build, puff, shake).into(),
             rays: self.rays(build, puff, shake).into(),
+            whiskers: self.whiskers(build, puff, shake).into(),
             body: self.body(build, puff, shake).into(),
             spots: self.spots(build, puff, shake).into(),
             dorsal: self.dorsal(build, puff, shake).into(),
+            eyes: self.eyes(build, 0.095, 0.68, 1.0, puff, shake).into(),
+            pupils: self.eyes(build, 0.087, 0.72, 0.55, puff, shake).into(),
         }
     }
 
@@ -488,6 +495,79 @@ impl Swimmer {
             .collect();
         let mut commands: String = String::new();
         add(&mut commands, self.place(points, puff, shake));
+        commands
+    }
+
+    /// Open paths of the two pairs of barbels at the mouth, or none when the user wants
+    /// a koi without them.
+    fn whiskers(&self, build: Build, puff: f32, shake: f32) -> String {
+        let mut commands: String = String::new();
+        let length: f32 = build.whiskers;
+        if length <= 0.0 {
+            return commands;
+        }
+        let nose: (f32, f32) = self.at(0.03, 0.0);
+        let neck: (f32, f32) = self.at(0.1, 0.0);
+        let size: f32 = distance(neck, nose).max(f32::EPSILON);
+        let (ahead_x, ahead_y): (f32, f32) = ((nose.0 - neck.0) / size, (nose.1 - neck.1) / size);
+        let width: f32 = half_width(0.04, build.body);
+        let sway: f32 = (self.stroke * 0.7).sin() * 2.0;
+        for side in [1.0, -1.0] {
+            let point = |forward: f32, aside: f32| -> (f32, f32) {
+                let aside: f32 = side * aside * puff;
+                (
+                    nose.0 + ahead_x * forward - ahead_y * aside + shake,
+                    nose.1 + ahead_y * forward + ahead_x * aside,
+                )
+            };
+            let long: [(f32, f32); 4] = [
+                point(-3.0, width * 0.8),
+                point(8.0 * length, width + 5.0 * length),
+                point(2.0 * length, width + 15.0 * length),
+                point(-13.0 * length, width + (19.0 + sway) * length),
+            ];
+            let short: [(f32, f32); 4] = [
+                point(2.0, width * 0.4),
+                point(2.0 + 9.0 * length, width * 0.6),
+                point(2.0 + 10.0 * length, width * 0.6 + 4.0 * length),
+                point(
+                    2.0 + 7.0 * length,
+                    width * 0.6 + (9.0 + sway * 0.5) * length,
+                ),
+            ];
+            add_line(&mut commands, &curves(&[long]));
+            add_line(&mut commands, &curves(&[short]));
+        }
+        commands
+    }
+
+    /// Closed paths of a circle on each side of the head, placed at `along` the spine and
+    /// at a `share` of the half width of the eyes, with a `scale` of the size of an eye.
+    fn eyes(
+        &self,
+        build: Build,
+        along: f32,
+        share: f32,
+        scale: f32,
+        puff: f32,
+        shake: f32,
+    ) -> String {
+        let mut commands: String = String::new();
+        let radius: f32 = build.eyes * scale;
+        if radius <= 0.0 {
+            return commands;
+        }
+        let aside: f32 = half_width(0.095, build.body) * share * puff;
+        for side in [1.0, -1.0] {
+            let (x, y): (f32, f32) = self.at(along, side * aside);
+            let circle: Vec<(f32, f32)> = (0..SPOT_STEPS)
+                .map(|step: usize| {
+                    let angle: f32 = step as f32 / SPOT_STEPS as f32 * TAU;
+                    (x + angle.cos() * radius + shake, y + angle.sin() * radius)
+                })
+                .collect();
+            add(&mut commands, circle);
+        }
         commands
     }
 

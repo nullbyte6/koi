@@ -617,6 +617,12 @@ msgstr "Aletas"
 msgid "Tail"
 msgstr "Cola"
 
+msgid "Whiskers"
+msgstr "Bigotes"
+
+msgid "Eyes"
+msgstr "Ojos"
+
 msgid "Your commands"
 msgstr "Tus comandos"
 

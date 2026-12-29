@@ -21,9 +21,12 @@ export struct KoiWave {
 export struct KoiShape {
     fins: string,
     rays: string,
+    whiskers: string,
     body: string,
     spots: string,
     dorsal: string,
+    eyes: string,
+    pupils: string,
 }
 
 /// A path drawn over the whole water, `unit` being the length of one of its units.
@@ -112,6 +115,15 @@ export component Fish inherits Rectangle {
         opacity: root.presence * 0.9;
     }
 
+    if root.shape.whiskers != "": Water {
+        unit: root.unit;
+        commands: root.shape.whiskers;
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: root.unit * 2.2;
+        opacity: root.presence;
+    }
+
     Water {
         unit: root.unit;
         commands: root.shape.body;
@@ -136,6 +148,20 @@ export component Fish inherits Rectangle {
         fill: Theme.surface.with-alpha(0.55);
         stroke: root.tint;
         stroke-width: root.unit * 1.2;
+        opacity: root.presence;
+    }
+
+    if root.shape.eyes != "": Water {
+        unit: root.unit;
+        commands: root.shape.eyes;
+        fill: Theme.surface;
+        opacity: root.presence;
+    }
+
+    if root.shape.pupils != "": Water {
+        unit: root.unit;
+        commands: root.shape.pupils;
+        fill: Theme.gray;
         opacity: root.presence;
     }
 

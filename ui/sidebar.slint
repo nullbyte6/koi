@@ -93,6 +93,8 @@ export global Preferences {
     in-out property <int> koi-girth;
     in-out property <int> koi-fins;
     in-out property <int> koi-tail;
+    in-out property <int> koi-whiskers;
+    in-out property <int> koi-eyes;
     in-out property <int> koi-spots;
     in property <float> koi-scale: 1;
     in-out property <string> koi-phrases;
@@ -108,6 +110,8 @@ export global Preferences {
     callback change-koi-girth(int);
     callback change-koi-fins(int);
     callback change-koi-tail(int);
+    callback change-koi-whiskers(int);
+    callback change-koi-eyes(int);
     callback change-koi-spots(int);
     callback change-koi-phrases(string);
     in property <bool> starts-with-windows;
@@ -599,6 +603,24 @@ component KoiSettings inherits VerticalLayout {
         value <=> Preferences.koi-tail;
         edited(value) => {
             Preferences.change-koi-tail(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Whiskers");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-whiskers;
+        edited(value) => {
+            Preferences.change-koi-whiskers(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Eyes");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-eyes;
+        edited(value) => {
+            Preferences.change-koi-eyes(value);
         }
     }
 

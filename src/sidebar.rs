@@ -97,6 +97,8 @@ impl Sidebar {
         preferences.set_koi_girth(settings.koi.girth);
         preferences.set_koi_fins(settings.koi.fins);
         preferences.set_koi_tail(settings.koi.tail);
+        preferences.set_koi_whiskers(settings.koi.whiskers);
+        preferences.set_koi_eyes(settings.koi.eyes);
         preferences.set_koi_spots(settings.koi.markings);
         preferences.set_koi_bubbles(settings.koi.bubbles);
         preferences.set_koi_phrases(settings.koi.phrases.as_str().into());
@@ -382,6 +384,12 @@ fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     }));
     preferences.on_change_koi_tail(change_trait(window, sidebar, TRAIT, |settings| {
         &mut settings.koi.tail
+    }));
+    preferences.on_change_koi_whiskers(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.whiskers
+    }));
+    preferences.on_change_koi_eyes(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.eyes
     }));
     preferences.on_change_koi_spots(change_trait(window, sidebar, MARKINGS, |settings| {
         &mut settings.koi.markings
