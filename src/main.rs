@@ -422,7 +422,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         settings.clone(),
     );
     retry::connect(&window, conversing.clone());
-    rating::connect(&window);
+    rating::connect(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =

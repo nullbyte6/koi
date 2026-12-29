@@ -2,7 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
-- Add buttons to like or dislike a reply.
+- Add buttons to like or dislike a reply, saved with the chat.
 - Add retrying the latest reply, from a button below it.
 - Add a button to copy a reply, shown when the pointer is over it.
 - Add your own commands, edited in the settings: call them with `/name`, from the command palette or with

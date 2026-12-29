@@ -17,6 +17,8 @@ pub enum Author {
 pub struct Line {
     pub author: Author,
     pub text: String,
+    #[serde(default)]
+    pub rating: i32,
 }
 
 /// A chat: what was shown, what the model was told and whether it read external content.

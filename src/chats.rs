@@ -130,6 +130,7 @@ fn line(entry: ChatEntry) -> Line {
     Line {
         author,
         text: entry.content.into(),
+        rating: entry.rating,
     }
 }
 
@@ -144,6 +145,7 @@ fn entry(line: &Line) -> ChatEntry {
     ChatEntry {
         kind,
         content: line.text.as_str().into(),
+        rating: line.rating,
         ..ChatEntry::default()
     }
 }
