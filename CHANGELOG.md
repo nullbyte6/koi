@@ -1,8 +1,8 @@
 # Changelog
 
-## v26.12 - When an answer has SQL that Koi did not run itself, run it afterwards and show its real result below.
-- 2026-12-29
+## v26.12 - 2026-12-29
 
+- When an answer has SQL that Koi did not run itself, run it afterwards and show its real result below.
 - Add the real result of each SQL query to the chat, apart from what the model says about it.
 - Update the instructions so that Koi runs SQL queries before reporting their results.
 - Add a tool that runs SQL in a temporary database, so that query results are not guessed.
