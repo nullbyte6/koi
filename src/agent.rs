@@ -1,6 +1,7 @@
 //! Agent loop: asks the model, applies the permission rules and runs its tools.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ollama_rs::Ollama;
@@ -16,6 +17,7 @@ use tokio::sync::oneshot;
 use tokio_stream::StreamExt;
 
 use crate::audit::AuditLog;
+use crate::changes::{FileChange, Journal};
 use crate::chat::{ConfirmationRequest, QuestionRequest, ReplyEvent};
 use crate::media::Screen;
 use crate::permissions::{Verdict, evaluate};
@@ -93,6 +95,7 @@ pub struct Agent {
     server: OllamaServer,
     tainted: AtomicBool,
     automatic: AtomicBool,
+    journal: Mutex<Journal>,
 }
 
 impl Agent {
@@ -104,6 +107,7 @@ impl Agent {
             server: OllamaServer::default(),
             tainted: AtomicBool::new(false),
             automatic: AtomicBool::new(false),
+            journal: Mutex::default(),
         }
     }
 
@@ -125,6 +129,29 @@ impl Agent {
     /// Sets whether tools run without asking, from the next call on.
     pub fn set_automatic(&self, automatic: bool) {
         self.automatic.store(automatic, Ordering::Relaxed);
+    }
+
+    /// The files changed by the tools since the last call.
+    pub fn take_changes(&self) -> Vec<FileChange> {
+        self.journal().take(&self.environment.workspace)
+    }
+
+    /// The record of the files that the tools touch.
+    fn journal(&self) -> MutexGuard<'_, Journal> {
+        self.journal
+            .lock()
+            .unwrap_or_else(|poisoned: PoisonError<MutexGuard<'_, Journal>>| poisoned.into_inner())
+    }
+
+    /// Remembers the files that an action may change, before it runs.
+    fn watch(&self, action: &Action) {
+        match action {
+            Action::WriteFile { path, .. } => self.journal().watch_file(path),
+            Action::RunCommand { .. } | Action::UndoLastChange => {
+                self.journal().watch_folder(&self.environment.workspace);
+            }
+            _ => {}
+        }
     }
 
     /// Asks the model for the subject of the commit of these changes.
@@ -302,7 +329,9 @@ impl Agent {
         }
 
         on_event(ReplyEvent::Activity(action.describe(&self.environment)));
+        self.watch(&action);
         let outcome: Outcome = self.execute(&action, on_event).await;
+        self.journal().settle();
         if matches!(action, Action::RunSql { .. }) && outcome.text.starts_with('|') {
             on_event(ReplyEvent::QueryResult(outcome.text.clone()));
         }

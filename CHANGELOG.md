@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a card under each reply with the files that Koi created, edited and deleted, and their changed lines.
 - Add a spinner with the current step, the time spent and the latest reasoning while a reply is on its way, in place of the reasoning notice.
 - Add the time of each reply and how long it took, next to its buttons.
 - Add the prompt box in the middle of an empty chat, which slides to its place with the first message.

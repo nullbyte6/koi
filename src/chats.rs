@@ -12,6 +12,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::runtime::Handle;
 
 use crate::attach;
+use crate::change_card;
 use crate::{
     AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen,
     show_context,
@@ -134,6 +135,7 @@ fn line(entry: ChatEntry) -> Line {
         rating: entry.rating,
         time: entry.time.into(),
         elapsed: entry.elapsed.into(),
+        changes: change_card::saved(&entry.changes),
     }
 }
 
@@ -152,6 +154,7 @@ fn entry(line: &Line) -> ChatEntry {
         rating: line.rating,
         time: line.time.as_str().into(),
         elapsed: line.elapsed.as_str().into(),
+        changes: change_card::shown(&line.changes),
         ..ChatEntry::default()
     }
 }

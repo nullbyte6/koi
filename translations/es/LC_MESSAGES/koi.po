@@ -658,3 +658,15 @@ msgstr "Pensando"
 
 msgid "Working"
 msgstr "Trabajando"
+
+msgid "Created"
+msgstr "Creado"
+
+msgid "Edited"
+msgstr "Editado"
+
+msgid "Deleted"
+msgstr "Eliminado"
+
+msgid "Changed files: {}"
+msgstr "Archivos cambiados: {}"

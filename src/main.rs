@@ -6,6 +6,7 @@ mod about;
 mod arrange;
 mod attach;
 mod autostart;
+mod change_card;
 mod chats;
 mod command_palette;
 mod copy_chat;
@@ -808,7 +809,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
 fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.conversation.end_turn();
     if let Some(started) = session.turn_started.take() {
-        reply_stamp::stamp(window, started);
+        reply_stamp::stamp(window, started, &session.keeper.agent.take_changes());
     }
     window.set_retryable(session.conversation.can_retry());
     session.keeper.keep(

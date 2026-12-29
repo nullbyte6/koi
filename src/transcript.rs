@@ -3,6 +3,8 @@
 use ollama_rs::generation::chat::ChatMessage;
 use serde::{Deserialize, Serialize};
 
+use crate::changes::FileChange;
+
 /// Who a line of a chat comes from.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Author {
@@ -24,6 +26,8 @@ pub struct Line {
     pub time: String,
     #[serde(default)]
     pub elapsed: String,
+    #[serde(default)]
+    pub changes: Vec<FileChange>,
 }
 
 /// A chat: what was shown, what the model was told and whether it read external content.

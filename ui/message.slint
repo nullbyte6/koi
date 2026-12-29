@@ -1,6 +1,7 @@
 //! Speech bubbles and notices shown in the conversation.
 
 import { Theme } from "theme.slint";
+import { ChangeCard, FileChange } from "changes.slint";
 import { Palette } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
 import { ContextRing } from "context_bar.slint";
@@ -26,6 +27,7 @@ export struct ChatEntry {
     rating: int,
     time: string,
     elapsed: string,
+    changes: [FileChange],
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
@@ -414,7 +416,7 @@ export component Message inherits VerticalLayout {
             VerticalLayout {
                 spacing: 2px;
 
-                Bubble {
+                if root.entry.content != "": Bubble {
                     content: root.entry.content;
                     formatted: root.entry.kind == EntryKind.assistant;
                     title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
@@ -423,6 +425,11 @@ export component Message inherits VerticalLayout {
                     border-width: 1px;
                     border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Theme.outline;
                     border-top-left-radius: 6px;
+                }
+
+                if root.entry.changes.length > 0: ChangeCard {
+                    width: root.column-width - 80px;
+                    files: root.entry.changes;
                 }
 
                 if root.entry.kind == EntryKind.assistant: ReplyActions {

@@ -1,0 +1,160 @@
+//! The card that sums up the files changed by a reply.
+
+import { Theme } from "theme.slint";
+
+/// What happened to a file.
+export enum FileStatus {
+    created,
+    edited,
+    deleted,
+}
+
+/// One line of the changes of a file, with 1 as `sign` when it was added, -1 when it was
+/// removed and 0 otherwise.
+export struct DiffLine {
+    sign: int,
+    text: string,
+}
+
+/// The changes of one file.
+export struct FileChange {
+    path: string,
+    status: FileStatus,
+    added: int,
+    removed: int,
+    lines: [DiffLine],
+}
+
+/// Colors of added and removed lines, which are those of git whatever the accent is.
+global DiffColors {
+    out property <color> added: #2da44e;
+    out property <color> removed: #e5484d;
+}
+
+/// One file with its counts, whose changed lines a click shows.
+component FileRow inherits VerticalLayout {
+    in property <FileChange> file;
+
+    property <bool> open;
+
+    Rectangle {
+        height: 1px;
+        background: Theme.outline;
+    }
+
+    touch := TouchArea {
+        height: 30px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.file.path;
+        accessible-action-default => {
+            root.open = !root.open;
+        }
+        clicked => {
+            root.open = !root.open;
+        }
+
+        Rectangle {
+            background: touch.has-hover ? Theme.foreground.with-alpha(0.05) : transparent;
+        }
+
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 8px;
+
+            Text {
+                text: root.open ? "▾" : "▸";
+                color: Theme.gray;
+                vertical-alignment: center;
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.file.path;
+                color: Theme.foreground;
+                font-family: "Consolas";
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.file.status == FileStatus.created ? @tr("Created")
+                    : root.file.status == FileStatus.edited ? @tr("Edited") : @tr("Deleted");
+                color: Theme.gray;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: "+" + root.file.added;
+                color: DiffColors.added;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: "−" + root.file.removed;
+                color: DiffColors.removed;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if root.open: VerticalLayout {
+        for line in root.file.lines: Rectangle {
+            background: line.sign > 0 ? DiffColors.added.with-alpha(0.2)
+                : line.sign < 0 ? DiffColors.removed.with-alpha(0.2) : transparent;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: line.text;
+                    color: Theme.foreground;
+                    font-family: "Consolas";
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+/// Every file changed by a reply, under a header that counts them.
+export component ChangeCard inherits Rectangle {
+    in property <[FileChange]> files;
+
+    height: rows.preferred-height;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.outline;
+    background: Theme.bubble;
+    clip: true;
+
+    rows := VerticalLayout {
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+
+            Text {
+                height: 32px;
+                text: @tr("Changed files: {}", root.files.length);
+                color: Theme.foreground;
+                font-weight: 600;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+        }
+
+        for file in root.files: FileRow {
+            file: file;
+        }
+    }
+}
