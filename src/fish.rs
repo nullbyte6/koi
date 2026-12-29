@@ -1,11 +1,16 @@
 //! Animation of the koi: it swims around the window without stopping, reads what the
 //! window is doing to change its pace and colour, sends out waves while it talks and
-//! leaves a wake in the water when it hurries.
+//! leaves a wake in the water when it hurries. Its shape, markings, way of swimming
+//! follow what the user chose.
 
+use std::cell::{Ref, RefCell};
 use std::f32::consts::{PI, TAU};
 use std::fmt::Write;
+use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use koi::look::{Look, Shape, Spots, Swimming};
+use koi::settings::Settings;
 use koi::speech::Speaker;
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::window::Window as WinitWindow;
@@ -23,9 +28,6 @@ const BACKGROUND_FRAME: Duration = Duration::from_millis(50);
 
 /// How long a new reminder is announced.
 const REMINDER_TIME: Duration = Duration::from_secs(4);
-
-/// Half width of the body behind the head.
-const BODY: f32 = 20.0;
 
 /// Half width of the body where the tail fin starts.
 const PEDUNCLE: f32 = 2.2;
@@ -81,6 +83,51 @@ const WAKE_SPEED: f32 = 75.0;
 
 /// Point of the spine where the wake starts.
 const WAKE_ALONG: f32 = 0.8;
+
+/// Sharpest turn while following the pointer, in radians per second.
+const CHASE_TURN: f32 = 1.8;
+
+/// Distance at which a place counts as reached along a set route.
+const REACHED: f32 = 100.0;
+
+/// Points used to draw a spot.
+const SPOT_STEPS: usize = 24;
+
+/// Places of the spots as the point of the spine, the offset across the body and the half
+/// sizes along and across it. Offsets and widths are shares of the half width there.
+const SPOTS: [(f32, f32, f32, f32); 7] = [
+    (0.11, 0.1, 0.05, 0.55),
+    (0.37, -0.25, 0.08, 0.6),
+    (0.66, 0.15, 0.07, 0.65),
+    (0.25, 0.4, 0.045, 0.4),
+    (0.52, 0.35, 0.04, 0.4),
+    (0.5, -0.45, 0.035, 0.35),
+    (0.8, -0.2, 0.04, 0.5),
+];
+
+/// Spots of a koi with few of them, the first ones of the list.
+const FEW_SPOTS: usize = 3;
+
+/// Measures that tell one shape from another.
+#[derive(Clone, Copy)]
+struct Build {
+    body: f32,
+    fin: f32,
+    tail: f32,
+}
+
+impl Build {
+    /// The measures of a shape.
+    fn of(shape: Shape) -> Self {
+        let (body, fin, tail): (f32, f32, f32) = match shape {
+            Shape::Classic => (20.0, 1.0, 1.0),
+            Shape::Slender => (14.0, 0.85, 1.1),
+            Shape::Round => (28.0, 1.0, 0.85),
+            Shape::LongFins => (19.0, 1.8, 1.9),
+        };
+        Self { body, fin, tail }
+    }
+}
 
 /// What the assistant is doing, as far as the window can tell.
 #[derive(Clone, Copy, PartialEq)]
@@ -150,6 +197,7 @@ struct Swimmer {
     target: (f32, f32),
     chasing: f32,
     looping: f32,
+    corner: usize,
     chance: Chance,
 }
 
@@ -170,13 +218,15 @@ impl Swimmer {
             target: head,
             chasing: PATIENCE,
             looping: 0.0,
+            corner: 0,
             chance: Chance::new(),
         }
     }
 
     /// Moves `step` seconds on, inside a field of the given size.
-    fn swim(&mut self, step: f32, time: f32, pace: f32, field: (f32, f32)) {
-        let (mut wanted_turn, mut wanted_speed): (f32, f32) = self.wander(step, time, field);
+    fn swim(&mut self, step: f32, time: f32, pace: f32, field: (f32, f32), route: Route) {
+        let (mut wanted_turn, mut wanted_speed): (f32, f32) =
+            self.head_for(step, time, field, route);
         wanted_speed *= pace;
         wanted_turn *= pace.max(1.0);
         let mut agility: f32 = 1.8;
@@ -197,16 +247,48 @@ impl Swimmer {
         self.wag += (2.0 + self.speed.min(120.0) * 0.06 - self.wag) * (step * 2.0).min(1.0);
     }
 
-    /// Turn and speed wanted to reach the current place, choosing another once there.
-    fn wander(&mut self, step: f32, time: f32, field: (f32, f32)) -> (f32, f32) {
+    /// Turn and speed wanted to follow the chosen way of swimming.
+    fn head_for(&mut self, step: f32, time: f32, field: (f32, f32), route: Route) -> (f32, f32) {
         let head: (f32, f32) = self.joints[0];
-        self.chasing += step;
-        if distance(head, self.target) < 70.0 || self.chasing > PATIENCE {
-            self.chasing = 0.0;
-            self.target = self.pick(head, field);
+        let mut sharpest: f32 = TURN;
+        match (route.swimming, route.pointer) {
+            (Swimming::Circles, _) => {
+                let center: (f32, f32) = (field.0 / 2.0, (field.1 - PROMPT_MARGIN) / 2.0);
+                let radius: f32 = field.0.min(field.1) * 0.3;
+                let angle: f32 = (head.1 - center.1).atan2(head.0 - center.0) + 0.6;
+                self.target = (
+                    center.0 + angle.cos() * radius,
+                    center.1 + angle.sin() * radius,
+                );
+            }
+            (Swimming::Edges, _) => {
+                let (right, bottom): (f32, f32) =
+                    (field.0 - MARGIN, field.1 - MARGIN - PROMPT_MARGIN);
+                let corners: [(f32, f32); 4] = [
+                    (MARGIN, MARGIN),
+                    (right, MARGIN),
+                    (right, bottom),
+                    (MARGIN, bottom),
+                ];
+                if distance(head, corners[self.corner]) < REACHED {
+                    self.corner = (self.corner + 1) % corners.len();
+                }
+                self.target = corners[self.corner];
+            }
+            (Swimming::Pointer, Some(pointer)) => {
+                self.target = pointer;
+                sharpest = CHASE_TURN;
+            }
+            _ => {
+                self.chasing += step;
+                if distance(head, self.target) < 70.0 || self.chasing > PATIENCE {
+                    self.chasing = 0.0;
+                    self.target = self.pick(head, field);
+                }
+            }
         }
         let bearing: f32 = (self.target.1 - head.1).atan2(self.target.0 - head.0);
-        let turn: f32 = (wrap(bearing - self.heading) * 1.4).clamp(-TURN, TURN);
+        let turn: f32 = (wrap(bearing - self.heading) * 1.4).clamp(-sharpest, sharpest);
         let burst: f32 = (0.5 + 0.5 * (time * 1.3).sin()).powi(3);
         (turn, 30.0 + 26.0 * burst)
     }
@@ -278,7 +360,7 @@ impl Swimmer {
     }
 
     /// Closed path of the body and every fin, widened by `puff` and moved by `shake`.
-    fn outline(&self, puff: f32, shake: f32) -> String {
+    fn outline(&self, build: Build, puff: f32, shake: f32) -> String {
         let place = |(along, aside): (f32, f32)| -> (f32, f32) {
             let (x, y): (f32, f32) = self.at(along, aside * puff);
             (x + shake, y)
@@ -287,12 +369,15 @@ impl Swimmer {
         let mut commands: String = String::new();
         add(
             &mut commands,
-            body_points().into_iter().map(place).collect(),
+            body_points(build.body).into_iter().map(place).collect(),
         );
         for side in [1.0, -1.0] {
             add(
                 &mut commands,
-                side_fin_points(side, flap).into_iter().map(place).collect(),
+                side_fin_points(side, flap, build)
+                    .into_iter()
+                    .map(place)
+                    .collect(),
             );
         }
         let (_, (ahead_x, ahead_y)): ((f32, f32), (f32, f32)) = self.frame(0.95);
@@ -302,7 +387,8 @@ impl Swimmer {
             tail_points()
                 .into_iter()
                 .map(|(past, aside): (f32, f32)| {
-                    let aside: f32 = aside * puff;
+                    let aside: f32 = aside * puff * build.tail;
+                    let past: f32 = past * build.tail;
                     (
                         tip.0 - ahead_x * past - ahead_y * aside + shake,
                         tip.1 - ahead_y * past + ahead_x * aside,
@@ -312,6 +398,38 @@ impl Swimmer {
         );
         commands
     }
+
+    /// Closed paths of the spots on the back, which bend with the body.
+    fn spots(&self, build: Build, spots: Spots, puff: f32, shake: f32) -> String {
+        let count: usize = match spots {
+            Spots::None => 0,
+            Spots::Few => FEW_SPOTS,
+            Spots::Many => SPOTS.len(),
+        };
+        let mut commands: String = String::new();
+        for &(along, offset, length, width) in &SPOTS[..count] {
+            let points: Vec<(f32, f32)> = (0..SPOT_STEPS)
+                .map(|step: usize| {
+                    let angle: f32 = step as f32 / SPOT_STEPS as f32 * TAU;
+                    let ragged: f32 = 1.0 + 0.22 * (angle * 3.0 + along * 20.0).sin();
+                    let place: f32 = along + angle.cos() * length * ragged;
+                    let share: f32 = (offset + angle.sin() * width * ragged).clamp(-0.95, 0.95);
+                    let (x, y): (f32, f32) =
+                        self.at(place, share * half_width(place, build.body) * puff);
+                    (x + shake, y)
+                })
+                .collect();
+            add(&mut commands, points);
+        }
+        commands
+    }
+}
+
+/// The chosen way of swimming and where the pointer is, in the coordinates of the water.
+#[derive(Clone, Copy)]
+struct Route {
+    swimming: Swimming,
+    pointer: Option<(f32, f32)>,
 }
 
 /// One arc of the voice, spreading from where the mouth was.
@@ -348,6 +466,7 @@ impl Wave {
 /// What one frame looks like. `waves` is `None` when they did not change.
 struct Pose {
     outline: String,
+    spots: String,
     waves: Option<Vec<KoiWave>>,
     tone: KoiTone,
 }
@@ -369,11 +488,12 @@ pub struct Animation {
     leaving: bool,
     entries: usize,
     reminded: Option<Instant>,
+    settings: Rc<RefCell<Settings>>,
 }
 
 impl Animation {
-    /// A koi at rest.
-    pub fn new(speaker: Speaker, ripples: Ripples) -> Self {
+    /// A koi at rest, as the settings describe it.
+    pub fn new(speaker: Speaker, ripples: Ripples, settings: Rc<RefCell<Settings>>) -> Self {
         let now: Instant = Instant::now();
         Self {
             speaker,
@@ -391,6 +511,7 @@ impl Animation {
             leaving: false,
             entries: 0,
             reminded: None,
+            settings,
         }
     }
 
@@ -406,6 +527,7 @@ impl Animation {
         self.leave_wake(window);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
         window.set_koi_outline(pose.outline.into());
+        window.set_koi_spots(pose.spots.into());
         if let Some(waves) = pose.waves {
             window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
         }
@@ -420,6 +542,7 @@ impl Animation {
         self.advance(main, field, now);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
         mini.set_koi_outline(pose.outline.into());
+        mini.set_koi_spots(pose.spots.into());
         if let Some(waves) = pose.waves {
             mini.set_koi_waves(ModelRc::new(VecModel::from(waves)));
         }
@@ -445,7 +568,20 @@ impl Animation {
             self.swimmer.looping = LOOP_SECONDS;
         }
         self.leaving = leaving;
-        self.swimmer.swim(step, time, self.pace, field);
+        let (swimming, speed): (Swimming, f32) = {
+            let settings: Ref<'_, Settings> = self.settings.borrow();
+            (settings.koi.swimming, settings.koi.speed as f32 / 100.0)
+        };
+        let unit: f32 = window.get_koi_field_unit().max(f32::EPSILON);
+        let route: Route = Route {
+            swimming,
+            pointer: self
+                .ripples
+                .pointer()
+                .map(|(x, y): (f32, f32)| ((x - window.get_koi_field_x()) / unit, y / unit)),
+        };
+        self.swimmer
+            .swim(step, time, self.pace * speed, field, route);
         self.ripple(window, step, time);
     }
 
@@ -487,7 +623,8 @@ impl Animation {
 
     /// Disturbs the water behind the koi while it swims fast.
     fn leave_wake(&self, window: &AppWindow) {
-        if self.swimmer.speed < WAKE_SPEED {
+        let speed: f32 = self.settings.borrow().koi.speed as f32 / 100.0;
+        if self.swimmer.speed < WAKE_SPEED * speed.max(1.0) {
             return;
         }
         let (x, y): (f32, f32) = self.swimmer.spine(WAKE_ALONG);
@@ -513,8 +650,12 @@ impl Animation {
         let waves: Option<Vec<KoiWave>> = (self.waves_shown || !self.waves.is_empty())
             .then(|| self.waves.iter().map(Wave::shape).collect());
         self.waves_shown = !self.waves.is_empty();
+        let look: Ref<'_, Settings> = self.settings.borrow();
+        let koi: &Look = &look.koi;
+        let build: Build = Build::of(koi.shape);
         Pose {
-            outline: self.swimmer.outline(puff, shake),
+            outline: self.swimmer.outline(build, puff, shake),
+            spots: self.swimmer.spots(build, koi.spots, puff, shake),
             waves,
             tone: self.mood.tone(),
         }
@@ -612,20 +753,20 @@ fn tail_points() -> Vec<(f32, f32)> {
 }
 
 /// Half width of the body at `along` the spine: a round nose that thins towards the tail.
-fn half_width(along: f32) -> f32 {
+fn half_width(along: f32, body: f32) -> f32 {
     if along < NOSE {
-        BODY * (1.0 - ((NOSE - along) / NOSE).powi(2)).max(0.0).sqrt()
+        body * (1.0 - ((NOSE - along) / NOSE).powi(2)).max(0.0).sqrt()
     } else {
         let rest: f32 = ((1.0 - along) / (1.0 - NOSE)).max(0.0);
-        PEDUNCLE + (BODY - PEDUNCLE) * rest.powf(1.35)
+        PEDUNCLE + (body - PEDUNCLE) * rest.powf(1.35)
     }
 }
 
 /// Both flanks of the body, with more points near the nose.
-fn body_points() -> Vec<(f32, f32)> {
+fn body_points(body: f32) -> Vec<(f32, f32)> {
     let flank = |segment: usize, side: f32| {
         let along: f32 = (segment as f32 / SEGMENTS as f32).powf(1.6);
-        (along, side * half_width(along))
+        (along, side * half_width(along, body))
     };
     (0..=SEGMENTS)
         .map(|segment: usize| flank(segment, 1.0))
@@ -639,20 +780,23 @@ fn body_points() -> Vec<(f32, f32)> {
 
 /// One of the fins behind the head, on one side when `side` is 1 and on the other when
 /// it is -1. `flap` moves its tip.
-fn side_fin_points(side: f32, flap: f32) -> Vec<(f32, f32)> {
-    let tip: (f32, f32) = (0.45, side * (BODY + 10.0 + flap));
+fn side_fin_points(side: f32, flap: f32, build: Build) -> Vec<(f32, f32)> {
+    let Build { body, fin, .. } = build;
+    let reach = |past: f32| -> f32 { side * (body + past * fin) };
+    let trail = |along: f32| -> f32 { 0.19 + (along - 0.19) * (1.0 + (fin - 1.0) * 0.6) };
+    let tip: (f32, f32) = (trail(0.45), reach(10.0 + flap));
     curves(&[
         [
-            (0.19, side * BODY * 0.7),
-            (0.23, side * (BODY + 7.0)),
-            (0.33, side * (BODY + 13.0 + flap)),
+            (0.19, side * body * 0.7),
+            (0.23, reach(7.0)),
+            (trail(0.33), reach(13.0 + flap)),
             tip,
         ],
         [
             tip,
-            (0.41, side * BODY * 0.7),
-            (0.36, side * BODY * 0.4),
-            (0.31, side * BODY * 0.2),
+            (trail(0.41), side * body * 0.7),
+            (0.36, side * body * 0.4),
+            (0.31, side * body * 0.2),
         ],
     ])
 }
@@ -713,9 +857,14 @@ fn loudness_of(window: &AppWindow, mood: Mood, time: f32) -> f32 {
 }
 
 /// Animates the koi for as long as the returned timer is kept.
-pub fn animate(window: &AppWindow, speaker: Speaker, ripples: Ripples) -> Timer {
+pub fn animate(
+    window: &AppWindow,
+    speaker: Speaker,
+    ripples: Ripples,
+    settings: Rc<RefCell<Settings>>,
+) -> Timer {
     let handle: Weak<AppWindow> = window.as_weak();
-    let mut animation: Animation = Animation::new(speaker, ripples);
+    let mut animation: Animation = Animation::new(speaker, ripples, settings);
     let timer: Timer = Timer::default();
     timer.start(TimerMode::Repeated, FRAME, move || {
         if let Some(window) = handle.upgrade() {

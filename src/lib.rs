@@ -14,6 +14,7 @@ pub mod git;
 pub mod highlight;
 pub mod launch;
 pub mod layout;
+pub mod look;
 pub mod markdown;
 pub mod media;
 pub mod permissions;

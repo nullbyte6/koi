@@ -67,6 +67,12 @@ impl Ripples {
         }
     }
 
+    /// Where the mouse was last seen over the window, in logical pixels.
+    pub fn pointer(&self) -> Option<(f32, f32)> {
+        let pointer: (f32, f32) = self.0.borrow().pointer;
+        (pointer != (0.0, 0.0)).then_some(pointer)
+    }
+
     /// Leaves the wake of the koi at a point of the window, given in logical pixels.
     pub fn wake(&self, window: &AppWindow, point: (f32, f32)) {
         self.disturb(window, point, WAKE.0, WAKE.1);

@@ -394,7 +394,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_send(&window, conversing.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
-    let _shortcut: Option<GlobalHotKeyManager> = mini::connect(&window, speaker.clone())?;
+    let _shortcut: Option<GlobalHotKeyManager> =
+        mini::connect(&window, speaker.clone(), settings.clone())?;
     let _tray: Option<TrayIcon> = tray::connect(&window);
     if let Some(server) = pipe {
         instance::serve(&window, server, runtime.handle(), workspace.clone());
@@ -410,8 +411,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         window.show()?;
     }
     let ripples: Ripples = Ripples::default();
-    place_window(&window, settings, settings_path, ripples.clone())?;
-    let _fish: Timer = fish::animate(&window, speaker, ripples);
+    place_window(&window, settings.clone(), settings_path, ripples.clone())?;
+    let _fish: Timer = fish::animate(&window, speaker, ripples, settings);
     slint::run_event_loop_until_quit()?;
     Ok(())
 }

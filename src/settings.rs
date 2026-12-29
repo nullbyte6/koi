@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::look::{self, Look};
 use crate::slider::SliderRange;
 use crate::style::{Length, Mode, Personality, Style, Tone};
 
@@ -111,6 +112,7 @@ pub struct Settings {
     pub mode: Mode,
     pub automatic_permissions: bool,
     pub instructions: String,
+    pub koi: Look,
 }
 
 impl Default for Settings {
@@ -137,6 +139,7 @@ impl Default for Settings {
             mode: Mode::default(),
             automatic_permissions: false,
             instructions: String::new(),
+            koi: Look::default(),
         }
     }
 }
@@ -152,6 +155,11 @@ impl Settings {
             zoom: settings.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
             volume: VOLUME.snap(settings.volume),
             gain: GAIN.snap(settings.gain),
+            koi: Look {
+                size: look::SIZE.snap(settings.koi.size),
+                speed: look::SPEED.snap(settings.koi.speed),
+                ..settings.koi
+            },
             ..settings
         }
     }

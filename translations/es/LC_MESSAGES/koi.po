@@ -544,3 +544,54 @@ msgstr "Push"
 
 msgid "Offer to commit my work"
 msgstr "Ofrecer commits de mi trabajo"
+
+msgid "Your koi"
+msgstr "Tu koi"
+
+msgid "Shape"
+msgstr "Forma"
+
+msgid "Classic"
+msgstr "Clásico"
+
+msgid "Slender"
+msgstr "Esbelto"
+
+msgid "Chubby"
+msgstr "Rechoncho"
+
+msgid "Long fins"
+msgstr "Aletas largas"
+
+msgid "Spots"
+msgstr "Manchas"
+
+msgid "None"
+msgstr "Ninguna"
+
+msgid "A few"
+msgstr "Pocas"
+
+msgid "Many"
+msgstr "Muchas"
+
+msgid "Swimming"
+msgstr "Cómo nada"
+
+msgid "Wherever it likes"
+msgstr "Por donde quiera"
+
+msgid "In circles"
+msgstr "En círculos"
+
+msgid "Along the edges"
+msgstr "Por los bordes"
+
+msgid "After the mouse"
+msgstr "Siguiendo el ratón"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Speed"
+msgstr "Velocidad"

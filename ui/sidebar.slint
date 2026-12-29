@@ -80,6 +80,19 @@ export global Preferences {
     in property <bool> ripples;
     in property <bool> welcome-back;
     in property <bool> git-suggestions;
+    in property <int> koi-shape-index;
+    in property <int> koi-spots-index;
+    in property <int> koi-swimming-index;
+    in property <SliderLimits> koi-size-limits;
+    in-out property <int> koi-size: 100;
+    in property <SliderLimits> koi-speed-limits;
+    in-out property <int> koi-speed: 100;
+
+    callback choose-koi-shape(int);
+    callback choose-koi-spots(int);
+    callback choose-koi-swimming(int);
+    callback change-koi-size(int);
+    callback change-koi-speed(int);
     in property <bool> starts-with-windows;
     in-out property <string> instructions;
     callback change-instructions(string);
@@ -527,6 +540,63 @@ component AppearanceSettings inherits VerticalLayout {
     }
 }
 
+/// The shape of the koi and how it swims.
+component KoiSettings inherits VerticalLayout {
+    spacing: 8px;
+
+    Caption {
+        text: @tr("Your koi");
+    }
+
+    NamedDropdown {
+        label: @tr("Shape");
+        options: [@tr("Classic"), @tr("Slender"), @tr("Chubby"), @tr("Long fins")];
+        selected: Preferences.koi-shape-index;
+        chosen(index) => {
+            Preferences.choose-koi-shape(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Spots");
+        options: [@tr("None"), @tr("A few"), @tr("Many")];
+        selected: Preferences.koi-spots-index;
+        chosen(index) => {
+            Preferences.choose-koi-spots(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Swimming");
+        options: [@tr("Wherever it likes"), @tr("In circles"), @tr("Along the edges"),
+            @tr("After the mouse")];
+        selected: Preferences.koi-swimming-index;
+        chosen(index) => {
+            Preferences.choose-koi-swimming(index);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Size");
+        unit: "%";
+        limits: Preferences.koi-size-limits;
+        value <=> Preferences.koi-size;
+        edited(value) => {
+            Preferences.change-koi-size(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Speed");
+        unit: "%";
+        limits: Preferences.koi-speed-limits;
+        value <=> Preferences.koi-speed;
+        edited(value) => {
+            Preferences.change-koi-speed(value);
+        }
+    }
+}
+
 /// Help to see and hear the interface.
 component AccessibilitySettings inherits VerticalLayout {
     spacing: 8px;
@@ -565,6 +635,8 @@ component SettingsPage inherits VerticalLayout {
     VoiceSettings { }
 
     AppearanceSettings { }
+
+    KoiSettings { }
 
     AccessibilitySettings { }
 }

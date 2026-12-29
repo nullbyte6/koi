@@ -22,6 +22,7 @@ export component MiniWindow inherits Window {
     in property <VoiceMode> voice-mode;
     in property <string> recording-time;
     in property <string> koi-outline;
+    in property <string> koi-spots;
     in property <[KoiWave]> koi-waves;
     in property <KoiTone> koi-tone;
     in-out property <string> prompt <=> input.text;
@@ -64,6 +65,7 @@ export component MiniWindow inherits Window {
             water := Fish {
                 unit: 0.6px;
                 outline: root.koi-outline;
+                spots: root.koi-spots;
                 waves: root.koi-waves;
                 tone: root.koi-tone;
             }

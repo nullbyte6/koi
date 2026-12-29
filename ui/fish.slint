@@ -37,6 +37,7 @@ component Water inherits Path {
 export component Fish inherits Rectangle {
     in property <length> unit;
     in property <string> outline;
+    in property <string> spots;
     in property <[KoiWave]> waves;
     in property <KoiTone> tone;
     in property <float> presence: 1;
@@ -65,5 +66,12 @@ export component Fish inherits Rectangle {
         animate fill {
             duration: 300ms;
         }
+    }
+
+    if root.spots != "": Water {
+        unit: root.unit;
+        commands: root.spots;
+        fill: Theme.foreground;
+        opacity: root.presence * 0.9;
     }
 }

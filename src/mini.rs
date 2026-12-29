@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+use koi::settings::Settings;
 use koi::speech::Speaker;
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -312,11 +313,12 @@ fn register_shortcut(window: &AppWindow) -> Result<GlobalHotKeyManager, global_h
 pub fn connect(
     window: &AppWindow,
     speaker: Speaker,
+    settings: Rc<RefCell<Settings>>,
 ) -> Result<Option<GlobalHotKeyManager>, PlatformError> {
     let mini: Rc<Mini> = Rc::new(Mini {
         main: window.as_weak(),
         window: MiniWindow::new()?,
-        koi: RefCell::new(Animation::new(speaker, Default::default())),
+        koi: RefCell::new(Animation::new(speaker, Default::default(), settings)),
         frames: Timer::default(),
         height: Cell::new(0),
         placed: Cell::new(false),

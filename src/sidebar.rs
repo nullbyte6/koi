@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::MutexGuard;
 
+use koi::look::{SIZE, SPEED, Shape, Spots, Swimming};
 use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -89,6 +90,11 @@ impl Sidebar {
         preferences.set_git_suggestions(settings.git_suggestions);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
+        preferences.set_koi_shape_index(position(&Shape::ALL, settings.koi.shape));
+        preferences.set_koi_spots_index(position(&Spots::ALL, settings.koi.spots));
+        preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
+        preferences.set_koi_size(settings.koi.size);
+        preferences.set_koi_speed(settings.koi.speed);
 
         let accent_index: Option<usize> = match settings.accent.as_deref() {
             Some(CUSTOM_ACCENT) => Some(ACCENTS.len()),
@@ -320,6 +326,7 @@ pub fn connect(
     });
 
     connect_choices(window, &sidebar);
+    connect_koi(window, &sidebar);
 
     let handle: Weak<AppWindow> = window.as_weak();
     preferences.on_change_gain(move |gain: i32| {
@@ -346,6 +353,40 @@ fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     preferences.on_choose_mode(choose(window, sidebar, &Mode::ALL, |settings| {
         &mut settings.mode
     }));
+}
+
+/// Saves what the user changes of the koi.
+fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    preferences.on_choose_koi_shape(choose(window, sidebar, &Shape::ALL, |settings| {
+        &mut settings.koi.shape
+    }));
+    preferences.on_choose_koi_spots(choose(window, sidebar, &Spots::ALL, |settings| {
+        &mut settings.koi.spots
+    }));
+    preferences.on_choose_koi_swimming(choose(window, sidebar, &Swimming::ALL, |settings| {
+        &mut settings.koi.swimming
+    }));
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_koi_size(move |size: i32| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.koi.size = SIZE.snap(size)
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_koi_speed(move |speed: i32| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.koi.speed = SPEED.snap(speed)
+            });
+        }
+    });
 }
 
 /// Handler of a dropdown that saves the picked choice into the field of the settings.
@@ -384,6 +425,8 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
     preferences.set_accents(ModelRc::new(VecModel::from(accents)));
     preferences.set_volume_limits(limits(VOLUME));
     preferences.set_gain_limits(limits(GAIN));
+    preferences.set_koi_size_limits(limits(SIZE));
+    preferences.set_koi_speed_limits(limits(SPEED));
 }
 
 /// Name shown for a voice file, such as `Voice 01` for `voice-01.wav`.
