@@ -352,6 +352,9 @@ msgstr "Ondas en el agua"
 msgid "Copy code"
 msgstr "Copiar código"
 
+msgid "Copy reply"
+msgstr "Copiar respuesta"
+
 msgid "Copied"
 msgstr "Copiado"
 

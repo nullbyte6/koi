@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a button to copy a reply, shown when the pointer is over it.
 - Add your own commands, edited in the settings: call them with `/name`, from the command palette or with
   `Ctrl + 1` to `Ctrl + 9`.
 - Add speech bubbles to the koi, with your own phrases if you want.

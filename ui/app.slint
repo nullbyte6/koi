@@ -437,8 +437,9 @@ export component AppWindow inherits Window {
                                 width: root.column-width;
                                 spacing: 14px;
 
-                                for entry in root.entries: Message {
+                                for entry[index] in root.entries: Message {
                                     entry: entry;
+                                    streaming: root.busy && index == root.entries.length - 1;
                                     column-width: root.column-width;
                                     playing-note: root.playing-note;
                                     toggle-playback(note) => {

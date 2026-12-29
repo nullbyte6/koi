@@ -169,11 +169,59 @@ component VoiceNote inherits Rectangle {
     }
 }
 
+/// Button that copies a reply.
+component ReplyActions inherits HorizontalLayout {
+    in property <string> content;
+    property <bool> copied;
+
+    alignment: start;
+    spacing: 2px;
+
+    IconButton {
+        label: root.copied ? @tr("Copied") : @tr("Copy reply");
+        zoom: 0.8;
+        clicked => {
+            source.select-all();
+            source.copy();
+            source.clear-selection();
+            root.copied = true;
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            commands: root.copied ? "M 5 13 L 10 18 L 19 7"
+                : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+            color: root.copied ? Theme.accent : Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+
+    source := TextInput {
+        visible: false;
+        width: 0px;
+        text: root.content;
+        read-only: true;
+        single-line: false;
+    }
+
+    Timer {
+        interval: 2s;
+        running: root.copied;
+        triggered => {
+            root.copied = false;
+        }
+    }
+}
+
 /// One row of the conversation, laid out according to its author.
 export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
     in property <length> column-width;
     in property <int> playing-note;
+    in property <bool> streaming;
 
     callback toggle-playback(int);
 
@@ -201,25 +249,38 @@ export component Message inherits VerticalLayout {
         }
     }
 
-    if root.entry.kind == EntryKind.assistant || root.entry.kind == EntryKind.reminder: HorizontalLayout {
-        alignment: start;
-        spacing: 10px;
+    if root.entry.kind == EntryKind.assistant || root.entry.kind == EntryKind.reminder: hover := TouchArea {
+        height: row.preferred-height;
 
-        VerticalLayout {
+        row := HorizontalLayout {
             alignment: start;
+            spacing: 10px;
 
-            Avatar { }
-        }
+            VerticalLayout {
+                alignment: start;
 
-        Bubble {
-            content: root.entry.content;
-            formatted: root.entry.kind == EntryKind.assistant;
-            title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
-            widest: root.column-width - 80px;
-            background: Theme.foreground.with-alpha(0.07);
-            border-width: 1px;
-            border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Theme.outline;
-            border-top-left-radius: 6px;
+                Avatar { }
+            }
+
+            VerticalLayout {
+                spacing: 2px;
+
+                Bubble {
+                    content: root.entry.content;
+                    formatted: root.entry.kind == EntryKind.assistant;
+                    title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
+                    widest: root.column-width - 80px;
+                    background: Theme.foreground.with-alpha(0.07);
+                    border-width: 1px;
+                    border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Theme.outline;
+                    border-top-left-radius: 6px;
+                }
+
+                if root.entry.kind == EntryKind.assistant: ReplyActions {
+                    visible: hover.has-hover && !root.streaming;
+                    content: root.entry.content;
+                }
+            }
         }
     }
 
