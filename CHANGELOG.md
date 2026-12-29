@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add bar, line and function charts drawn inside replies.
 - Update calculations to be worked out with less randomness.
 - Add flowcharts drawn inside replies.
 - Add a stop button with a progress ring while a reply is read aloud.
