@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Update the messages to be as wide as the message box, and hold Alt to drag them to any of
+  the three columns of the window.
 - Fix Koi not always saving what you ask it to remember.
 - Fix Koi asking for confirmation or only promising instead of using its tools.
 - Fix shutting down and restarting the PC, now or after a delay, and cancelling it.

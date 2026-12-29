@@ -46,7 +46,7 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
         let Some(window) = window_handle.upgrade() else {
             return;
         };
-        if matches!(widget, Widget::Prompt | Widget::Send) {
+        if matches!(widget, Widget::Prompt | Widget::Send | Widget::Chat) {
             return;
         }
         let mut layout: RefMut<'_, Layout> = toggled.borrow_mut();
@@ -63,6 +63,9 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             let Some(window) = window_handle.upgrade() else {
                 return;
             };
+            if widget == Widget::Chat {
+                return;
+            }
             let mut layout: RefMut<'_, Layout> = resized.borrow_mut();
             placement(&mut layout, widget).resize(direction);
             show(&window, &layout);
@@ -91,6 +94,7 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
         Widget::Branch => &mut layout.branch,
         Widget::Context => &mut layout.context,
         Widget::Player => &mut layout.player,
+        Widget::Chat => &mut layout.chat,
     }
 }
 
@@ -172,6 +176,7 @@ fn show(window: &AppWindow, layout: &Layout) {
     let desk: Desk<'_> = window.global::<Desk>();
     desk.set_column(layout.prompt.column.into());
     desk.set_row(layout.prompt.row.into());
+    desk.set_chat_column(layout.chat.column.into());
     desk.set_prompt_zoom(zoom(layout.prompt));
     desk.set_start_widgets(model(before_text));
     desk.set_player(Placed {

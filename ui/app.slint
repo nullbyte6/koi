@@ -20,7 +20,7 @@ import { MiniWindow } from "mini.slint";
 import { ContextWarning } from "context_bar.slint";
 import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
-import { Desk, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
+import { Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
@@ -122,7 +122,9 @@ export component AppWindow inherits Window {
     property <int> spot-column: max(0, min(8,
         floor((Desk.pointer-x - main.x) / (main.width / 9))));
     property <int> spot-row: max(0, min(8, floor(Desk.pointer-y / (main.height / 9))));
-    property <int> target-column: Desk.dragged == Widget.prompt ? root.window-column
+    property <bool> chat-held: Desk.dragging && Desk.dragged == Widget.chat;
+    property <int> target-column: Desk.dragged == Widget.prompt || Desk.dragged == Widget.chat
+        ? root.window-column
         : Desk.dragged == Widget.player ? root.spot-column : root.widget-column;
     property <int> target-row: Desk.dragged == Widget.prompt ? root.window-row
         : Desk.dragged == Widget.player ? root.spot-row : root.widget-row;
@@ -224,8 +226,13 @@ export component AppWindow inherits Window {
     property <length> strip-space: root.player-compact ? 48px : 0px;
     property <length> margins: Screen.items.length > 0 ? 2 * root.card-width + 64px
         : root.player-full && root.player-at-edge ? 2 * root.player-room : 32px;
-    property <length> column-width: max(min(root.content-width / 2, root.content-width - root.margins),
-        min(root.content-width - root.margins, 720px));
+    property <length> column-width: min(prompt-box.width, root.content-width - root.margins);
+    property <int> chat-column: Screen.items.length > 0 ? 1 : Desk.chat-column;
+    property <length> chat-x: root.chat-held ? Desk.pointer-x - main.x - root.column-width / 2
+        : root.chat-column == 0 ? 16px
+        : root.chat-column == 1 ? (main.width - root.column-width) / 2
+        : main.width - root.column-width - 16px;
+    property <length> chat-offset: max(0px, min(area.width - root.column-width, root.chat-x - area.x));
 
     out property <length> video-x: viewer.absolute-position.x + viewer.frame-x;
     out property <length> video-y: viewer.absolute-position.y + viewer.frame-y;
@@ -395,7 +402,8 @@ export component AppWindow inherits Window {
                         alignment: start;
 
                         HorizontalLayout {
-                            alignment: center;
+                            alignment: start;
+                            padding-left: root.chat-offset;
 
                             VerticalLayout {
                                 width: root.column-width;
@@ -456,6 +464,14 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
+            }
+
+            if Desk.arranging && !root.messages-hidden && root.entries.length > 0: DragHandle {
+                widget: Widget.chat;
+                x: area.x + root.chat-offset;
+                y: area.y;
+                width: root.column-width;
+                height: area.height;
             }
 
             composer := GridLayout {
@@ -638,8 +654,10 @@ export component AppWindow inherits Window {
             height: parent.height;
             target-column: root.player-held ? root.spot-column : root.window-column;
             target-row: root.player-held ? root.spot-row : root.window-row;
-            highlighted: Desk.dragged == Widget.prompt || Desk.dragged == Widget.player;
+            highlighted: Desk.dragged == Widget.prompt || Desk.dragged == Widget.player
+                || Desk.dragged == Widget.chat;
             fine: root.player-held;
+            whole-column: root.chat-held;
         }
 
         if Desk.arranging && !root.box-held: WidgetGrid {
@@ -654,11 +672,12 @@ export component AppWindow inherits Window {
             target-column: root.widget-column;
             target-row: root.widget-row;
             target-box-column: root.box-column;
-            highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.player;
+            highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.player
+                && Desk.dragged != Widget.chat;
         }
 
         if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.player
-        : WidgetView {
+                && Desk.dragged != Widget.chat: WidgetView {
             ghost: true;
             placed: Desk.held;
             state: root.widget-state;

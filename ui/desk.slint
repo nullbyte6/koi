@@ -25,6 +25,7 @@ export enum Widget {
     branch,
     context,
     player,
+    chat,
 }
 
 /// A widget placed in a cell, which may be switched off.
@@ -57,6 +58,7 @@ export global Desk {
     in-out property <int> releases;
     in property <int> column: 1;
     in property <int> row: 2;
+    in property <int> chat-column: 1;
     in property <float> prompt-zoom: 1;
     in property <[Placed]> start-widgets;
     in property <[[Placed]]> cells;
@@ -397,19 +399,21 @@ component DashedLine inherits Rectangle {
 
 /// Grid of three by three cells that highlights the one under the dragged widget. When
 /// fine, each cell is split in three by three and the highlight takes one of those parts.
+/// For what only moves sideways, the highlight takes the whole column.
 export component LayoutGrid inherits Rectangle {
     in property <int> target-column;
     in property <int> target-row;
     in property <bool> highlighted;
     in property <bool> fine;
+    in property <bool> whole-column;
 
     property <int> parts: root.fine ? 9 : 3;
 
     if Desk.dragging && root.highlighted: Rectangle {
         x: root.target-column * root.width / root.parts;
-        y: root.target-row * root.height / root.parts;
+        y: root.whole-column ? 0px : root.target-row * root.height / root.parts;
         width: root.width / root.parts;
-        height: root.height / root.parts;
+        height: root.whole-column ? root.height : root.height / root.parts;
         background: Theme.accent.with-alpha(0.12);
     }
 
