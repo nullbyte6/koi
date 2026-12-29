@@ -2,7 +2,7 @@
 //! to ask, opened from anywhere with Ctrl + Shift + K.
 
 import { ScrollView } from "std-widgets.slint";
-import { Fish, KoiTone, KoiWave } from "fish.slint";
+import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
 import { Icon, IconButton } from "icons.slint";
 import { PermissionCard } from "permission.slint";
 import { QuestionCard } from "question.slint";
@@ -21,8 +21,7 @@ export component MiniWindow inherits Window {
     in property <bool> busy;
     in property <VoiceMode> voice-mode;
     in property <string> recording-time;
-    in property <string> koi-outline;
-    in property <string> koi-spots;
+    in property <KoiShape> koi-shape;
     in property <[KoiWave]> koi-waves;
     in property <KoiTone> koi-tone;
     in-out property <string> prompt <=> input.text;
@@ -64,8 +63,7 @@ export component MiniWindow inherits Window {
 
             water := Fish {
                 unit: 0.6px;
-                outline: root.koi-outline;
-                spots: root.koi-spots;
+                shape: root.koi-shape;
                 waves: root.koi-waves;
                 tone: root.koi-tone;
             }

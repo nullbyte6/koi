@@ -17,6 +17,15 @@ export struct KoiWave {
     strength: float,
 }
 
+/// The paths of every part of the koi, in the coordinates of the water.
+export struct KoiShape {
+    fins: string,
+    rays: string,
+    body: string,
+    spots: string,
+    dorsal: string,
+}
+
 /// A path drawn over the whole water, `unit` being the length of one of its units.
 component Water inherits Path {
     in property <length> unit;
@@ -60,8 +69,7 @@ component Bubble inherits Rectangle {
 /// renderer draw it into a texture as large as the window in every frame.
 export component Fish inherits Rectangle {
     in property <length> unit;
-    in property <string> outline;
-    in property <string> spots;
+    in property <KoiShape> shape;
     in property <string> words;
     in property <float> head-x;
     in property <float> head-y;
@@ -86,7 +94,27 @@ export component Fish inherits Rectangle {
 
     Water {
         unit: root.unit;
-        commands: root.outline;
+        commands: root.shape.fins;
+        fill: root.tint;
+        opacity: root.presence * 0.62;
+
+        animate fill {
+            duration: 300ms;
+        }
+    }
+
+    Water {
+        unit: root.unit;
+        commands: root.shape.rays;
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: root.unit * 1.2;
+        opacity: root.presence * 0.9;
+    }
+
+    Water {
+        unit: root.unit;
+        commands: root.shape.body;
         fill: root.tint;
         opacity: root.presence;
 
@@ -95,11 +123,20 @@ export component Fish inherits Rectangle {
         }
     }
 
-    if root.spots != "": Water {
+    if root.shape.spots != "": Water {
         unit: root.unit;
-        commands: root.spots;
+        commands: root.shape.spots;
         fill: Theme.foreground;
         opacity: root.presence * 0.9;
+    }
+
+    Water {
+        unit: root.unit;
+        commands: root.shape.dorsal;
+        fill: Theme.surface.with-alpha(0.55);
+        stroke: root.tint;
+        stroke-width: root.unit * 1.2;
+        opacity: root.presence;
     }
 
     if root.words != "" && root.presence >= 1: Bubble {

@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add middle fins, a fin on the back and a veiled tail to the koi, with see-through fins and their rays.
 - Fix the empty space below long replies, taken up by the hidden text that their copy button uses.
 - Fix the chat sliding up while a reply longer than the window arrives.
 - Add the lines where an SQL statement fails to its error.

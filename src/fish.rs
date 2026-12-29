@@ -17,7 +17,9 @@ use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
 use crate::ripples::Ripples;
-use crate::{AppWindow, ChatEntry, Chats, EntryKind, KoiTone, KoiWave, MiniWindow, VoiceMode};
+use crate::{
+    AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, MiniWindow, VoiceMode,
+};
 
 /// Pause between two frames of the animation.
 pub const FRAME: Duration = Duration::from_millis(33);
@@ -95,6 +97,9 @@ const BUBBLE_SECONDS: f32 = 4.0;
 
 /// Shortest and longest pause between two phrases of a resting koi, in seconds.
 const CHATTER: (f32, f32) = (20.0, 45.0);
+
+/// Points used to draw each edge of the fin on the back.
+const DORSAL_STEPS: usize = 24;
 
 /// Points used to draw a spot.
 const SPOT_STEPS: usize = 24;
@@ -368,43 +373,121 @@ impl Swimmer {
         (x - ahead_y * aside, y + ahead_x * aside)
     }
 
-    /// Closed path of the body and every fin, widened by `puff` and moved by `shake`.
-    fn outline(&self, build: Build, puff: f32, shake: f32) -> String {
-        let place = |(along, aside): (f32, f32)| -> (f32, f32) {
-            let (x, y): (f32, f32) = self.at(along, aside * puff);
-            (x + shake, y)
-        };
-        let flap: f32 = (self.stroke * 0.5).sin() * 2.5;
+    /// Every part of the koi, widened by `puff` and moved by `shake`.
+    fn shape(&self, build: Build, puff: f32, shake: f32) -> KoiShape {
+        KoiShape {
+            fins: self.fins(build, puff, shake).into(),
+            rays: self.rays(build, puff, shake).into(),
+            body: self.body(build, puff, shake).into(),
+            spots: self.spots(build, puff, shake).into(),
+            dorsal: self.dorsal(build, puff, shake).into(),
+        }
+    }
+
+    /// Points given along and aside of the spine, placed in the water.
+    fn place(&self, points: Vec<(f32, f32)>, puff: f32, shake: f32) -> Vec<(f32, f32)> {
+        points
+            .into_iter()
+            .map(|(along, aside): (f32, f32)| {
+                let (x, y): (f32, f32) = self.at(along, aside * puff);
+                (x + shake, y)
+            })
+            .collect()
+    }
+
+    /// Points given past the end of the spine and aside of it, sized by the tail trait.
+    fn place_tail(
+        &self,
+        points: Vec<(f32, f32)>,
+        build: Build,
+        puff: f32,
+        shake: f32,
+    ) -> Vec<(f32, f32)> {
+        let (_, (ahead_x, ahead_y)): ((f32, f32), (f32, f32)) = self.frame(0.95);
+        let tip: (f32, f32) = self.spine(1.0);
+        points
+            .into_iter()
+            .map(|(past, aside): (f32, f32)| {
+                let aside: f32 = aside * puff * build.tail;
+                let past: f32 = past * build.tail;
+                (
+                    tip.0 - ahead_x * past - ahead_y * aside + shake,
+                    tip.1 - ahead_y * past + ahead_x * aside,
+                )
+            })
+            .collect()
+    }
+
+    /// How far the tips of the fins are from their resting place.
+    fn flap(&self) -> f32 {
+        (self.stroke * 0.5).sin() * 2.5
+    }
+
+    /// Closed path of the body and the two solid lobes of the tail.
+    fn body(&self, build: Build, puff: f32, shake: f32) -> String {
         let mut commands: String = String::new();
         add(
             &mut commands,
-            body_points(build.body).into_iter().map(place).collect(),
+            self.place(body_points(build.body), puff, shake),
         );
         for side in [1.0, -1.0] {
             add(
                 &mut commands,
-                side_fin_points(side, flap, build)
-                    .into_iter()
-                    .map(place)
-                    .collect(),
+                self.place_tail(tail_lobe_points(side), build, puff, shake),
             );
         }
-        let (_, (ahead_x, ahead_y)): ((f32, f32), (f32, f32)) = self.frame(0.95);
-        let tip: (f32, f32) = self.spine(1.0);
+        commands
+    }
+
+    /// Closed paths of the see-through fins: two pairs on the sides and the veil of the
+    /// tail.
+    fn fins(&self, build: Build, puff: f32, shake: f32) -> String {
+        let mut commands: String = String::new();
+        for side in [1.0, -1.0] {
+            for points in [
+                front_fin_points(side, self.flap(), build),
+                middle_fin_points(side, self.flap(), build),
+            ] {
+                add(&mut commands, self.place(points, puff, shake));
+            }
+        }
         add(
             &mut commands,
-            tail_points()
-                .into_iter()
-                .map(|(past, aside): (f32, f32)| {
-                    let aside: f32 = aside * puff * build.tail;
-                    let past: f32 = past * build.tail;
-                    (
-                        tip.0 - ahead_x * past - ahead_y * aside + shake,
-                        tip.1 - ahead_y * past + ahead_x * aside,
-                    )
-                })
-                .collect(),
+            self.place_tail(tail_veil_points(), build, puff, shake),
         );
+        commands
+    }
+
+    /// Open paths of the rays that stiffen the side fins.
+    fn rays(&self, build: Build, puff: f32, shake: f32) -> String {
+        let mut commands: String = String::new();
+        for side in [1.0, -1.0] {
+            for ray in fin_rays(side, build) {
+                add_line(&mut commands, &self.place(curves(&[ray]), puff, shake));
+            }
+        }
+        commands
+    }
+
+    /// Closed path of the fin on the back, a crest that sways along the spine.
+    fn dorsal(&self, build: Build, puff: f32, shake: f32) -> String {
+        let edge = |step: usize, share: f32| -> (f32, f32) {
+            let done: f32 = step as f32 / DORSAL_STEPS as f32;
+            let along: f32 = 0.34 + done * 0.42;
+            let height: f32 = (PI * done.powf(0.7)).sin().max(0.0) * 3.6 * build.fin;
+            let sway: f32 = (self.stroke - along * 5.0).sin() * 1.4;
+            (along, sway + height * share)
+        };
+        let points: Vec<(f32, f32)> = (0..=DORSAL_STEPS)
+            .map(|step: usize| edge(step, 0.9))
+            .chain(
+                (0..=DORSAL_STEPS)
+                    .rev()
+                    .map(|step: usize| edge(step, -0.15)),
+            )
+            .collect();
+        let mut commands: String = String::new();
+        add(&mut commands, self.place(points, puff, shake));
         commands
     }
 
@@ -476,8 +559,7 @@ impl Wave {
 
 /// What one frame looks like. `waves` is `None` when they did not change.
 struct Pose {
-    outline: String,
-    spots: String,
+    shape: KoiShape,
     waves: Option<Vec<KoiWave>>,
     tone: KoiTone,
 }
@@ -543,8 +625,7 @@ impl Animation {
         self.advance(window, field, now);
         self.leave_wake(window);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
-        window.set_koi_outline(pose.outline.into());
-        window.set_koi_spots(pose.spots.into());
+        window.set_koi_shape(pose.shape);
         let words: &str = self
             .bubble
             .as_ref()
@@ -566,8 +647,7 @@ impl Animation {
         let field: (f32, f32) = (mini.get_koi_field_width(), mini.get_koi_field_height());
         self.advance(main, field, now);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
-        mini.set_koi_outline(pose.outline.into());
-        mini.set_koi_spots(pose.spots.into());
+        mini.set_koi_shape(pose.shape);
         if let Some(waves) = pose.waves {
             mini.set_koi_waves(ModelRc::new(VecModel::from(waves)));
         }
@@ -758,8 +838,7 @@ impl Animation {
         let koi: &Look = &look.koi;
         let build: Build = Build::of(koi);
         Pose {
-            outline: self.swimmer.outline(build, puff, shake),
-            spots: self.swimmer.spots(build, puff, shake),
+            shape: self.swimmer.shape(build, puff, shake),
             waves,
             tone: self.mood.tone(),
         }
@@ -837,23 +916,39 @@ fn add(commands: &mut String, mut points: Vec<(f32, f32)>) {
         points.reverse();
     }
     points.extend(points.first().copied());
+    add_line(commands, &points);
+    commands.push_str("Z ");
+}
+
+/// Appends one open line to a path.
+fn add_line(commands: &mut String, points: &[(f32, f32)]) {
     for (index, (x, y)) in points.iter().enumerate() {
         let command: char = if index == 0 { 'M' } else { 'L' };
         let _ = write!(commands, "{command} {x:.2} {y:.2} ");
     }
-    commands.push_str("Z ");
 }
 
-/// Forked fin at the end of the spine, as distances past its end and aside of it.
-fn tail_points() -> Vec<(f32, f32)> {
-    let upper: (f32, f32) = (34.0, 18.0);
-    let lower: (f32, f32) = (34.0, -18.0);
+/// Wide see-through fan of the tail, as distances past the end of the spine and aside of
+/// it.
+fn tail_veil_points() -> Vec<(f32, f32)> {
+    let upper: (f32, f32) = (44.0, 20.0);
+    let lower: (f32, f32) = (44.0, -20.0);
     curves(&[
-        [(-6.0, 3.5), (6.0, 2.0), (13.0, 16.0), upper],
-        [upper, (27.0, 8.0), (23.0, 3.0), (18.0, 0.0)],
-        [(18.0, 0.0), (23.0, -3.0), (27.0, -8.0), lower],
-        [lower, (13.0, -16.0), (6.0, -2.0), (-6.0, -3.5)],
+        [(-8.0, 3.0), (8.0, 3.0), (16.0, 22.0), upper],
+        [upper, (34.0, 14.0), (26.0, 5.0), (24.0, 0.0)],
+        [(24.0, 0.0), (26.0, -5.0), (34.0, -14.0), lower],
+        [lower, (16.0, -22.0), (8.0, -3.0), (-8.0, -3.0)],
     ])
+}
+
+/// Solid streak along one lobe of the tail, on the side given by `side`.
+fn tail_lobe_points(side: f32) -> Vec<(f32, f32)> {
+    curves(&[[
+        (-6.0, 0.0),
+        (10.0, side * 2.0),
+        (18.0, side * 8.0),
+        (36.0, side * 15.0),
+    ]])
 }
 
 /// Half width of the body at `along` the spine: a round nose that thins towards the tail.
@@ -882,27 +977,85 @@ fn body_points(body: f32) -> Vec<(f32, f32)> {
         .collect()
 }
 
-/// One of the fins behind the head, on one side when `side` is 1 and on the other when
-/// it is -1. `flap` moves its tip.
-fn side_fin_points(side: f32, flap: f32, build: Build) -> Vec<(f32, f32)> {
-    let Build { body, fin, .. } = build;
-    let reach = |past: f32| -> f32 { side * (body + past * fin) };
-    let trail = |along: f32| -> f32 { 0.19 + (along - 0.19) * (1.0 + (fin - 1.0) * 0.6) };
-    let tip: (f32, f32) = (trail(0.45), reach(10.0 + flap));
+/// Point of a front fin `past` the flank, at a place of the spine that trails further
+/// back the longer the fin is.
+fn front_fin_point(side: f32, build: Build, along: f32, past: f32) -> (f32, f32) {
+    let trail: f32 = 0.21 + (along - 0.21) * (1.0 + (build.fin - 1.0) * 0.5);
+    (trail, side * (build.body + past * build.fin))
+}
+
+/// Fan of one of the fins behind the head, on one side when `side` is 1 and on the other
+/// when it is -1. `flap` moves its tip.
+fn front_fin_points(side: f32, flap: f32, build: Build) -> Vec<(f32, f32)> {
+    let body: f32 = build.body;
+    let point = |along: f32, past: f32| front_fin_point(side, build, along, past);
+    let tip: (f32, f32) = point(0.38, 19.0 + flap);
     curves(&[
         [
-            (0.19, side * body * 0.7),
-            (0.23, reach(7.0)),
-            (trail(0.33), reach(13.0 + flap)),
+            (0.19, side * body * 0.6),
+            point(0.2, 9.0),
+            point(0.29, 23.0 + flap),
             tip,
         ],
         [
             tip,
-            (trail(0.41), side * body * 0.7),
-            (0.36, side * body * 0.4),
-            (0.31, side * body * 0.2),
+            point(0.45, 14.0),
+            (0.36, side * body * 0.8),
+            (0.29, side * body * 0.5),
         ],
     ])
+}
+
+/// Point of a middle fin `past` the flank where it starts, trailing further back the
+/// longer the fin is.
+fn middle_fin_point(side: f32, build: Build, along: f32, past: f32) -> (f32, f32) {
+    let root: f32 = half_width(0.55, build.body);
+    let trail: f32 = 0.55 + (along - 0.55) * (1.0 + (build.fin - 1.0) * 0.5);
+    (trail, side * (root + past * build.fin))
+}
+
+/// Small fin halfway down one side of the body.
+fn middle_fin_points(side: f32, flap: f32, build: Build) -> Vec<(f32, f32)> {
+    let root: f32 = side * half_width(0.55, build.body);
+    let point = |along: f32, past: f32| middle_fin_point(side, build, along, past);
+    let tip: (f32, f32) = point(0.66, 11.0 - flap * 0.6);
+    curves(&[
+        [(0.51, root * 0.7), point(0.52, 5.0), point(0.59, 13.0), tip],
+        [
+            tip,
+            point(0.66, 4.0),
+            (0.62, root * 0.7),
+            (0.58, root * 0.4),
+        ],
+    ])
+}
+
+/// Curves of the rays of the fins on one side of the body.
+fn fin_rays(side: f32, build: Build) -> [[(f32, f32); 4]; 3] {
+    let body: f32 = side * build.body;
+    let root: f32 = side * half_width(0.55, build.body);
+    let front = |along: f32, past: f32| front_fin_point(side, build, along, past);
+    let middle = |along: f32, past: f32| middle_fin_point(side, build, along, past);
+    [
+        [
+            (0.22, body * 0.8),
+            front(0.25, 6.0),
+            front(0.29, 12.0),
+            front(0.33, 19.0),
+        ],
+        [
+            (0.24, body * 0.8),
+            front(0.28, 3.0),
+            front(0.33, 9.0),
+            front(0.39, 15.0),
+        ],
+        [
+            (0.53, root * 0.8),
+            middle(0.56, 3.0),
+            middle(0.6, 7.0),
+            middle(0.64, 10.0),
+        ],
+    ]
 }
 
 /// Points of some cubic Bezier curves, one after the other.

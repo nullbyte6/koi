@@ -1,7 +1,7 @@
 //! Main chat window of Koi.
 
 import { ScrollView, Palette } from "std-widgets.slint";
-import { Fish, KoiTone, KoiWave } from "fish.slint";
+import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard } from "permission.slint";
 import { QuestionCard } from "question.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
@@ -27,7 +27,7 @@ import { Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGrou
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, EntryKind, Erasure, Fact, Git, GitAction, GitOffer, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, EntryKind, Erasure, Fact, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -61,8 +61,7 @@ export component AppWindow inherits Window {
     in property <bool> retryable;
     in property <int> reading-row: -1;
     in property <float> reading-progress;
-    in property <string> koi-outline;
-    in property <string> koi-spots;
+    in property <KoiShape> koi-shape;
     in property <string> koi-bubble;
     in property <float> koi-head-x;
     in property <float> koi-head-y;
@@ -390,8 +389,7 @@ export component AppWindow inherits Window {
             height: parent.height;
             unit: root.koi-unit;
             presence: root.messages-hidden || root.entries.length == 0 || Chats.leaving ? 1 : 0.25;
-            outline: root.koi-outline;
-            spots: root.koi-spots;
+            shape: root.koi-shape;
             words: root.koi-bubble;
             head-x: root.koi-head-x;
             head-y: root.koi-head-y;
