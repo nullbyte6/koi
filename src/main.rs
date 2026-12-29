@@ -50,6 +50,7 @@ use koi::agent::{Agent, CONTEXT_TOKENS};
 use koi::attachments::{self, Attachment};
 use koi::audio::Clip;
 use koi::audit::AuditLog;
+use koi::calculation;
 use koi::catch_up;
 use koi::chat::{Conversation, ReplyEvent};
 use koi::choices;
@@ -191,6 +192,11 @@ impl Conversing {
             && let Some(message) = messages.last_mut()
         {
             message.content.push_str(choices::NOTE);
+            mode = Mode::Agent;
+        }
+        if mode == Mode::Automatic
+            && calculation::asks_for_calculation(&attachments::without_contents(prompt))
+        {
             mode = Mode::Agent;
         }
         let events_window: Weak<AppWindow> = window.as_weak();
