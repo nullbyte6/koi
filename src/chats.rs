@@ -166,6 +166,7 @@ pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path:
     show_context(window, 0);
     session.attachments.clear();
     attach::show(window, &session.attachments);
+    window.set_question_options(ModelRc::default());
     session.conversation.replace_memories(workspace, &pinned);
     session.conversation.resume(Vec::new());
     conversing.agent.set_tainted(false);

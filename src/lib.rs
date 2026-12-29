@@ -7,6 +7,7 @@ pub mod audit;
 pub mod capture;
 pub mod catch_up;
 pub mod chat;
+pub mod choices;
 pub mod folder;
 pub mod highlight;
 pub mod launch;

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix the buttons not showing when you ask for options: such a request goes to agent mode,
+  and options that a reply writes as a list get buttons too.
 - Add questions with buttons: in agent mode Koi can ask you to choose between a few options,
   in both windows, and you can also write your own answer.
 - Add your own instructions to the settings, under Replies: Koi keeps to them in every chat,

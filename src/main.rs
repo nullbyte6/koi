@@ -45,6 +45,7 @@ use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::catch_up;
 use koi::chat::{Conversation, ReplyEvent};
+use koi::choices;
 use koi::folder;
 use koi::launch;
 use koi::settings::Settings;
@@ -111,6 +112,7 @@ impl Conversing {
     fn open_turn(&self, window: &AppWindow) -> u64 {
         window.set_error_text(SharedString::new());
         window.set_busy(true);
+        show_options(window, Vec::new());
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
         state.sentences = Sentences::default();
@@ -163,7 +165,15 @@ impl Conversing {
         {
             message.images = Some(pictures);
         }
-        let mode: Mode = state.mode;
+        state.wants_options = choices::asks_for_options(&attachments::without_contents(prompt));
+        let mut mode: Mode = state.mode;
+        if state.wants_options
+            && mode != Mode::Conversation
+            && let Some(message) = messages.last_mut()
+        {
+            message.content.push_str(choices::NOTE);
+            mode = Mode::Agent;
+        }
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
@@ -235,6 +245,7 @@ struct Session {
     task: Option<JoinHandle<()>>,
     confirmation: Option<oneshot::Sender<bool>>,
     question: Option<oneshot::Sender<String>>,
+    wants_options: bool,
     sentences: Sentences,
     chat: Option<i64>,
     keeper: chats::Keeper,
@@ -288,6 +299,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         task: None,
         confirmation: None,
         question: None,
+        wants_options: false,
         sentences: Sentences::default(),
         chat: None,
         keeper: chats::Keeper {
@@ -620,10 +632,35 @@ fn connect_answer(window: &AppWindow, session: Arc<Mutex<Session>>) {
 fn connect_choose(window: &AppWindow, session: Arc<Mutex<Session>>) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window.on_choose(move |option: SharedString| {
-        if let Some(window) = window_handle.upgrade() {
-            answer_question(&window, &mut lock(&session), &option);
+        let Some(window) = window_handle.upgrade() else {
+            return;
+        };
+        let answered: bool = answer_question(&window, &mut lock(&session), &option);
+        if !answered && !window.get_busy() {
+            send_option(&window, option);
         }
     });
+}
+
+/// Sends an option that a finished reply wrote as the next message, keeping what was being
+/// written in the prompt.
+fn send_option(window: &AppWindow, option: SharedString) {
+    let draft: SharedString = window.get_prompt();
+    window.set_prompt(option);
+    window.invoke_send();
+    window.set_prompt(draft);
+}
+
+/// The options that the reply on screen wrote out instead of asking with buttons.
+fn written_options(window: &AppWindow, asked: bool) -> Vec<String> {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    entries
+        .row_count()
+        .checked_sub(1)
+        .and_then(|row: usize| entries.row_data(row))
+        .filter(|entry: &ChatEntry| entry.kind == EntryKind::Assistant)
+        .map(|entry: ChatEntry| choices::written_in(&entry.content, asked))
+        .unwrap_or_default()
 }
 
 /// Answers the question that is waiting, showing the answer in the chat, and tells whether
@@ -704,7 +741,9 @@ fn apply_event(
         }
         ReplyEvent::Finished => {
             say_rest(session, speaker);
+            let options: Vec<String> = written_options(window, session.wants_options);
             finish_turn(window, session);
+            show_options(window, options);
             window.global::<Tasks>().invoke_refresh();
         }
         ReplyEvent::Failed(message) => {
