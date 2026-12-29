@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Update the settings to group them as General, Replies, Permissions, Voice, Appearance and
+  Accessibility.
 - Add searching the history by title or by what was said, without regard to case or accents.
 - Add format to the replies, in both windows: bold, italics, lists and inline code, with code
   blocks and tables in boxes that have a button to copy them. Links are shown with their

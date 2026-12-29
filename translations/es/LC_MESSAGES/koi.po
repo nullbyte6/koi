@@ -118,17 +118,20 @@ msgstr "Koi aún no recuerda nada"
 msgid "Koi version"
 msgstr "Versión de Koi"
 
+msgid "General"
+msgstr "General"
+
+msgid "Replies"
+msgstr "Respuestas"
+
+msgid "Appearance"
+msgstr "Apariencia"
+
 msgid "Language"
 msgstr "Idioma"
 
 msgid "License"
 msgstr "Licencia"
-
-msgid "Listening"
-msgstr "Escucha"
-
-msgid "Loudness"
-msgstr "Sonido"
 
 msgid "Memories"
 msgstr "Recuerdos"
@@ -246,9 +249,6 @@ msgstr "Aún no hay chats"
 
 msgid "Delete chat"
 msgstr "Borrar chat"
-
-msgid "Preferences"
-msgstr "Preferencias"
 
 msgid "Personality"
 msgstr "Personalidad"

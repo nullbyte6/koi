@@ -284,12 +284,46 @@ component NamedDropdown inherits VerticalLayout {
     }
 }
 
-/// How Koi talks and which model answers.
-component StyleOptions inherits VerticalLayout {
+/// Language and how Koi starts and greets.
+component GeneralSettings inherits VerticalLayout {
     spacing: 8px;
 
     Caption {
-        text: @tr("Preferences");
+        text: @tr("General");
+    }
+
+    NamedDropdown {
+        label: @tr("Language");
+        options: ["English", "Español"];
+        selected: Preferences.language-index;
+        chosen(index) => {
+            Preferences.choose-language(index);
+        }
+    }
+
+    Toggle {
+        label: @tr("Start with Windows");
+        checked: Preferences.starts-with-windows;
+        toggled(on) => {
+            Preferences.flip(Switch.start-with-windows, on);
+        }
+    }
+
+    Toggle {
+        label: @tr("Tell me where I left off");
+        checked: Preferences.welcome-back;
+        toggled(on) => {
+            Preferences.flip(Switch.welcome-back, on);
+        }
+    }
+}
+
+/// How Koi talks and which model answers.
+component ReplySettings inherits VerticalLayout {
+    spacing: 8px;
+
+    Caption {
+        text: @tr("Replies");
     }
 
     NamedDropdown {
@@ -329,24 +363,26 @@ component StyleOptions inherits VerticalLayout {
     }
 }
 
-/// Style of the replies, voice, accent color and loudness.
-component SettingsPage inherits VerticalLayout {
+/// What Koi may do without asking.
+component PermissionSettings inherits VerticalLayout {
     spacing: 8px;
 
-    StyleOptions { }
-
     Caption {
-        text: @tr("Language");
+        text: @tr("Permissions");
     }
 
-    Dropdown {
-        label: @tr("Language");
-        options: ["English", "Español"];
-        selected: Preferences.language-index;
-        chosen(index) => {
-            Preferences.choose-language(index);
+    Toggle {
+        label: @tr("Act without asking");
+        checked: Preferences.automatic;
+        toggled(on) => {
+            Preferences.flip(Switch.automatic, on);
         }
     }
+}
+
+/// The voice of Koi, how loud it is and when it listens.
+component VoiceSettings inherits VerticalLayout {
+    spacing: 8px;
 
     Caption {
         text: @tr("Voice");
@@ -367,8 +403,54 @@ component SettingsPage inherits VerticalLayout {
         }
     }
 
+    LabeledSlider {
+        label: @tr("Volume");
+        unit: "%";
+        limits: Preferences.volume-limits;
+        value <=> Preferences.volume;
+        edited(value) => {
+            Preferences.change-volume(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Gain");
+        unit: " dB";
+        limits: Preferences.gain-limits;
+        value <=> Preferences.gain;
+        edited(value) => {
+            Preferences.change-gain(value);
+        }
+    }
+
+    Toggle {
+        label: @tr("Mute Koi");
+        checked: Preferences.muted;
+        toggled(on) => {
+            Preferences.flip(Switch.mute, on);
+        }
+    }
+
+    Toggle {
+        label: @tr("Stop and listen when I say Koi");
+        checked: Preferences.listening;
+        toggled(on) => {
+            Preferences.flip(Switch.listen-for-name, on);
+        }
+    }
+}
+
+/// Accent color and the effects of the window.
+component AppearanceSettings inherits VerticalLayout {
+    spacing: 8px;
+
     Caption {
+        text: @tr("Appearance");
+    }
+
+    Text {
         text: @tr("Accent color");
+        accessible-role: none;
     }
 
     OptionRow {
@@ -417,78 +499,11 @@ component SettingsPage inherits VerticalLayout {
             Preferences.flip(Switch.ripples, on);
         }
     }
+}
 
-    Toggle {
-        label: @tr("Start with Windows");
-        checked: Preferences.starts-with-windows;
-        toggled(on) => {
-            Preferences.flip(Switch.start-with-windows, on);
-        }
-    }
-
-    Toggle {
-        label: @tr("Tell me where I left off");
-        checked: Preferences.welcome-back;
-        toggled(on) => {
-            Preferences.flip(Switch.welcome-back, on);
-        }
-    }
-
-    Caption {
-        text: @tr("Loudness");
-    }
-
-    LabeledSlider {
-        label: @tr("Volume");
-        unit: "%";
-        limits: Preferences.volume-limits;
-        value <=> Preferences.volume;
-        edited(value) => {
-            Preferences.change-volume(value);
-        }
-    }
-
-    LabeledSlider {
-        label: @tr("Gain");
-        unit: " dB";
-        limits: Preferences.gain-limits;
-        value <=> Preferences.gain;
-        edited(value) => {
-            Preferences.change-gain(value);
-        }
-    }
-
-    Toggle {
-        label: @tr("Mute Koi");
-        checked: Preferences.muted;
-        toggled(on) => {
-            Preferences.flip(Switch.mute, on);
-        }
-    }
-
-    Caption {
-        text: @tr("Permissions");
-    }
-
-    Toggle {
-        label: @tr("Act without asking");
-        checked: Preferences.automatic;
-        toggled(on) => {
-            Preferences.flip(Switch.automatic, on);
-        }
-    }
-
-    Caption {
-        text: @tr("Listening");
-    }
-
-    Toggle {
-        label: @tr("Stop and listen when I say Koi");
-        checked: Preferences.listening;
-        toggled(on) => {
-            Preferences.flip(Switch.listen-for-name, on);
-        }
-    }
+/// Help to see and hear the interface.
+component AccessibilitySettings inherits VerticalLayout {
+    spacing: 8px;
 
     Caption {
         text: @tr("Accessibility");
@@ -509,6 +524,23 @@ component SettingsPage inherits VerticalLayout {
             Preferences.flip(Switch.narrator, on);
         }
     }
+}
+
+/// The settings, grouped by what they change, the most used first.
+component SettingsPage inherits VerticalLayout {
+    spacing: 24px;
+
+    GeneralSettings { }
+
+    ReplySettings { }
+
+    PermissionSettings { }
+
+    VoiceSettings { }
+
+    AppearanceSettings { }
+
+    AccessibilitySettings { }
 }
 
 /// One destructive action, which runs only after a second click confirms it.
