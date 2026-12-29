@@ -1,4 +1,4 @@
-//! History page of the sidebar: the saved chats, which can be reopened or deleted.
+//! History page of the sidebar: the saved chats, which can be searched, reopened or deleted.
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton } from "icons.slint";
@@ -13,11 +13,12 @@ export struct ChatItem {
     first-of-day: bool,
 }
 
-/// Saved chats and what the user asks to do with them. `current` is the chat on screen,
-/// and `leaving` is true while its messages slide away to make room for a new one.
+/// Saved chats and what the user asks to do with them. `items` are those that match
+/// `query`, `current` is the chat on screen, and `leaving` is true while its messages slide away to make room for a new one.
 export global Chats {
     in property <[ChatItem]> items;
     in property <int> current: -1;
+    in-out property <string> query;
     in-out property <bool> leaving;
 
     callback refresh();
@@ -85,12 +86,62 @@ component ChatRow inherits Rectangle {
     }
 }
 
+/// Field that narrows the chats to those that mention what is written in it.
+component SearchField inherits Rectangle {
+    height: 34px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.outline;
+
+    if input.text == "": Text {
+        x: 10px;
+        height: parent.height;
+        text: @tr("Search chats");
+        color: Theme.gray;
+        accessible-role: none;
+        vertical-alignment: center;
+    }
+
+    input := TextInput {
+        x: 10px;
+        width: parent.width - 44px;
+        height: parent.height;
+        color: Theme.foreground;
+        vertical-alignment: center;
+        accessible-label: @tr("Search chats");
+        text <=> Chats.query;
+
+        edited => {
+            Chats.refresh();
+        }
+    }
+
+    if Chats.query != "": IconButton {
+        x: parent.width - self.width;
+        label: @tr("Clear search");
+        clicked => {
+            Chats.query = "";
+            Chats.refresh();
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+            color: Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+}
+
 /// Saved chats, newest first and grouped by day.
 export component HistoryPage inherits VerticalLayout {
     spacing: 4px;
 
+    SearchField { }
+
     if Chats.items.length == 0: Text {
-        text: @tr("No chats yet");
+        text: Chats.query == "" ? @tr("No chats yet") : @tr("No chats found");
         color: Theme.gray;
     }
 

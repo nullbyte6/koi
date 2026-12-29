@@ -21,6 +21,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Your PC:** works with files, runs PowerShell, opens programs and looks at your screen.
 - **Web:** searches DuckDuckGo and shows photos and videos.
 - **Player:** shows and controls what any app is playing on Windows; hold `Alt` to move it.
+- **History:** every chat is kept, and can be searched by what was said in it.
 - **Memory and reminders** that last between chats; reminders arrive as Windows notifications.
 - **Routines:** Koi notifies you of something at the time and days you choose.
 - **Always at hand:** a mini window over your other apps, and a command palette for everything.

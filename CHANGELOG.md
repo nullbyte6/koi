@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add searching the history by title or by what was said, without regard to case or accents.
 - Add format to the replies, in both windows: bold, italics, lists and inline code, with code
   blocks and tables in boxes that have a button to copy them. Links are shown with their
   address. Text is selected one stretch at a time, between code blocks.

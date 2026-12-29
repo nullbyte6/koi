@@ -189,9 +189,10 @@ struct History {
 }
 
 impl History {
-    /// Lists the saved chats, newest first.
+    /// Lists the saved chats that match what is searched, newest first.
     fn list(&self, window: &AppWindow) {
-        match self.conversing.store.chats() {
+        let query: SharedString = window.global::<Chats>().get_query();
+        match self.conversing.store.search_chats(&query) {
             Ok(chats) => {
                 let mut previous: Option<String> = None;
                 let items: Vec<ChatItem> = chats

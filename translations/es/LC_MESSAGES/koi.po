@@ -355,6 +355,15 @@ msgstr "Copiar código"
 msgid "Copied"
 msgstr "Copiado"
 
+msgid "Search chats"
+msgstr "Buscar chats"
+
+msgid "Clear search"
+msgstr "Borrar búsqueda"
+
+msgid "No chats found"
+msgstr "No se encontraron chats"
+
 msgid "Start with Windows"
 msgstr "Iniciar con Windows"
 

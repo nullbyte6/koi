@@ -7,6 +7,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
 use crate::routine::Routine;
+use crate::transcript::{Author, Transcript};
 
 /// Most memories returned by a search or loaded at startup.
 const MAX_MEMORIES: i64 = 40;
@@ -600,6 +601,24 @@ impl Store {
             .collect()
     }
 
+    /// Returns the saved chats whose title or messages contain `query`, without regard to
+    /// case or accents, the latest used first. An empty query returns all of them.
+    pub fn search_chats(&self, query: &str) -> rusqlite::Result<Vec<ChatSummary>> {
+        let needle: String = fold(query.trim());
+        let mut found: Vec<ChatSummary> = Vec::new();
+        for chat in self.chats()? {
+            let matches: bool = needle.is_empty()
+                || fold(&chat.title).contains(&needle)
+                || self
+                    .chat(chat.id)?
+                    .is_some_and(|content: String| was_said(&content, &needle));
+            if matches {
+                found.push(chat);
+            }
+        }
+        Ok(found)
+    }
+
     /// Removes a saved chat.
     pub fn delete_chat(&self, id: i64) -> rusqlite::Result<()> {
         self.lock()
@@ -676,5 +695,33 @@ fn read_routine(row: &Row<'_>) -> rusqlite::Result<Routine> {
         days: row.get(3)?,
         next_run: row.get(4)?,
         enabled: row.get(5)?,
+    })
+}
+
+/// The text in lower case and without the accents of Spanish, as searches compare it.
+fn fold(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .map(|letter: char| match letter {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' | 'ü' => 'u',
+            other => other,
+        })
+        .collect()
+}
+
+/// Whether the user or Koi said the folded `needle` in a saved chat. What tools reported
+/// is left out.
+fn was_said(content: &str, needle: &str) -> bool {
+    serde_json::from_str::<Transcript>(content).is_ok_and(|transcript: Transcript| {
+        transcript
+            .lines
+            .iter()
+            .any(|line: &crate::transcript::Line| {
+                line.author != Author::Tool && fold(&line.text).contains(needle)
+            })
     })
 }
