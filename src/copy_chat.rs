@@ -41,6 +41,7 @@ fn written(entry: &ChatEntry, labels: &[SharedString]) -> String {
         EntryKind::User | EntryKind::Voice => 0,
         EntryKind::Assistant => 1,
         EntryKind::Reminder => 2,
+        EntryKind::Result => return entry.content.to_string(),
         EntryKind::Tool => return format!("> {}", entry.content.replace('\n', "\n> ")),
     };
     let name: &str = labels.get(speaker).map_or("", SharedString::as_str);

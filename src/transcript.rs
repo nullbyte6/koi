@@ -10,6 +10,7 @@ pub enum Author {
     Assistant,
     Tool,
     Reminder,
+    Result,
 }
 
 /// One message as the window showed it.

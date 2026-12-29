@@ -352,6 +352,9 @@ msgstr "Copiar código"
 msgid "Copy table"
 msgstr "Copiar tabla"
 
+msgid "Real result of the query"
+msgstr "Resultado real de la consulta"
+
 msgid "Copy reply"
 msgstr "Copiar respuesta"
 

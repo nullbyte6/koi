@@ -126,6 +126,7 @@ fn line(entry: ChatEntry) -> Line {
         EntryKind::Assistant => Author::Assistant,
         EntryKind::Tool => Author::Tool,
         EntryKind::Reminder => Author::Reminder,
+        EntryKind::Result => Author::Result,
     };
     Line {
         author,
@@ -141,6 +142,7 @@ fn entry(line: &Line) -> ChatEntry {
         Author::Assistant => EntryKind::Assistant,
         Author::Tool => EntryKind::Tool,
         Author::Reminder => EntryKind::Reminder,
+        Author::Result => EntryKind::Result,
     };
     ChatEntry {
         kind,

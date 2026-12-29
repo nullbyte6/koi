@@ -13,6 +13,7 @@ export enum EntryKind {
     tool,
     reminder,
     voice,
+    result,
 }
 
 /// One message shown in the conversation.
@@ -322,6 +323,26 @@ component ReplyActions inherits HorizontalLayout {
     }
 }
 
+/// Tables that a query returned, as the database gave them and not as the model tells them.
+component QueryResult inherits VerticalLayout {
+    in property <string> content;
+
+    property <Reply> reply: Markdown.read(root.content);
+
+    spacing: 4px;
+
+    Text {
+        text: @tr("Real result of the query");
+        color: Theme.gray;
+        font-size: 12px;
+    }
+
+    ReplyText {
+        width: root.width;
+        blocks: root.reply.blocks;
+    }
+}
+
 /// One row of the conversation, laid out according to its author.
 export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
@@ -406,6 +427,16 @@ export component Message inherits VerticalLayout {
                     }
                 }
             }
+        }
+    }
+
+    if root.entry.kind == EntryKind.result: HorizontalLayout {
+        padding-left: 40px;
+        alignment: start;
+
+        QueryResult {
+            width: root.column-width - 80px;
+            content: root.entry.content;
         }
     }
 

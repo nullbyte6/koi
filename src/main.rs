@@ -754,6 +754,9 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Activity(text) => {
             push_entry(window, EntryKind::Tool, text.into());
         }
+        ReplyEvent::QueryResult(tables) => {
+            push_entry(window, EntryKind::Result, tables.into());
+        }
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
             show_confirmation(window, &request.description);

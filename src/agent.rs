@@ -295,6 +295,9 @@ impl Agent {
 
         on_event(ReplyEvent::Activity(action.describe(&self.environment)));
         let outcome: Outcome = self.execute(&action, on_event).await;
+        if matches!(action, Action::RunSql { .. }) && outcome.text.starts_with('|') {
+            on_event(ReplyEvent::QueryResult(outcome.text.clone()));
+        }
         if action.brings_external_content() {
             self.tainted.store(true, Ordering::Relaxed);
         }
