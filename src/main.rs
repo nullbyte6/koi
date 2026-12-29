@@ -13,6 +13,7 @@ mod fish;
 mod fork;
 mod instance;
 mod memories;
+mod memory_request;
 mod mini;
 mod narrator;
 mod notify;
@@ -119,6 +120,25 @@ impl Conversing {
         self.reply_with_pictures(window, prompt, Vec::new(), turn);
     }
 
+    /// Saves the prompt to memory if it asks for that, shows it in the chat and tells
+    /// whether it was saved.
+    fn save_if_asked(&self, window: &AppWindow, prompt: &str) -> bool {
+        let typed: String = attachments::without_contents(prompt).to_string();
+        if !memory_request::asks_to_remember(&typed) {
+            return false;
+        }
+        match self.agent.remember_request(&typed) {
+            Ok(()) => {
+                push_entry(window, EntryKind::Tool, format!("Remember: {typed}").into());
+                true
+            }
+            Err(error) => {
+                window.set_error_text(format!("Could not save the memory: {error}").into());
+                false
+            }
+        }
+    }
+
     /// Sends `prompt` and some pictures, which the chat does not keep, to the model.
     fn reply_with_pictures(
         &self,
@@ -131,8 +151,9 @@ impl Conversing {
             Ok(now) => now,
             Err(error) => format!("unknown ({error})"),
         };
+        let saved: bool = self.save_if_asked(window, prompt);
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
-        let mut messages: Vec<_> = state.conversation.begin_turn(prompt, &now);
+        let mut messages: Vec<_> = state.conversation.begin_turn(prompt, &now, saved);
         if let Some(message) = messages.last_mut()
             && !pictures.is_empty()
         {

@@ -119,6 +119,18 @@ impl Agent {
         Ok(response.message.content)
     }
 
+    /// Saves what the user asked to remember, without asking again, and records it.
+    pub fn remember_request(&self, content: &str) -> Result<(), String> {
+        let database = |error: rusqlite::Error| -> String { error.to_string() };
+        let arguments: String = serde_json::json!({ "content": content }).to_string();
+        let entry: i64 = self
+            .audit
+            .record("remember", &arguments, "allowed")
+            .map_err(database)?;
+        tools::remember_once(&self.environment.store, content)?;
+        self.audit.finish(entry, "saved").map_err(database)
+    }
+
     /// Erases the record of every tool call.
     pub fn erase_audit_log(&self) -> Result<(), String> {
         self.audit

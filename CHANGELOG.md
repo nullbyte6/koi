@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix Koi not always saving what you ask it to remember.
 - Fix Koi asking for confirmation or only promising instead of using its tools.
 - Fix shutting down and restarting the PC, now or after a delay, and cancelling it.
 - Add a row of 8 columns inside the message box: hold Alt to drop each widget in one of

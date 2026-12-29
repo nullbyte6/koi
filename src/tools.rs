@@ -844,6 +844,20 @@ fn journaled(store: &Store, change: &Change, summary: String) -> String {
     }
 }
 
+/// Saves a fact that every conversation must know, unless it is already saved.
+pub fn remember_once(store: &Store, content: &str) -> Result<(), String> {
+    let saved: Vec<Memory> = store
+        .all_memories()
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    if saved
+        .iter()
+        .any(|memory: &Memory| memory.content == content)
+    {
+        return Ok(());
+    }
+    remember(store, content, true).map(|_: String| ())
+}
+
 /// Saves a fact.
 fn remember(store: &Store, content: &str, pinned: bool) -> Result<String, String> {
     let id: i64 = store
