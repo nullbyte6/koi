@@ -12,12 +12,13 @@ use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, V
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
 use koi::style::{Length, Mode, Personality, Tone};
+use koi::user_command::UserCommand;
 use koi::voice_server;
-use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
-    AccentChoice, AppWindow, Chats, Conversing, Erasure, Preferences, Session, SliderLimits,
-    Switch, Theme, autostart, chats, display, lock,
+    AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
+    SliderLimits, Switch, Theme, autostart, chats, display, lock,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -90,6 +91,7 @@ impl Sidebar {
         preferences.set_git_suggestions(settings.git_suggestions);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
+        show_commands(&preferences, &settings.commands);
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
         preferences.set_koi_size(settings.koi.scale);
         preferences.set_koi_scale(settings.koi.size_factor());
@@ -333,6 +335,7 @@ pub fn connect(
 
     connect_choices(window, &sidebar);
     connect_koi(window, &sidebar);
+    connect_commands(window, &sidebar);
 
     let handle: Weak<AppWindow> = window.as_weak();
     preferences.on_change_gain(move |gain: i32| {
@@ -396,6 +399,78 @@ fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
             });
         }
     });
+}
+
+/// Lists the commands of the user. Only adding or deleting one rebuilds the list, so that
+/// the field being written keeps the keyboard.
+fn show_commands(preferences: &Preferences<'_>, commands: &[UserCommand]) {
+    if preferences.get_commands().row_count() == commands.len() {
+        return;
+    }
+    let rows: Vec<OwnCommand> = commands
+        .iter()
+        .map(|command: &UserCommand| OwnCommand {
+            name: command.name.as_str().into(),
+            action: command.action.as_str().into(),
+        })
+        .collect();
+    preferences.set_commands(ModelRc::new(VecModel::from(rows)));
+}
+
+/// Saves the commands that the user adds, writes and deletes.
+fn connect_commands(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_add_command(move || {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.commands.push(UserCommand::default())
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_remove_command(move |index: i32| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                if let Ok(index) = usize::try_from(index)
+                    && index < settings.commands.len()
+                {
+                    settings.commands.remove(index);
+                }
+            });
+        }
+    });
+
+    preferences
+        .on_change_command_name(change_command(window, sidebar, |command| &mut command.name));
+    preferences.on_change_command_action(change_command(window, sidebar, |command| {
+        &mut command.action
+    }));
+}
+
+/// Handler of a field that saves what is written into a part of a command.
+fn change_command(
+    window: &AppWindow,
+    sidebar: &Rc<Sidebar>,
+    field: fn(&mut UserCommand) -> &mut String,
+) -> impl FnMut(i32, SharedString) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    move |index: i32, text: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                if let Some(command) = usize::try_from(index)
+                    .ok()
+                    .and_then(|index: usize| settings.commands.get_mut(index))
+                {
+                    *field(command) = text.to_string();
+                }
+            });
+        }
+    }
 }
 
 /// Handler of a slider that saves its position into a trait of the koi.

@@ -589,3 +589,24 @@ msgstr "Aletas"
 
 msgid "Tail"
 msgstr "Cola"
+
+msgid "Your commands"
+msgstr "Tus comandos"
+
+msgid "Call them with /name, the command palette or Ctrl + 1 to 9. Start with > to run PowerShell."
+msgstr "Llámalos con /nombre, el command palette o Ctrl + 1 a 9. Empieza por > para ejecutar PowerShell."
+
+msgid "Name of the command"
+msgstr "Nombre del comando"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "What the command does"
+msgstr "Qué hace el comando"
+
+msgid "A message, or > and a command"
+msgstr "Un mensaje, o > y un comando"
+
+msgid "Add command"
+msgstr "Añadir comando"

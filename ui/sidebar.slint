@@ -42,6 +42,12 @@ export enum Switch {
     koi-bubbles,
 }
 
+/// A command of the user as the settings edit it.
+export struct OwnCommand {
+    name: string,
+    action: string,
+}
+
 /// Values shown by the settings and the changes that the user asks for.
 ///
 /// An `accent-index` of -1 follows the accent color of Windows, and one equal to the
@@ -94,6 +100,11 @@ export global Preferences {
     in-out property <string> koi-phrases;
 
     callback choose-koi-swimming(int);
+    in property <[OwnCommand]> commands;
+    callback add-command();
+    callback remove-command(int);
+    callback change-command-name(int, string);
+    callback change-command-action(int, string);
     callback change-koi-size(int);
     callback change-koi-speed(int);
     callback change-koi-girth(int);
@@ -638,6 +649,67 @@ component KoiSettings inherits VerticalLayout {
     }
 }
 
+/// The commands of the user, each with its name and what it does.
+component CommandSettings inherits VerticalLayout {
+    spacing: 8px;
+
+    Caption {
+        text: @tr("Your commands");
+    }
+
+    Text {
+        text: @tr("Call them with /name, the command palette or Ctrl + 1 to 9. Start with > to run PowerShell.");
+        color: Theme.gray;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    for command[index] in Preferences.commands: VerticalLayout {
+        spacing: 4px;
+        padding-bottom: 8px;
+
+        Field {
+            label: @tr("Name of the command");
+            placeholder: @tr("Name");
+            text: command.name;
+            changed text => {
+                Preferences.change-command-name(index, self.text);
+            }
+        }
+
+        Field {
+            label: @tr("What the command does");
+            placeholder: @tr("A message, or > and a command");
+            text: command.action;
+            changed text => {
+                Preferences.change-command-action(index, self.text);
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            ChoiceButton {
+                label: @tr("Delete");
+                clicked => {
+                    Preferences.remove-command(index);
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+
+        ChoiceButton {
+            label: @tr("Add command");
+            clicked => {
+                Preferences.add-command();
+            }
+        }
+    }
+}
+
 /// Help to see and hear the interface.
 component AccessibilitySettings inherits VerticalLayout {
     spacing: 8px;
@@ -678,6 +750,8 @@ component SettingsPage inherits VerticalLayout {
     AppearanceSettings { }
 
     KoiSettings { }
+
+    CommandSettings { }
 
     AccessibilitySettings { }
 }
