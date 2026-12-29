@@ -10,14 +10,28 @@ import { Plot, ChartBox } from "chart.slint";
 export { Diagram, DiagramNode, DiagramLink } from "diagram.slint";
 export { Charts, Plot, PlotMark, PlotParameter, PlotSeries } from "chart.slint";
 
-/// A stretch of a reply: formatted prose, or code with the name of its language. `text`
-/// draws either one, and `code` is the code as written.
+/// A cell of a table and the part of the width of the table that its column takes.
+export struct TableCell {
+    text: styled-text,
+    share: float,
+}
+
+/// A row of a table.
+export struct TableRow {
+    cells: [TableCell],
+}
+
+/// A stretch of a reply: formatted prose, code with the name of its language, or a drawing
+/// or table. `text` draws the first two, and `code` is the block as written. The first of
+/// the `rows` of a table is its header.
 export struct ReplyBlock {
     is-code: bool,
     is-diagram: bool,
     diagram: Diagram,
     is-chart: bool,
     plot: Plot,
+    is-table: bool,
+    rows: [TableRow],
     language: string,
     code: string,
     text: styled-text,
@@ -38,13 +52,105 @@ export global Markdown {
     }
 }
 
+/// Button that copies a piece of text and says so for a moment.
+component CopyButton inherits IconButton {
+    in property <string> name;
+    in property <string> content;
+
+    property <bool> copied;
+
+    label: root.copied ? @tr("Copied") : root.name;
+    zoom: 0.8;
+    clicked => {
+        source.select-all();
+        source.copy();
+        source.clear-selection();
+        root.copied = true;
+    }
+
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 15px;
+        height: 15px;
+        commands: root.copied ? "M 5 13 L 10 18 L 19 7"
+            : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+        color: root.copied ? Theme.accent : Theme.gray;
+        stroke-width: 1.5px;
+    }
+
+    source := TextInput {
+        visible: false;
+        text: root.content;
+        read-only: true;
+        single-line: false;
+    }
+
+    Timer {
+        interval: 2s;
+        running: root.copied;
+        triggered => {
+            root.copied = false;
+        }
+    }
+}
+
+/// Box with a table, one row below the other, and a button that copies it.
+component TableBox inherits Rectangle {
+    in property <[TableRow]> rows;
+    in property <string> code;
+
+    property <length> room: root.width > 100px ? root.width - 40px : 400px;
+
+    height: layout.preferred-height;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.outline;
+    background: Theme.background;
+
+    layout := VerticalLayout {
+        padding: 4px;
+
+        for row[index] in root.rows: VerticalLayout {
+            if index > 0: Rectangle {
+                height: 1px;
+                background: Theme.outline;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+
+                for cell in row.cells: VerticalLayout {
+                    width: root.room * cell.share;
+                    padding: 8px;
+
+                    StyledText {
+                        width: root.room * cell.share - 16px;
+                        text: cell.text;
+                        default-color: Theme.foreground;
+                        default-font-size: 13px;
+                        selectable: true;
+                        selection-background-color: Palette.selection-background;
+                        selection-foreground-color: Palette.selection-foreground;
+                    }
+                }
+            }
+        }
+    }
+
+    CopyButton {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        name: @tr("Copy table");
+        content: root.code;
+    }
+}
+
 /// Box with a piece of code, the name of its language and a button that copies it.
 component CodeBlock inherits Rectangle {
     in property <string> language;
     in property <string> code;
     in property <styled-text> highlighted;
-
-    property <bool> copied;
 
     height: layout.preferred-height;
     border-radius: 10px;
@@ -70,26 +176,9 @@ component CodeBlock inherits Rectangle {
                 overflow: elide;
             }
 
-            IconButton {
-                label: root.copied ? @tr("Copied") : @tr("Copy code");
-                zoom: 0.8;
-                clicked => {
-                    source.select-all();
-                    source.copy();
-                    source.clear-selection();
-                    root.copied = true;
-                }
-
-                Icon {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    width: 15px;
-                    height: 15px;
-                    commands: root.copied ? "M 5 13 L 10 18 L 19 7"
-                        : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
-                    color: root.copied ? Theme.accent : Theme.gray;
-                    stroke-width: 1.5px;
-                }
+            CopyButton {
+                name: @tr("Copy code");
+                content: root.code;
             }
         }
 
@@ -105,20 +194,6 @@ component CodeBlock inherits Rectangle {
         }
     }
 
-    source := TextInput {
-        visible: false;
-        text: root.code;
-        read-only: true;
-        single-line: false;
-    }
-
-    Timer {
-        interval: 2s;
-        running: root.copied;
-        triggered => {
-            root.copied = false;
-        }
-    }
 }
 
 /// The blocks of a reply, one below the other, with their text selectable.
@@ -128,7 +203,7 @@ export component ReplyText inherits VerticalLayout {
     spacing: 8px;
 
     for block in root.blocks: VerticalLayout {
-        if !block.is-code && !block.is-diagram && !block.is-chart: StyledText {
+        if !block.is-code && !block.is-diagram && !block.is-chart && !block.is-table: StyledText {
             width: root.width;
             text: block.text;
             default-color: Theme.foreground;
@@ -145,6 +220,12 @@ export component ReplyText inherits VerticalLayout {
         if block.is-chart: ChartBox {
             width: root.width;
             plot: block.plot;
+        }
+
+        if block.is-table: TableBox {
+            width: root.width;
+            rows: block.rows;
+            code: block.code;
         }
 
         if block.is-code: CodeBlock {

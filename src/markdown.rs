@@ -1,5 +1,8 @@
-//! Splits a reply written in Markdown into prose and code blocks, and rewrites the prose
-//! into the part of Markdown that the interface can draw.
+//! Splits a reply written in Markdown into prose, code blocks and tables, and rewrites the
+//! text into the part of Markdown that the interface can draw.
+
+use std::iter::Peekable;
+use std::str::Chars;
 
 use crate::math;
 
@@ -14,10 +17,14 @@ pub enum Segment {
         code: String,
         closed: bool,
     },
+    Table {
+        rows: Vec<Vec<String>>,
+        code: String,
+    },
 }
 
 /// The segments of a reply, in order. A code block left open, as while the reply is still
-/// arriving, runs to the end. Tables are kept as code so that their columns stay aligned.
+/// arriving, runs to the end. A table also keeps its lines as written, to copy them.
 pub fn split(reply: &str) -> Vec<Segment> {
     let readable: String = math::readable_markdown(reply);
     let lines: Vec<&str> = readable.lines().collect();
@@ -115,19 +122,56 @@ fn starts_table(lines: &[&str]) -> bool {
             .all(|next: char| matches!(next, '|' | '-' | ':' | ' '))
 }
 
-/// The table at the start of the lines, and how many of them it takes.
+/// The table at the start of the lines, and how many of them it takes. The first of its
+/// rows is the header, and all have as many cells as it.
 fn read_table(lines: &[&str]) -> (Segment, usize) {
-    let rows: Vec<&str> = lines
+    let written: Vec<&str> = lines
         .iter()
         .map(|line: &&str| line.trim())
         .take_while(|line: &&str| line.starts_with('|'))
         .collect();
-    let block: Segment = Segment::Code {
-        language: String::new(),
-        code: rows.join("\n"),
-        closed: true,
+    let columns: usize = cells(written[0]).len();
+    let rows: Vec<Vec<String>> = written
+        .iter()
+        .enumerate()
+        .filter(|(index, _): &(usize, &&str)| *index != 1)
+        .map(|(_, line): (usize, &&str)| {
+            let mut row: Vec<String> = cells(line);
+            row.resize(columns, String::new());
+            row
+        })
+        .collect();
+    let block: Segment = Segment::Table {
+        rows,
+        code: written.join("\n"),
     };
-    (block, rows.len())
+    (block, written.len())
+}
+
+/// The cells of a row. A bar parts two of them unless it is escaped or inside inline code.
+fn cells(row: &str) -> Vec<String> {
+    let mut cells: Vec<String> = Vec::new();
+    let mut cell: String = String::new();
+    let mut in_code: bool = false;
+    let mut characters: Peekable<Chars<'_>> =
+        row.strip_prefix('|').unwrap_or(row).chars().peekable();
+    while let Some(next) = characters.next() {
+        match next {
+            '\\' if characters.peek() == Some(&'|') => cell.extend(characters.next()),
+            '|' if !in_code => cells.push(std::mem::take(&mut cell)),
+            _ => {
+                in_code ^= next == '`';
+                cell.push(next);
+            }
+        }
+    }
+    if !cell.trim().is_empty() {
+        cells.push(cell);
+    }
+    cells
+        .iter()
+        .map(|cell: &String| escape(cell.trim()))
+        .collect()
 }
 
 /// Adds the prose gathered so far, if it says anything, and empties it.

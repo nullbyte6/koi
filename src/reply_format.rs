@@ -7,7 +7,8 @@ use koi::markdown::{self, Segment};
 use slint::{Color, ModelRc, SharedString, StyledText, StyledTextFromMarkdownError, VecModel};
 
 use crate::{
-    Diagram, DiagramLink, DiagramNode, Plot, PlotMark, PlotParameter, PlotSeries, Reply, ReplyBlock,
+    Diagram, DiagramLink, DiagramNode, Plot, PlotMark, PlotParameter, PlotSeries, Reply,
+    ReplyBlock, TableCell, TableRow,
 };
 
 /// Language of the code blocks that are drawn as flowcharts.
@@ -15,6 +16,9 @@ const DIAGRAM_LANGUAGE: &str = "mermaid";
 
 /// Language of the code blocks that are drawn as charts.
 const CHART_LANGUAGE: &str = "chart";
+
+/// Least and most characters that a column of a table counts as when sharing its width.
+const COLUMN_CHARACTERS: (usize, usize) = (9, 40);
 
 /// Colors of the theme that mark the parts of the code.
 #[derive(Clone, Copy)]
@@ -46,7 +50,7 @@ pub fn parse(content: SharedString, accent: Color, foreground: Color, gray: Colo
     };
     let segments: Vec<Segment> = markdown::split(&content);
     let wide: bool = segments.iter().any(|segment: &Segment| match segment {
-        Segment::Code { .. } => true,
+        Segment::Code { .. } | Segment::Table { .. } => true,
         Segment::Prose(text) => text.lines().any(is_list_item),
     });
     let blocks: Vec<ReplyBlock> = segments
@@ -86,7 +90,54 @@ fn block(segment: Segment, colors: Colors) -> ReplyBlock {
             .then(|| drawing(&language, &code))
             .flatten()
             .unwrap_or_else(|| code_block(language, code, colors)),
+        Segment::Table { rows, code } => ReplyBlock {
+            is_table: true,
+            rows: table(rows),
+            code: code.into(),
+            ..ReplyBlock::default()
+        },
     }
+}
+
+/// The rows of a table as the interface understands them, with its header in bold. Each
+/// column takes a share of the width after the longest of its cells.
+fn table(rows: Vec<Vec<String>>) -> ModelRc<TableRow> {
+    let columns: usize = rows.first().map_or(0, Vec::len);
+    let weights: Vec<usize> = (0..columns)
+        .map(|column: usize| {
+            rows.iter()
+                .map(|row: &Vec<String>| row[column].chars().count())
+                .max()
+                .unwrap_or_default()
+                .clamp(COLUMN_CHARACTERS.0, COLUMN_CHARACTERS.1)
+        })
+        .collect();
+    let total: f32 = weights.iter().sum::<usize>() as f32;
+    let rows: Vec<TableRow> = rows
+        .iter()
+        .enumerate()
+        .map(|(index, row): (usize, &Vec<String>)| {
+            let cells: Vec<TableCell> = row
+                .iter()
+                .zip(&weights)
+                .map(|(cell, weight): (&String, &usize)| {
+                    let markdown: String = if index == 0 && !cell.is_empty() {
+                        format!("**{}**", cell.replace("**", ""))
+                    } else {
+                        cell.clone()
+                    };
+                    TableCell {
+                        text: styled(&markdown, cell),
+                        share: *weight as f32 / total,
+                    }
+                })
+                .collect();
+            TableRow {
+                cells: ModelRc::new(VecModel::from(cells)),
+            }
+        })
+        .collect();
+    ModelRc::new(VecModel::from(rows))
 }
 
 /// The block that draws a finished block of code describing a flowchart or a chart.
