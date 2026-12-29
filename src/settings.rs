@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::look::{self, Look};
+use crate::look::Look;
 use crate::slider::SliderRange;
 use crate::style::{Length, Mode, Personality, Style, Tone};
 
@@ -155,11 +155,7 @@ impl Settings {
             zoom: settings.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
             volume: VOLUME.snap(settings.volume),
             gain: GAIN.snap(settings.gain),
-            koi: Look {
-                size: look::SIZE.snap(settings.koi.size),
-                speed: look::SPEED.snap(settings.koi.speed),
-                ..settings.koi
-            },
+            koi: settings.koi.snapped(),
             ..settings
         }
     }

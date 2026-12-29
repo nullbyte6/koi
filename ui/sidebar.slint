@@ -82,20 +82,24 @@ export global Preferences {
     in property <bool> welcome-back;
     in property <bool> git-suggestions;
     in property <bool> koi-bubbles;
-    in property <int> koi-shape-index;
-    in property <int> koi-spots-index;
     in property <int> koi-swimming-index;
-    in property <SliderLimits> koi-size-limits;
-    in-out property <int> koi-size: 100;
-    in property <SliderLimits> koi-speed-limits;
-    in-out property <int> koi-speed: 100;
+    in property <SliderLimits> koi-trait-limits;
+    in-out property <int> koi-size: 50;
+    in-out property <int> koi-speed;
+    in-out property <int> koi-girth;
+    in-out property <int> koi-fins;
+    in-out property <int> koi-tail;
+    in-out property <int> koi-spots;
+    in property <float> koi-scale: 1;
     in-out property <string> koi-phrases;
 
-    callback choose-koi-shape(int);
-    callback choose-koi-spots(int);
     callback choose-koi-swimming(int);
     callback change-koi-size(int);
     callback change-koi-speed(int);
+    callback change-koi-girth(int);
+    callback change-koi-fins(int);
+    callback change-koi-tail(int);
+    callback change-koi-spots(int);
     callback change-koi-phrases(string);
     in property <bool> starts-with-windows;
     in-out property <string> instructions;
@@ -552,21 +556,57 @@ component KoiSettings inherits VerticalLayout {
         text: @tr("Your koi");
     }
 
-    NamedDropdown {
-        label: @tr("Shape");
-        options: [@tr("Classic"), @tr("Slender"), @tr("Chubby"), @tr("Long fins")];
-        selected: Preferences.koi-shape-index;
-        chosen(index) => {
-            Preferences.choose-koi-shape(index);
+    LabeledSlider {
+        label: @tr("Size");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-size;
+        edited(value) => {
+            Preferences.change-koi-size(value);
         }
     }
 
-    NamedDropdown {
+    LabeledSlider {
+        label: @tr("Speed");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-speed;
+        edited(value) => {
+            Preferences.change-koi-speed(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Chubbiness");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-girth;
+        edited(value) => {
+            Preferences.change-koi-girth(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Fins");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-fins;
+        edited(value) => {
+            Preferences.change-koi-fins(value);
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Tail");
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-tail;
+        edited(value) => {
+            Preferences.change-koi-tail(value);
+        }
+    }
+
+    LabeledSlider {
         label: @tr("Spots");
-        options: [@tr("None"), @tr("A few"), @tr("Many")];
-        selected: Preferences.koi-spots-index;
-        chosen(index) => {
-            Preferences.choose-koi-spots(index);
+        limits: Preferences.koi-trait-limits;
+        value <=> Preferences.koi-spots;
+        edited(value) => {
+            Preferences.change-koi-spots(value);
         }
     }
 
@@ -577,26 +617,6 @@ component KoiSettings inherits VerticalLayout {
         selected: Preferences.koi-swimming-index;
         chosen(index) => {
             Preferences.choose-koi-swimming(index);
-        }
-    }
-
-    LabeledSlider {
-        label: @tr("Size");
-        unit: "%";
-        limits: Preferences.koi-size-limits;
-        value <=> Preferences.koi-size;
-        edited(value) => {
-            Preferences.change-koi-size(value);
-        }
-    }
-
-    LabeledSlider {
-        label: @tr("Speed");
-        unit: "%";
-        limits: Preferences.koi-speed-limits;
-        value <=> Preferences.koi-speed;
-        edited(value) => {
-            Preferences.change-koi-speed(value);
         }
     }
 

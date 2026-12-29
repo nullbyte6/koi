@@ -9,7 +9,7 @@ use std::fmt::Write;
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use koi::look::{Look, Shape, Spots, Swimming};
+use koi::look::{self, Look, Swimming};
 use koi::settings::Settings;
 use koi::speech::Speaker;
 use slint::winit_030::WinitWindowAccessor;
@@ -101,7 +101,7 @@ const SPOT_STEPS: usize = 24;
 
 /// Places of the spots as the point of the spine, the offset across the body and the half
 /// sizes along and across it. Offsets and widths are shares of the half width there.
-const SPOTS: [(f32, f32, f32, f32); 7] = [
+const SPOTS: [(f32, f32, f32, f32); 10] = [
     (0.11, 0.1, 0.05, 0.55),
     (0.37, -0.25, 0.08, 0.6),
     (0.66, 0.15, 0.07, 0.65),
@@ -109,29 +109,32 @@ const SPOTS: [(f32, f32, f32, f32); 7] = [
     (0.52, 0.35, 0.04, 0.4),
     (0.5, -0.45, 0.035, 0.35),
     (0.8, -0.2, 0.04, 0.5),
+    (0.18, -0.45, 0.035, 0.35),
+    (0.74, -0.45, 0.03, 0.35),
+    (0.33, 0.55, 0.03, 0.3),
 ];
 
-/// Spots of a koi with few of them, the first ones of the list.
-const FEW_SPOTS: usize = 3;
-
-/// Measures that tell one shape from another.
+/// Measures that the traits chosen by the user give to the koi.
 #[derive(Clone, Copy)]
 struct Build {
     body: f32,
     fin: f32,
     tail: f32,
+    spots: usize,
+    spot_size: f32,
 }
 
 impl Build {
-    /// The measures of a shape.
-    fn of(shape: Shape) -> Self {
-        let (body, fin, tail): (f32, f32, f32) = match shape {
-            Shape::Classic => (20.0, 1.0, 1.0),
-            Shape::Slender => (14.0, 0.85, 1.1),
-            Shape::Round => (28.0, 1.0, 0.85),
-            Shape::LongFins => (19.0, 1.8, 1.9),
-        };
-        Self { body, fin, tail }
+    /// The measures of a look.
+    fn of(koi: &Look) -> Self {
+        let share: f32 = (koi.markings - 1) as f32 / 99.0;
+        Self {
+            body: look::between(koi.girth, 11.0, 20.0, 32.0),
+            fin: look::between(koi.fins, 0.5, 1.0, 2.0),
+            tail: look::between(koi.tail, 0.5, 1.0, 2.1),
+            spots: (share * SPOTS.len() as f32).ceil() as usize,
+            spot_size: 0.7 + 0.5 * share,
+        }
     }
 }
 
@@ -406,20 +409,16 @@ impl Swimmer {
     }
 
     /// Closed paths of the spots on the back, which bend with the body.
-    fn spots(&self, build: Build, spots: Spots, puff: f32, shake: f32) -> String {
-        let count: usize = match spots {
-            Spots::None => 0,
-            Spots::Few => FEW_SPOTS,
-            Spots::Many => SPOTS.len(),
-        };
+    fn spots(&self, build: Build, puff: f32, shake: f32) -> String {
         let mut commands: String = String::new();
-        for &(along, offset, length, width) in &SPOTS[..count] {
+        for &(along, offset, length, width) in SPOTS.iter().take(build.spots) {
             let points: Vec<(f32, f32)> = (0..SPOT_STEPS)
                 .map(|step: usize| {
                     let angle: f32 = step as f32 / SPOT_STEPS as f32 * TAU;
                     let ragged: f32 = 1.0 + 0.22 * (angle * 3.0 + along * 20.0).sin();
-                    let place: f32 = along + angle.cos() * length * ragged;
-                    let share: f32 = (offset + angle.sin() * width * ragged).clamp(-0.95, 0.95);
+                    let place: f32 = along + angle.cos() * length * build.spot_size * ragged;
+                    let share: f32 = (offset + angle.sin() * width * build.spot_size * ragged)
+                        .clamp(-0.95, 0.95);
                     let (x, y): (f32, f32) =
                         self.at(place, share * half_width(place, build.body) * puff);
                     (x + shake, y)
@@ -598,7 +597,7 @@ impl Animation {
         self.leaving = leaving;
         let (swimming, speed): (Swimming, f32) = {
             let settings: Ref<'_, Settings> = self.settings.borrow();
-            (settings.koi.swimming, settings.koi.speed as f32 / 100.0)
+            (settings.koi.swimming, settings.koi.speed_factor())
         };
         let unit: f32 = window.get_koi_field_unit().max(f32::EPSILON);
         let route: Route = Route {
@@ -728,7 +727,7 @@ impl Animation {
 
     /// Disturbs the water behind the koi while it swims fast.
     fn leave_wake(&self, window: &AppWindow) {
-        let speed: f32 = self.settings.borrow().koi.speed as f32 / 100.0;
+        let speed: f32 = self.settings.borrow().koi.speed_factor();
         if self.swimmer.speed < WAKE_SPEED * speed.max(1.0) {
             return;
         }
@@ -757,10 +756,10 @@ impl Animation {
         self.waves_shown = !self.waves.is_empty();
         let look: Ref<'_, Settings> = self.settings.borrow();
         let koi: &Look = &look.koi;
-        let build: Build = Build::of(koi.shape);
+        let build: Build = Build::of(koi);
         Pose {
             outline: self.swimmer.outline(build, puff, shake),
-            spots: self.swimmer.spots(build, koi.spots, puff, shake),
+            spots: self.swimmer.spots(build, puff, shake),
             waves,
             tone: self.mood.tone(),
         }

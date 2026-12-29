@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::MutexGuard;
 
-use koi::look::{SIZE, SPEED, Shape, Spots, Swimming};
+use koi::look::{MARKINGS, Swimming, TRAIT};
 use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -90,11 +90,14 @@ impl Sidebar {
         preferences.set_git_suggestions(settings.git_suggestions);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
-        preferences.set_koi_shape_index(position(&Shape::ALL, settings.koi.shape));
-        preferences.set_koi_spots_index(position(&Spots::ALL, settings.koi.spots));
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
-        preferences.set_koi_size(settings.koi.size);
-        preferences.set_koi_speed(settings.koi.speed);
+        preferences.set_koi_size(settings.koi.scale);
+        preferences.set_koi_scale(settings.koi.size_factor());
+        preferences.set_koi_speed(settings.koi.pace);
+        preferences.set_koi_girth(settings.koi.girth);
+        preferences.set_koi_fins(settings.koi.fins);
+        preferences.set_koi_tail(settings.koi.tail);
+        preferences.set_koi_spots(settings.koi.markings);
         preferences.set_koi_bubbles(settings.koi.bubbles);
         preferences.set_koi_phrases(settings.koi.phrases.as_str().into());
 
@@ -361,35 +364,28 @@ fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
 /// Saves what the user changes of the koi.
 fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
-    preferences.on_choose_koi_shape(choose(window, sidebar, &Shape::ALL, |settings| {
-        &mut settings.koi.shape
-    }));
-    preferences.on_choose_koi_spots(choose(window, sidebar, &Spots::ALL, |settings| {
-        &mut settings.koi.spots
-    }));
     preferences.on_choose_koi_swimming(choose(window, sidebar, &Swimming::ALL, |settings| {
         &mut settings.koi.swimming
     }));
 
-    let handle: Weak<AppWindow> = window.as_weak();
-    let shared: Rc<Sidebar> = sidebar.clone();
-    preferences.on_change_koi_size(move |size: i32| {
-        if let Some(window) = handle.upgrade() {
-            shared.change(&window, |settings: &mut Settings| {
-                settings.koi.size = SIZE.snap(size)
-            });
-        }
-    });
-
-    let handle: Weak<AppWindow> = window.as_weak();
-    let shared: Rc<Sidebar> = sidebar.clone();
-    preferences.on_change_koi_speed(move |speed: i32| {
-        if let Some(window) = handle.upgrade() {
-            shared.change(&window, |settings: &mut Settings| {
-                settings.koi.speed = SPEED.snap(speed)
-            });
-        }
-    });
+    preferences.on_change_koi_size(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.scale
+    }));
+    preferences.on_change_koi_speed(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.pace
+    }));
+    preferences.on_change_koi_girth(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.girth
+    }));
+    preferences.on_change_koi_fins(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.fins
+    }));
+    preferences.on_change_koi_tail(change_trait(window, sidebar, TRAIT, |settings| {
+        &mut settings.koi.tail
+    }));
+    preferences.on_change_koi_spots(change_trait(window, sidebar, MARKINGS, |settings| {
+        &mut settings.koi.markings
+    }));
 
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<Sidebar> = sidebar.clone();
@@ -400,6 +396,24 @@ fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
             });
         }
     });
+}
+
+/// Handler of a slider that saves its position into a trait of the koi.
+fn change_trait(
+    window: &AppWindow,
+    sidebar: &Rc<Sidebar>,
+    range: SliderRange,
+    field: fn(&mut Settings) -> &mut i32,
+) -> impl FnMut(i32) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    move |value: i32| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                *field(settings) = range.snap(value)
+            });
+        }
+    }
 }
 
 /// Handler of a dropdown that saves the picked choice into the field of the settings.
@@ -438,8 +452,7 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
     preferences.set_accents(ModelRc::new(VecModel::from(accents)));
     preferences.set_volume_limits(limits(VOLUME));
     preferences.set_gain_limits(limits(GAIN));
-    preferences.set_koi_size_limits(limits(SIZE));
-    preferences.set_koi_speed_limits(limits(SPEED));
+    preferences.set_koi_trait_limits(limits(TRAIT));
 }
 
 /// Name shown for a voice file, such as `Voice 01` for `voice-01.wav`.

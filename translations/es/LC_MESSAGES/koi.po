@@ -548,32 +548,8 @@ msgstr "Ofrecer commits de mi trabajo"
 msgid "Your koi"
 msgstr "Tu koi"
 
-msgid "Shape"
-msgstr "Forma"
-
-msgid "Classic"
-msgstr "Clásico"
-
-msgid "Slender"
-msgstr "Esbelto"
-
-msgid "Chubby"
-msgstr "Rechoncho"
-
-msgid "Long fins"
-msgstr "Aletas largas"
-
 msgid "Spots"
 msgstr "Manchas"
-
-msgid "None"
-msgstr "Ninguna"
-
-msgid "A few"
-msgstr "Pocas"
-
-msgid "Many"
-msgstr "Muchas"
 
 msgid "Swimming"
 msgstr "Cómo nada"
@@ -604,3 +580,12 @@ msgstr "Sus frases"
 
 msgid "Its phrases, separated by |"
 msgstr "Sus frases, separadas por |"
+
+msgid "Chubbiness"
+msgstr "Gordura"
+
+msgid "Fins"
+msgstr "Aletas"
+
+msgid "Tail"
+msgstr "Cola"

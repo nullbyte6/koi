@@ -254,7 +254,7 @@ export component AppWindow inherits Window {
         || root.question-options.length > 0 || Git.offer != GitOffer.none;
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> koi-unit: max(0.75px, min(1.6px, root.height / 640))
-        * (Preferences.koi-size / 100);
+        * Preferences.koi-scale;
 
     in property <image> app-icon;
     property <bool> contrasted: Theme.high-contrast;
