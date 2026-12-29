@@ -1,4 +1,4 @@
-//! Routines: requests that Koi carries out by itself at a time of the chosen days.
+//! Routines: notifications that Koi shows at a time of the chosen days.
 
 use serde::{Deserialize, Serialize};
 

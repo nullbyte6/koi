@@ -7,6 +7,8 @@
 - Update the messages to be as wide as the message box, and hold Alt to drag them to any of
   the three columns of the window.
 - Fix Koi not always saving what you ask it to remember.
+- Update routines to only show a notification at their time, without opening a chat or asking
+  the model. "Run now" is now "Notify now".
 - Fix Koi asking for confirmation or only promising instead of using its tools.
 - Fix shutting down and restarting the PC, now or after a delay, and cancelling it.
 - Add a row of 8 columns inside the message box: hold Alt to drop each widget in one of

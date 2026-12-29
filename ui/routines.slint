@@ -1,4 +1,4 @@
-//! Page of the sidebar where the user schedules what Koi does by itself.
+//! Page of the sidebar where the user schedules the notifications that repeat.
 
 import { ChoiceButton } from "permission.slint";
 import { Field } from "memories.slint";
@@ -23,7 +23,7 @@ export global Routines {
     callback refresh();
     callback create(string, string, [bool]);
     callback set-enabled(int, bool);
-    callback run-now(int);
+    callback notify-now(int);
     callback remove(int);
 }
 
@@ -96,7 +96,7 @@ component DayRow inherits HorizontalLayout {
     }
 }
 
-/// A routine with its switch and the buttons that run or delete it.
+/// A routine with its switch and the buttons that notify or delete it.
 component RoutineCard inherits Rectangle {
     in property <RoutineItem> item;
 
@@ -139,9 +139,9 @@ component RoutineCard inherits Rectangle {
             spacing: 8px;
 
             ChoiceButton {
-                label: @tr("Run now");
+                label: @tr("Notify now");
                 clicked => {
-                    Routines.run-now(root.item.id);
+                    Routines.notify-now(root.item.id);
                 }
             }
 
@@ -184,8 +184,8 @@ export component RoutinesPage inherits VerticalLayout {
     spacing: 8px;
 
     Field {
-        label: @tr("What to do");
-        placeholder: @tr("Summarize my pending reminders");
+        label: @tr("What to remind");
+        placeholder: @tr("Check my pending tasks");
         text <=> root.prompt;
     }
 
@@ -225,7 +225,7 @@ export component RoutinesPage inherits VerticalLayout {
     }
 
     Text {
-        text: @tr("Routines run while Koi is open. One missed while it was closed runs on the next start.");
+        text: @tr("Routines notify while Koi is open. One missed while it was closed notifies on the next start.");
         color: Theme.gray;
         font-size: 12px;
         wrap: word-wrap;

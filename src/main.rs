@@ -238,7 +238,6 @@ struct Session {
     attachments: Vec<Attachment>,
     context_tokens: u64,
     last_turn: Option<Instant>,
-    routine: Option<String>,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -291,7 +290,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         attachments: Vec::new(),
         context_tokens: 0,
         last_turn: None,
-        routine: None,
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -357,7 +355,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     fork::connect(&window, conversing.clone(), workspace.clone());
     tasks_page::connect(&window, store.clone());
     player_panel::connect(&window);
-    let _routines: Timer = routines_page::connect(&window, conversing.clone(), workspace.clone());
+    let _routines: Timer = routines_page::connect(&window, store.clone());
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
     connect_send(&window, conversing.clone());
@@ -629,9 +627,6 @@ fn apply_event(
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
             show_confirmation(window, &request.description);
-            if session.routine.is_some() {
-                announce(window, "Koi asks for permission", &request.description);
-            }
         }
         ReplyEvent::Screen(change) => screen::present(window, change),
         ReplyEvent::StepAside(_) => {}
@@ -648,9 +643,6 @@ fn apply_event(
             push_entry(window, EntryKind::Tool, "Switched to agent mode".into());
         }
         ReplyEvent::Finished => {
-            if let Some(routine) = &session.routine {
-                announce(window, "Routine finished", &reply_or(window, routine));
-            }
             say_rest(session, speaker);
             finish_turn(window, session);
             window.global::<Tasks>().invoke_refresh();
@@ -661,27 +653,6 @@ fn apply_event(
             finish_turn(window, session);
         }
     }
-}
-
-/// Shows a notification, reporting in the window if it could not.
-fn announce(window: &AppWindow, title: &str, text: &str) {
-    if let Err(message) = notify::show(title, text) {
-        window.set_error_text(message.into());
-    }
-}
-
-/// The reply at the end of the conversation, or `otherwise` if there is none.
-fn reply_or(window: &AppWindow, otherwise: &str) -> String {
-    let entries: ModelRc<ChatEntry> = window.get_entries();
-    entries
-        .row_count()
-        .checked_sub(1)
-        .and_then(|row: usize| entries.row_data(row))
-        .filter(|entry: &ChatEntry| entry.kind == EntryKind::Assistant)
-        .map_or_else(
-            || otherwise.to_string(),
-            |entry: ChatEntry| entry.content.into(),
-        )
 }
 
 /// Speaks the text still waiting for the end of its sentence.
@@ -703,7 +674,6 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.task = None;
     session.confirmation = None;
     session.last_turn = Some(Instant::now());
-    session.routine = None;
     show_confirmation(window, "");
     window.set_busy(false);
 }

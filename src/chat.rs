@@ -69,7 +69,7 @@ impl Conversation {
              search_memory to retrieve it and create_reminder to notify them later. \
              For things to do, with or without a date, use create_task, and complete_task \
              once the user says one is done. \
-             When the user wants something done repeatedly at a set time, call create_routine. \
+             When the user wants to be notified of something repeatedly at a set time, call create_routine. \
              When the user asks where they left off or to catch up, call catch_up and answer in \
              at most three short lines: what was left unfinished, what is due and what you \
              would do next, ending by asking whether to go on with it. Leave out what is not \

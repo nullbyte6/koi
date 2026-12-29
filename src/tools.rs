@@ -555,7 +555,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "create_routine",
-            "Schedule something to do by yourself again and again, such as every morning or every Friday. prompt is the complete request to carry out then. time is 'HH:MM' in local time. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
+            "Schedule a notification that repeats, such as every morning or every Friday. It only shows the text to the user and you do nothing then. prompt is the text of the notification. time is 'HH:MM' in local time. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
             &[("prompt", "string"), ("time", "string"), ("days", "string")],
             &["prompt", "time"],
         ),
@@ -1004,7 +1004,7 @@ fn create_routine(store: &Store, prompt: &str, time: &str, days: u8) -> Result<S
         .add_routine(prompt, time, days)
         .map_err(|error: rusqlite::Error| error.to_string())?;
     let summary: String = format!(
-        "routine {id} set at {time}, {}. It runs while Koi is open.",
+        "routine {id} set at {time}, {}. It notifies while Koi is open.",
         routine::describe_days(days)
     );
     Ok(journaled(store, &Change::RoutineAdded { id }, summary))

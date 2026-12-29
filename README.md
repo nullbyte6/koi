@@ -21,7 +21,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Web:** searches DuckDuckGo and shows photos and videos.
 - **Player:** shows and controls what any app is playing on Windows; hold `Alt` to move it.
 - **Memory and reminders** that last between chats; reminders arrive as Windows notifications.
-- **Routines:** ask for something once and Koi does it at the time and days you choose.
+- **Routines:** Koi notifies you of something at the time and days you choose.
 - **Always at hand:** a mini window over your other apps, and a command palette for everything.
 - **Your way:** English or Spanish, personality, accent color and accessibility options.
 
@@ -32,8 +32,8 @@ reminders and routines keep working. Click its icon to open it again, or quit fr
 Starting Koi again shows the one already running; `koi <folder>` with another folder replaces
 it, unless it is busy.
 
-Routines run only while Koi is running, start in a new chat and follow the same permissions as
-your messages. One missed while Koi was closed runs on the next start.
+Routines only show a notification, and only while Koi is running. One missed while Koi was
+closed notifies on the next start.
 
 ## Permissions
 

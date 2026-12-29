@@ -1,35 +1,27 @@
-//! Routines: their page in the sidebar and the clock that runs them when they are due.
+//! Routines: their page in the sidebar and the clock that notifies when they are due.
 
-use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::MutexGuard;
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Duration;
 
 use koi::routine::{self, Routine};
-use koi::style::Mode;
+use koi::store::Store;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
-use crate::{
-    AppWindow, Conversing, EntryKind, RoutineItem, Routines, Session, VoiceMode, chats, lock,
-    notify, push_entry,
-};
+use crate::{AppWindow, RoutineItem, Routines, notify};
 
 /// Pause between checks for due routines.
 const CHECK_INTERVAL: Duration = Duration::from_secs(10);
 
-/// Time a chat must have been quiet before a routine takes the window.
-const QUIET_TIME: Duration = Duration::from_secs(60);
-
 /// What the page and the clock need.
 struct Scheduler {
-    conversing: Conversing,
-    workspace: PathBuf,
+    store: Arc<Store>,
 }
 
 impl Scheduler {
     /// Shows the stored routines.
     fn list(&self, window: &AppWindow) {
-        match self.conversing.store.routines() {
+        match self.store.routines() {
             Ok(routines) => {
                 let items: Vec<RoutineItem> = routines.iter().map(item).collect();
                 window
@@ -48,12 +40,11 @@ impl Scheduler {
             .filter(|(_, chosen): &(usize, &bool)| **chosen)
             .fold(0, |days: u8, (bit, _): (usize, &bool)| days | (1 << bit));
         if prompt.trim().is_empty() || days == 0 {
-            show_error(window, "Write what to do and choose at least one day");
+            show_error(window, "Write what to remind and choose at least one day");
             return;
         }
         let added: Result<i64, String> = routine::parse_time(time).and_then(|time: String| {
-            self.conversing
-                .store
+            self.store
                 .add_routine(prompt.trim(), &time, days)
                 .map_err(|error: rusqlite::Error| error.to_string())
         });
@@ -66,19 +57,15 @@ impl Scheduler {
         self.list(window);
     }
 
-    /// Runs the routine that is due, once the window is free for it.
+    /// Notifies the routine that is due and moves it to its next occurrence.
     fn check(&self, window: &AppWindow) {
-        if !self.is_free(window) || !self.is_quiet(window) {
-            return;
-        }
-        let due: rusqlite::Result<Option<Routine>> = self.conversing.store.due_routine();
-        match due {
+        match self.store.due_routine() {
             Ok(Some(routine)) => {
-                if let Err(error) = self.conversing.store.schedule_next_run(routine.id) {
+                if let Err(error) = self.store.schedule_next_run(routine.id) {
                     window.set_error_text(format!("Could not schedule: {error}").into());
                     return;
                 }
-                self.run(window, &routine);
+                announce(window, &routine);
                 self.list(window);
             }
             Ok(None) => {}
@@ -88,59 +75,23 @@ impl Scheduler {
         }
     }
 
-    /// Whether nothing is going on in the window.
-    fn is_free(&self, window: &AppWindow) -> bool {
-        !window.get_busy()
-            && window.get_voice_mode() == VoiceMode::Idle
-            && window.get_playing_note() < 0
-    }
-
-    /// Whether the user is not in the middle of a chat: nothing is half written and the
-    /// last reply ended a while ago.
-    fn is_quiet(&self, window: &AppWindow) -> bool {
-        let session: MutexGuard<'_, Session> = lock(&self.conversing.session);
-        window.get_prompt().trim().is_empty()
-            && session.attachments.is_empty()
-            && session
-                .last_turn
-                .is_none_or(|ended: Instant| ended.elapsed() >= QUIET_TIME)
-    }
-
-    /// Carries out a routine in a new chat, in agent mode and with the usual permissions.
-    fn run(&self, window: &AppWindow, routine: &Routine) {
-        chats::clear(window, &self.conversing, &self.workspace);
-        push_entry(window, EntryKind::User, routine.prompt.as_str().into());
-        let turn: u64 = self.conversing.open_turn(window);
-        let previous: Mode = {
-            let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
-            session.routine = Some(routine.prompt.clone());
-            std::mem::replace(&mut session.mode, Mode::Agent)
-        };
-        let request: String = format!(
-            "This is a routine the user scheduled earlier. Carry it out now:\n{}",
-            routine.prompt
-        );
-        self.conversing.reply_to(window, &request, turn);
-        lock(&self.conversing.session).mode = previous;
-        if let Err(message) = notify::show("Routine started", &routine.prompt) {
-            window.set_error_text(message.into());
-        }
-    }
-
-    /// Runs a routine because the user asked for it on its card.
-    fn run_now(&self, window: &AppWindow, id: i64) {
-        if !self.is_free(window) {
-            show_error(window, "Wait for Koi to finish");
-            return;
-        }
-        match self.conversing.store.routine(id) {
+    /// Notifies a routine because the user asked for it on its card.
+    fn notify_now(&self, window: &AppWindow, id: i64) {
+        match self.store.routine(id) {
             Ok(Some(routine)) => {
                 show_error(window, "");
-                self.run(window, &routine);
+                announce(window, &routine);
             }
             Ok(None) => self.list(window),
             Err(error) => show_error(window, &error.to_string()),
         }
+    }
+}
+
+/// Shows the notification of a routine, reporting in the window if it could not.
+fn announce(window: &AppWindow, routine: &Routine) {
+    if let Err(message) = notify::show("Routine", &routine.prompt) {
+        window.set_error_text(message.into());
     }
 }
 
@@ -163,13 +114,10 @@ fn item(routine: &Routine) -> RoutineItem {
     }
 }
 
-/// Reacts to the controls of the routines page and runs the due ones while the returned
+/// Reacts to the controls of the routines page and notifies the due ones while the returned
 /// timer lives.
-pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) -> Timer {
-    let scheduler: Rc<Scheduler> = Rc::new(Scheduler {
-        conversing,
-        workspace,
-    });
+pub fn connect(window: &AppWindow, store: Arc<Store>) -> Timer {
+    let scheduler: Rc<Scheduler> = Rc::new(Scheduler { store });
     connect_page(window, &scheduler);
 
     let handle: Weak<AppWindow> = window.as_weak();
@@ -210,7 +158,6 @@ fn connect_page(window: &AppWindow, scheduler: &Rc<Scheduler>) {
     routines.on_set_enabled(move |id: i32, enabled: bool| {
         if let Some(window) = handle.upgrade() {
             let changed: Result<(), String> = shared
-                .conversing
                 .store
                 .set_routine_enabled(i64::from(id), enabled)
                 .map_err(|error: rusqlite::Error| error.to_string());
@@ -220,9 +167,9 @@ fn connect_page(window: &AppWindow, scheduler: &Rc<Scheduler>) {
 
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<Scheduler> = scheduler.clone();
-    routines.on_run_now(move |id: i32| {
+    routines.on_notify_now(move |id: i32| {
         if let Some(window) = handle.upgrade() {
-            shared.run_now(&window, i64::from(id));
+            shared.notify_now(&window, i64::from(id));
         }
     });
 
@@ -231,7 +178,6 @@ fn connect_page(window: &AppWindow, scheduler: &Rc<Scheduler>) {
     routines.on_remove(move |id: i32| {
         if let Some(window) = handle.upgrade() {
             let removed: Result<(), String> = shared
-                .conversing
                 .store
                 .delete_routine(i64::from(id))
                 .map_err(|error: rusqlite::Error| error.to_string());
