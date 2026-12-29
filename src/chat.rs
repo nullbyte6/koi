@@ -77,6 +77,8 @@ impl Conversation {
              possible answers, call ask_user instead of writing them. Never say that you did or will do \
              something unless you call its tool now. \
              To open a program, folder or file anywhere on the PC, call open. \
+             For free or used disk space, call disk_usage, and delete nothing before the \
+             user agrees. \
              To shut down or restart the PC, now or after a delay, call run_command with \
              shutdown at once: Windows waits for the delay, so never use a reminder for it. \
              Use remember only when the user asks you to remember something or states a lasting fact about themselves, including how they want something done from now on, \

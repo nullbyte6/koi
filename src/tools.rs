@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::capture;
 use crate::catch_up;
+use crate::disk;
 use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::permissions::{Risk, resolve_in_workspace};
@@ -120,6 +121,9 @@ pub enum Action {
         command: VideoCommand,
     },
     LookAtScreen,
+    DiskUsage {
+        path: PathBuf,
+    },
     CatchUp {
         project: Option<PathBuf>,
     },
@@ -222,6 +226,14 @@ impl Action {
                 },
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
+            "disk_usage" => Ok(Self::DiskUsage {
+                path: match text_argument(arguments, "path") {
+                    Ok(given) if !given.trim().is_empty() => {
+                        environment.workspace.join(given.trim())
+                    }
+                    _ => dirs::home_dir().ok_or("home folder not found")?,
+                },
+            }),
             "catch_up" => Ok(Self::CatchUp {
                 project: catch_up::project(
                     &resolve_in_workspace(
@@ -256,6 +268,7 @@ impl Action {
             | Self::ListRoutines
             | Self::ShowFiles { .. }
             | Self::ControlVideo { .. }
+            | Self::DiskUsage { .. }
             | Self::CatchUp { .. } => Risk::Read,
             Self::WriteFile { .. }
             | Self::Remember { .. }
@@ -289,6 +302,7 @@ impl Action {
                 | Self::ShowMedia { .. }
                 | Self::ShowFiles { .. }
                 | Self::LookAtScreen
+                | Self::DiskUsage { .. }
                 | Self::CatchUp { .. }
         )
     }
@@ -356,6 +370,7 @@ impl Action {
             Self::LookAtScreen => "Look at your screen\n\nKoi steps aside, takes one picture of \
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
+            Self::DiskUsage { path } => format!("Measure {}", display_path(path)),
             Self::CatchUp { project } => match project {
                 Some(project) => format!("Catch up on {}", display_path(project)),
                 None => "Catch up on your tasks and chats".to_string(),
@@ -387,6 +402,7 @@ impl Action {
         let store: &Store = &environment.store;
         match self {
             Self::ListDirectory { path } => list_directory(path),
+            Self::DiskUsage { path } => measure_disk(path.clone()).await,
             Self::ReadFile { path } => read_file(path),
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
             Self::WriteFile { path, content } => write_file(path, content, environment),
@@ -477,6 +493,12 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Find text in file names and file contents of the workspace.",
             &[("query", "string")],
             &["query"],
+        ),
+        definition(
+            "disk_usage",
+            "Show the free space of a disk and the largest folders and files inside a folder. Use it for anything about disk space, never run_command. To see inside a large folder, call it again with its full path. path is a full path such as C:\\ or empty for the user's folder.",
+            &[("path", "string")],
+            &[],
         ),
         definition(
             "write_file",
@@ -715,6 +737,13 @@ fn truncate(mut text: String) -> String {
         text.push_str("\n[output truncated]");
     }
     text
+}
+
+/// Measures a folder away from the threads that answer, as it can take a while.
+async fn measure_disk(folder: PathBuf) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || disk::report(Path::new(&display_path(&folder))))
+        .await
+        .map_err(|error: tokio::task::JoinError| error.to_string())?
 }
 
 /// Lists the entries of a folder, marking subfolders with a slash.

@@ -20,6 +20,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Voice:** dictation, voice notes and spoken replies. Say "Koi" to interrupt it.
 - **Questions with buttons:** when there are a few ways to go on, pick one with a click.
 - **Your PC:** works with files, runs PowerShell, opens programs and looks at your screen.
+- **Disk space:** shows how full a disk is and which folders take the most.
   Write `>` in the command palette to run a command yourself.
 - **Web:** searches DuckDuckGo and shows photos and videos.
 - **Player:** shows and controls what any app is playing on Windows; hold `Alt` to move it.
