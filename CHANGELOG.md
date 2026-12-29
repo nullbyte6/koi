@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add speech bubbles to the koi, with your own phrases if you want.
 - Choose the shape, spots, size, speed and way of swimming of your koi in the settings.
 - Attach files and pictures by dropping them on the window or pasting them with `Ctrl + V`.
 - Press the pill of the folder to choose another working folder.

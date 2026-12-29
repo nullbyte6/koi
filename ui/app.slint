@@ -60,6 +60,9 @@ export component AppWindow inherits Window {
     in property <int> playing-note: -1;
     in property <string> koi-outline;
     in property <string> koi-spots;
+    in property <string> koi-bubble;
+    in property <float> koi-head-x;
+    in property <float> koi-head-y;
     in property <[KoiWave]> koi-waves;
     out property <float> koi-field-width: water.field-width;
     out property <length> koi-field-x: water.x;
@@ -375,6 +378,9 @@ export component AppWindow inherits Window {
             presence: root.messages-hidden || root.entries.length == 0 || Chats.leaving ? 1 : 0.25;
             outline: root.koi-outline;
             spots: root.koi-spots;
+            words: root.koi-bubble;
+            head-x: root.koi-head-x;
+            head-y: root.koi-head-y;
             waves: root.koi-waves;
             tone: root.koi-tone;
 

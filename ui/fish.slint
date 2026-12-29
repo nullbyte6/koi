@@ -29,6 +29,30 @@ component Water inherits Path {
     viewbox-height: max(1, self.height / self.unit);
 }
 
+/// What the koi says, over its head, in the coordinates of the water.
+component Bubble inherits Rectangle {
+    in property <string> words;
+    in property <brush> tint;
+
+    width: min(caption.preferred-width + 24px, 260px);
+    height: caption.preferred-height + 16px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: root.tint;
+    background: Theme.surface;
+
+    caption := Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.words;
+        color: Theme.foreground;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
 /// The koi and the waves of its voice, filled from the outlines that the animation
 /// draws. `unit` sets the size of the koi and `presence` how visible they are.
 ///
@@ -38,6 +62,9 @@ export component Fish inherits Rectangle {
     in property <length> unit;
     in property <string> outline;
     in property <string> spots;
+    in property <string> words;
+    in property <float> head-x;
+    in property <float> head-y;
     in property <[KoiWave]> waves;
     in property <KoiTone> tone;
     in property <float> presence: 1;
@@ -73,5 +100,13 @@ export component Fish inherits Rectangle {
         commands: root.spots;
         fill: Theme.foreground;
         opacity: root.presence * 0.9;
+    }
+
+    if root.words != "" && root.presence >= 1: Bubble {
+        words: root.words;
+        tint: root.tint;
+        x: clamp(root.head-x * root.unit - self.width / 2, 8px,
+            max(8px, root.width - self.width - 8px));
+        y: max(8px, root.head-y * root.unit - self.height - 40px * (root.unit / 1px));
     }
 }

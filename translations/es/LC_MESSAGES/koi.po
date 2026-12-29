@@ -595,3 +595,12 @@ msgstr "Tamaño"
 
 msgid "Speed"
 msgstr "Velocidad"
+
+msgid "Speech bubbles"
+msgstr "Bocadillos"
+
+msgid "Its phrases"
+msgstr "Sus frases"
+
+msgid "Its phrases, separated by |"
+msgstr "Sus frases, separadas por |"

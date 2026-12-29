@@ -95,6 +95,8 @@ impl Sidebar {
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
         preferences.set_koi_size(settings.koi.size);
         preferences.set_koi_speed(settings.koi.speed);
+        preferences.set_koi_bubbles(settings.koi.bubbles);
+        preferences.set_koi_phrases(settings.koi.phrases.as_str().into());
 
         let accent_index: Option<usize> = match settings.accent.as_deref() {
             Some(CUSTOM_ACCENT) => Some(ACCENTS.len()),
@@ -302,6 +304,7 @@ pub fn connect(
                 Switch::Automatic => settings.automatic_permissions = on,
                 Switch::WelcomeBack => settings.welcome_back = on,
                 Switch::GitSuggestions => settings.git_suggestions = on,
+                Switch::KoiBubbles => settings.koi.bubbles = on,
                 Switch::StartWithWindows => {}
             });
         }
@@ -384,6 +387,16 @@ fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
         if let Some(window) = handle.upgrade() {
             shared.change(&window, |settings: &mut Settings| {
                 settings.koi.speed = SPEED.snap(speed)
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_koi_phrases(move |phrases: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.koi.phrases = phrases.to_string()
             });
         }
     });

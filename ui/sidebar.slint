@@ -39,6 +39,7 @@ export enum Switch {
     welcome-back,
     start-with-windows,
     git-suggestions,
+    koi-bubbles,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -80,6 +81,7 @@ export global Preferences {
     in property <bool> ripples;
     in property <bool> welcome-back;
     in property <bool> git-suggestions;
+    in property <bool> koi-bubbles;
     in property <int> koi-shape-index;
     in property <int> koi-spots-index;
     in property <int> koi-swimming-index;
@@ -87,12 +89,14 @@ export global Preferences {
     in-out property <int> koi-size: 100;
     in property <SliderLimits> koi-speed-limits;
     in-out property <int> koi-speed: 100;
+    in-out property <string> koi-phrases;
 
     callback choose-koi-shape(int);
     callback choose-koi-spots(int);
     callback choose-koi-swimming(int);
     callback change-koi-size(int);
     callback change-koi-speed(int);
+    callback change-koi-phrases(string);
     in property <bool> starts-with-windows;
     in-out property <string> instructions;
     callback change-instructions(string);
@@ -540,7 +544,7 @@ component AppearanceSettings inherits VerticalLayout {
     }
 }
 
-/// The shape of the koi and how it swims.
+/// The shape of the koi, how it swims and what it says.
 component KoiSettings inherits VerticalLayout {
     spacing: 8px;
 
@@ -593,6 +597,23 @@ component KoiSettings inherits VerticalLayout {
         value <=> Preferences.koi-speed;
         edited(value) => {
             Preferences.change-koi-speed(value);
+        }
+    }
+
+    Toggle {
+        label: @tr("Speech bubbles");
+        checked: Preferences.koi-bubbles;
+        toggled(on) => {
+            Preferences.flip(Switch.koi-bubbles, on);
+        }
+    }
+
+    if Preferences.koi-bubbles: Field {
+        label: @tr("Its phrases");
+        placeholder: @tr("Its phrases, separated by |");
+        text <=> Preferences.koi-phrases;
+        changed text => {
+            Preferences.change-koi-phrases(self.text);
         }
     }
 }

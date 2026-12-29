@@ -1,7 +1,7 @@
 //! Animation of the koi: it swims around the window without stopping, reads what the
 //! window is doing to change its pace and colour, sends out waves while it talks and
-//! leaves a wake in the water when it hurries. Its shape, markings, way of swimming
-//! follow what the user chose.
+//! leaves a wake in the water when it hurries. Its shape, markings, way of swimming and
+//! words follow what the user chose.
 
 use std::cell::{Ref, RefCell};
 use std::f32::consts::{PI, TAU};
@@ -89,6 +89,12 @@ const CHASE_TURN: f32 = 1.8;
 
 /// Distance at which a place counts as reached along a set route.
 const REACHED: f32 = 100.0;
+
+/// Seconds that a speech bubble stays.
+const BUBBLE_SECONDS: f32 = 4.0;
+
+/// Shortest and longest pause between two phrases of a resting koi, in seconds.
+const CHATTER: (f32, f32) = (20.0, 45.0);
 
 /// Points used to draw a spot.
 const SPOT_STEPS: usize = 24;
@@ -432,6 +438,12 @@ struct Route {
     pointer: Option<(f32, f32)>,
 }
 
+/// Words in a bubble over the koi.
+struct Bubble {
+    words: String,
+    age: f32,
+}
+
 /// One arc of the voice, spreading from where the mouth was.
 struct Wave {
     origin: (f32, f32),
@@ -489,6 +501,9 @@ pub struct Animation {
     entries: usize,
     reminded: Option<Instant>,
     settings: Rc<RefCell<Settings>>,
+    chance: Chance,
+    bubble: Option<Bubble>,
+    silence: f32,
 }
 
 impl Animation {
@@ -512,6 +527,9 @@ impl Animation {
             entries: 0,
             reminded: None,
             settings,
+            chance: Chance::new(),
+            bubble: None,
+            silence: CHATTER.0,
         }
     }
 
@@ -528,6 +546,14 @@ impl Animation {
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
         window.set_koi_outline(pose.outline.into());
         window.set_koi_spots(pose.spots.into());
+        let words: &str = self
+            .bubble
+            .as_ref()
+            .map_or("", |bubble: &Bubble| bubble.words.as_str());
+        window.set_koi_bubble(words.into());
+        let (x, y): (f32, f32) = self.swimmer.joints[0];
+        window.set_koi_head_x(x);
+        window.set_koi_head_y(y);
         if let Some(waves) = pose.waves {
             window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
         }
@@ -559,7 +585,9 @@ impl Animation {
         if mood != self.mood {
             self.mood = mood;
             self.mood_since = now;
+            self.react();
         }
+        self.chatter(step);
         self.pace += (mood.pace() - self.pace) * (step * 2.0).min(1.0);
         let heard: f32 = loudness_of(window, mood, time);
         self.loudness += (heard - self.loudness) * (step * 8.0).min(1.0);
@@ -583,6 +611,83 @@ impl Animation {
         self.swimmer
             .swim(step, time, self.pace * speed, field, route);
         self.ripple(window, step, time);
+    }
+
+    /// Says what goes with a new mood.
+    fn react(&mut self) {
+        let (english, spanish): (&str, &str) = match self.mood {
+            Mood::Thinking => ("Hmm…", "Mmm…"),
+            Mood::Asking => ("Your turn", "Te toca"),
+            Mood::Failing => ("Oops…", "Uy…"),
+            Mood::Reminding => ("Hey!", "¡Eh!"),
+            Mood::Listening => ("I'm listening", "Te escucho"),
+            Mood::Resting | Mood::Speaking => {
+                self.bubble = None;
+                return;
+            }
+        };
+        let words: &str = if self.is_spanish() { spanish } else { english };
+        self.say(words.to_string());
+    }
+
+    /// Ages the bubble and, while resting, says something now and then.
+    fn chatter(&mut self, step: f32) {
+        if let Some(bubble) = &mut self.bubble {
+            bubble.age += step;
+            if bubble.age > BUBBLE_SECONDS {
+                self.bubble = None;
+            }
+        }
+        if self.mood != Mood::Resting {
+            return;
+        }
+        self.silence -= step;
+        if self.silence > 0.0 {
+            return;
+        }
+        self.silence = self.chance.between(CHATTER.0, CHATTER.1);
+        let chosen: String = self.settings.borrow().koi.phrases.clone();
+        let mut phrases: Vec<&str> = chosen
+            .split('|')
+            .map(str::trim)
+            .filter(|phrase: &&str| !phrase.is_empty())
+            .collect();
+        if phrases.is_empty() {
+            phrases = if self.is_spanish() {
+                vec![
+                    "Glup.",
+                    "Qué buena está el agua.",
+                    "Aquí estoy si me necesitas.",
+                    "¿Has bebido agua hoy?",
+                ]
+            } else {
+                vec![
+                    "Blub.",
+                    "Nice water today.",
+                    "I'm here if you need me.",
+                    "Had some water today?",
+                ]
+            };
+        }
+        let index: usize = self.chance.between(0.0, phrases.len() as f32) as usize;
+        if let Some(phrase) = phrases.get(index) {
+            self.say(phrase.to_string());
+        }
+    }
+
+    /// Shows the words over the koi, unless the user wants no bubbles.
+    fn say(&mut self, words: String) {
+        self.bubble = self
+            .settings
+            .borrow()
+            .koi
+            .bubbles
+            .then_some(Bubble { words, age: 0.0 });
+    }
+
+    /// Whether the interface is in Spanish.
+    fn is_spanish(&self) -> bool {
+        self.settings.borrow().language == "es"
     }
 
     /// Whether this frame can be skipped: the window is out of sight, or the koi rests

@@ -1,4 +1,4 @@
-//! How the user wants their koi: its shape and markings and how it swims.
+//! How the user wants their koi: its shape and markings, how it swims and what it says.
 
 use serde::{Deserialize, Serialize};
 
@@ -64,7 +64,8 @@ impl Swimming {
     pub const ALL: [Self; 4] = [Self::Free, Self::Circles, Self::Edges, Self::Pointer];
 }
 
-/// Everything about the koi that the user chooses.
+/// Everything about the koi that the user chooses. The phrases are those it says while
+/// resting, separated by `|`, with its own ones when empty.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Look {
@@ -73,6 +74,8 @@ pub struct Look {
     pub swimming: Swimming,
     pub size: i32,
     pub speed: i32,
+    pub bubbles: bool,
+    pub phrases: String,
 }
 
 impl Default for Look {
@@ -84,6 +87,8 @@ impl Default for Look {
             swimming: Swimming::default(),
             size: SIZE.default,
             speed: SPEED.default,
+            bubbles: true,
+            phrases: String::new(),
         }
     }
 }
