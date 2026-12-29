@@ -208,8 +208,8 @@ msgstr "La voz no está instalada"
 msgid "Transcribing…"
 msgstr "Transcribiendo…"
 
-msgid "Type a command"
-msgstr "Escribe un comando"
+msgid "Type a command, or > to run PowerShell"
+msgstr "Escribe un comando, o > para usar PowerShell"
 
 msgid "Use the Windows accent"
 msgstr "Usar el acento de Windows"

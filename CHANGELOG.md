@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Add running PowerShell from the command palette: write `>` and a command. It runs in the
+  folder of Koi without asking, and the chat keeps its output to ask about it.
 - Add syntax highlighting to the code blocks of the replies, with syntect, in the accent color
   and the grays of the theme.
 - Update the settings to group them as General, Replies, Permissions, Voice, Appearance and

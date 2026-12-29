@@ -23,6 +23,7 @@ mod reply_format;
 mod ripples;
 mod routines_page;
 mod screen;
+mod shell;
 mod sidebar;
 mod tasks_page;
 mod tray;
@@ -355,6 +356,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             store: store.clone(),
             data: data_folder,
             workspace: workspace.clone(),
+            conversing: conversing.clone(),
         },
     );
     attach::connect(&window, conversing.clone(), workspace.clone());

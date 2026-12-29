@@ -1,4 +1,5 @@
-//! Command palette: the commands it offers and how it searches and runs them.
+//! Command palette: the commands it offers and how it searches and runs them. Text that
+//! starts with `>` is run in PowerShell instead.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -10,14 +11,19 @@ use koi::undo;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
-    AppWindow, CommandMatch, Commands, EntryKind, Preferences, Switch, VoiceMode, push_entry,
+    AppWindow, CommandMatch, Commands, Conversing, EntryKind, Preferences, Switch, VoiceMode,
+    push_entry, shell,
 };
+
+/// First character of the text that is a command of PowerShell.
+const SHELL_PREFIX: char = '>';
 
 /// What some commands work with besides the window.
 pub struct Context {
     pub store: Arc<Store>,
     pub data: PathBuf,
     pub workspace: PathBuf,
+    pub conversing: Conversing,
 }
 
 /// Something the user can run by its name, which can be searched in either language.
@@ -305,18 +311,40 @@ pub fn connect(window: &AppWindow, context: Context) {
     let shown: Rc<RefCell<Vec<&'static Command>>> = Rc::new(RefCell::new(Vec::new()));
     let commands: Commands<'_> = window.global::<Commands>();
 
+    let typed: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+
     let handle: Weak<AppWindow> = window.as_weak();
     let matches: Rc<RefCell<Vec<&'static Command>>> = shown.clone();
+    let written: Rc<RefCell<Option<String>>> = typed.clone();
     commands.on_search(move |query: SharedString| {
         let Some(window) = handle.upgrade() else {
             return;
         };
-        matches.replace(search(&query));
-        list(&window, &matches.borrow());
+        written.replace(shell_command(&query));
+        match written.borrow().as_deref() {
+            Some(command) => offer(&window, command),
+            None => {
+                matches.replace(search(&query));
+                list(&window, &matches.borrow());
+            }
+        }
     });
 
     let handle: Weak<AppWindow> = window.as_weak();
     commands.on_run(move |index: i32| {
+        if let Some(written) = typed.borrow().as_deref() {
+            if let Some(window) = handle.upgrade()
+                && !written.is_empty()
+            {
+                shell::run(
+                    &window,
+                    &context.conversing,
+                    &context.workspace,
+                    written.to_string(),
+                );
+            }
+            return;
+        }
         let command: Option<&Command> = usize::try_from(index)
             .ok()
             .and_then(|index: usize| shown.borrow().get(index).copied());
@@ -343,6 +371,30 @@ fn list(window: &AppWindow, matches: &[&Command]) {
     window
         .global::<Commands>()
         .set_matches(ModelRc::new(VecModel::from(items)));
+}
+
+/// The command of PowerShell written after the prefix, if the text starts with it.
+fn shell_command(query: &str) -> Option<String> {
+    let command: &str = query.trim_start().strip_prefix(SHELL_PREFIX)?;
+    Some(command.trim().to_string())
+}
+
+/// Shows, as the only match, the command that Enter runs.
+fn offer(window: &AppWindow, command: &str) {
+    let spanish: bool = window.global::<Preferences>().get_language_index() == 1;
+    let name: SharedString = match command {
+        "" if spanish => "Escribe un comando de PowerShell".into(),
+        "" => "Write a PowerShell command".into(),
+        _ if spanish => format!("Ejecutar: {command}").into(),
+        _ => format!("Run: {command}").into(),
+    };
+    let item: CommandMatch = CommandMatch {
+        name,
+        shortcut: "Enter".into(),
+    };
+    window
+        .global::<Commands>()
+        .set_matches(ModelRc::new(VecModel::from(vec![item])));
 }
 
 /// Commands whose name in either language contains `query`, ignoring case.

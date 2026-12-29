@@ -1047,7 +1047,7 @@ fn cancel_routine(store: &Store, id: i64) -> Result<String, String> {
 }
 
 /// Runs a PowerShell command and returns its exit code and output.
-async fn run_command(command: &str, workspace: &Path) -> Result<String, String> {
+pub async fn run_command(command: &str, workspace: &Path) -> Result<String, String> {
     let script: String = format!("[Console]::OutputEncoding=[Text.Encoding]::UTF8; {command}");
     let child: tokio::process::Child = tokio::process::Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command", &script])

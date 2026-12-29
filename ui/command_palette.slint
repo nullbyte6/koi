@@ -77,7 +77,7 @@ export component CommandPalette inherits Rectangle {
                 if query.text == "": Text {
                     x: 4px;
                     height: parent.height;
-                    text: @tr("Type a command");
+                    text: @tr("Type a command, or > to run PowerShell");
                     color: Theme.gray;
                     accessible-role: none;
                     vertical-alignment: center;
@@ -155,8 +155,10 @@ export component CommandPalette inherits Rectangle {
 
                         Text {
                             x: 10px;
+                            width: parent.width - 90px;
                             height: parent.height;
                             text: command.name;
+                            overflow: elide;
                             vertical-alignment: center;
                         }
 
