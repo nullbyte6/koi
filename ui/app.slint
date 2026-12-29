@@ -388,17 +388,12 @@ export component AppWindow inherits Window {
             width: main.width;
             height: parent.height;
             unit: root.koi-unit;
-            presence: root.messages-hidden || root.entries.length == 0 || Chats.leaving ? 1 : 0.25;
             shape: root.koi-shape;
             words: root.koi-bubble;
             head-x: root.koi-head-x;
             head-y: root.koi-head-y;
             waves: root.koi-waves;
             tone: root.koi-tone;
-
-            animate presence {
-                duration: 450ms;
-            }
         }
 
         main := Rectangle {

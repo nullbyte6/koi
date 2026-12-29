@@ -66,10 +66,10 @@ component Bubble inherits Rectangle {
 }
 
 /// The koi and the waves of its voice, filled from the outlines that the animation
-/// draws. `unit` sets the size of the koi and `presence` how visible they are.
+/// draws. `unit` sets the size of the koi.
 ///
-/// Each path fades on its own: an opacity on the whole component would make the
-/// renderer draw it into a texture as large as the window in every frame.
+/// Each path takes its own opacity: one on the whole component would make the renderer
+/// draw it into a texture as large as the window in every frame.
 export component Fish inherits Rectangle {
     in property <length> unit;
     in property <KoiShape> shape;
@@ -78,7 +78,6 @@ export component Fish inherits Rectangle {
     in property <float> head-y;
     in property <[KoiWave]> waves;
     in property <KoiTone> tone;
-    in property <float> presence: 1;
 
     out property <float> field-width: self.width / self.unit;
     out property <float> field-height: self.height / self.unit;
@@ -92,14 +91,14 @@ export component Fish inherits Rectangle {
         stroke: root.tint;
         stroke-width: (1.5px + wave.strength * 2px);
         fill: transparent;
-        opacity: (1 - wave.fade) * 0.9 * root.presence;
+        opacity: (1 - wave.fade) * 0.9;
     }
 
     Water {
         unit: root.unit;
         commands: root.shape.fins;
         fill: root.tint;
-        opacity: root.presence * 0.62;
+        opacity: 0.62;
 
         animate fill {
             duration: 300ms;
@@ -112,7 +111,7 @@ export component Fish inherits Rectangle {
         fill: transparent;
         stroke: root.tint;
         stroke-width: root.unit * 1.2;
-        opacity: root.presence * 0.9;
+        opacity: 0.9;
     }
 
     if root.shape.whiskers != "": Water {
@@ -121,14 +120,12 @@ export component Fish inherits Rectangle {
         fill: transparent;
         stroke: root.tint;
         stroke-width: root.unit * 2.2;
-        opacity: root.presence;
     }
 
     Water {
         unit: root.unit;
         commands: root.shape.body;
         fill: root.tint;
-        opacity: root.presence;
 
         animate fill {
             duration: 300ms;
@@ -139,7 +136,7 @@ export component Fish inherits Rectangle {
         unit: root.unit;
         commands: root.shape.spots;
         fill: Theme.foreground;
-        opacity: root.presence * 0.9;
+        opacity: 0.9;
     }
 
     Water {
@@ -148,24 +145,21 @@ export component Fish inherits Rectangle {
         fill: Theme.surface.with-alpha(0.55);
         stroke: root.tint;
         stroke-width: root.unit * 1.2;
-        opacity: root.presence;
     }
 
     if root.shape.eyes != "": Water {
         unit: root.unit;
         commands: root.shape.eyes;
         fill: Theme.surface;
-        opacity: root.presence;
     }
 
     if root.shape.pupils != "": Water {
         unit: root.unit;
         commands: root.shape.pupils;
         fill: Theme.gray;
-        opacity: root.presence;
     }
 
-    if root.words != "" && root.presence >= 1: Bubble {
+    if root.words != "": Bubble {
         words: root.words;
         tint: root.tint;
         x: clamp(root.head-x * root.unit - self.width / 2, 8px,

@@ -404,7 +404,7 @@ export component Message inherits VerticalLayout {
                     formatted: root.entry.kind == EntryKind.assistant;
                     title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
                     widest: root.column-width - 80px;
-                    background: Theme.foreground.with-alpha(0.07);
+                    background: Theme.bubble;
                     border-width: 1px;
                     border-color: root.entry.kind == EntryKind.reminder ? Theme.accent : Theme.outline;
                     border-top-left-radius: 6px;

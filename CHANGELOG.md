@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Update the koi to keep its full color behind the messages, and make the reply bubbles opaque.
 - Add whiskers and eyes to the koi, each with its own slider that can also remove them.
 - Add middle fins, a fin on the back and a veiled tail to the koi, with see-through fins and their rays.
 - Fix the empty space below long replies, taken up by the hidden text that their copy button uses.
