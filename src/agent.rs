@@ -58,6 +58,14 @@ pub const CONTEXT_TOKENS: u64 = 32_768;
 /// model has by default for chatting.
 const CALCULATION_TEMPERATURE: f32 = 0.6;
 
+/// Most tokens the large model may generate for one request, reasoning included, so a
+/// request it cannot solve ends instead of running on.
+const GENERATION_LIMIT: u16 = 24_000;
+
+/// What the user is told when the large model reaches its limit without having answered.
+const NO_ANSWER_ERROR: &str = "The model used up its room for reasoning without reaching \
+    an answer. Try asking for one part of the problem at a time.";
+
 /// Most model requests allowed within one turn.
 const MAX_STEPS: usize = 16;
 
@@ -466,10 +474,11 @@ async fn request_answer(
         instructions.content.push_str(TALKER_INSTRUCTIONS);
     }
     let mut options: ModelOptions = ModelOptions::default().num_ctx(CONTEXT_TOKENS);
+    if role.thinks() {
+        options = options.num_predict(i32::from(GENERATION_LIMIT));
+    }
     if calculation && role.thinks() {
-        options = options
-            .temperature(CALCULATION_TEMPERATURE)
-            .extra("presence_penalty", 0);
+        options = options.temperature(CALCULATION_TEMPERATURE);
     }
     let request: ChatMessageRequest = ChatMessageRequest::new(role.model().to_string(), messages)
         .options(options)
@@ -482,12 +491,14 @@ async fn request_answer(
         response.map_err(|error: ollama_rs::error::OllamaError| error.to_string())?;
     let mut answer: ChatMessage = ChatMessage::assistant(String::new());
     let mut context_tokens: Option<u64> = None;
+    let mut generated_tokens: u64 = 0;
 
     while let Some(item) = stream.next().await {
         let part: ChatMessageResponse =
             item.map_err(|error: ollama_rs::error::OllamaError| error.to_string())?;
         if let Some(totals) = part.final_data {
             context_tokens = Some(totals.prompt_eval_count + totals.eval_count);
+            generated_tokens = totals.eval_count;
         }
         answer.tool_calls.extend(part.message.tool_calls);
         if !part.message.content.is_empty() {
@@ -497,6 +508,10 @@ async fn request_answer(
     }
     if let Some(tokens) = context_tokens {
         on_event(ReplyEvent::ContextUsed(tokens));
+    }
+    let unanswered: bool = answer.content.is_empty() && answer.tool_calls.is_empty();
+    if unanswered && generated_tokens >= u64::from(GENERATION_LIMIT) {
+        return Err(NO_ANSWER_ERROR.to_string());
     }
     Ok(answer)
 }
