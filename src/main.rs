@@ -8,6 +8,7 @@ mod attach;
 mod autostart;
 mod chats;
 mod command_palette;
+mod copy_chat;
 mod display;
 mod due;
 mod fish;
@@ -423,6 +424,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     retry::connect(&window, conversing.clone());
     rating::connect(&window, conversing.clone());
+    copy_chat::connect(&window);
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =

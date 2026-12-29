@@ -86,6 +86,9 @@ const COMMANDS: &[Command] = &[
             }
         },
     ),
+    command("Copy the chat", "Copiar el chat", |window, _| {
+        window.invoke_copy_chat()
+    }),
     command("Where did I leave off?", "¿Dónde me quedé?", catch_up),
     command("Attach files", "Adjuntar archivos", |window, _| {
         window.invoke_attach()

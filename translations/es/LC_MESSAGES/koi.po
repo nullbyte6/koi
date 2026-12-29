@@ -355,6 +355,12 @@ msgstr "Copiar código"
 msgid "Copy reply"
 msgstr "Copiar respuesta"
 
+msgid "Copy chat"
+msgstr "Copiar chat"
+
+msgid "You"
+msgstr "Tú"
+
 msgid "Like"
 msgstr "Me gusta"
 

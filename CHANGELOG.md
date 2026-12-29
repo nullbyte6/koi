@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add copying the whole chat, from the sidebar or the command palette.
 - Add buttons to like or dislike a reply, saved with the chat.
 - Add retrying the latest reply, from a button below it.
 - Add a button to copy a reply, shown when the pointer is over it.

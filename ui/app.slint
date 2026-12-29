@@ -97,9 +97,11 @@ export component AppWindow inherits Window {
     callback toggle-playback(int);
     callback retry();
     callback rate(int, int);
+    callback copy-chat();
     callback toggle-mini();
     callback step-aside(bool);
     callback relabel-tray();
+    out property <[string]> speaker-labels: [@tr("You"), "Koi", @tr("Reminder")];
     out property <[string]> tray-labels: [@tr("Open Koi"), @tr("Mini window"), @tr("Quit Koi")];
     out property <NotificationLabels> notification-labels: {
         reminder: @tr("Reminder"),
@@ -758,6 +760,10 @@ export component AppWindow inherits Window {
             }
             new-chat => {
                 root.new-chat();
+            }
+            has-chat: root.entries.length > 0;
+            copy-chat => {
+                root.copy-chat();
             }
         }
 

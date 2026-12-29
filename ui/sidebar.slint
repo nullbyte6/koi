@@ -853,9 +853,13 @@ component DangerPage inherits VerticalLayout {
 export component Sidebar inherits Rectangle {
     in property <bool> on-right;
     in property <bool> locked;
+    in property <bool> has-chat;
+
+    property <bool> chat-copied;
 
     callback closed();
     callback new-chat();
+    callback copy-chat();
 
     out property <length> rail-width: 58px;
     out property <length> covered-width: root.width-shown - root.rail-width
@@ -1041,6 +1045,14 @@ export component Sidebar inherits Rectangle {
         }
     }
 
+    Timer {
+        interval: 2s;
+        running: root.chat-copied;
+        triggered => {
+            root.chat-copied = false;
+        }
+    }
+
     rail := Rectangle {
         x: root.on-right ? root.width - self.width : 0px;
         width: root.width-shown;
@@ -1133,6 +1145,20 @@ export component Sidebar inherits Rectangle {
             selected: root.panel-open && root.section == Section.about;
             clicked => {
                 root.toggle-section(Section.about);
+            }
+        }
+
+        if root.has-chat: SectionRow {
+            x: 8px;
+            y: parent.height - self.height - 50px;
+            width: parent.width - 16px;
+            label: root.chat-copied ? @tr("Copied") : @tr("Copy chat");
+            icon: root.chat-copied ? "M 5 13 L 10 18 L 19 7"
+                : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+            label-opacity: root.label-opacity;
+            clicked => {
+                root.copy-chat();
+                root.chat-copied = true;
             }
         }
 
