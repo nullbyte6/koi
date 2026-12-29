@@ -104,6 +104,8 @@ impl Mini {
         self.window.set_confirmation(main.get_confirmation());
         self.window
             .set_confirmation_action(main.get_confirmation_action());
+        self.window
+            .set_question_options(main.get_question_options());
         self.window.set_busy(main.get_busy());
         self.window.set_voice_mode(main.get_voice_mode());
         self.window.set_recording_time(main.get_recording_time());
@@ -151,7 +153,8 @@ impl Mini {
             return;
         };
         let text: SharedString = self.window.get_prompt();
-        if text.trim().is_empty() || main.get_busy() || main.get_voice_mode() != VoiceMode::Idle {
+        let occupied: bool = main.get_busy() && main.get_question_options().row_count() == 0;
+        if text.trim().is_empty() || occupied || main.get_voice_mode() != VoiceMode::Idle {
             return;
         }
         let draft: SharedString = main.get_prompt();
@@ -244,6 +247,13 @@ fn connect_controls(mini: &Rc<Mini>) {
     mini.window.on_stop(move || {
         if let Some(main) = main.upgrade() {
             main.invoke_stop();
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_choose(move |option: SharedString| {
+        if let Some(main) = main.upgrade() {
+            main.invoke_choose(option);
         }
     });
 

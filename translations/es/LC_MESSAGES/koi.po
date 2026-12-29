@@ -355,6 +355,9 @@ msgstr "Copiar código"
 msgid "Copied"
 msgstr "Copiado"
 
+msgid "Or write your own answer"
+msgstr "O escribe tu respuesta"
+
 msgid "Your instructions"
 msgstr "Tus instrucciones"
 

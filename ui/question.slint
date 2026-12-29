@@ -1,0 +1,37 @@
+//! Card with the answers to a question of Koi, each on its own button.
+
+import { ChoiceButton } from "permission.slint";
+import { Theme } from "theme.slint";
+
+/// The options of the question shown above it. Writing a message also answers.
+export component QuestionCard inherits Rectangle {
+    in property <[string]> options;
+
+    callback choose(string);
+
+    height: layout.preferred-height;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.surface;
+
+    layout := VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        for option in root.options: ChoiceButton {
+            width: root.width - 24px;
+            label: option;
+            clicked => {
+                root.choose(option);
+            }
+        }
+
+        Text {
+            text: @tr("Or write your own answer");
+            color: Theme.gray;
+            font-size: 12px;
+            horizontal-alignment: center;
+        }
+    }
+}

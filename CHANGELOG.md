@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Add questions with buttons: in agent mode Koi can ask you to choose between a few options,
+  in both windows, and you can also write your own answer.
 - Add your own instructions to the settings, under Replies: Koi keeps to them in every chat,
   up to 2000 characters.
 - Add running PowerShell from the command palette: write `>` and a command. It runs in the

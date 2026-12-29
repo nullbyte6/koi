@@ -3,6 +3,7 @@
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard } from "permission.slint";
+import { QuestionCard } from "question.slint";
 import { PromptBox } from "prompt_box.slint";
 import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
@@ -51,6 +52,7 @@ export component AppWindow inherits Window {
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
+    in property <[string]> question-options;
     in property <VoiceMode> voice-mode;
     in property <[float]> levels;
     in property <string> recording-time;
@@ -76,6 +78,7 @@ export component AppWindow inherits Window {
     callback fork();
     callback stop();
     callback answer(bool);
+    callback choose(string);
     callback zoom(int);
     callback record-note();
     callback dictate();
@@ -239,7 +242,8 @@ export component AppWindow inherits Window {
     out property <length> video-y: viewer.absolute-position.y + viewer.frame-y;
     out property <length> video-width: viewer.frame-width;
     out property <length> video-height: viewer.frame-height;
-    out property <bool> video-covered: root.palette-open || root.confirmation-action != "";
+    out property <bool> video-covered: root.palette-open || root.confirmation-action != ""
+        || root.question-options.length > 0;
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> koi-unit: max(0.75px, min(1.6px, root.height / 640));
 
@@ -452,6 +456,18 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                if root.question-options.length > 0: HorizontalLayout {
+                    alignment: center;
+
+                    QuestionCard {
+                        width: root.column-width;
+                        options: root.question-options;
+                        choose(option) => {
+                            root.choose(option);
+                        }
+                    }
+                }
+
                 if root.context-low && !root.busy: HorizontalLayout {
                     alignment: center;
 
@@ -645,7 +661,8 @@ export component AppWindow inherits Window {
             y: 0px;
             width: root.content-width - sidebar.covered-width;
             height: parent.height;
-            visible: Screen.open >= 0 && root.confirmation-action == "";
+            visible: Screen.open >= 0 && root.confirmation-action == ""
+                && root.question-options.length == 0;
         }
 
         if Desk.arranging: LayoutGrid {

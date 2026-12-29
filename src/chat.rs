@@ -7,6 +7,7 @@ use tokio::sync::oneshot;
 
 use crate::attachments;
 use crate::media::Screen;
+use crate::question::Question;
 use crate::store::Memory;
 use crate::style::Style;
 
@@ -28,6 +29,7 @@ pub enum ReplyEvent {
     Chunk(String),
     Activity(String),
     Confirm(ConfirmationRequest),
+    Ask(QuestionRequest),
     Step(Vec<ChatMessage>),
     HandOver,
     Screen(Screen),
@@ -35,6 +37,12 @@ pub enum ReplyEvent {
     ContextUsed(u64),
     Finished,
     Failed(String),
+}
+
+/// A question of Koi waiting for the user to answer it.
+pub struct QuestionRequest {
+    pub question: Question,
+    pub answer: oneshot::Sender<String>,
 }
 
 /// A tool call waiting for the user's approval.
@@ -64,7 +72,9 @@ impl Conversation {
              When the user asks for something a tool can do, call the tool at once, in this \
              same reply, choosing sensible defaults. Do not announce it or ask for \
              confirmation: the app itself asks the user to approve whatever needs it. Ask only \
-             when a detail you cannot choose is missing. Never say that you did or will do \
+             when a detail you cannot choose is missing. \
+             Whenever you would offer the user options, or ask something that has a few \
+             possible answers, call ask_user instead of writing them. Never say that you did or will do \
              something unless you call its tool now. \
              To open a program, folder or file anywhere on the PC, call open. \
              To shut down or restart the PC, now or after a delay, call run_command with \

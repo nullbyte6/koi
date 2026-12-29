@@ -234,6 +234,7 @@ struct Session {
     turn: u64,
     task: Option<JoinHandle<()>>,
     confirmation: Option<oneshot::Sender<bool>>,
+    question: Option<oneshot::Sender<String>>,
     sentences: Sentences,
     chat: Option<i64>,
     keeper: chats::Keeper,
@@ -286,6 +287,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         turn: 0,
         task: None,
         confirmation: None,
+        question: None,
         sentences: Sentences::default(),
         chat: None,
         keeper: chats::Keeper {
@@ -379,7 +381,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         voice::connect(&window, conversing, Arc::new(Transcriber::new(model_path)));
     due::watch(&window, store, runtime.handle());
     start_server(&window, agent.clone(), runtime.handle());
-    connect_answer(&window, session);
+    connect_answer(&window, session.clone());
+    connect_choose(&window, session);
 
     if !background || _tray.is_none() {
         window.show()?;
@@ -544,6 +547,10 @@ fn connect_send(window: &AppWindow, conversing: Conversing) {
             return;
         };
         let prompt: SharedString = window.get_prompt().trim().into();
+        if !prompt.is_empty() && answer_question(&window, &mut lock(&conversing.session), &prompt) {
+            window.set_prompt(SharedString::new());
+            return;
+        }
         if window.get_busy() || window.get_voice_mode() != VoiceMode::Idle {
             return;
         }
@@ -609,6 +616,34 @@ fn connect_answer(window: &AppWindow, session: Arc<Mutex<Session>>) {
     });
 }
 
+/// Delivers the option that the user pressed.
+fn connect_choose(window: &AppWindow, session: Arc<Mutex<Session>>) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window.on_choose(move |option: SharedString| {
+        if let Some(window) = window_handle.upgrade() {
+            answer_question(&window, &mut lock(&session), &option);
+        }
+    });
+}
+
+/// Answers the question that is waiting, showing the answer in the chat, and tells whether
+/// there was one.
+fn answer_question(window: &AppWindow, session: &mut Session, reply: &str) -> bool {
+    let Some(answer) = session.question.take() else {
+        return false;
+    };
+    push_entry(window, EntryKind::User, reply.into());
+    show_options(window, Vec::new());
+    let _ = answer.send(reply.to_string());
+    true
+}
+
+/// Shows the buttons of a question, or hides them if there are none.
+fn show_options(window: &AppWindow, options: Vec<String>) {
+    let options: Vec<SharedString> = options.into_iter().map(SharedString::from).collect();
+    window.set_question_options(ModelRc::new(VecModel::from(options)));
+}
+
 /// Shows a reply event, ignoring those left over from a stopped turn.
 fn apply_event(
     window: &AppWindow,
@@ -639,6 +674,19 @@ fn apply_event(
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
             show_confirmation(window, &request.description);
+        }
+        ReplyEvent::Ask(request) => {
+            say_rest(session, speaker);
+            for sentence in session
+                .sentences
+                .push(&format!("{}\n", request.question.text))
+            {
+                speaker.say(sentence);
+            }
+            say_rest(session, speaker);
+            push_entry(window, EntryKind::Assistant, request.question.text.into());
+            show_options(window, request.question.options);
+            session.question = Some(request.answer);
         }
         ReplyEvent::Screen(change) => screen::present(window, change),
         ReplyEvent::StepAside(_) => {}
@@ -685,6 +733,8 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     );
     session.task = None;
     session.confirmation = None;
+    session.question = None;
+    show_options(window, Vec::new());
     session.last_turn = Some(Instant::now());
     show_confirmation(window, "");
     window.set_busy(false);

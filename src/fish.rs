@@ -530,7 +530,9 @@ impl Animation {
         self.entries = count;
 
         let voice: VoiceMode = window.get_voice_mode();
-        if !window.get_confirmation_action().is_empty() {
+        if !window.get_confirmation_action().is_empty()
+            || window.get_question_options().row_count() > 0
+        {
             Mood::Asking
         } else if voice == VoiceMode::Note || voice == VoiceMode::Dictation {
             Mood::Listening

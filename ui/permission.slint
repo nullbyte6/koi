@@ -27,6 +27,10 @@ export component ChoiceButton inherits Rectangle {
     }
 
     caption := Text {
+        width: min(self.preferred-width, parent.width - 16px);
+        x: (parent.width - self.width) / 2;
+        height: parent.height;
+        overflow: elide;
         text: root.label;
         color: root.filled ? Theme.accent-foreground : Theme.foreground;
         font-weight: 600;

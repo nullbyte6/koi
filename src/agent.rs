@@ -14,9 +14,10 @@ use tokio::sync::oneshot;
 use tokio_stream::StreamExt;
 
 use crate::audit::AuditLog;
-use crate::chat::{ConfirmationRequest, ReplyEvent};
+use crate::chat::{ConfirmationRequest, QuestionRequest, ReplyEvent};
 use crate::media::Screen;
 use crate::permissions::{Verdict, evaluate};
+use crate::question::{self, Question};
 use crate::server::OllamaServer;
 use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
@@ -37,7 +38,7 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
     videos, to play, pause or close a video, to look something up on the web or know current \
     events, to look at their screen or something on it, to open a program, folder or \
     file, or when the \
-    task needs several steps, code, maths or a plan. Never call it for greetings, small talk, \
+    task needs several steps, code, maths or a plan, and when the user wants options to choose from. Never call it for greetings, small talk, \
     jokes, opinions, feelings or general knowledge: answer those yourself.";
 
 /// What the small model is also told when it must not use tools.
@@ -211,6 +212,9 @@ impl Agent {
     async fn run_tool(&self, call: &ToolCall, on_event: &impl Fn(ReplyEvent)) -> Outcome {
         let name: &str = &call.function.name;
         let arguments: String = call.function.arguments.to_string();
+        if name == question::TOOL {
+            return self.ask(call, on_event).await;
+        }
         let parsed: Result<Action, String> =
             Action::parse(name, &call.function.arguments, &self.environment);
         let action: Action = match parsed {
@@ -242,6 +246,39 @@ impl Agent {
             )));
         }
         outcome
+    }
+
+    /// Puts a question of the model to the user and returns the answer. It changes nothing,
+    /// so no permission is needed.
+    async fn ask(&self, call: &ToolCall, on_event: &impl Fn(ReplyEvent)) -> Outcome {
+        let arguments: String = call.function.arguments.to_string();
+        let entry: i64 = match self.audit.record(question::TOOL, &arguments, "allowed") {
+            Ok(entry) => entry,
+            Err(error) => return failure(format!("not asked, the audit log failed: {error}")),
+        };
+        let asked: Question = match Question::parse(&call.function.arguments) {
+            Ok(asked) => asked,
+            Err(error) => return failure(error),
+        };
+        let (answer, reply): (oneshot::Sender<String>, oneshot::Receiver<String>) =
+            oneshot::channel();
+        on_event(ReplyEvent::Ask(QuestionRequest {
+            question: asked,
+            answer,
+        }));
+        let text: String = match reply.await {
+            Ok(reply) => format!("the user answered: {reply}"),
+            Err(_) => "the user did not answer".to_string(),
+        };
+        if let Err(error) = self.audit.finish(entry, &text) {
+            on_event(ReplyEvent::Activity(format!(
+                "Could not update the audit log: {error}"
+            )));
+        }
+        Outcome {
+            text,
+            picture: None,
+        }
     }
 
     /// Runs an authorized action, with the window out of the way while the screen is captured.
@@ -351,7 +388,11 @@ impl Role {
                 &[],
             )],
             Self::Talker => Vec::new(),
-            Self::Agent => tools::definitions(),
+            Self::Agent => {
+                let mut offered: Vec<ToolInfo> = tools::definitions();
+                offered.push(question::definition());
+                offered
+            }
         }
     }
 }
