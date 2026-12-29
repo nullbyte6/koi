@@ -16,7 +16,14 @@ const WIDTHS: (f32, f32) = (80.0, 220.0);
 /// Room around the label of a box, across both sides.
 const PADDING: f32 = 28.0;
 
-/// Space between one layer and the next.
+/// Approximate width of a character of the label of a link, which is smaller.
+const LINK_CHARACTER: f32 = 6.3;
+
+/// Room that the label of a link leaves along it, across both sides, so that the line and
+/// the arrow head still show.
+const LINK_PADDING: f32 = 36.0;
+
+/// Least space between one layer and the next.
 const LAYER_GAP: f32 = 52.0;
 
 /// Space between the nodes of one layer.
@@ -56,7 +63,8 @@ pub fn arrange(graph: Graph) -> Flowchart {
     let ranks: Vec<usize> = ranks(&graph);
     let layers: Vec<Vec<usize>> = layers(&graph, &ranks);
     let mut nodes: Vec<Node> = graph.vertices.iter().map(sized).collect();
-    let (mut width, mut height): (f32, f32) = place(&mut nodes, &layers, graph.direction);
+    let gaps: Vec<f32> = gaps(&graph, &ranks, layers.len());
+    let (mut width, mut height): (f32, f32) = place(&mut nodes, &layers, &gaps, graph.direction);
     let goes_back = |edge: &Edge| -> bool { ranks[edge.to] <= ranks[edge.from] };
     let down: bool = graph.direction == Direction::Down;
     let middle: f32 = if down { width / 2.0 } else { height / 2.0 };
@@ -236,9 +244,30 @@ fn outline(shape: Shape, width: f32, height: f32) -> String {
     )
 }
 
-/// Puts each layer one after another along the flow, centred across it, and returns the
-/// size of the drawing.
-fn place(nodes: &mut [Node], layers: &[Vec<usize>], direction: Direction) -> (f32, f32) {
+/// The space after each layer. A chart that flows to the right widens it to fit the labels
+/// of the links that cross it, which lie along the flow.
+fn gaps(graph: &Graph, ranks: &[usize], depth: usize) -> Vec<f32> {
+    let mut gaps: Vec<f32> = vec![LAYER_GAP; depth];
+    if graph.direction == Direction::Down {
+        return gaps;
+    }
+    for edge in &graph.edges {
+        if ranks[edge.to] == ranks[edge.from] + 1 && !edge.label.is_empty() {
+            let needed: f32 = edge.label.chars().count() as f32 * LINK_CHARACTER + LINK_PADDING;
+            gaps[ranks[edge.from]] = gaps[ranks[edge.from]].max(needed);
+        }
+    }
+    gaps
+}
+
+/// Puts each layer one after another along the flow, `gaps` apart and centred across it,
+/// and returns the size of the drawing.
+fn place(
+    nodes: &mut [Node],
+    layers: &[Vec<usize>],
+    gaps: &[f32],
+    direction: Direction,
+) -> (f32, f32) {
     let down: bool = direction == Direction::Down;
     let along = |node: &Node| -> f32 { if down { node.height } else { node.width } };
     let across = |node: &Node| -> f32 { if down { node.width } else { node.height } };
@@ -255,7 +284,7 @@ fn place(nodes: &mut [Node], layers: &[Vec<usize>], direction: Direction) -> (f3
         .collect();
     let breadth: f32 = lengths.iter().copied().fold(0.0, f32::max);
     let mut offset: f32 = MARGIN;
-    for (layer, length) in layers.iter().zip(&lengths) {
+    for ((layer, length), gap) in layers.iter().zip(&lengths).zip(gaps) {
         let thickness: f32 = layer
             .iter()
             .map(|node: &usize| along(&nodes[*node]))
@@ -271,9 +300,9 @@ fn place(nodes: &mut [Node], layers: &[Vec<usize>], direction: Direction) -> (f3
             };
             position += across(node) + NODE_GAP;
         }
-        offset += thickness + LAYER_GAP;
+        offset += thickness + gap;
     }
-    let depth: f32 = offset - LAYER_GAP + MARGIN;
+    let depth: f32 = offset - gaps.last().copied().unwrap_or_default() + MARGIN;
     let breadth: f32 = breadth + 2.0 * MARGIN;
     if down {
         (breadth, depth)

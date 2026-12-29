@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Fix labels overlapping the boxes of flowcharts that flow to the right.
 - Fix follow-up questions about an exercise going to the small model.
 - Add a notice while the large model reasons before answering.
 - Fix hard exercises leaving the large model reasoning without ever answering.
