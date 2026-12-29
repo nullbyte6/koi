@@ -21,6 +21,7 @@ use crate::media::Screen;
 use crate::permissions::{Verdict, evaluate};
 use crate::question::{self, Question};
 use crate::server::OllamaServer;
+use crate::sql;
 use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
 
@@ -210,6 +211,7 @@ impl Agent {
     ///
     /// In the automatic mode the small model answers until it reaches for a tool. That
     /// answer is then dropped, without running anything, and the large model takes over.
+    /// If the turn ran no query, the SQL written in the final answer is run for the user.
     async fn run_steps(
         &self,
         mut messages: Vec<ChatMessage>,
@@ -219,10 +221,14 @@ impl Agent {
     ) -> Result<(), String> {
         self.start_server().await?;
         let mut role: Role = Role::first(mode);
+        let mut queried: bool = false;
         for _ in 0..MAX_STEPS {
             let answer: ChatMessage =
                 request_answer(role, messages.clone(), calculation, on_event).await?;
             if answer.tool_calls.is_empty() {
+                if !queried {
+                    show_real_result(&answer.content, on_event).await;
+                }
                 return Ok(());
             }
             match role {
@@ -235,6 +241,7 @@ impl Agent {
                 }
                 Role::Agent | Role::Closer => {
                     let mut step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
+                    queried = queried || step.iter().any(is_query_result);
                     forget_pictures(&mut messages);
                     messages.extend(step.iter().cloned());
                     forget_pictures(&mut step);
@@ -243,7 +250,11 @@ impl Agent {
             }
         }
         messages.push(ChatMessage::user(LAST_STEP_NOTE.to_string()));
-        request_answer(Role::Closer, messages, calculation, on_event).await?;
+        let answer: ChatMessage =
+            request_answer(Role::Closer, messages, calculation, on_event).await?;
+        if !queried {
+            show_real_result(&answer.content, on_event).await;
+        }
         Ok(())
     }
 
@@ -395,6 +406,18 @@ impl<F: Fn(ReplyEvent)> Drop for SteppedAside<'_, F> {
     fn drop(&mut self) {
         (self.on_event)(ReplyEvent::StepAside(false));
     }
+}
+
+/// Shows what the SQL written in an answer really returns, if it has any.
+async fn show_real_result(answer: &str, on_event: &impl Fn(ReplyEvent)) {
+    if let Some(result) = sql::real_result(answer).await {
+        on_event(ReplyEvent::QueryResult(result));
+    }
+}
+
+/// Whether the message is the result of a query that worked.
+fn is_query_result(message: &ChatMessage) -> bool {
+    message.tool_name.as_deref() == Some("run_sql") && message.content.starts_with('|')
 }
 
 /// Result of a call that did not work.

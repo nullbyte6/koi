@@ -9,6 +9,8 @@ use rusqlite::types::ValueRef;
 use rusqlite::{Batch, Connection, InterruptHandle, Rows, Statement};
 use tokio::task::{JoinError, JoinHandle};
 
+use crate::markdown::{self, Segment};
+
 /// Longest time a script may run.
 const TIME_LIMIT: Duration = Duration::from_secs(5);
 
@@ -38,6 +40,36 @@ pub async fn run(script: &str) -> Result<String, String> {
         .map_err(|_: tokio::time::error::Elapsed| "the script ran for too long".to_string())?
         .map_err(|error: JoinError| error.to_string())?
         .map_err(describe)
+}
+
+/// What the SQL written in a reply really returns. A script that fails is only reported
+/// when it creates its own tables, as otherwise the reply never meant it to run alone.
+pub async fn real_result(reply: &str) -> Option<String> {
+    let script: String = written_script(reply)?;
+    match run(&script).await {
+        Ok(tables) => tables.starts_with('|').then_some(tables),
+        Err(error) => script
+            .to_ascii_lowercase()
+            .contains("create table")
+            .then(|| format!("SQLite could not run it: {error}")),
+    }
+}
+
+/// The SQL blocks of a reply, joined into one script.
+fn written_script(reply: &str) -> Option<String> {
+    let blocks: Vec<String> = markdown::split(reply)
+        .into_iter()
+        .filter_map(|segment: Segment| match segment {
+            Segment::Code { language, code, .. }
+                if language.eq_ignore_ascii_case("sql")
+                    || language.eq_ignore_ascii_case("sqlite") =>
+            {
+                Some(code)
+            }
+            _ => None,
+        })
+        .collect();
+    (!blocks.is_empty()).then(|| blocks.join("\n;\n"))
 }
 
 /// What went wrong, without repeating the script, which the model already has.
