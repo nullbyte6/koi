@@ -6,7 +6,9 @@ use std::time::Duration;
 use ollama_rs::Ollama;
 use ollama_rs::error::Result as OllamaResult;
 use ollama_rs::generation::chat::request::ChatMessageRequest;
-use ollama_rs::generation::chat::{ChatMessage, ChatMessageResponse, ChatMessageResponseStream};
+use ollama_rs::generation::chat::{
+    ChatMessage, ChatMessageResponse, ChatMessageResponseStream, MessageRole,
+};
 use ollama_rs::generation::images::Image;
 use ollama_rs::generation::tools::{ToolCall, ToolInfo};
 use ollama_rs::models::ModelOptions;
@@ -389,10 +391,13 @@ fn failure(error: String) -> Outcome {
     }
 }
 
-/// Removes the pictures, so that only the latest one is sent and none is kept in the chat.
+/// Removes the pictures that tools took, so that only the latest one is sent and none is
+/// kept in the chat. Those the user attached stay for the whole turn.
 fn forget_pictures(messages: &mut [ChatMessage]) {
     for message in messages {
-        message.images = None;
+        if message.role != MessageRole::User {
+            message.images = None;
+        }
     }
 }
 
