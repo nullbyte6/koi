@@ -430,8 +430,21 @@ export component AppWindow inherits Window {
                     }
                     content-width: self.visible-width;
 
+                    /// Whether a reply taller than the view is being read from its start, so the
+                    /// chat stays still while it grows downwards.
+                    property <bool> held;
+                    property <bool> replying: root.busy;
+
+                    changed replying => {
+                        if (self.replying) {
+                            self.held = false;
+                        }
+                    }
+
                     changed content-height => {
-                        self.content-y = min(0px, self.visible-height - self.content-height);
+                        if (!self.held) {
+                            self.content-y = min(0px, self.visible-height - self.content-height);
+                        }
                     }
 
                     VerticalLayout {
@@ -452,6 +465,20 @@ export component AppWindow inherits Window {
                                             || (index == root.entries.length - 2
                                                 && root.entries[index + 1].kind == EntryKind.result));
                                     streaming: root.busy && index == root.entries.length - 1;
+                                    init => {
+                                        if (self.entry.kind == EntryKind.user
+                                            || self.entry.kind == EntryKind.voice) {
+                                            conversation.held = false;
+                                        }
+                                    }
+                                    changed height => {
+                                        if (self.streaming && !conversation.held
+                                            && self.entry.kind == EntryKind.assistant
+                                            && self.height > conversation.visible-height) {
+                                            conversation.held = true;
+                                            conversation.content-y = -self.y;
+                                        }
+                                    }
                                     retry => {
                                         root.retry();
                                     }
