@@ -20,6 +20,7 @@ mod memory_request;
 mod mini;
 mod narrator;
 mod notify;
+mod own_commands;
 mod player_panel;
 mod reply_format;
 mod ripples;
@@ -56,6 +57,7 @@ use koi::store::{Memory, Store};
 use koi::style::Mode;
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
+use koi::user_command;
 use koi::voice_server;
 use ollama_rs::generation::images::Image;
 use ripples::Ripples;
@@ -374,6 +376,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             data: data_folder,
             workspace: workspace.clone(),
             conversing: conversing.clone(),
+            settings: settings.clone(),
         },
     );
     attach::connect(&window, conversing.clone(), workspace.clone());
@@ -391,7 +394,18 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
-    connect_send(&window, conversing.clone());
+    connect_send(
+        &window,
+        conversing.clone(),
+        workspace.clone(),
+        settings.clone(),
+    );
+    own_commands::connect(
+        &window,
+        conversing.clone(),
+        workspace.clone(),
+        settings.clone(),
+    );
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =
@@ -565,20 +579,34 @@ fn lock(session: &Mutex<Session>) -> MutexGuard<'_, Session> {
         .unwrap_or_else(|poisoned: PoisonError<MutexGuard<'_, Session>>| poisoned.into_inner())
 }
 
-/// Starts a new turn when the user sends a prompt.
-fn connect_send(window: &AppWindow, conversing: Conversing) {
+/// Starts a new turn when the user sends a prompt, or runs the command it calls.
+fn connect_send(
+    window: &AppWindow,
+    conversing: Conversing,
+    workspace: PathBuf,
+    settings: Rc<RefCell<Settings>>,
+) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window.on_send(move || {
         let Some(window) = window_handle.upgrade() else {
             return;
         };
-        let prompt: SharedString = window.get_prompt().trim().into();
+        let mut prompt: SharedString = window.get_prompt().trim().into();
         if !prompt.is_empty() && answer_question(&window, &mut lock(&conversing.session), &prompt) {
             window.set_prompt(SharedString::new());
             return;
         }
         if window.get_busy() || window.get_voice_mode() != VoiceMode::Idle {
             return;
+        }
+        let action: Option<String> = user_command::typed(&settings.borrow().commands, &prompt);
+        if let Some(action) = action {
+            if user_command::shell(&action).is_some() {
+                window.set_prompt(SharedString::new());
+                own_commands::run(&window, &conversing, &workspace, &action);
+                return;
+            }
+            prompt = action.into();
         }
         let attached: Vec<Attachment> = std::mem::take(&mut lock(&conversing.session).attachments);
         if prompt.is_empty() && attached.is_empty() {

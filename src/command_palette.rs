@@ -6,13 +6,15 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use koi::settings::Settings;
 use koi::store::Store;
 use koi::undo;
+use koi::user_command::{SHORTCUTS, UserCommand};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
     AppWindow, CommandMatch, Commands, Conversing, EntryKind, Preferences, Switch, VoiceMode,
-    push_entry, shell,
+    own_commands, push_entry, shell,
 };
 
 /// First character of the text that is a command of PowerShell.
@@ -24,6 +26,7 @@ pub struct Context {
     pub data: PathBuf,
     pub workspace: PathBuf,
     pub conversing: Conversing,
+    pub settings: Rc<RefCell<Settings>>,
 }
 
 /// Something the user can run by its name, which can be searched in either language.
@@ -316,15 +319,48 @@ fn open_folder(window: &AppWindow, folder: &Path) {
     }
 }
 
+/// A row of the palette: one of the commands of Koi, or one of the user with its place in
+/// the list of theirs.
+#[derive(Clone)]
+enum Match {
+    BuiltIn(&'static Command),
+    Own(usize, UserCommand),
+}
+
+impl Match {
+    /// What the row shows.
+    fn item(&self, spanish: bool) -> CommandMatch {
+        match self {
+            Match::BuiltIn(command) => CommandMatch {
+                name: if spanish {
+                    command.spanish.into()
+                } else {
+                    command.english.into()
+                },
+                shortcut: command.shortcut.into(),
+            },
+            Match::Own(place, command) => CommandMatch {
+                name: command.name.trim().into(),
+                shortcut: if *place < SHORTCUTS {
+                    format!("Ctrl + {}", place + 1).into()
+                } else {
+                    SharedString::new()
+                },
+            },
+        }
+    }
+}
+
 /// Fills the palette and reacts to what the user types and picks in it.
 pub fn connect(window: &AppWindow, context: Context) {
-    let shown: Rc<RefCell<Vec<&'static Command>>> = Rc::new(RefCell::new(Vec::new()));
+    let shown: Rc<RefCell<Vec<Match>>> = Rc::default();
     let commands: Commands<'_> = window.global::<Commands>();
 
     let typed: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
 
     let handle: Weak<AppWindow> = window.as_weak();
-    let matches: Rc<RefCell<Vec<&'static Command>>> = shown.clone();
+    let matches: Rc<RefCell<Vec<Match>>> = shown.clone();
+    let settings: Rc<RefCell<Settings>> = context.settings.clone();
     let written: Rc<RefCell<Option<String>>> = typed.clone();
     commands.on_search(move |query: SharedString| {
         let Some(window) = handle.upgrade() else {
@@ -334,7 +370,7 @@ pub fn connect(window: &AppWindow, context: Context) {
         match written.borrow().as_deref() {
             Some(command) => offer(&window, command),
             None => {
-                matches.replace(search(&query));
+                matches.replace(search(&query, &settings.borrow().commands));
                 list(&window, &matches.borrow());
             }
         }
@@ -355,28 +391,28 @@ pub fn connect(window: &AppWindow, context: Context) {
             }
             return;
         }
-        let command: Option<&Command> = usize::try_from(index)
+        let chosen: Option<Match> = usize::try_from(index)
             .ok()
-            .and_then(|index: usize| shown.borrow().get(index).copied());
-        if let (Some(window), Some(command)) = (handle.upgrade(), command) {
-            (command.run)(&window, &context);
+            .and_then(|index: usize| shown.borrow().get(index).cloned());
+        match (handle.upgrade(), chosen) {
+            (Some(window), Some(Match::BuiltIn(command))) => (command.run)(&window, &context),
+            (Some(window), Some(Match::Own(_, command))) => own_commands::run(
+                &window,
+                &context.conversing,
+                &context.workspace,
+                &command.with(""),
+            ),
+            _ => {}
         }
     });
 }
 
 /// Shows the matching commands in the language of the interface.
-fn list(window: &AppWindow, matches: &[&Command]) {
+fn list(window: &AppWindow, matches: &[Match]) {
     let spanish: bool = window.global::<Preferences>().get_language_index() == 1;
     let items: Vec<CommandMatch> = matches
         .iter()
-        .map(|command: &&Command| CommandMatch {
-            name: if spanish {
-                command.spanish.into()
-            } else {
-                command.english.into()
-            },
-            shortcut: command.shortcut.into(),
-        })
+        .map(|found: &Match| found.item(spanish))
         .collect();
     window
         .global::<Commands>()
@@ -407,14 +443,26 @@ fn offer(window: &AppWindow, command: &str) {
         .set_matches(ModelRc::new(VecModel::from(vec![item])));
 }
 
-/// Commands whose name in either language contains `query`, ignoring case.
-fn search(query: &str) -> Vec<&'static Command> {
-    let wanted: String = query.trim().to_lowercase();
-    COMMANDS
+/// The commands of the user and then those of Koi whose name, in either language, contains
+/// `query`, ignoring case.
+fn search(query: &str, own: &[UserCommand]) -> Vec<Match> {
+    let wanted: String = query.trim().trim_start_matches('/').to_lowercase();
+    let mut found: Vec<Match> = own
         .iter()
-        .filter(|command: &&Command| {
-            command.english.to_lowercase().contains(&wanted)
-                || command.spanish.to_lowercase().contains(&wanted)
+        .enumerate()
+        .filter(|(_, command): &(usize, &UserCommand)| {
+            command.is_ready() && command.name.to_lowercase().contains(&wanted)
         })
-        .collect()
+        .map(|(place, command): (usize, &UserCommand)| Match::Own(place, command.clone()))
+        .collect();
+    found.extend(
+        COMMANDS
+            .iter()
+            .filter(|command: &&Command| {
+                command.english.to_lowercase().contains(&wanted)
+                    || command.spanish.to_lowercase().contains(&wanted)
+            })
+            .map(Match::BuiltIn),
+    );
+    found
 }

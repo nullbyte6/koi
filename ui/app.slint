@@ -81,6 +81,7 @@ export component AppWindow inherits Window {
     callback remove-attachment(int);
     callback choose-folder();
     callback check-git();
+    callback run-command(int);
     callback drop-file(string);
     callback paste-attachment() -> bool;
     callback fork();
@@ -324,6 +325,11 @@ export component AppWindow inherits Window {
                     && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5" || event.text == "6" || event.text == "7")) {
                 root.sidebar-chord-used = true;
                 sidebar.pick-section(event.text.to-float());
+                return accept;
+            }
+            if (event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift
+                    && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5" || event.text == "6" || event.text == "7" || event.text == "8" || event.text == "9")) {
+                root.run-command(event.text.to-float() - 1);
                 return accept;
             }
             if (event.modifiers.control && (event.text == "h" || event.text == "H")) {

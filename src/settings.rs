@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::look::Look;
 use crate::slider::SliderRange;
 use crate::style::{Length, Mode, Personality, Style, Tone};
+use crate::user_command::UserCommand;
 
 /// Smallest interface zoom, in percent.
 const MIN_ZOOM: u32 = 70;
@@ -113,6 +114,7 @@ pub struct Settings {
     pub automatic_permissions: bool,
     pub instructions: String,
     pub koi: Look,
+    pub commands: Vec<UserCommand>,
 }
 
 impl Default for Settings {
@@ -140,6 +142,7 @@ impl Default for Settings {
             automatic_permissions: false,
             instructions: String::new(),
             koi: Look::default(),
+            commands: Vec::new(),
         }
     }
 }

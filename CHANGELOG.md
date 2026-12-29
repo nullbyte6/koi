@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-29
 
+- Add your own commands: call them with `/name`, from the command palette or with
+  `Ctrl + 1` to `Ctrl + 9`.
 - Add speech bubbles to the koi, with your own phrases if you want.
 - Choose your koi in the settings: size, speed, chubbiness, fins, tail and spots on
   sliders from 1 to 100, and its way of swimming.
