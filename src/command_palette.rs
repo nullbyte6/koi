@@ -250,6 +250,11 @@ const COMMANDS: &[Command] = &[
         |window, context| open_folder(window, &context.workspace),
     ),
     command(
+        "Change the working folder",
+        "Cambiar la carpeta de trabajo",
+        |window, _| window.invoke_choose_folder(),
+    ),
+    command(
         "Open the data folder",
         "Abrir la carpeta de datos",
         |window, context| open_folder(window, &context.data),

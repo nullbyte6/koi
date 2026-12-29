@@ -11,6 +11,7 @@ mod command_palette;
 mod display;
 mod due;
 mod fish;
+mod folder_picker;
 mod fork;
 mod instance;
 mod memories;
@@ -375,6 +376,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
     );
     attach::connect(&window, conversing.clone(), workspace.clone());
+    folder_picker::connect(&window, workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
     tasks_page::connect(&window, store.clone());
     player_panel::connect(&window);

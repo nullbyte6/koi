@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Press the pill of the folder to choose another working folder.
 - Fix long tasks ending in an error: Koi takes up to 16 steps and, if they run out, tells
   you what it found.
 - Ask Koi what fills your disk: it measures the free space and the largest folders without
