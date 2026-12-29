@@ -3,6 +3,7 @@
 import { Theme } from "theme.slint";
 import { Palette } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
+import { ContextRing } from "context_bar.slint";
 import { Markdown, Reply, ReplyText } from "reply.slint";
 
 /// Who or what produced a message.
@@ -175,6 +176,8 @@ component ReplyActions inherits HorizontalLayout {
     in property <string> content;
     in property <bool> retryable;
     in property <int> rating;
+    in property <bool> reading;
+    in property <float> reading-progress;
 
     property <bool> copied;
 
@@ -208,13 +211,34 @@ component ReplyActions inherits HorizontalLayout {
     }
 
     IconButton {
-        label: @tr("Read aloud");
+        label: root.reading ? @tr("Stop reading") : @tr("Read aloud");
         zoom: 0.8;
         clicked => {
             root.read-aloud();
         }
 
-        Icon {
+        if root.reading: ContextRing {
+            x: (parent.width - self.width) / 2;
+            height: parent.height;
+            used: root.reading-progress;
+            tint: Theme.accent;
+            zoom: 1.4;
+
+            animate used {
+                duration: 300ms;
+            }
+        }
+
+        if root.reading: Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 7px;
+            height: 7px;
+            border-radius: 1.5px;
+            background: Theme.accent;
+        }
+
+        if !root.reading: Icon {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             width: 15px;
@@ -305,6 +329,8 @@ export component Message inherits VerticalLayout {
     in property <int> playing-note;
     in property <bool> retryable;
     in property <bool> streaming;
+    in property <bool> reading;
+    in property <float> reading-progress;
 
     callback toggle-playback(int);
     callback retry();
@@ -363,7 +389,9 @@ export component Message inherits VerticalLayout {
                 }
 
                 if root.entry.kind == EntryKind.assistant: ReplyActions {
-                    visible: (hover.has-hover || root.entry.rating != 0) && !root.streaming;
+                    visible: (hover.has-hover || root.entry.rating != 0 || root.reading) && !root.streaming;
+                    reading: root.reading;
+                    reading-progress: root.reading-progress;
                     rating: root.entry.rating;
                     rate(value) => {
                         root.rate(value);

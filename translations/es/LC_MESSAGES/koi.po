@@ -358,6 +358,9 @@ msgstr "Copiar chat"
 msgid "You"
 msgstr "Tú"
 
+msgid "Stop reading"
+msgstr "Dejar de leer"
+
 msgid "Read aloud"
 msgstr "Leer en alto"
 

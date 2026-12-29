@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-29
 
+- Add a stop button with a progress ring while a reply is read aloud.
 - Add readable maths formulas in replies, instead of raw TeX.
 - Update automatic mode to send calculations and proofs to the large model.
 - Add a button to read a reply aloud. Koi no longer speaks on its own, so "Mute Koi" is gone.

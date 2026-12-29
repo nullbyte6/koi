@@ -6,7 +6,8 @@ samples, {"type": "context", "text": "..."} tells what the user said, so that no
 laughed at when it is serious, and {"type": "stop"} silences the current reply and starts a new one.
 
 The server writes back {"type": "voice", "playing": true} when the voice starts to sound and
-the same with false once it has been quiet for a moment.
+the same with false once it has been quiet for a moment. It also writes {"type": "sentence"}
+every time it finishes a sentence of the current reply.
 """
 import ctypes
 import gc
@@ -124,7 +125,7 @@ class Voice:
         self.level: float = 1.0
         self.naturalizer: Naturalizer = Naturalizer()
         self.serious_left: int = 0
-        self.audio: queue.Queue[tuple[Reply, np.ndarray]] = queue.Queue(maxsize=4)
+        self.audio: queue.Queue[tuple[Reply, np.ndarray | None]] = queue.Queue(maxsize=4)
         threading.Thread(target=self._synthesis_loop, daemon=True).start()
         threading.Thread(target=self._playback_loop, daemon=True).start()
 
@@ -147,9 +148,9 @@ class Voice:
             self.reply.cancelled.set()
             self.reply = Reply()
 
-    def _report(self, playing: bool) -> None:
-        """Tell every client whether the voice is sounding."""
-        line: bytes = (json.dumps({"type": "voice", "playing": playing}) + "\n").encode("utf-8")
+    def _report(self, message: dict) -> None:
+        """Send a message about the voice to every client."""
+        line: bytes = (json.dumps(message) + "\n").encode("utf-8")
         for listener in list(self.listeners):
             try:
                 listener.sendall(line)
@@ -238,6 +239,7 @@ class Voice:
                 self._synthesize(reply, text, voice)
             except Exception:
                 logger.exception("Could not synthesize a sentence")
+            self._queue_audio(reply, None)
 
     def _synthesize(self, reply: Reply, sentence: str, voice: str) -> None:
         """Queue the audio of one sentence, preceded by a natural pause."""
@@ -272,7 +274,7 @@ class Voice:
                 samples: np.ndarray = chunk["tts_speech"].detach().cpu().numpy()
                 self._queue_audio(reply, samples.astype(np.float32).reshape(-1) * prosody.gain)
 
-    def _queue_audio(self, reply: Reply, samples: np.ndarray) -> None:
+    def _queue_audio(self, reply: Reply, samples: np.ndarray | None) -> None:
         """Wait for room in the playback queue, giving up if the reply is stopped."""
         while not reply.cancelled.is_set():
             try:
@@ -291,23 +293,27 @@ class Voice:
         playing: bool = False
         while True:
             reply: Reply
-            samples: np.ndarray
+            samples: np.ndarray | None
             try:
                 reply, samples = self.audio.get(
                     timeout=QUIET_SECONDS if playing else IDLE_SECONDS)
             except queue.Empty:
                 if playing:
                     playing = False
-                    self._report(False)
+                    self._report({"type": "voice", "playing": False})
                     continue
                 if not released and self.sentences.empty():
                     release_memory()
                     released = True
                 continue
             released = False
+            if samples is None:
+                if not reply.cancelled.is_set():
+                    self._report({"type": "sentence"})
+                continue
             if not playing and not reply.cancelled.is_set() and samples.any():
                 playing = True
-                self._report(True)
+                self._report({"type": "voice", "playing": True})
             for start in range(0, len(samples), frame):
                 if reply.cancelled.is_set():
                     break

@@ -59,6 +59,8 @@ export component AppWindow inherits Window {
     in property <string> recording-time;
     in property <int> playing-note: -1;
     in property <bool> retryable;
+    in property <int> reading-row: -1;
+    in property <float> reading-progress;
     in property <string> koi-outline;
     in property <string> koi-spots;
     in property <string> koi-bubble;
@@ -453,6 +455,8 @@ export component AppWindow inherits Window {
                                     rate(value) => {
                                         root.rate(index, value);
                                     }
+                                    reading: index == root.reading-row;
+                                    reading-progress: root.reading-progress;
                                     read-aloud => {
                                         root.read-aloud(index);
                                     }

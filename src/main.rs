@@ -424,7 +424,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     retry::connect(&window, conversing.clone());
     rating::connect(&window, conversing.clone());
     copy_chat::connect(&window);
-    read_aloud::connect(&window, conversing.speaker.clone());
+    let _reading: Timer = read_aloud::connect(&window, conversing.speaker.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
     let _shortcut: Option<GlobalHotKeyManager> =
