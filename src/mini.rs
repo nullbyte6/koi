@@ -218,10 +218,10 @@ fn corner(native: &WinitWindow, size: PhysicalSize<u32>) -> bool {
 /// The newest message since the last one of the user, if there is any.
 fn latest_reply(main: &AppWindow) -> ChatEntry {
     let entries: ModelRc<ChatEntry> = main.get_entries();
-    entries
-        .row_count()
-        .checked_sub(1)
-        .and_then(|row: usize| entries.row_data(row))
+    (0..entries.row_count())
+        .rev()
+        .filter_map(|row: usize| entries.row_data(row))
+        .find(|entry: &ChatEntry| entry.kind != EntryKind::Result)
         .filter(|entry: &ChatEntry| !matches!(entry.kind, EntryKind::User | EntryKind::Voice))
         .unwrap_or_default()
 }

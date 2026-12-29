@@ -710,10 +710,10 @@ fn send_option(window: &AppWindow, option: SharedString) {
 /// The options that the reply on screen wrote out instead of asking with buttons.
 fn written_options(window: &AppWindow, asked: bool) -> Vec<String> {
     let entries: ModelRc<ChatEntry> = window.get_entries();
-    entries
-        .row_count()
-        .checked_sub(1)
-        .and_then(|row: usize| entries.row_data(row))
+    (0..entries.row_count())
+        .rev()
+        .filter_map(|row: usize| entries.row_data(row))
+        .find(|entry: &ChatEntry| entry.kind != EntryKind::Result)
         .filter(|entry: &ChatEntry| entry.kind == EntryKind::Assistant)
         .map(|entry: ChatEntry| choices::written_in(&entry.content, asked))
         .unwrap_or_default()

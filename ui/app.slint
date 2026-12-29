@@ -447,7 +447,10 @@ export component AppWindow inherits Window {
 
                                 for entry[index] in root.entries: Message {
                                     entry: entry;
-                                    retryable: root.retryable && index == root.entries.length - 1;
+                                    retryable: root.retryable
+                                        && (index == root.entries.length - 1
+                                            || (index == root.entries.length - 2
+                                                && root.entries[index + 1].kind == EntryKind.result));
                                     streaming: root.busy && index == root.entries.length - 1;
                                     retry => {
                                         root.retry();
