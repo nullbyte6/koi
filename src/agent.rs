@@ -52,6 +52,10 @@ const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);
 /// Context window requested from Ollama, in tokens.
 pub const CONTEXT_TOKENS: u64 = 32_768;
 
+/// Randomness of the large model while it works out a calculation, lower than the one the
+/// model has by default for chatting.
+const CALCULATION_TEMPERATURE: f32 = 0.6;
+
 /// Most model requests allowed within one turn.
 const MAX_STEPS: usize = 16;
 
@@ -174,14 +178,16 @@ impl Agent {
             .map_err(|error: rusqlite::Error| error.to_string())
     }
 
-    /// Answers the conversation, reporting progress through `on_event`.
+    /// Answers the conversation, reporting progress through `on_event`. A `calculation`
+    /// is answered with less randomness.
     pub async fn reply(
         &self,
         messages: Vec<ChatMessage>,
         mode: Mode,
+        calculation: bool,
         on_event: impl Fn(ReplyEvent),
     ) {
-        match self.run_steps(messages, mode, &on_event).await {
+        match self.run_steps(messages, mode, calculation, &on_event).await {
             Ok(()) => on_event(ReplyEvent::Finished),
             Err(message) => on_event(ReplyEvent::Failed(message)),
         }
@@ -195,12 +201,14 @@ impl Agent {
         &self,
         mut messages: Vec<ChatMessage>,
         mode: Mode,
+        calculation: bool,
         on_event: &impl Fn(ReplyEvent),
     ) -> Result<(), String> {
         self.start_server().await?;
         let mut role: Role = Role::first(mode);
         for _ in 0..MAX_STEPS {
-            let answer: ChatMessage = request_answer(role, messages.clone(), on_event).await?;
+            let answer: ChatMessage =
+                request_answer(role, messages.clone(), calculation, on_event).await?;
             if answer.tool_calls.is_empty() {
                 return Ok(());
             }
@@ -222,7 +230,7 @@ impl Agent {
             }
         }
         messages.push(ChatMessage::user(LAST_STEP_NOTE.to_string()));
-        request_answer(Role::Closer, messages, on_event).await?;
+        request_answer(Role::Closer, messages, calculation, on_event).await?;
         Ok(())
     }
 
@@ -444,6 +452,7 @@ impl Role {
 async fn request_answer(
     role: Role,
     mut messages: Vec<ChatMessage>,
+    calculation: bool,
     on_event: &impl Fn(ReplyEvent),
 ) -> Result<ChatMessage, String> {
     if matches!(role, Role::Talker)
@@ -451,7 +460,12 @@ async fn request_answer(
     {
         instructions.content.push_str(TALKER_INSTRUCTIONS);
     }
-    let options: ModelOptions = ModelOptions::default().num_ctx(CONTEXT_TOKENS);
+    let mut options: ModelOptions = ModelOptions::default().num_ctx(CONTEXT_TOKENS);
+    if calculation && role.thinks() {
+        options = options
+            .temperature(CALCULATION_TEMPERATURE)
+            .extra("presence_penalty", 0);
+    }
     let request: ChatMessageRequest = ChatMessageRequest::new(role.model().to_string(), messages)
         .options(options)
         .tools(role.tools())

@@ -194,9 +194,9 @@ impl Conversing {
             message.content.push_str(choices::NOTE);
             mode = Mode::Agent;
         }
-        if mode == Mode::Automatic
-            && calculation::asks_for_calculation(&attachments::without_contents(prompt))
-        {
+        let calculation: bool =
+            calculation::asks_for_calculation(&attachments::without_contents(prompt));
+        if mode == Mode::Automatic && calculation {
             mode = Mode::Agent;
         }
         let events_window: Weak<AppWindow> = window.as_weak();
@@ -209,7 +209,7 @@ impl Conversing {
                     apply_event(&window, &mut lock(&session), turn, event);
                 });
             };
-            agent.reply(messages, mode, on_event).await;
+            agent.reply(messages, mode, calculation, on_event).await;
         }));
     }
 
