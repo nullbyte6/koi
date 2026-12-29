@@ -497,8 +497,8 @@ export component AppWindow inherits Window {
 
             notices := VerticalLayout {
                 x: 16px;
-                y: Desk.row == 0 ? composer.rest-y + composer.height + 12px
-                    : composer.rest-y - self.height - 12px;
+                y: Desk.row == 0 ? composer.home-y + composer.height + 12px
+                    : composer.home-y - self.height - 12px;
                 width: parent.width - 32px;
                 height: self.preferred-height;
                 spacing: 12px;
@@ -573,11 +573,21 @@ export component AppWindow inherits Window {
                 property <length> rest-y: Desk.row == 0 ? 16px + root.strip-space
                     : Desk.row == 1 ? (parent.height - self.height) / 2
                     : parent.height - self.height - 16px;
+                property <float> centering: root.entries.length == 0 && !Desk.arranging ? 1 : 0;
+                property <length> home-x: self.rest-x
+                    + ((parent.width - self.width) / 2 - self.rest-x) * self.centering;
+                property <length> home-y: self.rest-y
+                    + ((parent.height - self.height) / 2 - self.rest-y) * self.centering;
 
-                x: root.box-held ? Desk.pointer-x - main.x - self.width / 2 : self.rest-x;
-                y: root.box-held ? Desk.pointer-y - self.height / 2 : self.rest-y;
+                x: root.box-held ? Desk.pointer-x - main.x - self.width / 2 : self.home-x;
+                y: root.box-held ? Desk.pointer-y - self.height / 2 : self.home-y;
                 width: self.preferred-width;
                 height: self.preferred-height;
+
+                animate centering {
+                    duration: 450ms;
+                    easing: ease-in-out;
+                }
 
                 HorizontalLayout {
                     row: 0;
