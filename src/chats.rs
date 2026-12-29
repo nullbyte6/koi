@@ -132,6 +132,8 @@ fn line(entry: ChatEntry) -> Line {
         author,
         text: entry.content.into(),
         rating: entry.rating,
+        time: entry.time.into(),
+        elapsed: entry.elapsed.into(),
     }
 }
 
@@ -148,6 +150,8 @@ fn entry(line: &Line) -> ChatEntry {
         kind,
         content: line.text.as_str().into(),
         rating: line.rating,
+        time: line.time.as_str().into(),
+        elapsed: line.elapsed.as_str().into(),
         ..ChatEntry::default()
     }
 }

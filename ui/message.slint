@@ -24,6 +24,8 @@ export struct ChatEntry {
     duration: string,
     note: int,
     rating: int,
+    time: string,
+    elapsed: string,
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
@@ -179,6 +181,8 @@ component ReplyActions inherits HorizontalLayout {
     in property <int> rating;
     in property <bool> reading;
     in property <float> reading-progress;
+    in property <string> time;
+    in property <string> elapsed;
 
     property <bool> copied;
 
@@ -306,6 +310,17 @@ component ReplyActions inherits HorizontalLayout {
         }
     }
 
+    if root.time != "": HorizontalLayout {
+        padding-left: 8px;
+
+        Text {
+            text: root.time + " · " + @tr("took {}", root.elapsed);
+            color: Theme.gray;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+
     source := TextInput {
         visible: false;
         width: 0px;
@@ -422,6 +437,8 @@ export component Message inherits VerticalLayout {
                         root.read-aloud();
                     }
                     content: root.entry.content;
+                    time: root.entry.time;
+                    elapsed: root.entry.elapsed;
                     retryable: root.retryable;
                     retry => {
                         root.retry();

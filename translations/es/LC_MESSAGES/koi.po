@@ -646,3 +646,6 @@ msgstr "Añadir comando"
 
 msgid "Animate"
 msgstr "Animar"
+
+msgid "took {}"
+msgstr "tardó {}"

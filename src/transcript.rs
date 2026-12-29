@@ -20,6 +20,10 @@ pub struct Line {
     pub text: String,
     #[serde(default)]
     pub rating: i32,
+    #[serde(default)]
+    pub time: String,
+    #[serde(default)]
+    pub elapsed: String,
 }
 
 /// A chat: what was shown, what the model was told and whether it read external content.

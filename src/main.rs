@@ -26,6 +26,7 @@ mod player_panel;
 mod rating;
 mod read_aloud;
 mod reply_format;
+mod reply_stamp;
 mod retry;
 mod ripples;
 mod routines_page;
@@ -123,6 +124,7 @@ impl Conversing {
         show_options(window, Vec::new());
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
+        state.turn_started = Some(Instant::now());
         self.speaker.stop();
         state.turn
     }
@@ -268,6 +270,7 @@ struct Session {
     attachments: Vec<Attachment>,
     context_tokens: u64,
     last_turn: Option<Instant>,
+    turn_started: Option<Instant>,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -325,6 +328,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         attachments: Vec::new(),
         context_tokens: 0,
         last_turn: None,
+        turn_started: None,
     }));
 
     let window: AppWindow = AppWindow::new()?;
@@ -796,6 +800,9 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
 /// Closes the current turn and lets the user write again.
 fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.conversation.end_turn();
+    if let Some(started) = session.turn_started.take() {
+        reply_stamp::stamp(window, started);
+    }
     window.set_retryable(session.conversation.can_retry());
     session.keeper.keep(
         window,

@@ -221,6 +221,7 @@ fn send_note(window: &AppWindow, voice: &Rc<Voice>, clip: Clip) {
         duration: clock(clip.seconds()).into(),
         note,
         rating: 0,
+        ..ChatEntry::default()
     };
     voice.notes.borrow_mut().push(clip.clone());
 
