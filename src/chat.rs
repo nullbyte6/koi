@@ -125,6 +125,7 @@ pub enum ReplyEvent {
     Ask(QuestionRequest),
     Step(Vec<ChatMessage>),
     HandOver,
+    Discarded,
     Screen(Screen),
     StepAside(bool),
     ContextUsed(u64),

@@ -798,11 +798,9 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             );
         }
         ReplyEvent::SummaryDone => summarize::finish(window, session),
+        ReplyEvent::Discarded => discard_reply(window, session),
         ReplyEvent::HandOver => {
-            window.invoke_reply_discarded();
-            if session.conversation.discard_reply() {
-                remove_last_entry(window);
-            }
+            discard_reply(window, session);
             push_entry(window, EntryKind::Tool, "Switched to agent mode".into());
         }
         ReplyEvent::Finished => {
@@ -816,6 +814,14 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             window.set_error_text(text.into());
             finish_turn(window, session);
         }
+    }
+}
+
+/// Takes back what has arrived of the reply in progress.
+fn discard_reply(window: &AppWindow, session: &mut Session) {
+    window.invoke_reply_discarded();
+    if session.conversation.discard_reply() {
+        remove_last_entry(window);
     }
 }
 

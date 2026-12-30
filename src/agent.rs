@@ -66,6 +66,13 @@ const NO_ANSWER_ERROR: &str = "The model used up its room for reasoning without 
 /// Most model requests allowed within one turn.
 const MAX_STEPS: usize = 16;
 
+/// Most times a request is sent again when the server cannot read the tool call that the
+/// model wrote.
+const MALFORMED_CALL_RETRIES: usize = 2;
+
+/// How the errors of the server about a tool call that it cannot read start.
+const MALFORMED_CALL_ERRORS: [&str; 2] = ["XML syntax error", "error parsing tool call"];
+
 /// What the model is told when a turn has no steps left for tools.
 const LAST_STEP_NOTE: &str = "[No steps are left and you cannot call tools now. Tell the \
     user, in their language, what you found, what is still missing and how to go on.]";
@@ -355,7 +362,7 @@ impl Agent {
         let mut role: Role = Role::first(mode);
         let mut queried: bool = false;
         for _ in 0..MAX_STEPS {
-            let answer: ChatMessage = request_answer(
+            let answer: ChatMessage = request_readable_answer(
                 role,
                 &models,
                 thinks,
@@ -390,7 +397,7 @@ impl Agent {
             }
         }
         messages.push(ChatMessage::user(LAST_STEP_NOTE.to_string()));
-        let answer: ChatMessage = request_answer(
+        let answer: ChatMessage = request_readable_answer(
             Role::Closer,
             &models,
             thinks,
@@ -639,6 +646,52 @@ impl Role {
             }
         }
     }
+}
+
+/// Sends a request again while the model writes a tool call that cannot be read, which
+/// happens by chance, after dropping what had arrived of the answer.
+async fn request_readable_answer(
+    role: Role,
+    models: &Models,
+    thinks: bool,
+    context: u64,
+    messages: Vec<ChatMessage>,
+    calculation: bool,
+    on_event: &impl Fn(ReplyEvent),
+) -> Result<ChatMessage, String> {
+    for _ in 0..MALFORMED_CALL_RETRIES {
+        let answer: Result<ChatMessage, String> = request_answer(
+            role,
+            models,
+            thinks,
+            context,
+            messages.clone(),
+            calculation,
+            on_event,
+        )
+        .await;
+        match answer {
+            Err(error) if is_malformed_call(&error) => on_event(ReplyEvent::Discarded),
+            answer => return answer,
+        }
+    }
+    request_answer(
+        role,
+        models,
+        thinks,
+        context,
+        messages,
+        calculation,
+        on_event,
+    )
+    .await
+}
+
+/// Whether the request failed because of a tool call that the server cannot read.
+fn is_malformed_call(error: &str) -> bool {
+    MALFORMED_CALL_ERRORS
+        .iter()
+        .any(|known: &&str| error.contains(known))
 }
 
 /// Sends one request and collects the streamed answer, including its tool calls.
