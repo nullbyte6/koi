@@ -73,10 +73,22 @@ const LOOP_SECONDS: f32 = 1.1;
 const LOOP_SPEED: f32 = 230.0;
 
 /// Pause between two waves of the voice, in seconds.
-const WAVE_PAUSE: f32 = 0.24;
+const WAVE_PAUSE: f32 = 0.45;
 
 /// Time that a wave stays on screen, in seconds.
-const WAVE_SECONDS: f32 = 1.1;
+const WAVE_SECONDS: f32 = 1.3;
+
+/// Distance from the spine at which a wave of the voice appears.
+const WAVE_START: f32 = 34.0;
+
+/// Speed at which a wave of the voice moves away, in units a second.
+const WAVE_SPEED: f32 = 42.0;
+
+/// Points of the spine that a wave goes around.
+const WAVE_JOINTS: usize = 16;
+
+/// Points of the circle drawn around each of them.
+const WAVE_CIRCLE: usize = 24;
 
 /// Points used to draw each curve of a fin.
 const CURVE_STEPS: usize = 20;
@@ -611,35 +623,68 @@ struct Bubble {
     age: f32,
 }
 
-/// One arc of the voice, spreading from where the mouth was.
+/// One wave of the voice, spreading from around the whole koi.
 struct Wave {
-    origin: (f32, f32),
-    angle: f32,
     age: f32,
-    strength: f32,
 }
 
 impl Wave {
-    /// The arc as the window draws it.
-    fn shape(&self) -> KoiWave {
-        let radius: f32 = 6.0 + self.age * 70.0;
-        let edge = |angle: f32| -> (f32, f32) {
-            (
-                self.origin.0 + angle.cos() * radius,
-                self.origin.1 + angle.sin() * radius,
-            )
-        };
-        let (from_x, from_y): (f32, f32) = edge(self.angle - 0.8);
-        let (to_x, to_y): (f32, f32) = edge(self.angle + 0.8);
+    /// The ring as the window draws it: the rounded outline that keeps a distance from
+    /// every point of the spine, so it follows the koi as it swims.
+    fn shape(&self, spine: &[(f32, f32)]) -> KoiWave {
+        let radius: f32 = WAVE_START + self.age * WAVE_SPEED;
+        let around: Vec<(f32, f32)> = spine
+            .iter()
+            .flat_map(|center: &(f32, f32)| circle(*center, radius))
+            .collect();
+        let mut outline: String = String::new();
+        add(&mut outline, convex_hull(around));
         KoiWave {
-            outline: format!(
-                "M {from_x:.2} {from_y:.2} A {radius:.2} {radius:.2} 0 0 1 {to_x:.2} {to_y:.2}"
-            )
-            .into(),
+            outline: outline.into(),
             fade: self.age / WAVE_SECONDS,
-            strength: self.strength,
         }
     }
+}
+
+/// Points evenly placed on a circle.
+fn circle(center: (f32, f32), radius: f32) -> impl Iterator<Item = (f32, f32)> {
+    (0..WAVE_CIRCLE).map(move |index: usize| {
+        let angle: f32 = index as f32 / WAVE_CIRCLE as f32 * TAU;
+        (
+            center.0 + angle.cos() * radius,
+            center.1 + angle.sin() * radius,
+        )
+    })
+}
+
+/// The corners of the smallest convex outline that holds all the points, in order.
+fn convex_hull(mut points: Vec<(f32, f32)>) -> Vec<(f32, f32)> {
+    points.sort_by(|first: &(f32, f32), second: &(f32, f32)| {
+        first
+            .0
+            .total_cmp(&second.0)
+            .then(first.1.total_cmp(&second.1))
+    });
+    let mut hull: Vec<(f32, f32)> = half_hull(points.iter().copied());
+    hull.extend(half_hull(points.iter().rev().copied()));
+    hull
+}
+
+/// One side of the convex outline of points sorted from one end to the other, without its
+/// last corner, which opens the other side.
+fn half_hull(points: impl Iterator<Item = (f32, f32)>) -> Vec<(f32, f32)> {
+    let mut corners: Vec<(f32, f32)> = Vec::new();
+    for point in points {
+        while let [.., before, last] = corners[..]
+            && (last.0 - before.0) * (point.1 - before.1)
+                <= (last.1 - before.1) * (point.0 - before.0)
+        {
+            corners.pop();
+        }
+        corners.push(point);
+    }
+    corners.pop();
+    corners
 }
 
 /// What one frame looks like. `waves` is `None` when they did not change.
@@ -863,16 +908,9 @@ impl Animation {
         self.waves.retain(|wave: &Wave| wave.age < WAVE_SECONDS);
         self.next_wave -= step;
         let talking: bool = self.speaker.is_playing() || is_replying(window);
-        let strength: f32 = syllables(time);
-        if talking && self.next_wave <= 0.0 && strength > 0.2 {
+        if talking && self.next_wave <= 0.0 && syllables(time) > 0.2 {
             self.next_wave = WAVE_PAUSE;
-            let (nose, (ahead_x, ahead_y)) = self.swimmer.frame(0.04);
-            self.waves.push(Wave {
-                origin: (nose.0 + ahead_x * 8.0, nose.1 + ahead_y * 8.0),
-                angle: ahead_y.atan2(ahead_x),
-                age: 0.0,
-                strength,
-            });
+            self.waves.push(Wave { age: 0.0 });
         }
     }
 
@@ -902,8 +940,15 @@ impl Animation {
             0.0
         };
         let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15;
-        let waves: Option<Vec<KoiWave>> = (self.waves_shown || !self.waves.is_empty())
-            .then(|| self.waves.iter().map(Wave::shape).collect());
+        let spine: Vec<(f32, f32)> = (0..=WAVE_JOINTS)
+            .map(|joint: usize| self.swimmer.spine(joint as f32 / WAVE_JOINTS as f32))
+            .collect();
+        let waves: Option<Vec<KoiWave>> = (self.waves_shown || !self.waves.is_empty()).then(|| {
+            self.waves
+                .iter()
+                .map(|wave: &Wave| wave.shape(&spine))
+                .collect()
+        });
         self.waves_shown = !self.waves.is_empty();
         let look: Ref<'_, Settings> = self.settings.borrow();
         let koi: &Look = &look.koi;

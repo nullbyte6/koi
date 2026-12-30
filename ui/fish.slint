@@ -9,12 +9,11 @@ export enum KoiTone {
     failing,
 }
 
-/// One arc of the voice, in the coordinates of the water. `fade` goes from 0 when it
-/// leaves the mouth to 1 when it is gone.
+/// One wave of the voice around the koi, in the coordinates of the water. `fade` goes from
+/// 0 when it appears to 1 when it is gone.
 export struct KoiWave {
     outline: string,
     fade: float,
-    strength: float,
 }
 
 /// The paths of every part of the koi, in the coordinates of the water.
@@ -89,9 +88,9 @@ export component Fish inherits Rectangle {
         unit: root.unit;
         commands: wave.outline;
         stroke: root.tint;
-        stroke-width: (1.5px + wave.strength * 2px);
+        stroke-width: 2px;
         fill: transparent;
-        opacity: (1 - wave.fade) * 0.9;
+        opacity: 1 - wave.fade;
     }
 
     Water {
