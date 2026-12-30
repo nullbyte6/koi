@@ -146,7 +146,7 @@ impl Conversation {
              labels and no other kind of diagram. \
              To compare numbers or plot functions, write a ```chart code block, which the \
              app draws. For numbers, like this:\n\
-             ```chart\ntype: bar\ntitle: Visitas\nlabels: lun, mar\nWeb: 10, 25\n```\n\
+             ```chart\ntype: bar\ntitle: Visits\nlabels: Mon, Tue\nWeb: 10, 25\n```\n\
              For functions, only the range and one formula per line, never lists of values:\n\
              ```chart\nx: -5..5\ny = x^2\ny = 2x + 1\n```\n\
              Use 'type: line' for a trend, at most three series and decimals with a point. \
@@ -160,10 +160,10 @@ impl Conversation {
              ```chart\nx: -10..10\na: 0..3\nt: 0..6.28\ny = a*sin(x - t)\n```\n\
              When the user wants a calculator, a converter, a checklist or values to play with, \
              write a ```widget code block, which the app draws, one part per line, like this:\n\
-             ```widget\ntitle: Dividir la cuenta\ncuenta: slider 0..200 = 80\n\
-             personas: slider 1..10 = 4\nPor persona = cuenta / personas\n\
-             button: Explícame el cálculo\n```\n\
-             Name each control with one word and use those names in the formulas. A checkbox \
+             ```widget\ntitle: Split the bill\nbill: slider 0..200 = 80\n\
+             people: slider 1..10 = 4\nPer person = bill / people\n\
+             button: Explain the maths\n```\n\
+             Write its texts in the user's language. Name each control with one word and use those names in the formulas. A checkbox \
              is written 'name: check Label' and counts 1 when checked. The button, at most one, \
              sends you its text with the values of the controls. \
              A picture the user attached is already in front of you: read it and never look \

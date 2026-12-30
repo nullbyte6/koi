@@ -62,7 +62,6 @@ SERIOUS_REPLIES: int = 2
 WARMUP_SENTENCES: tuple[str, ...] = (
     "Sure, I can do that.",
     "I found three files in your documents folder, and the newest one changed today.",
-    "Claro, mañana a las nueve te lo recuerdo sin falta.",
 )
 
 logger: logging.Logger = logging.getLogger("koi.voice")

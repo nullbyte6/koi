@@ -35,7 +35,7 @@ const HAND_OVER_TOOL: &str = "use_agent_mode";
 /// When the small model must pass a request on.
 const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
     answering, only when the user asks to act on their files, run a command, save or recall \
-    a memory, a reminder, a task or a routine, to know where they left off ('dónde me quedé'), to be shown something ('show me', 'enséñame') or to see photos or \
+    a memory, a reminder, a task or a routine, to know where they left off, to be shown something or to see photos or \
     videos, to play, pause or close a video, to look something up on the web or know current \
     events, to look at their screen or something on it, to open a program, folder or \
     file, or when the \
