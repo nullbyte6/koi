@@ -1,0 +1,48 @@
+//! Thumbnails of the pictures that went with a message.
+
+import { Theme } from "theme.slint";
+
+/// One picture cropped to a rounded frame.
+component Thumbnail inherits Rectangle {
+    in property <image> picture;
+
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.picture;
+        image-fit: cover;
+        accessible-role: image;
+        accessible-label: @tr("Attached picture");
+    }
+}
+
+/// A single picture keeps its shape; several are squares that wrap into rows.
+export component PictureGrid inherits Rectangle {
+    in property <[image]> pictures;
+    in property <length> widest;
+
+    property <bool> single: root.pictures.length == 1;
+    property <length> first-width: max(1, root.pictures[0].width) * 1px;
+    property <length> first-height: max(1, root.pictures[0].height) * 1px;
+    property <float> scale: min(1, min(min(320px, root.widest) / root.first-width, 240px / root.first-height));
+    property <length> side: 120px;
+    property <length> gap: 6px;
+    property <int> columns: max(1, min(root.pictures.length, floor((root.widest + root.gap) / (root.side + root.gap))));
+    property <int> rows: ceil(root.pictures.length / root.columns);
+
+    width: root.single ? root.first-width * root.scale : root.columns * (root.side + root.gap) - root.gap;
+    height: root.single ? root.first-height * root.scale : root.rows * (root.side + root.gap) - root.gap;
+
+    for picture[index] in root.pictures: Thumbnail {
+        x: root.single ? 0px : mod(index, root.columns) * (root.side + root.gap);
+        y: root.single ? 0px : floor(index / root.columns) * (root.side + root.gap);
+        width: root.single ? root.width : root.side;
+        height: root.single ? root.height : root.side;
+        picture: picture;
+    }
+}

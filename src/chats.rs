@@ -15,11 +15,14 @@ use crate::attach;
 use crate::change_card;
 use crate::{
     AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen,
-    show_context,
+    show_context, thumbnail,
 };
 
 /// Longest title of a chat, in characters.
 const TITLE_LENGTH: usize = 48;
+
+/// What names a chat whose first message is only pictures.
+const PICTURE_TITLE: &str = "Picture";
 
 /// What is needed to save a chat when one of its turns ends.
 pub struct Keeper {
@@ -41,7 +44,13 @@ impl Keeper {
         let Some(request) = lines
             .iter()
             .find(|line: &&Line| line.author == Author::User)
-            .map(|line: &Line| line.text.clone())
+            .map(|line: &Line| {
+                if line.text.is_empty() {
+                    PICTURE_TITLE.to_string()
+                } else {
+                    line.text.clone()
+                }
+            })
         else {
             return;
         };
@@ -136,6 +145,11 @@ fn line(entry: ChatEntry) -> Line {
         time: entry.time.into(),
         elapsed: entry.elapsed.into(),
         changes: change_card::saved(&entry.changes),
+        pictures: entry
+            .pictures
+            .iter()
+            .filter_map(|picture: slint::Image| thumbnail::saved(&picture))
+            .collect(),
     }
 }
 
@@ -155,6 +169,12 @@ fn entry(line: &Line) -> ChatEntry {
         time: line.time.as_str().into(),
         elapsed: line.elapsed.as_str().into(),
         changes: change_card::shown(&line.changes),
+        pictures: ModelRc::new(VecModel::from(
+            line.pictures
+                .iter()
+                .filter_map(|picture: &String| thumbnail::restored(picture))
+                .collect::<Vec<slint::Image>>(),
+        )),
         ..ChatEntry::default()
     }
 }

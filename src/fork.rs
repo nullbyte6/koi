@@ -9,7 +9,7 @@ use slint::{ComponentHandle, Model, SharedString, Weak};
 
 use crate::{
     AppWindow, ChatEntry, Conversing, EntryKind, Session, VoiceMode, attach, chats, lock,
-    push_entry, show_context,
+    push_entry, push_message, show_context,
 };
 
 /// Rough number of characters in a token, to estimate the context before the next reply.
@@ -45,7 +45,12 @@ fn fork(window: &AppWindow, conversing: &Conversing, folder: &Path) {
     chats::clear(window, conversing, folder);
 
     for entry in said {
-        push_entry(window, entry.kind, entry.content);
+        push_message(
+            window,
+            entry.kind,
+            entry.content,
+            entry.pictures.iter().collect(),
+        );
     }
     push_entry(
         window,

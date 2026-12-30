@@ -3,7 +3,72 @@
 import { Theme } from "theme.slint";
 import { IconButton, Icon } from "icons.slint";
 import { Pill } from "context_bar.slint";
+import { Narrator } from "narrator.slint";
 import { Desk, DragHandle, Placed, VoiceMode, Widget, WidgetGroup, WidgetState } from "desk.slint";
+
+/// A file waiting to go with the next message. Only pictures have a preview.
+export struct AttachedItem {
+    name: string,
+    preview: image,
+}
+
+/// Preview of an attached picture, which is removed when pressed.
+component AttachedPicture inherits Rectangle {
+    in property <image> picture;
+    in property <string> label;
+    in property <float> zoom: 1;
+
+    callback clicked();
+
+    width: 56px * root.zoom;
+    height: 56px * root.zoom;
+    border-radius: 10px * root.zoom;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent : Theme.border;
+    clip: true;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.picture;
+        image-fit: cover;
+        accessible-role: none;
+    }
+
+    Rectangle {
+        x: parent.width - self.width - 3px * root.zoom;
+        y: 3px * root.zoom;
+        width: 18px * root.zoom;
+        height: 18px * root.zoom;
+        border-radius: self.width / 2;
+        background: Theme.surface;
+
+        Icon {
+            width: 12px * root.zoom;
+            height: 12px * root.zoom;
+            color: Theme.foreground;
+            stroke-width: 1px;
+            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
 
 /// Rounded box where Enter sends and Shift+Enter starts a new line. Its whole drawing
 /// follows the size chosen for it.
@@ -15,7 +80,7 @@ export component PromptBox inherits Rectangle {
     in property <[Placed]> end-widgets;
     in property <[float]> levels;
     in property <string> recording-time;
-    in property <[string]> attachments;
+    in property <[AttachedItem]> attachments;
     out property <length> content-min-width: layout.min-width;
     out property <bool> focused: input.has-focus;
 
@@ -44,7 +109,7 @@ export component PromptBox inherits Rectangle {
 
     column := VerticalLayout {
         if root.attachments.length > 0: Flickable {
-            height: 36px * root.zoom;
+            height: chips.preferred-height;
             content-width: max(self.width, chips.preferred-width);
 
             chips := HorizontalLayout {
@@ -53,23 +118,36 @@ export component PromptBox inherits Rectangle {
                 padding-bottom: 0px;
                 spacing: 6px * root.zoom;
 
-                for name[index] in root.attachments: Pill {
-                    zoom: root.zoom;
-                    text: name;
-                    label: @tr("Remove {}", name);
-                    clicked => {
-                        root.remove-attachment(index);
+                for item[index] in root.attachments: VerticalLayout {
+                    alignment: end;
+
+                    if item.preview.width > 0: AttachedPicture {
+                        zoom: root.zoom;
+                        picture: item.preview;
+                        label: @tr("Remove {}", item.name);
+                        clicked => {
+                            root.remove-attachment(index);
+                        }
                     }
 
-                    VerticalLayout {
-                        alignment: center;
+                    if item.preview.width == 0: Pill {
+                        zoom: root.zoom;
+                        text: item.name;
+                        label: @tr("Remove {}", item.name);
+                        clicked => {
+                            root.remove-attachment(index);
+                        }
 
-                        Icon {
-                            width: 12px * root.zoom;
-                            height: 12px * root.zoom;
-                            color: Theme.gray;
-                            stroke-width: 1px;
-                            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+                        VerticalLayout {
+                            alignment: center;
+
+                            Icon {
+                                width: 12px * root.zoom;
+                                height: 12px * root.zoom;
+                                color: Theme.gray;
+                                stroke-width: 1px;
+                                commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+                            }
                         }
                     }
                 }

@@ -6,6 +6,7 @@ import { Palette } from "std-widgets.slint";
 import { IconButton, Icon } from "icons.slint";
 import { ContextRing } from "context_bar.slint";
 import { Markdown, Reply, ReplyText } from "reply.slint";
+import { PictureGrid } from "pictures.slint";
 
 /// Who or what produced a message.
 export enum EntryKind {
@@ -28,6 +29,7 @@ export struct ChatEntry {
     time: string,
     elapsed: string,
     changes: [FileChange],
+    pictures: [image],
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
@@ -388,15 +390,28 @@ export component Message inherits VerticalLayout {
         }
     }
 
-    if root.entry.kind == EntryKind.user: HorizontalLayout {
-        alignment: end;
+    if root.entry.kind == EntryKind.user: VerticalLayout {
+        spacing: 6px;
 
-        Bubble {
-            content: root.entry.content;
-            widest: root.column-width * 0.75;
-            text-color: Theme.accent-foreground;
-            background: Theme.accent;
-            border-bottom-right-radius: 6px;
+        if root.entry.pictures.length > 0: HorizontalLayout {
+            alignment: end;
+
+            PictureGrid {
+                pictures: root.entry.pictures;
+                widest: root.column-width * 0.75;
+            }
+        }
+
+        if root.entry.content != "": HorizontalLayout {
+            alignment: end;
+
+            Bubble {
+                content: root.entry.content;
+                widest: root.column-width * 0.75;
+                text-color: Theme.accent-foreground;
+                background: Theme.accent;
+                border-bottom-right-radius: 6px;
+            }
         }
     }
 

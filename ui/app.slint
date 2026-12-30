@@ -7,7 +7,7 @@ import { QuestionCard } from "question.slint";
 import { Working } from "working.slint";
 import { DiffLine, FileChange, FileStatus } from "changes.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
-import { PromptBox } from "prompt_box.slint";
+import { PromptBox, AttachedItem } from "prompt_box.slint";
 import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import { OwnCommand, AccentChoice, Erasure, Preferences, Sidebar } from "sidebar.slint";
@@ -29,7 +29,7 @@ import { Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGrou
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -48,7 +48,7 @@ export struct NotificationLabels {
 export component AppWindow inherits Window {
     in property <[ChatEntry]> entries;
     in property <bool> busy;
-    in property <[string]> attachments;
+    in property <[AttachedItem]> attachments;
     in property <string> folder;
     in property <string> branch;
     in property <float> context-used;

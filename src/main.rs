@@ -36,6 +36,7 @@ mod screen;
 mod shell;
 mod sidebar;
 mod tasks_page;
+mod thumbnail;
 mod tray;
 mod voice;
 mod welcome;
@@ -50,7 +51,7 @@ use std::time::{Duration, Instant};
 
 use global_hotkey::GlobalHotKeyManager;
 use koi::agent::{Agent, CONTEXT_TOKENS};
-use koi::attachments::{self, Attachment};
+use koi::attachments::{self, Attachment, Content};
 use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::catch_up;
@@ -636,7 +637,13 @@ fn connect_send(
             return;
         }
 
-        push_entry(&window, EntryKind::User, shown_message(&prompt, &attached));
+        let pictures: Vec<slint::Image> = attached.iter().filter_map(attach::preview).collect();
+        push_message(
+            &window,
+            EntryKind::User,
+            shown_message(&prompt, &attached),
+            pictures,
+        );
         window.set_prompt(SharedString::new());
         attach::show(&window, &[]);
         if !attached.is_empty() {
@@ -648,10 +655,12 @@ fn connect_send(
     });
 }
 
-/// The message as the conversation shows it: the text and the names of its files.
+/// The message as the conversation shows it: the text and the names of its files that are
+/// not pictures, which are shown as thumbnails instead.
 fn shown_message(prompt: &str, attached: &[Attachment]) -> SharedString {
     let names: Vec<&str> = attached
         .iter()
+        .filter(|attachment: &&Attachment| matches!(attachment.content, Content::Text(_)))
         .map(|attachment: &Attachment| attachment.name.as_str())
         .collect();
     if names.is_empty() {
@@ -844,11 +853,22 @@ fn show_confirmation(window: &AppWindow, description: &str) {
 
 /// Adds a message at the end of the conversation shown in the window.
 fn push_entry(window: &AppWindow, kind: EntryKind, content: SharedString) {
+    push_message(window, kind, content, Vec::new());
+}
+
+/// Adds a message and the thumbnails of its pictures at the end of the conversation.
+fn push_message(
+    window: &AppWindow,
+    kind: EntryKind,
+    content: SharedString,
+    pictures: Vec<slint::Image>,
+) {
     let entries: ModelRc<ChatEntry> = window.get_entries();
     if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
         model.push(ChatEntry {
             kind,
             content,
+            pictures: ModelRc::new(VecModel::from(pictures)),
             ..ChatEntry::default()
         });
     }

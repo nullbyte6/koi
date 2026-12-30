@@ -11,20 +11,31 @@ use koi::attachments::{Attachment, Content, MAX_ATTACHMENTS};
 use koi::capture;
 use rfd::{AsyncFileDialog, FileHandle};
 use slint::winit_030::WinitWindowAccessor;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel, Weak};
 
-use crate::{AppWindow, Conversing, Session, lock};
+use crate::{AppWindow, AttachedItem, Conversing, Session, lock, thumbnail};
 
 /// Answer of the file dialog, which arrives when the user closes it.
 type PickedFiles = Pin<Box<dyn Future<Output = Option<Vec<FileHandle>>>>>;
 
-/// Shows the names of the files that go with the next message.
+/// Shows the files that go with the next message, with a preview of the pictures.
 pub fn show(window: &AppWindow, attachments: &[Attachment]) {
-    let names: Vec<SharedString> = attachments
+    let items: Vec<AttachedItem> = attachments
         .iter()
-        .map(|attachment: &Attachment| attachment.name.as_str().into())
+        .map(|attachment: &Attachment| AttachedItem {
+            name: attachment.name.as_str().into(),
+            preview: preview(attachment).unwrap_or_default(),
+        })
         .collect();
-    window.set_attachments(ModelRc::new(VecModel::from(names)));
+    window.set_attachments(ModelRc::new(VecModel::from(items)));
+}
+
+/// The thumbnail of an attachment, if it is a picture.
+pub fn preview(attachment: &Attachment) -> Option<Image> {
+    match &attachment.content {
+        Content::Picture(picture) => thumbnail::of(picture),
+        Content::Text(_) => None,
+    }
 }
 
 /// Name given to a picture pasted from the clipboard, which has none.

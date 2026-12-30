@@ -673,3 +673,6 @@ msgstr "Eliminado"
 
 msgid "Changed files: {}"
 msgstr "Archivos cambiados: {}"
+
+msgid "Attached picture"
+msgstr "Imagen adjunta"

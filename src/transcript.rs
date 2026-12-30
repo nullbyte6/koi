@@ -28,6 +28,8 @@ pub struct Line {
     pub elapsed: String,
     #[serde(default)]
     pub changes: Vec<FileChange>,
+    #[serde(default)]
+    pub pictures: Vec<String>,
 }
 
 /// A chat: what was shown, what the model was told and whether it read external content.
