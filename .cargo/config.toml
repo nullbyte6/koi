@@ -1,3 +1,4 @@
 [env]
+GGML_NATIVE = "OFF"
 CMAKE_C_FLAGS_RELEASE = "/nologo /MD /O2 /Ob2 /DNDEBUG"
 CMAKE_CXX_FLAGS_RELEASE = "/nologo /MD /O2 /Ob2 /DNDEBUG /EHsc /utf-8"
