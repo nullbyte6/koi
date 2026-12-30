@@ -3,11 +3,13 @@
 
 use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use koi::audio::{Clip, Recorder};
 use koi::speech::Sentences;
+use koi::transcribe::Transcriber;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
 use super::{LOUD_LEVEL, MIN_SECONDS, Voice, stop_playback};
@@ -16,8 +18,23 @@ use crate::{AppWindow, EntryKind, LiveState, VoiceMode, push_entry};
 /// Pause between looks at the microphone and at the reply.
 const TICK: Duration = Duration::from_millis(50);
 
-/// Quiet looks that end a turn of the user.
-const PAUSE_TICKS: u32 = 18;
+/// Loud looks from which a sound is taken to be speech rather than a knock or a click.
+const SPEECH_TICKS: u32 = 3;
+
+/// Quiet looks after which a lone noise is forgotten.
+const NOISE_TICKS: u32 = 6;
+
+/// Quiet looks after which the turn is transcribed ahead of its end.
+const DRAFT_TICKS: u32 = 6;
+
+/// Quiet looks that end a turn whose draft reads as a whole sentence.
+const SHORT_PAUSE_TICKS: u32 = 11;
+
+/// Quiet looks that end any turn.
+const LONG_PAUSE_TICKS: u32 = 26;
+
+/// Shortest turn, in seconds, whose language is kept for the rest of the conversation.
+const LANGUAGE_SECONDS: f32 = 2.0;
 
 /// Longest turn of the user, in seconds.
 const LONGEST: f32 = 30.0;
@@ -28,8 +45,28 @@ const LEAD: f32 = 0.5;
 /// Longest wait for the voice to make progress before listening again.
 const VOICE_PATIENCE: Duration = Duration::from_secs(20);
 
-/// What Whisper made of a turn of the user.
-type Transcription = Result<String, String>;
+/// What Whisper made of a turn of the user, with its language if it was heard well enough
+/// to keep it.
+#[derive(Clone)]
+struct Transcription {
+    text: Result<String, String>,
+    language: Option<&'static str>,
+}
+
+impl Transcription {
+    /// Whether the text reads as something finished, not as a turn cut in the middle.
+    fn is_whole(&self) -> bool {
+        self.text
+            .as_ref()
+            .is_ok_and(|text: &String| !text.ends_with("...") && text.ends_with(['.', '!', '?']))
+    }
+}
+
+/// A transcription started during a pause, discarded if the user goes on.
+struct Draft {
+    receiver: Receiver<Transcription>,
+    result: Option<Transcription>,
+}
 
 /// What the current turn has pending, dropped as a whole when the turn is left.
 #[derive(Default)]
@@ -60,7 +97,9 @@ struct Live {
     voice: Rc<Voice>,
     recorder: RefCell<Option<Recorder>>,
     turn: RefCell<Turn>,
-    speaking: Cell<bool>,
+    draft: RefCell<Option<Draft>>,
+    language: Cell<Option<&'static str>>,
+    loud: Cell<u32>,
     quiet: Cell<u32>,
     timer: Timer,
 }
@@ -78,10 +117,12 @@ impl Live {
         self.voice.conversing.hush();
         window.set_error_text(SharedString::new());
         window.set_live_error(SharedString::new());
+        self.language.set(None);
         self.listen(window);
         if window.get_live() == LiveState::Off {
             return;
         }
+        self.warm_up();
         let handle: Weak<AppWindow> = window.as_weak();
         let live: Rc<Self> = self.clone();
         self.timer.start(TimerMode::Repeated, TICK, move || {
@@ -89,6 +130,15 @@ impl Live {
                 live.tick(&window);
             }
         });
+    }
+
+    /// Loads the speech and reply models while the user says the first thing.
+    fn warm_up(&self) {
+        let transcriber: Arc<Transcriber> = self.voice.transcriber.clone();
+        self.voice.conversing.runtime().spawn_blocking(move || {
+            let _ = transcriber.warm_up();
+        });
+        self.voice.conversing.load_model();
     }
 
     /// Closes the live mode. A reply still arriving goes on being written, in silence.
@@ -100,6 +150,7 @@ impl Live {
         self.turn.take();
         self.voice.conversing.hush();
         self.recorder.take();
+        self.draft.take();
         window.set_live_hearing(false);
         window.set_live(LiveState::Off);
         window.set_live_error(SharedString::new());
@@ -120,8 +171,7 @@ impl Live {
 
     /// Opens the microphone for the next turn of the user, closing the mode if it cannot.
     fn listen(&self, window: &AppWindow) {
-        self.speaking.set(false);
-        self.quiet.set(0);
+        self.forget_speech();
         match Recorder::start() {
             Ok(recorder) => {
                 self.recorder.replace(Some(recorder));
@@ -133,6 +183,13 @@ impl Live {
                 window.set_error_text(format!("Could not listen: {message}").into());
             }
         }
+    }
+
+    /// Forgets what had been heard of a turn of the user.
+    fn forget_speech(&self) {
+        self.draft.take();
+        self.loud.set(0);
+        self.quiet.set(0);
     }
 
     /// Closes the microphone while a reply is being worked out or said.
@@ -165,10 +222,11 @@ impl Live {
         self.follow(window);
     }
 
-    /// Follows the microphone and ends the turn of the user after a pause. What sounds while
-    /// something else is speaking or replying is ignored.
+    /// Follows the microphone and ends the turn of the user after a pause, sooner if what
+    /// was said reads as a whole sentence. What sounds while something else is speaking or
+    /// replying is ignored.
     fn examine(&self, window: &AppWindow) {
-        let clip: Option<Clip> = {
+        let finished: bool = {
             let recorder: std::cell::Ref<'_, Option<Recorder>> = self.recorder.borrow();
             let Some(recorder) = recorder.as_ref() else {
                 return;
@@ -179,50 +237,111 @@ impl Live {
             window.set_levels(ModelRc::new(VecModel::from(vec![level])));
             window.set_live_hearing(level > LOUD_LEVEL);
             if level > LOUD_LEVEL {
-                self.speaking.set(true);
+                self.loud.set(self.loud.get() + 1);
                 self.quiet.set(0);
+                self.draft.take();
             } else {
                 self.quiet.set(self.quiet.get() + 1);
             }
-            if deaf || !self.speaking.get() {
-                self.speaking.set(false);
+            let speaking: bool = self.loud.get() >= SPEECH_TICKS;
+            if deaf || (!speaking && self.quiet.get() >= NOISE_TICKS) {
+                self.loud.set(0);
+            }
+            if deaf || !speaking {
                 recorder.keep_last(LEAD);
-                None
-            } else if self.quiet.get() >= PAUSE_TICKS || recorder.seconds() >= LONGEST {
-                Some(recorder.drain())
+                false
             } else {
-                None
+                if self.quiet.get() == DRAFT_TICKS {
+                    self.start_draft(recorder.snapshot());
+                }
+                self.pause_is_over(recorder.seconds())
             }
         };
-        if let Some(clip) = clip {
-            self.transcribe(window, clip);
+        if finished {
+            self.finish_turn(window);
         }
     }
 
-    /// Closes the microphone and works out what was said in the background.
-    fn transcribe(&self, window: &AppWindow, clip: Clip) {
+    /// Whether the user has been quiet long enough for the turn to be over.
+    fn pause_is_over(&self, seconds: f32) -> bool {
+        let mut draft: RefMut<'_, Option<Draft>> = self.draft.borrow_mut();
+        if let Some(draft) = draft.as_mut()
+            && draft.result.is_none()
+        {
+            draft.result = draft.receiver.try_recv().ok();
+        }
+        let whole: bool = draft
+            .as_ref()
+            .and_then(|draft: &Draft| draft.result.as_ref())
+            .is_some_and(Transcription::is_whole);
+        seconds >= LONGEST
+            || self.quiet.get() >= LONG_PAUSE_TICKS
+            || (whole && self.quiet.get() >= SHORT_PAUSE_TICKS)
+    }
+
+    /// Transcribes what has been said so far in the background.
+    fn start_draft(&self, clip: Clip) {
         if clip.seconds() < MIN_SECONDS || clip.is_silent() {
-            self.speaking.set(false);
             return;
         }
+        let (sender, receiver): (Sender<Transcription>, Receiver<Transcription>) = mpsc::channel();
+        let transcriber: Arc<Transcriber> = self.voice.transcriber.clone();
+        let language: Option<&'static str> = self.language.get();
+        self.voice.conversing.runtime().spawn_blocking(move || {
+            let kept: bool = clip.seconds() >= LANGUAGE_SECONDS;
+            let transcription: Transcription = match transcriber.transcribe_turn(&clip, language) {
+                Ok((text, spoken)) => Transcription {
+                    text: Ok(text),
+                    language: spoken.filter(|_: &&str| kept),
+                },
+                Err(message) => Transcription {
+                    text: Err(message),
+                    language: None,
+                },
+            };
+            let _ = sender.send(transcription);
+        });
+        self.draft.replace(Some(Draft {
+            receiver,
+            result: None,
+        }));
+    }
+
+    /// Closes the microphone and sends the draft of the turn, or waits for it.
+    fn finish_turn(&self, window: &AppWindow) {
+        if self.draft.borrow().is_none() {
+            let clip: Option<Clip> = self.recorder.borrow().as_ref().map(Recorder::drain);
+            if let Some(clip) = clip {
+                self.start_draft(clip);
+            }
+        }
+        let Some(draft) = self.draft.take() else {
+            self.forget_speech();
+            return;
+        };
         self.stop_listening(window, LiveState::Thinking);
         window.set_live_error(SharedString::new());
-        let (sender, receiver): (Sender<Transcription>, Receiver<Transcription>) = mpsc::channel();
-        let transcriber: std::sync::Arc<koi::transcribe::Transcriber> =
-            self.voice.transcriber.clone();
-        self.voice.conversing.runtime().spawn_blocking(move || {
-            let _ = sender.send(transcriber.transcribe(&clip));
-        });
-        self.turn.replace(Turn {
-            heard: Some(receiver),
-            ..Turn::default()
-        });
+        match draft.result {
+            Some(transcription) => {
+                self.turn.take();
+                self.send(window, transcription);
+            }
+            None => {
+                self.turn.replace(Turn {
+                    heard: Some(draft.receiver),
+                    ..Turn::default()
+                });
+            }
+        }
     }
 
     /// Writes what was heard in the chat and asks for the reply, or gives it as the answer
     /// to the question that Koi is waiting on.
     fn send(&self, window: &AppWindow, heard: Transcription) {
-        let text: String = match heard {
+        if heard.language.is_some() {
+            self.language.set(heard.language);
+        }
+        let text: String = match heard.text {
             Ok(text) if !text.is_empty() => text,
             Ok(_) => return self.listen(window),
             Err(message) => return self.fail(window, format!("Could not transcribe: {message}")),
@@ -329,7 +448,9 @@ pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
         voice,
         recorder: RefCell::new(None),
         turn: RefCell::default(),
-        speaking: Cell::new(false),
+        draft: RefCell::new(None),
+        language: Cell::new(None),
+        loud: Cell::new(0),
         quiet: Cell::new(0),
         timer: Timer::default(),
     });

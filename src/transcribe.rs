@@ -27,6 +27,19 @@ const SPOTTING_CONTEXT: i32 = 384;
 /// examining thirty seconds of audio, and English spells the name well.
 const SPOTTING_LANGUAGE: &str = "en";
 
+/// Audio positions that the model examines for each second of audio.
+const POSITIONS_PER_SECOND: f32 = 50.0;
+
+/// Audio positions examined beyond the end of a spoken turn.
+const TURN_MARGIN: i32 = 128;
+
+/// Fewest audio positions examined for a spoken turn; with less the model starts to repeat
+/// itself.
+const TURN_CONTEXT_FLOOR: i32 = 768;
+
+/// Audio positions of the thirty seconds that the model hears at once.
+const FULL_CONTEXT: i32 = 1500;
+
 /// Turns clips into text, loading the model the first time it is needed.
 pub struct Transcriber {
     model_path: PathBuf,
@@ -48,7 +61,33 @@ impl Transcriber {
         let mut params: FullParams<'_, '_> = parameters();
         params.set_language(Some("auto"));
         params.set_n_threads(THREADS);
-        self.run(clip, params)
+        Ok(self.run(clip, params)?.0)
+    }
+
+    /// Returns what is said in a turn of a spoken conversation and the language it was
+    /// taken to be in. Only as much audio as the clip holds is examined, and giving the
+    /// `language` saves the work of detecting it. Blocks while it works.
+    pub fn transcribe_turn(
+        &self,
+        clip: &Clip,
+        language: Option<&str>,
+    ) -> Result<(String, Option<&'static str>), String> {
+        let mut params: FullParams<'_, '_> = parameters();
+        params.set_language(Some(language.unwrap_or("auto")));
+        params.set_n_threads(THREADS);
+        let positions: i32 = (clip.seconds() * POSITIONS_PER_SECOND) as i32 + TURN_MARGIN;
+        params.set_audio_ctx(positions.clamp(TURN_CONTEXT_FLOOR, FULL_CONTEXT));
+        let (text, spoken): (String, i32) = self.run(clip, params)?;
+        Ok((text, whisper_rs::get_lang_str(spoken)))
+    }
+
+    /// Loads the model now, so that the next transcription does not wait for it.
+    pub fn warm_up(&self) -> Result<(), String> {
+        let mut guard: MutexGuard<'_, Option<WhisperContext>> = self.lock_context();
+        if guard.is_none() {
+            guard.replace(self.load()?);
+        }
+        Ok(())
     }
 
     /// Returns a rough text of a short `clip`, enough to tell whether it names Koi, at a
@@ -61,14 +100,20 @@ impl Transcriber {
         params.set_single_segment(true);
         params.set_no_timestamps(true);
         params.set_temperature_inc(0.0);
-        self.run(clip, params)
+        Ok(self.run(clip, params)?.0)
     }
 
-    /// Runs the model over `clip`, loading it first if needed.
-    fn run(&self, clip: &Clip, params: FullParams<'_, '_>) -> Result<String, String> {
-        let mut guard: MutexGuard<'_, Option<WhisperContext>> = self.context.lock().unwrap_or_else(
+    /// Locks the model, which stays usable even if another holder panicked.
+    fn lock_context(&self) -> MutexGuard<'_, Option<WhisperContext>> {
+        self.context.lock().unwrap_or_else(
             |poisoned: PoisonError<MutexGuard<'_, Option<WhisperContext>>>| poisoned.into_inner(),
-        );
+        )
+    }
+
+    /// Runs the model over `clip`, loading it first if needed, and returns the text and
+    /// the number of its language.
+    fn run(&self, clip: &Clip, params: FullParams<'_, '_>) -> Result<(String, i32), String> {
+        let mut guard: MutexGuard<'_, Option<WhisperContext>> = self.lock_context();
         let context: &WhisperContext = match &mut *guard {
             Some(context) => context,
             empty => empty.insert(self.load()?),
@@ -92,7 +137,7 @@ impl Transcriber {
                 text.push_str(&part);
             }
         }
-        Ok(text.trim().to_string())
+        Ok((text.trim().to_string(), state.full_lang_id_from_state()))
     }
 
     /// Reads the model from disk.

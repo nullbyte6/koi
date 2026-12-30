@@ -115,6 +115,14 @@ impl Conversing {
         &self.runtime
     }
 
+    /// Loads the model of the current mode in the background.
+    fn load_model(&self) {
+        let mode: Mode = lock(&self.session).mode;
+        let agent: Arc<Agent> = self.agent.clone();
+        self.runtime
+            .spawn(async move { agent.load_model(mode).await });
+    }
+
     /// Silences the voice, including the rest of a reply that is still arriving.
     fn hush(&self) {
         self.speaker.stop();

@@ -126,6 +126,14 @@ impl Recorder {
         lock(&self.capture).samples.len() as f32 / self.sample_rate.max(1) as f32
     }
 
+    /// Returns a copy of what was captured so far.
+    pub fn snapshot(&self) -> Clip {
+        Clip {
+            samples: lock(&self.capture).samples.clone(),
+            sample_rate: self.sample_rate,
+        }
+    }
+
     /// Returns what was captured so far and keeps listening.
     pub fn drain(&self) -> Clip {
         Clip {

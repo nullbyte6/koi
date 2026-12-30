@@ -116,6 +116,23 @@ impl Agent {
         self.server.ensure_running().await
     }
 
+    /// Loads the model that will answer first in `mode`, so that the next reply does not
+    /// wait for it. A failure is left for that reply to report.
+    pub async fn load_model(&self, mode: Mode) {
+        if self.start_server().await.is_err() {
+            return;
+        }
+        let model: &str = if mode == Mode::Agent {
+            AGENT_MODEL
+        } else {
+            CONVERSATION_MODEL
+        };
+        let request: ChatMessageRequest = ChatMessageRequest::new(model.to_string(), Vec::new())
+            .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
+            .think(false);
+        let _ = Ollama::default().send_chat_messages(request).await;
+    }
+
     /// Whether the chat in progress has read external content.
     pub fn is_tainted(&self) -> bool {
         self.tainted.load(Ordering::Relaxed)
