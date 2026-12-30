@@ -691,3 +691,241 @@ msgstr "Empezar el modo live"
 
 msgid "End live mode"
 msgstr "Salir del modo live"
+
+msgctxt "Command"
+msgid "New chat"
+msgstr "Nuevo chat"
+
+msgctxt "Command"
+msgid "Mini window"
+msgstr "Mini ventana"
+
+msgctxt "Command"
+msgid "Stop the reply"
+msgstr "Parar la respuesta"
+
+msgctxt "Command"
+msgid "Continue in another chat"
+msgstr "Continuar en otro chat"
+
+msgctxt "Command"
+msgid "Copy the chat"
+msgstr "Copiar el chat"
+
+msgctxt "Command"
+msgid "Where did I leave off?"
+msgstr "¿Dónde me quedé?"
+
+msgctxt "Command"
+msgid "Attach files"
+msgstr "Adjuntar archivos"
+
+msgctxt "Command"
+msgid "Dictate"
+msgstr "Dictar"
+
+msgctxt "Command"
+msgid "Start live mode"
+msgstr "Iniciar el modo live"
+
+msgctxt "Command"
+msgid "Undo the last change"
+msgstr "Deshacer el último cambio"
+
+msgctxt "Command"
+msgid "History"
+msgstr "Historial"
+
+msgctxt "Command"
+msgid "Settings"
+msgstr "Ajustes"
+
+msgctxt "Command"
+msgid "Memories"
+msgstr "Recuerdos"
+
+msgctxt "Command"
+msgid "Tasks"
+msgstr "Tareas"
+
+msgctxt "Command"
+msgid "Routines"
+msgstr "Rutinas"
+
+msgctxt "Command"
+msgid "Danger zone"
+msgstr "Zona de peligro"
+
+msgctxt "Command"
+msgid "About Koi"
+msgstr "Acerca de Koi"
+
+msgctxt "Command"
+msgid "Expand or collapse the sidebar"
+msgstr "Expandir o contraer la barra lateral"
+
+msgctxt "Command"
+msgid "Hide or show the conversation"
+msgstr "Ocultar o mostrar la conversación"
+
+msgctxt "Command"
+msgid "Zoom in"
+msgstr "Ampliar"
+
+msgctxt "Command"
+msgid "Zoom out"
+msgstr "Reducir"
+
+msgctxt "Command"
+msgid "Reset the zoom"
+msgstr "Restablecer el zoom"
+
+msgctxt "Command"
+msgid "Ask before acting, or act without asking"
+msgstr "Preguntar antes de actuar, o actuar sin preguntar"
+
+msgctxt "Command"
+msgid "Water ripples on or off"
+msgstr "Ondas del agua sí o no"
+
+msgctxt "Command"
+msgid "Tell me where I left off when I return, on or off"
+msgstr "Decirme dónde me quedé al volver, sí o no"
+
+msgctxt "Command"
+msgid "High contrast on or off"
+msgstr "Alto contraste sí o no"
+
+msgctxt "Command"
+msgid "Narrator on or off"
+msgstr "Narrador sí o no"
+
+msgctxt "Command"
+msgid "Listen for the name of Koi, on or off"
+msgstr "Escuchar el nombre de Koi, sí o no"
+
+msgctxt "Command"
+msgid "Mode: automatic"
+msgstr "Modo: automático"
+
+msgctxt "Command"
+msgid "Mode: conversation"
+msgstr "Modo: conversación"
+
+msgctxt "Command"
+msgid "Mode: agent"
+msgstr "Modo: agente"
+
+msgctxt "Command"
+msgid "Language: English"
+msgstr "Idioma: inglés"
+
+msgctxt "Command"
+msgid "Language: Spanish"
+msgstr "Idioma: español"
+
+msgctxt "Command"
+msgid "Accent: Windows"
+msgstr "Acento: el de Windows"
+
+msgctxt "Command"
+msgid "Accent: teal"
+msgstr "Acento: verde azulado"
+
+msgctxt "Command"
+msgid "Accent: green"
+msgstr "Acento: verde"
+
+msgctxt "Command"
+msgid "Accent: blue"
+msgstr "Acento: azul"
+
+msgctxt "Command"
+msgid "Accent: purple"
+msgstr "Acento: morado"
+
+msgctxt "Command"
+msgid "Accent: gold"
+msgstr "Acento: dorado"
+
+msgctxt "Command"
+msgid "Accent: orange"
+msgstr "Acento: naranja"
+
+msgctxt "Command"
+msgid "Accent: pink"
+msgstr "Acento: rosa"
+
+msgctxt "Command"
+msgid "Accent: custom"
+msgstr "Acento: personalizado"
+
+msgctxt "Command"
+msgid "Open the working folder"
+msgstr "Abrir la carpeta de trabajo"
+
+msgctxt "Command"
+msgid "Change the working folder"
+msgstr "Cambiar la carpeta de trabajo"
+
+msgctxt "Command"
+msgid "Commit or push with git"
+msgstr "Hacer commit o push con git"
+
+msgctxt "Command"
+msgid "Open the data folder"
+msgstr "Abrir la carpeta de datos"
+
+msgctxt "Command"
+msgid "Quit Koi"
+msgstr "Salir de Koi"
+
+msgctxt "Welcome"
+msgid "Where did I leave off?"
+msgstr "¿Dónde me quedé?"
+
+msgctxt "Command"
+msgid "Write a PowerShell command"
+msgstr "Escribe un comando de PowerShell"
+
+msgctxt "Command"
+msgid "Run: {}"
+msgstr "Ejecutar: {}"
+
+msgctxt "Welcome"
+msgid "Welcome back"
+msgstr "Hola de nuevo"
+
+msgctxt "Welcome"
+msgid "Koi is telling you where you left off."
+msgstr "Koi te cuenta dónde te quedaste."
+
+msgctxt "Koi"
+msgid "Hmm…"
+msgstr "Mmm…"
+
+msgctxt "Koi"
+msgid "Your turn"
+msgstr "Te toca"
+
+msgctxt "Koi"
+msgid "Oops…"
+msgstr "Uy…"
+
+msgctxt "Koi"
+msgid "Hey!"
+msgstr "¡Eh!"
+
+msgctxt "Koi"
+msgid "I'm listening"
+msgstr "Te escucho"
+
+msgctxt "Koi"
+msgid "Blub.|Nice water today.|I'm here if you need me.|Had some water today?"
+msgstr "Glup.|Qué buena está el agua.|Aquí estoy si me necesitas.|¿Has bebido agua hoy?"
+
+msgid "English"
+msgstr "Inglés"
+
+msgid "Spanish"
+msgstr "Español"

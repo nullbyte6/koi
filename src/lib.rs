@@ -39,6 +39,7 @@ pub mod system;
 pub mod tools;
 pub mod transcribe;
 pub mod transcript;
+pub mod translation;
 pub mod undo;
 pub mod user_command;
 pub mod voice_server;

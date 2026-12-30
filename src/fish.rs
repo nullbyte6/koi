@@ -12,6 +12,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use koi::look::{self, Look, Swimming};
 use koi::settings::Settings;
 use koi::speech::Speaker;
+use koi::translation::translate;
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
@@ -21,6 +22,9 @@ use crate::{
     AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, LiveState, MiniWindow,
     VoiceMode,
 };
+
+/// What a resting koi says when the user wrote nothing for it, separated by `|`.
+const IDLE_PHRASES: &str = "Blub.|Nice water today.|I'm here if you need me.|Had some water today?";
 
 /// Pause between two frames of the animation.
 pub const FRAME: Duration = Duration::from_millis(33);
@@ -775,18 +779,18 @@ impl Animation {
 
     /// Says what goes with a new mood.
     fn react(&mut self) {
-        let (english, spanish): (&str, &str) = match self.mood {
-            Mood::Thinking => ("Hmm…", "Mmm…"),
-            Mood::Asking => ("Your turn", "Te toca"),
-            Mood::Failing => ("Oops…", "Uy…"),
-            Mood::Reminding => ("Hey!", "¡Eh!"),
-            Mood::Listening => ("I'm listening", "Te escucho"),
+        let english: &str = match self.mood {
+            Mood::Thinking => "Hmm…",
+            Mood::Asking => "Your turn",
+            Mood::Failing => "Oops…",
+            Mood::Reminding => "Hey!",
+            Mood::Listening => "I'm listening",
             Mood::Resting | Mood::Speaking => {
                 self.bubble = None;
                 return;
             }
         };
-        let words: &str = if self.is_spanish() { spanish } else { english };
+        let words: &str = self.translated(english);
         self.say(words.to_string());
     }
 
@@ -813,21 +817,7 @@ impl Animation {
             .filter(|phrase: &&str| !phrase.is_empty())
             .collect();
         if phrases.is_empty() {
-            phrases = if self.is_spanish() {
-                vec![
-                    "Glup.",
-                    "Qué buena está el agua.",
-                    "Aquí estoy si me necesitas.",
-                    "¿Has bebido agua hoy?",
-                ]
-            } else {
-                vec![
-                    "Blub.",
-                    "Nice water today.",
-                    "I'm here if you need me.",
-                    "Had some water today?",
-                ]
-            };
+            phrases = self.translated(IDLE_PHRASES).split('|').collect();
         }
         let index: usize = self.chance.between(0.0, phrases.len() as f32) as usize;
         if let Some(phrase) = phrases.get(index) {
@@ -845,9 +835,9 @@ impl Animation {
             .then_some(Bubble { words, age: 0.0 });
     }
 
-    /// Whether the interface is in Spanish.
-    fn is_spanish(&self) -> bool {
-        self.settings.borrow().language == "es"
+    /// The words of the koi in the language of the interface.
+    fn translated(&self, english: &'static str) -> &'static str {
+        translate(&self.settings.borrow().language, "Koi", english)
     }
 
     /// Whether this frame can be skipped: the window is out of sight, or the koi rests

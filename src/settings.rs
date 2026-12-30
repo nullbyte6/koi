@@ -86,6 +86,15 @@ pub const CUSTOM_ACCENT: &str = "Custom";
 /// Codes of the languages of the interface, in the order they are offered.
 pub const LANGUAGES: [&str; 2] = ["en", "es"];
 
+/// Code of the language at `index` among the offered ones, or of the first if there is none.
+pub fn language_at(index: i32) -> &'static str {
+    usize::try_from(index)
+        .ok()
+        .and_then(|index: usize| LANGUAGES.get(index))
+        .copied()
+        .unwrap_or(LANGUAGES[0])
+}
+
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow

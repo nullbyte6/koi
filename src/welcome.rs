@@ -5,7 +5,9 @@ use std::sync::MutexGuard;
 use std::time::{Duration, SystemTime};
 
 use koi::catch_up;
+use koi::settings::language_at;
 use koi::style::Mode;
+use koi::translation::translate;
 use slint::{ComponentHandle, Timer, TimerMode, Weak};
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
@@ -72,20 +74,14 @@ impl Greeter {
                 return;
             }
         };
-        let spanish: bool = window.global::<Preferences>().get_language_index() == 1;
-        let (question, title, notice): (&str, &str, &str) = if spanish {
-            (
-                "¿Dónde me quedé?",
-                "Hola de nuevo",
-                "Koi te cuenta dónde te quedaste.",
-            )
-        } else {
-            (
-                "Where did I leave off?",
-                "Welcome back",
-                "Koi is telling you where you left off.",
-            )
-        };
+        let language: &str = language_at(window.global::<Preferences>().get_language_index());
+        let question: &str = translate(language, "Welcome", "Where did I leave off?");
+        let title: &str = translate(language, "Welcome", "Welcome back");
+        let notice: &str = translate(
+            language,
+            "Welcome",
+            "Koi is telling you where you left off.",
+        );
 
         chats::clear(window, &self.conversing, &self.workspace);
         push_entry(window, EntryKind::User, question.into());
