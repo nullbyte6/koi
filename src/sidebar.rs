@@ -5,9 +5,11 @@ use std::cell::{RefCell, RefMut};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::MutexGuard;
+use std::sync::{Arc, MutexGuard};
 
+use koi::agent::Agent;
 use koi::look::{MARKINGS, Swimming, TRAIT};
+use koi::models;
 use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -18,7 +20,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak
 
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
-    SliderLimits, Switch, Theme, autostart, chats, display, lock,
+    SliderLimits, Switch, Theme, about, autostart, chats, display, lock,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -63,6 +65,7 @@ impl Sidebar {
         self.conversing
             .agent
             .set_automatic(settings.automatic_permissions);
+        self.conversing.agent.set_models(settings.models());
     }
 
     /// Writes the preferences into the controls and colors the window with the accent.
@@ -72,6 +75,8 @@ impl Sidebar {
             .voices
             .iter()
             .position(|voice: &String| *voice == settings.voice);
+        about::show_models(window, &settings.models());
+        show_model_choices(&preferences, settings);
         preferences.set_voice_index(voice_index.map_or(-1, |index: usize| index as i32));
         preferences.set_volume(settings.volume);
         show_language(window, &settings.language);
@@ -201,6 +206,96 @@ fn show_language(window: &AppWindow, language: &str) {
     if let Err(error) = slint::select_bundled_translation(LANGUAGES[index]) {
         window.set_error_text(format!("Could not change the language: {error}").into());
     }
+}
+
+/// Marks the chosen models in their lists, adding to them one that is not installed.
+fn show_model_choices(preferences: &Preferences<'_>, settings: &Settings) {
+    let mut names: Vec<SharedString> = preferences.get_installed_models().iter().collect();
+    for chosen in [&settings.conversation_model, &settings.agent_model] {
+        if !names.iter().any(|name: &SharedString| name == chosen) {
+            names.push(chosen.into());
+        }
+    }
+    let index_of = |chosen: &str| -> i32 {
+        names
+            .iter()
+            .position(|name: &SharedString| name == chosen)
+            .map_or(-1, |index: usize| index as i32)
+    };
+    let conversation: i32 = index_of(&settings.conversation_model);
+    let agent: i32 = index_of(&settings.agent_model);
+    preferences.set_models(ModelRc::new(VecModel::from(names)));
+    preferences.set_conversation_model_index(conversation);
+    preferences.set_agent_model_index(agent);
+}
+
+/// Asks Ollama for its models when the settings show, and keeps the chosen ones marked.
+fn connect_models(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_refresh_models(move || {
+        let handle: Weak<AppWindow> = handle.clone();
+        let agent: Arc<Agent> = shared.conversing.agent.clone();
+        shared.conversing.runtime.spawn(async move {
+            if agent.start_server().await.is_err() {
+                return;
+            }
+            let Ok(installed) = models::installed().await else {
+                return;
+            };
+            let _ = handle.upgrade_in_event_loop(move |window: AppWindow| {
+                let names: Vec<SharedString> =
+                    installed.into_iter().map(SharedString::from).collect();
+                let preferences: Preferences<'_> = window.global::<Preferences>();
+                preferences.set_installed_models(ModelRc::new(VecModel::from(names)));
+                preferences.invoke_models_listed();
+            });
+        });
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_models_listed(move || {
+        if let Some(window) = handle.upgrade() {
+            show_model_choices(&window.global::<Preferences>(), &shared.settings.borrow());
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_choose_conversation_model(move |index: i32| {
+        if let Some(window) = handle.upgrade()
+            && let Some(model) = listed_model(&window, index)
+        {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.conversation_model = model
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_choose_agent_model(move |index: i32| {
+        if let Some(window) = handle.upgrade()
+            && let Some(model) = listed_model(&window, index)
+        {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.agent_model = model
+            });
+        }
+    });
+}
+
+/// Name of the model at a position of the list offered.
+fn listed_model(window: &AppWindow, index: i32) -> Option<String> {
+    let index: usize = usize::try_from(index).ok()?;
+    window
+        .global::<Preferences>()
+        .get_models()
+        .row_data(index)
+        .map(String::from)
 }
 
 /// Removes a folder and its content, if it exists.
@@ -333,6 +428,7 @@ pub fn connect(
     });
 
     connect_choices(window, &sidebar);
+    connect_models(window, &sidebar);
     connect_koi(window, &sidebar);
     connect_commands(window, &sidebar);
 

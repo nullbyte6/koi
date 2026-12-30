@@ -15,7 +15,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 
 ## Features
 
-- **Local models** for conversation and tools.
+- **Local models** for conversation and tools, chosen in the settings among those installed.
 - **Readable replies:** formatted text, and code highlighted in boxes with a button to copy it, maths formulas,
   flowcharts and charts drawn in place, with sliders that move and animate functions.
 - **Attachments:** drop files and pictures on the window, or paste them with `Ctrl + V`.

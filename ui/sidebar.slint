@@ -68,6 +68,15 @@ export global Preferences {
     in property <int> tone-index;
     in property <int> length-index;
     in property <int> mode-index;
+    in-out property <[string]> installed-models;
+    in property <[string]> models;
+    in property <int> conversation-model-index;
+    in property <int> agent-model-index;
+
+    callback refresh-models();
+    callback models-listed();
+    callback choose-conversation-model(int);
+    callback choose-agent-model(int);
 
     callback choose-personality(int);
     callback choose-tone(int);
@@ -336,6 +345,24 @@ component GeneralSettings inherits VerticalLayout {
         selected: Preferences.language-index;
         chosen(index) => {
             Preferences.choose-language(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Conversation model");
+        options: Preferences.models;
+        selected: Preferences.conversation-model-index;
+        chosen(index) => {
+            Preferences.choose-conversation-model(index);
+        }
+    }
+
+    NamedDropdown {
+        label: @tr("Agent model");
+        options: Preferences.models;
+        selected: Preferences.agent-model-index;
+        chosen(index) => {
+            Preferences.choose-agent-model(index);
         }
     }
 
@@ -750,6 +777,10 @@ component AccessibilitySettings inherits VerticalLayout {
 /// The settings, grouped by what they change, the most used first.
 component SettingsPage inherits VerticalLayout {
     spacing: 24px;
+
+    init => {
+        Preferences.refresh-models();
+    }
 
     GeneralSettings { }
 

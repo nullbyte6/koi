@@ -2,7 +2,8 @@
 
 use std::path::Path;
 
-use koi::agent::{AGENT_MODEL, CONTEXT_TOKENS, CONVERSATION_MODEL};
+use koi::agent::CONTEXT_TOKENS;
+use koi::models::Models;
 use koi::system;
 use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
 use tokio::runtime::Handle;
@@ -19,6 +20,27 @@ fn version() -> String {
     format!("v{year}.{month:0>2}")
 }
 
+/// Name of the fact that tells the model that chats.
+const CONVERSATION_FACT: &str = "Conversation model";
+
+/// Name of the fact that tells the model that uses the tools.
+const AGENT_FACT: &str = "Agent model";
+
+/// Puts the models in use among the facts of the application.
+pub fn show_models(window: &AppWindow, models: &Models) {
+    let facts: ModelRc<Fact> = window.global::<AboutKoi>().get_application();
+    for row in 0..facts.row_count() {
+        let Some(shown) = facts.row_data(row) else {
+            continue;
+        };
+        if shown.name == CONVERSATION_FACT {
+            facts.set_row_data(row, fact(CONVERSATION_FACT, &models.conversation));
+        } else if shown.name == AGENT_FACT {
+            facts.set_row_data(row, fact(AGENT_FACT, &models.agent));
+        }
+    }
+}
+
 /// Fills the facts of the application and reads those of the computer on first request.
 pub fn connect(
     window: &AppWindow,
@@ -26,6 +48,7 @@ pub fn connect(
     model_path: &Path,
     data: &Path,
     workspace: &Path,
+    models: &Models,
 ) {
     let whisper: String = model_path
         .file_stem()
@@ -35,8 +58,8 @@ pub fn connect(
     let application: Vec<Fact> = vec![
         fact("Koi version", &version()),
         fact("License", "GNU GPL v3"),
-        fact("Conversation model", CONVERSATION_MODEL),
-        fact("Agent model", AGENT_MODEL),
+        fact(CONVERSATION_FACT, &models.conversation),
+        fact(AGENT_FACT, &models.agent),
         fact("Context window", &format!("{CONTEXT_TOKENS} tokens")),
         fact("Speech to text", &format!("Whisper ({whisper})")),
         fact("Voice model", VOICE_MODEL),

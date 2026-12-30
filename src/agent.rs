@@ -1,5 +1,6 @@
 //! Agent loop: asks the model, applies the permission rules and runs its tools.
 
+use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -20,18 +21,13 @@ use crate::audit::AuditLog;
 use crate::changes::{FileChange, Journal};
 use crate::chat::{ConfirmationRequest, QuestionRequest, ReplyEvent};
 use crate::media::Screen;
+use crate::models::{self, Models};
 use crate::permissions::{Verdict, evaluate};
 use crate::question::{self, Question};
 use crate::server::OllamaServer;
 use crate::sql;
 use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
-
-/// Small model that chats and titles the chats.
-pub const CONVERSATION_MODEL: &str = "qwen3.5:4b";
-
-/// Large model that uses the tools and works through several steps.
-pub const AGENT_MODEL: &str = "qwen3.5:9b";
 
 /// Tool that only the small model has, to pass a demanding request to the large one.
 const HAND_OVER_TOOL: &str = "use_agent_mode";
@@ -93,6 +89,7 @@ pub struct Agent {
     environment: Environment,
     audit: AuditLog,
     server: OllamaServer,
+    models: RwLock<Models>,
     tainted: AtomicBool,
     automatic: AtomicBool,
     journal: Mutex<Journal>,
@@ -105,10 +102,24 @@ impl Agent {
             environment,
             audit,
             server: OllamaServer::default(),
+            models: RwLock::default(),
             tainted: AtomicBool::new(false),
             automatic: AtomicBool::new(false),
             journal: Mutex::default(),
         }
+    }
+
+    /// Changes the models that answer, from the next request on.
+    pub fn set_models(&self, models: Models) {
+        *self.models.write().unwrap_or_else(PoisonError::into_inner) = models;
+    }
+
+    /// The models that answer now.
+    fn models(&self) -> Models {
+        self.models
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// Starts the model server if it is not running yet.
@@ -122,12 +133,13 @@ impl Agent {
         if self.start_server().await.is_err() {
             return;
         }
-        let model: &str = if mode == Mode::Agent {
-            AGENT_MODEL
+        let models: Models = self.models();
+        let model: String = if mode == Mode::Agent {
+            models.agent
         } else {
-            CONVERSATION_MODEL
+            models.conversation
         };
-        let request: ChatMessageRequest = ChatMessageRequest::new(model.to_string(), Vec::new())
+        let request: ChatMessageRequest = ChatMessageRequest::new(model, Vec::new())
             .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
             .think(false);
         let _ = Ollama::default().send_chat_messages(request).await;
@@ -206,7 +218,7 @@ impl Agent {
             ChatMessage::user(request.to_string()),
         ];
         let request: ChatMessageRequest =
-            ChatMessageRequest::new(CONVERSATION_MODEL.to_string(), messages)
+            ChatMessageRequest::new(self.models().conversation, messages)
                 .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
                 .think(false);
         let response: ChatMessageResponse = Ollama::default()
@@ -263,11 +275,20 @@ impl Agent {
         on_event: &impl Fn(ReplyEvent),
     ) -> Result<(), String> {
         self.start_server().await?;
+        let models: Models = self.models();
+        let thinks: bool = models::can_think(&models.agent).await;
         let mut role: Role = Role::first(mode);
         let mut queried: bool = false;
         for _ in 0..MAX_STEPS {
-            let answer: ChatMessage =
-                request_answer(role, messages.clone(), calculation, on_event).await?;
+            let answer: ChatMessage = request_answer(
+                role,
+                &models,
+                thinks,
+                messages.clone(),
+                calculation,
+                on_event,
+            )
+            .await?;
             if answer.tool_calls.is_empty() {
                 if !queried {
                     show_real_result(&answer.content, on_event).await;
@@ -293,8 +314,15 @@ impl Agent {
             }
         }
         messages.push(ChatMessage::user(LAST_STEP_NOTE.to_string()));
-        let answer: ChatMessage =
-            request_answer(Role::Closer, messages, calculation, on_event).await?;
+        let answer: ChatMessage = request_answer(
+            Role::Closer,
+            &models,
+            thinks,
+            messages,
+            calculation,
+            on_event,
+        )
+        .await?;
         if !queried {
             show_real_result(&answer.content, on_event).await;
         }
@@ -503,10 +531,10 @@ impl Role {
     }
 
     /// Model that plays it.
-    fn model(self) -> &'static str {
+    fn model(self, models: &Models) -> &str {
         match self {
-            Self::Router | Self::Talker => CONVERSATION_MODEL,
-            Self::Agent | Self::Closer => AGENT_MODEL,
+            Self::Router | Self::Talker => &models.conversation,
+            Self::Agent | Self::Closer => &models.agent,
         }
     }
 
@@ -538,6 +566,8 @@ impl Role {
 /// Sends one request and collects the streamed answer, including its tool calls.
 async fn request_answer(
     role: Role,
+    models: &Models,
+    thinks: bool,
     mut messages: Vec<ChatMessage>,
     calculation: bool,
     on_event: &impl Fn(ReplyEvent),
@@ -554,10 +584,11 @@ async fn request_answer(
     if calculation && role.thinks() {
         options = options.temperature(CALCULATION_TEMPERATURE);
     }
-    let request: ChatMessageRequest = ChatMessageRequest::new(role.model().to_string(), messages)
-        .options(options)
-        .tools(role.tools())
-        .think(role.thinks());
+    let request: ChatMessageRequest =
+        ChatMessageRequest::new(role.model(models).to_string(), messages)
+            .options(options)
+            .tools(role.tools())
+            .think(role.thinks() && thinks);
 
     let response: OllamaResult<ChatMessageResponseStream> =
         Ollama::default().send_chat_messages_stream(request).await;

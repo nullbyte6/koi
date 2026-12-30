@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::look::Look;
+use crate::models::{DEFAULT_AGENT_MODEL, DEFAULT_CONVERSATION_MODEL, Models};
 use crate::slider::SliderRange;
 use crate::style::{Length, Mode, Personality, Style, Tone};
 use crate::user_command::UserCommand;
@@ -112,6 +113,8 @@ pub struct Settings {
     pub mode: Mode,
     pub automatic_permissions: bool,
     pub instructions: String,
+    pub conversation_model: String,
+    pub agent_model: String,
     pub koi: Look,
     pub commands: Vec<UserCommand>,
 }
@@ -139,6 +142,8 @@ impl Default for Settings {
             mode: Mode::default(),
             automatic_permissions: false,
             instructions: String::new(),
+            conversation_model: DEFAULT_CONVERSATION_MODEL.to_string(),
+            agent_model: DEFAULT_AGENT_MODEL.to_string(),
             koi: Look::default(),
             commands: Vec::new(),
         }
@@ -158,6 +163,14 @@ impl Settings {
             gain: GAIN.snap(settings.gain),
             koi: settings.koi.snapped(),
             ..settings
+        }
+    }
+
+    /// Models that answer.
+    pub fn models(&self) -> Models {
+        Models {
+            conversation: self.conversation_model.clone(),
+            agent: self.agent_model.clone(),
         }
     }
 

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add choosing the conversation model and the agent model in the settings, among the
+  installed ones that can use tools.
 - Fix Koi reasoning in circles when asked to delete a file, with a tool that deletes it and
   keeps a copy to undo it.
 - Update the indicator of a reply on its way to leave out the text of the reasoning.

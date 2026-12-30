@@ -238,6 +238,12 @@ msgstr "Aún no hay chats"
 msgid "Delete chat"
 msgstr "Borrar chat"
 
+msgid "Conversation model"
+msgstr "Modelo de conversación"
+
+msgid "Agent model"
+msgstr "Modelo agente"
+
 msgid "Deleted: {}"
 msgstr "Borrado: {}"
 

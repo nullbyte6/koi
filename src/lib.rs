@@ -22,6 +22,7 @@ pub mod look;
 pub mod markdown;
 pub mod math;
 pub mod media;
+pub mod models;
 pub mod permissions;
 pub mod player;
 pub mod question;

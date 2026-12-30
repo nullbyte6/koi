@@ -281,6 +281,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     conversation.set_style(settings.style());
     conversation.set_instructions(&settings.instructions);
     agent.set_automatic(settings.automatic_permissions);
+    agent.set_models(settings.models());
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
         conversation,
         turn: 0,
@@ -330,6 +331,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &model_path,
         &data,
         &workspace,
+        &settings.borrow().models(),
     );
     memories::connect(&window, conversing.clone(), workspace.clone());
     chats::connect(&window, conversing.clone(), workspace.clone());
