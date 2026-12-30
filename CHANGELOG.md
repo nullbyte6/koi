@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Fix the delay of the player controls in showing what was pressed.
 - Add a button that summarizes the chat when its context is running low.
 - Fix silent empty replies and long tool results overflowing a small context.
 - Add summarizing the earlier messages of a chat when it nears the context size.
