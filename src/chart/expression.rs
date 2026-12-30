@@ -1,10 +1,26 @@
-//! Reads a formula of `x`, such as `2x^2 - sin(x)`, and computes it.
+//! Reads a formula, either of `x`, such as `2x^2 - sin(x)`, or of named values, such as
+//! `bill / people`, and computes it.
 
 /// Deepest nesting a formula may have.
 const DEPTH: usize = 32;
 
 /// A function of one number that a formula may call, such as `sin`.
 type Mathematical = fn(f64) -> f64;
+
+/// Functions that a formula may call, those whose name starts like another one first.
+const FUNCTIONS: [(&str, Mathematical); 11] = [
+    ("sqrt", f64::sqrt),
+    ("asin", f64::asin),
+    ("acos", f64::acos),
+    ("atan", f64::atan),
+    ("sin", f64::sin),
+    ("cos", f64::cos),
+    ("tan", f64::tan),
+    ("abs", f64::abs),
+    ("exp", f64::exp),
+    ("log", f64::log10),
+    ("ln", f64::ln),
+];
 
 /// Letters that are taken as parameters when a formula uses them.
 const PARAMETER_LETTERS: &str = "abckmnt";
@@ -33,6 +49,18 @@ impl Expression {
     /// The formula written in `text`, or none if it cannot be read. `parameters` are the
     /// letters known to stand for one, and those the formula adds are appended to them.
     pub fn parse(text: &str, parameters: &mut Vec<String>) -> Option<Self> {
+        Self::read(text, parameters, false)
+    }
+
+    /// The formula written in `text` over the values called `names`, or none if it cannot be
+    /// read or uses any other name. A parameter is the position of its name.
+    pub fn parse_named(text: &str, names: &[String]) -> Option<Self> {
+        Self::read(text, &mut names.to_vec(), true)
+    }
+
+    /// Reads a whole formula. With `whole_names` a name is a word among the parameters,
+    /// else `x` and the parameters are single letters.
+    fn read(text: &str, parameters: &mut Vec<String>, whole_names: bool) -> Option<Self> {
         let text: String = text
             .replace('²', "^2")
             .replace('³', "^3")
@@ -46,6 +74,7 @@ impl Expression {
             characters: text.chars().filter(|next: &char| *next != ' ').collect(),
             position: 0,
             depth: 0,
+            whole_names,
         };
         let expression: Self = reader.sum()?;
         (reader.position == reader.characters.len()).then_some(expression)
@@ -80,6 +109,7 @@ struct Reader<'a> {
     characters: Vec<char>,
     position: usize,
     depth: usize,
+    whole_names: bool,
 }
 
 impl Reader<'_> {
@@ -191,35 +221,59 @@ impl Reader<'_> {
 
     /// The variable, a constant, a function with its argument or a parameter.
     fn named(&mut self) -> Option<Expression> {
+        if self.whole_names {
+            return self.whole_name();
+        }
         if self.word("x") {
             return Some(Expression::Variable);
         }
         if self.word("pi") {
             return Some(Expression::Number(std::f64::consts::PI));
         }
-        let functions: [(&str, Mathematical); 11] = [
-            ("sqrt", f64::sqrt),
-            ("asin", f64::asin),
-            ("acos", f64::acos),
-            ("atan", f64::atan),
-            ("sin", f64::sin),
-            ("cos", f64::cos),
-            ("tan", f64::tan),
-            ("abs", f64::abs),
-            ("exp", f64::exp),
-            ("log", f64::log10),
-            ("ln", f64::ln),
-        ];
-        for (name, function) in functions {
+        for (name, function) in FUNCTIONS {
             if self.word(name) {
-                let argument: Expression = self.value()?;
-                return Some(Expression::Function(function, Box::new(argument)));
+                return self.call(function);
             }
         }
         if self.word("e") {
             return Some(Expression::Number(std::f64::consts::E));
         }
         self.parameter()
+    }
+
+    /// A whole word that names a value, a function or a constant.
+    fn whole_name(&mut self) -> Option<Expression> {
+        let start: usize = self.position;
+        while self
+            .next()
+            .is_some_and(|next: char| next.is_alphanumeric() || next == '_')
+        {
+            self.position += 1;
+        }
+        let word: String = self.characters[start..self.position].iter().collect();
+        if let Some(index) = self
+            .parameters
+            .iter()
+            .position(|name: &String| *name == word)
+        {
+            return Some(Expression::Parameter(index));
+        }
+        match word.as_str() {
+            "pi" => Some(Expression::Number(std::f64::consts::PI)),
+            "e" => Some(Expression::Number(std::f64::consts::E)),
+            _ => {
+                let (_, function): (&str, Mathematical) = FUNCTIONS
+                    .into_iter()
+                    .find(|(name, _): &(&str, Mathematical)| *name == word)?;
+                self.call(function)
+            }
+        }
+    }
+
+    /// The function applied to the value that comes next.
+    fn call(&mut self, function: Mathematical) -> Option<Expression> {
+        let argument: Expression = self.value()?;
+        Some(Expression::Function(function, Box::new(argument)))
     }
 
     /// The parameter that comes next, which is added to the known ones if it is new.

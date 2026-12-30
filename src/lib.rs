@@ -14,6 +14,7 @@ pub mod choices;
 pub mod disk;
 pub mod flowchart;
 pub mod folder;
+pub mod form;
 pub mod git;
 pub mod highlight;
 pub mod launch;

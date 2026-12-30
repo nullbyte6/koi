@@ -6,7 +6,7 @@
 //! line per function, whose range is `x: -5..5`. A line such as `a: -3..3` gives the
 //! functions a parameter that the user moves.
 
-mod expression;
+pub(crate) mod expression;
 mod layout;
 mod parse;
 
