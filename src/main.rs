@@ -789,7 +789,7 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     if let Some(started) = session.turn_started.take() {
         reply_stamp::stamp(window, started, &session.keeper.agent.take_changes());
     }
-    window.set_retryable(session.conversation.can_retry());
+    retry::offer(window, &session.conversation);
     session.keeper.keep(
         window,
         &mut session.chat,

@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add editing the latest message, which returns to the prompt box with its attachments.
 - Add undoing the deletion of a chat from the history.
 - Add reading public web pages, asking first once Koi has read external content.
 - Add editing part of a file without rewriting all of it.

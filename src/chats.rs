@@ -13,6 +13,7 @@ use tokio::runtime::Handle;
 
 use crate::attach;
 use crate::change_card;
+use crate::retry;
 use crate::{
     AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen,
     show_context, thumbnail,
@@ -270,11 +271,11 @@ impl History {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.chat = Some(id);
         session.conversation.resume(transcript.messages);
-        window.set_retryable(session.conversation.can_retry());
         session.context_tokens = transcript.context_tokens;
         show_context(window, transcript.context_tokens);
         self.conversing.agent.set_tainted(transcript.tainted);
         show(window, &transcript.lines);
+        retry::offer(window, &session.conversation);
         window
             .global::<Chats>()
             .set_current(i32::try_from(id).unwrap_or(-1));

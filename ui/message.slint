@@ -291,6 +291,7 @@ export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
     in property <length> column-width;
     in property <bool> retryable;
+    in property <bool> editable;
     in property <bool> streaming;
     in property <bool> reading;
     in property <float> reading-progress;
@@ -298,28 +299,56 @@ export component Message inherits VerticalLayout {
     callback retry();
     callback rate(int);
     callback read-aloud();
+    callback edit();
 
-    if root.entry.kind == EntryKind.user: VerticalLayout {
-        spacing: 6px;
+    if root.entry.kind == EntryKind.user: sent := TouchArea {
+        height: parts.preferred-height;
 
-        if root.entry.pictures.length > 0: HorizontalLayout {
-            alignment: end;
+        parts := VerticalLayout {
+            spacing: 6px;
 
-            PictureGrid {
-                pictures: root.entry.pictures;
-                widest: root.column-width * 0.75;
+            if root.entry.pictures.length > 0: HorizontalLayout {
+                alignment: end;
+
+                PictureGrid {
+                    pictures: root.entry.pictures;
+                    widest: root.column-width * 0.75;
+                }
             }
-        }
 
-        if root.entry.content != "": HorizontalLayout {
-            alignment: end;
+            if root.entry.content != "": HorizontalLayout {
+                alignment: end;
 
-            Bubble {
-                content: root.entry.content;
-                widest: root.column-width * 0.75;
-                text-color: Theme.accent-foreground;
-                background: Theme.accent;
-                border-bottom-right-radius: 6px;
+                Bubble {
+                    content: root.entry.content;
+                    widest: root.column-width * 0.75;
+                    text-color: Theme.accent-foreground;
+                    background: Theme.accent;
+                    border-bottom-right-radius: 6px;
+                }
+            }
+
+            if root.editable: HorizontalLayout {
+                alignment: end;
+
+                IconButton {
+                    visible: sent.has-hover;
+                    label: @tr("Edit message");
+                    zoom: 0.8;
+                    clicked => {
+                        root.edit();
+                    }
+
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        width: 15px;
+                        height: 15px;
+                        commands: "M 4 20 L 4 16 L 16 4 L 20 8 L 8 20 Z M 14 6 L 18 10";
+                        color: Theme.gray;
+                        stroke-width: 1.5px;
+                    }
+                }
             }
         }
     }

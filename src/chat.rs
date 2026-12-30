@@ -58,6 +58,13 @@ pub struct Retry {
     pub answered: usize,
 }
 
+/// A turn removed from the chat so that its prompt can be changed and sent again.
+pub struct TakenBack {
+    pub prompt: String,
+    pub pictures: Vec<Image>,
+    pub answered: usize,
+}
+
 /// Progress of a reply that is being generated.
 pub enum ReplyEvent {
     Chunk(String),
@@ -290,14 +297,37 @@ impl Conversation {
         self.last_turn_start().is_some()
     }
 
+    /// Number of questions that the user answered during the latest turn.
+    pub fn answered_questions(&self) -> usize {
+        self.last_turn_start().map_or(0, |start: usize| {
+            self.history[start..]
+                .iter()
+                .filter(|message: &&ChatMessage| {
+                    message.tool_name.as_deref() == Some(question::TOOL)
+                })
+                .count()
+        })
+    }
+
+    /// Removes the latest turn and returns what the user sent in it. What its tools did
+    /// stays done.
+    pub fn take_back(&mut self) -> Option<TakenBack> {
+        let start: usize = self.last_turn_start()?;
+        let answered: usize = self.answered_questions();
+        let message: ChatMessage = self.history.drain(start..).next()?;
+        self.pending_reply.clear();
+        Some(TakenBack {
+            prompt: prompt_of(&message.content).to_string(),
+            pictures: message.images.unwrap_or_default(),
+            answered,
+        })
+    }
+
     /// Forgets the reply of the latest turn and returns what is needed to ask for it again,
     /// with the number of questions that the user had answered in it.
     pub fn retry(&mut self) -> Option<Retry> {
         let start: usize = self.last_turn_start()?;
-        let answered: usize = self.history[start..]
-            .iter()
-            .filter(|message: &&ChatMessage| message.tool_name.as_deref() == Some(question::TOOL))
-            .count();
+        let answered: usize = self.answered_questions();
         self.history.truncate(start + 1);
         self.pending_reply.clear();
         let prompt: String = prompt_of(&self.history[start].content).to_string();

@@ -86,6 +86,57 @@ pub fn compose(prompt: &str, attachments: Vec<Attachment>) -> (String, Vec<Image
     (text, pictures)
 }
 
+/// Splits a composed message back into the prompt and its attachments, so that it can be
+/// edited. `pictures` are those that travelled with it, in the same order.
+pub fn decompose(message: &str, pictures: Vec<Image>) -> (String, Vec<Attachment>) {
+    let file_start: String = format!("\n\n{FILE_HEADING}");
+    let picture_start: String = format!("\n\n{PICTURE_HEADING}");
+    let next_start = |text: &str| -> Option<usize> {
+        [text.find(&file_start), text.find(&picture_start)]
+            .into_iter()
+            .flatten()
+            .min()
+    };
+    let Some(first) = next_start(message) else {
+        return (message.to_string(), Vec::new());
+    };
+
+    let mut pictures: std::vec::IntoIter<Image> = pictures.into_iter();
+    let mut attachments: Vec<Attachment> = Vec::new();
+    let mut rest: &str = &message[first..];
+    while !rest.is_empty() {
+        let end: usize = next_start(&rest[2..]).map_or(rest.len(), |end: usize| end + 2);
+        let block: &str = &rest[2..end];
+        rest = &rest[end..];
+        if let Some(path) = block.strip_prefix(PICTURE_HEADING) {
+            if let Some(picture) = pictures.next() {
+                attachments.push(restored(path, Content::Picture(picture)));
+            }
+        } else if let Some((path, fenced)) = block
+            .strip_prefix(FILE_HEADING)
+            .and_then(|file: &str| file.split_once(":\n```\n"))
+        {
+            let content: &str = fenced.strip_suffix("\n```").unwrap_or(fenced);
+            attachments.push(restored(path, Content::Text(content.to_string())));
+        }
+    }
+    (message[..first].to_string(), attachments)
+}
+
+/// An attachment rebuilt from what a message kept of it.
+fn restored(path: &str, content: Content) -> Attachment {
+    let name: String = Path::new(path)
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    Attachment {
+        name,
+        path: path.to_string(),
+        content,
+    }
+}
+
 /// A composed message with the names of its files in place of what they hold.
 pub fn without_contents(message: &str) -> String {
     let Some((prompt, files)) = message.split_once(&format!("\n\n{FILE_HEADING}")) else {
