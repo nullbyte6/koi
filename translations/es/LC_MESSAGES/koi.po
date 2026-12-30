@@ -545,9 +545,6 @@ msgstr "Reproducir"
 msgid "Pause"
 msgstr "Pausar"
 
-msgid "Close the player"
-msgstr "Cerrar el reproductor"
-
 msgid "Next track"
 msgstr "Pista siguiente"
 

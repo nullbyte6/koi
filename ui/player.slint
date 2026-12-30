@@ -1,16 +1,15 @@
-//! Player of the song or video that Windows is playing: a panel at one side of the window
-//! and, where it does not fit, a strip.
+//! Player of the song that Spotify is playing: a card that comes up from behind the prompt
+//! box, whose cover, names and buttons can be moved and resized while arranging.
 
 import { Icon, IconButton } from "icons.slint";
-import { DragHandle, Desk, Widget } from "desk.slint";
+import { Desk, Widget } from "desk.slint";
 import { Theme } from "theme.slint";
 
-/// The track of the current player. Without a title nothing is playing.
+/// The track of the player. Without a title nothing is playing.
 export struct NowPlaying {
     source: string,
     title: string,
     artist: string,
-    album: string,
     cover: image,
     playing: bool,
     progress: float,
@@ -24,7 +23,6 @@ export struct NowPlaying {
 /// What is playing and what the user asks of the player.
 export global Playback {
     in property <NowPlaying> track;
-    in-out property <bool> dismissed;
 
     callback toggle();
     callback previous();
@@ -35,6 +33,7 @@ export global Playback {
 /// Button that plays or pauses.
 component PlayButton inherits IconButton {
     filled: true;
+    border-radius: self.width / 2;
     label: Playback.track.playing ? @tr("Pause") : @tr("Play");
     clicked => {
         Playback.toggle();
@@ -50,26 +49,12 @@ component PlayButton inherits IconButton {
     }
 }
 
-/// Button that hides the player until the next track.
-component CloseButton inherits IconButton {
-    label: @tr("Close the player");
-    clicked => {
-        Playback.dismissed = true;
-    }
-
-    Icon {
-        width: 14px * root.zoom;
-        height: 14px * root.zoom;
-        commands: "M 0 0 M 24 24 M 6 6 L 18 18 M 18 6 L 6 18";
-        color: Theme.gray;
-    }
-}
-
 /// Button that goes to the previous or the next track, dimmed when the player cannot.
 component SkipButton inherits IconButton {
     in property <bool> forward;
     in property <bool> usable;
 
+    border-radius: self.width / 2;
     opacity: root.usable ? 1 : 0.35;
     label: root.forward ? @tr("Next track") : @tr("Previous track");
     clicked => {
@@ -91,58 +76,108 @@ component SkipButton inherits IconButton {
     }
 }
 
-/// Line of text of the panel, centered and cut short when it does not fit.
-component Line inherits Text {
-    in property <float> zoom: 1;
+/// One piece of the card, placed by the layout. While arranging it is dragged, and resized
+/// with the wheel. `from-left` places its left edge instead of its center.
+component Piece inherits Rectangle {
+    in property <int> index;
+    in property <length> card-width;
+    in property <float> card-zoom;
+    in property <bool> from-left;
 
-    horizontal-alignment: center;
-    overflow: elide;
-    font-size: 12px * root.zoom;
+    property <length> moved-x;
+    property <length> moved-y;
+    property <length> anchor-x: Desk.player-pieces[root.index].x * root.card-width
+        + root.moved-x;
+    property <length> center-y: Desk.player-pieces[root.index].y * 1px * root.card-zoom
+        + root.moved-y;
+
+    x: root.anchor-x - (root.from-left ? 0px : self.width / 2);
+    y: root.center-y - self.height / 2;
+
+    @children
+
+    if Desk.arranging: TouchArea {
+        mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+        moved => {
+            root.moved-x += self.mouse-x - self.pressed-x;
+            root.moved-y += self.mouse-y - self.pressed-y;
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up) {
+                Desk.move-piece(root.index, root.anchor-x / root.card-width,
+                    root.center-y / (1px * root.card-zoom));
+            }
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                root.moved-x = 0px;
+                root.moved-y = 0px;
+            }
+        }
+        scroll-event(event) => {
+            if (event.delta-y != 0px && !self.pressed) {
+                Desk.resize-piece(root.index, event.delta-y > 0px ? 1 : -1);
+            }
+            accept
+        }
+
+        Rectangle {
+            border-width: 1px;
+            border-color: Theme.accent;
+            border-radius: 8px;
+        }
+    }
 }
 
-/// Cover, names, progress and controls of the track, draggable while arranging.
-export component PlayerPanel inherits Rectangle {
+/// The card with the cover, the names, the progress and the buttons. Its lowest part,
+/// below `shown-height`, is meant to stay behind the prompt box.
+export component PlayerCard inherits Rectangle {
     property <float> zoom: Desk.player.zoom;
-    property <bool> wide: Playback.track.cover.width > Playback.track.cover.height * 1.3;
+    property <float> cover-zoom: root.zoom * Desk.player-pieces[0].zoom;
+    property <float> info-zoom: root.zoom * Desk.player-pieces[1].zoom;
+    property <length> info-left: Desk.player-pieces[1].x * root.width;
+    property <length> info-room: Desk.player-pieces[2].x * root.width - root.info-left
+        - 29px * root.zoom;
 
-    width: 212px * root.zoom;
-    height: content.preferred-height;
+    out property <length> shown-height: 68px * root.zoom;
+
+    height: 84px * root.zoom;
     background: Theme.surface;
-    border-radius: 12px;
+    border-radius: 14px;
     border-width: 1px;
     border-color: Theme.border;
     opacity: Desk.player.enabled ? 1 : 0.35;
 
-    TouchArea { }
-
-    content := VerticalLayout {
-        padding: 12px * root.zoom;
-        spacing: 6px * root.zoom;
-
-        HorizontalLayout {
-            Text {
-                horizontal-stretch: 1;
-                text: Playback.track.source;
-                color: Theme.gray;
-                font-size: 12px * root.zoom;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-
-            CloseButton {
-                zoom: root.zoom * 0.7;
+    TouchArea {
+        clicked => {
+            if (Desk.arranging) {
+                Desk.toggle(Widget.player);
             }
         }
+        scroll-event(event) => {
+            if (!Desk.arranging) {
+                return reject;
+            }
+            if (event.delta-y != 0px) {
+                Desk.resize(Widget.player, event.delta-y > 0px ? 1 : -1);
+            }
+            return accept;
+        }
+    }
+
+    Piece {
+        index: 0;
+        card-width: root.width;
+        card-zoom: root.zoom;
+        width: 52px * root.cover-zoom;
+        height: self.width;
 
         Rectangle {
-            height: (root.width - 24px * root.zoom) * (root.wide ? 9 / 16 : 1);
             border-radius: 8px;
             clip: true;
             background: Theme.background;
 
             if Playback.track.cover.width == 0: Icon {
-                width: 32px * root.zoom;
-                height: 32px * root.zoom;
+                width: 22px * root.cover-zoom;
+                height: self.width;
                 commands: "M 9 18 L 9 5 L 19 3 L 19 16 M 9 18 C 9 22 3 22 3 18 C 3 15 9 15 9 18 M 19 16 C 19 20 13 20 13 16 C 13 13 19 13 19 16";
                 color: Theme.gray;
                 stroke-width: 1.5px;
@@ -152,137 +187,105 @@ export component PlayerPanel inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 source: Playback.track.cover;
-                image-fit: contain;
+                image-fit: cover;
             }
         }
+    }
 
-        Line {
-            zoom: root.zoom;
-            text: Playback.track.title;
-            font-size: 14px * root.zoom;
-            font-weight: 600;
-            wrap: word-wrap;
-        }
+    Piece {
+        index: 1;
+        card-width: root.width;
+        card-zoom: root.zoom;
+        from-left: true;
+        width: max(80px, min(root.width - root.info-left - 8px,
+            root.info-room > 0px ? root.info-room : 170px));
+        height: 48px * root.info-zoom;
 
-        if Playback.track.artist != "": Line {
-            zoom: root.zoom;
-            text: Playback.track.artist;
-        }
+        VerticalLayout {
+            alignment: center;
 
-        if Playback.track.album != "": Line {
-            zoom: root.zoom;
-            text: Playback.track.album;
-            color: Theme.gray;
-        }
+            Text {
+                text: Playback.track.title;
+                font-size: 13px * root.info-zoom;
+                font-weight: 600;
+                overflow: elide;
+            }
 
-        if Playback.track.length != "": Rectangle {
-            height: 14px * root.zoom;
-            accessible-role: slider;
-            accessible-label: @tr("Position in the track");
-            accessible-value: Playback.track.position;
+            Text {
+                text: Playback.track.artist == "" ? Playback.track.source
+                    : Playback.track.artist + " · " + Playback.track.source;
+                color: Theme.gray;
+                font-size: 12px * root.info-zoom;
+                overflow: elide;
+            }
 
             Rectangle {
-                height: 4px * root.zoom;
-                border-radius: self.height / 2;
-                background: Theme.foreground.with-alpha(0.12);
+                height: 12px * root.info-zoom;
+                visible: Playback.track.length != "";
+                accessible-role: slider;
+                accessible-label: @tr("Position in the track");
+                accessible-value: Playback.track.position;
 
                 Rectangle {
-                    x: 0px;
-                    width: parent.width * clamp(Playback.track.progress, 0, 1);
-                    border-radius: parent.border-radius;
-                    background: Theme.accent;
+                    height: 4px * root.info-zoom;
+                    border-radius: self.height / 2;
+                    background: Theme.foreground.with-alpha(0.12);
+
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * clamp(Playback.track.progress, 0, 1);
+                        border-radius: parent.border-radius;
+                        background: Theme.accent;
+                    }
                 }
-            }
 
-            TouchArea {
-                enabled: Playback.track.can-seek;
-                mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
-                clicked => {
-                    Playback.seek(self.mouse-x / self.width);
+                TouchArea {
+                    enabled: Playback.track.can-seek;
+                    mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
+                    clicked => {
+                        Playback.seek(self.mouse-x / self.width);
+                    }
                 }
-            }
-        }
-
-        if Playback.track.length != "": HorizontalLayout {
-            Text {
-                text: Playback.track.position;
-                color: Theme.gray;
-                font-size: 11px * root.zoom;
-            }
-
-            Rectangle { }
-
-            Text {
-                text: Playback.track.length;
-                color: Theme.gray;
-                font-size: 11px * root.zoom;
-            }
-        }
-
-        HorizontalLayout {
-            alignment: center;
-            spacing: 10px * root.zoom;
-
-            SkipButton {
-                zoom: root.zoom;
-                usable: Playback.track.can-previous;
-            }
-
-            PlayButton {
-                zoom: root.zoom;
-            }
-
-            SkipButton {
-                zoom: root.zoom;
-                forward: true;
-                usable: Playback.track.can-next;
             }
         }
     }
 
-    if Desk.arranging: DragHandle {
-        widget: Widget.player;
-        placed: Desk.player;
+    Piece {
+        index: 2;
+        card-width: root.width;
+        card-zoom: root.zoom;
+        width: previous.width;
+        height: previous.height;
+
+        previous := SkipButton {
+            zoom: root.zoom * Desk.player-pieces[2].zoom * 30 / 34;
+            usable: Playback.track.can-previous;
+        }
     }
-}
 
-/// Title and play button alone, for when the sides of the window are taken.
-export component PlayerStrip inherits Rectangle {
-    height: 40px;
-    background: Theme.surface;
-    border-radius: 20px;
-    border-width: 1px;
-    border-color: Theme.border;
+    Piece {
+        index: 3;
+        card-width: root.width;
+        card-zoom: root.zoom;
+        width: play.width;
+        height: play.height;
 
-    TouchArea { }
-
-    HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 6px;
-        spacing: 6px;
-
-        Text {
-            horizontal-stretch: 1;
-            text: Playback.track.artist == "" ? Playback.track.title
-                : Playback.track.title + " · " + Playback.track.artist;
-            vertical-alignment: center;
-            overflow: elide;
+        play := PlayButton {
+            zoom: root.zoom * Desk.player-pieces[3].zoom * 38 / 34;
         }
+    }
 
-        VerticalLayout {
-            alignment: center;
+    Piece {
+        index: 4;
+        card-width: root.width;
+        card-zoom: root.zoom;
+        width: next.width;
+        height: next.height;
 
-            PlayButton {
-                zoom: 0.85;
-            }
-        }
-
-        VerticalLayout {
-            alignment: center;
-
-            CloseButton {
-                zoom: 0.85;
-            }
+        next := SkipButton {
+            zoom: root.zoom * Desk.player-pieces[4].zoom * 30 / 34;
+            forward: true;
+            usable: Playback.track.can-next;
         }
     }
 }

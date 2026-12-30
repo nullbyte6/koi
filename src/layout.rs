@@ -11,9 +11,6 @@ const LAST_CELL: u8 = 2;
 /// Columns of the single row inside the prompt box.
 pub const BOX_COLUMNS: u8 = 8;
 
-/// Parts into which each side of a cell is split to place the player.
-const SPOTS: u8 = 3;
-
 /// Smallest size of a widget, in percent.
 const MIN_SIZE: u32 = 70;
 
@@ -69,22 +66,57 @@ impl Placement {
 
     /// Enlarges the widget if `direction` is positive and shrinks it if negative.
     pub fn resize(&mut self, direction: i32) {
-        self.size = match direction.signum() {
-            1 => (self.size + SIZE_STEP).min(MAX_SIZE),
-            -1 => self.size.saturating_sub(SIZE_STEP).max(MIN_SIZE),
-            _ => self.size,
-        };
+        self.size = resized(self.size, direction);
     }
 }
 
-/// Part of a cell, one of three by three, where the player sits.
+/// Lowest center that a piece of the player can take, above the prompt box.
+const PIECE_LOWEST: f32 = 68.0;
+
+/// Height of the center of a piece of the player that was never moved.
+const PIECE_MIDDLE: f32 = 34.0;
+
+/// Where a piece of the player sits in its card and its size in percent. `x` is a fraction
+/// of the width of the card and `y` a height in pixels of an unscaled card.
 #[derive(Serialize, Deserialize, Clone, Copy)]
-pub struct Spot {
-    pub column: u8,
-    pub row: u8,
+pub struct Piece {
+    pub x: f32,
+    pub y: f32,
+    pub size: u32,
 }
 
-/// Placement of every widget. The cells of the prompt box, the player, the messages and the
+impl Piece {
+    /// A piece in the middle of the height of the card.
+    fn at(x: f32, size: u32) -> Self {
+        Self {
+            x,
+            y: PIECE_MIDDLE,
+            size,
+        }
+    }
+
+    /// Moves to a place, keeping its center inside the card.
+    pub fn move_to(&mut self, x: f32, y: f32) {
+        self.x = x.clamp(0.0, 1.0);
+        self.y = y.clamp(0.0, PIECE_LOWEST);
+    }
+
+    /// Enlarges the piece if `direction` is positive and shrinks it if negative.
+    pub fn resize(&mut self, direction: i32) {
+        self.size = resized(self.size, direction);
+    }
+}
+
+/// A size one step larger if `direction` is positive and smaller if negative.
+fn resized(size: u32, direction: i32) -> u32 {
+    match direction.signum() {
+        1 => (size + SIZE_STEP).min(MAX_SIZE),
+        -1 => size.saturating_sub(SIZE_STEP).max(MIN_SIZE),
+        _ => size,
+    }
+}
+
+/// Placement of every widget. The cells of the prompt box, the messages and the
 /// button of the live mode are ones of the whole window, of which the messages only use the
 /// column; the cell of any other widget is relative to the prompt box, the middle one being
 /// inside it.
@@ -100,13 +132,14 @@ pub struct Layout {
     pub context: Placement,
     pub player: Placement,
     pub chat: Placement,
-    pub player_spot: Spot,
+    pub player_pieces: [Piece; 5],
     pub live: Placement,
 }
 
 impl Default for Layout {
     /// The prompt box at the bottom, in the middle, with its buttons inside and the pills
-    /// below it, the messages in the middle column and the player at the right.
+    /// below it, the messages in the middle column and, in the card of the player, the cover,
+    /// the names and the buttons from left to right.
     fn default() -> Self {
         Self {
             prompt: Placement::at(1, 2),
@@ -118,7 +151,13 @@ impl Default for Layout {
             context: Placement::at(2, 2),
             player: Placement::at(2, 1),
             chat: Placement::at(1, 1),
-            player_spot: Spot { column: 2, row: 1 },
+            player_pieces: [
+                Piece::at(0.096, DEFAULT_SIZE),
+                Piece::at(0.192, DEFAULT_SIZE),
+                Piece::at(0.671, 85),
+                Piece::at(0.796, DEFAULT_SIZE),
+                Piece::at(0.921, 85),
+            ],
             live: Placement::at(1, 2),
         }
     }
@@ -155,30 +194,13 @@ impl Layout {
                 .box_column
                 .map(|column: u8| column.min(BOX_COLUMNS - 1));
         }
-        self.player_spot.column = self.player_spot.column.min(SPOTS - 1);
-        self.player_spot.row = self.player_spot.row.min(SPOTS - 1);
+        for piece in &mut self.player_pieces {
+            piece.move_to(piece.x, piece.y);
+            piece.size = piece.size.clamp(MIN_SIZE, MAX_SIZE);
+        }
         self.prompt.enabled = true;
         self.send.enabled = true;
         self.live.enabled = true;
-    }
-
-    /// Column and row of the player among the nine by nine places of the window.
-    pub fn player_position(&self) -> (u8, u8) {
-        (
-            self.player.column * SPOTS + self.player_spot.column,
-            self.player.row * SPOTS + self.player_spot.row,
-        )
-    }
-
-    /// Moves the player to one of those places, keeping it inside the window.
-    pub fn move_player(&mut self, column: u8, row: u8) {
-        let last: u8 = (LAST_CELL + 1) * SPOTS - 1;
-        let (column, row): (u8, u8) = (column.min(last), row.min(last));
-        self.player.move_to(column / SPOTS, row / SPOTS);
-        self.player_spot = Spot {
-            column: column % SPOTS,
-            row: row % SPOTS,
-        };
     }
 
     /// Writes the file, creating its folder if needed.

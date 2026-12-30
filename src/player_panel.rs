@@ -199,7 +199,6 @@ fn show(window: &AppWindow, track: Option<Track>, new_cover: Option<Option<Pictu
         source: track.source.into(),
         title: track.title.into(),
         artist: track.artist.into(),
-        album: track.album.into(),
         cover,
         playing: track.playing,
         progress: if track.duration.is_zero() {
@@ -217,9 +216,6 @@ fn show(window: &AppWindow, track: Option<Track>, new_cover: Option<Option<Pictu
         can_next: track.can_next,
         can_seek: track.can_seek,
     });
-    if shown.title != previous.title {
-        playback.set_dismissed(false);
-    }
     playback.set_track(shown);
 }
 

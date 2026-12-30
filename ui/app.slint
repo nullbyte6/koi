@@ -10,7 +10,7 @@ import { Git, GitAction, GitCard, GitOffer } from "git.slint";
 import { LiveState, LiveView } from "live.slint";
 import { PromptBox, AttachedItem } from "prompt_box.slint";
 import { Enlarged, PictureViewer } from "pictures.slint";
-import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
+import { NowPlaying, Playback, PlayerCard } from "player.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import { OwnCommand, AccentChoice, Erasure, Preferences, Sidebar } from "sidebar.slint";
 import { SliderLimits } from "slider.slint";
@@ -152,20 +152,16 @@ export component AppWindow inherits Window {
     property <int> window-column: max(0, min(2,
         floor((Desk.pointer-x - main.x) / (main.width / 3))));
     property <int> window-row: max(0, min(2, floor(Desk.pointer-y / (main.height / 3))));
-    property <bool> player-held: Desk.dragging && Desk.dragged == Widget.player;
-    property <int> spot-column: max(0, min(8,
-        floor((Desk.pointer-x - main.x) / (main.width / 9))));
-    property <int> spot-row: max(0, min(8, floor(Desk.pointer-y / (main.height / 9))));
     property <bool> chat-held: Desk.dragging && Desk.dragged == Widget.chat;
     property <bool> live-held: Desk.dragging && Desk.dragged == Widget.live;
     property <float> immersion: root.live != LiveState.off ? 1 : 0;
     property <int> target-column: Desk.dragged == Widget.prompt || Desk.dragged == Widget.chat
             || Desk.dragged == Widget.live
         ? root.window-column
-        : Desk.dragged == Widget.player ? root.spot-column : root.widget-column;
+        : root.widget-column;
     property <int> target-row: Desk.dragged == Widget.prompt || Desk.dragged == Widget.live
         ? root.window-row
-        : Desk.dragged == Widget.player ? root.spot-row : root.widget-row;
+        : root.widget-row;
     property <bool> box-held: Desk.dragging && Desk.dragged == Widget.prompt;
     property <WidgetState> widget-state: {
         mode: root.voice-mode,
@@ -272,17 +268,17 @@ export component AppWindow inherits Window {
     }
 
     property <length> card-width: max(96px, min(220px, (root.content-width - 420px) / 2 - 32px));
-    property <bool> player-shown: Playback.track.title != "" && !Playback.dismissed
+    property <bool> player-shown: Playback.track.title != ""
         && (Desk.player.enabled || Desk.arranging);
-    property <length> player-room: 212px * Desk.player.zoom + 32px;
-    property <bool> player-at-edge: Desk.player-column == 0 || Desk.player-column == 8;
-    property <bool> player-compact: root.player-shown
-        && (Screen.items.length > 0
-            || (root.player-at-edge && root.content-width < 2 * root.player-room + 400px));
-    property <bool> player-full: root.player-shown && !root.player-compact;
-    property <length> strip-space: root.player-compact ? 48px : 0px;
-    property <length> margins: Screen.items.length > 0 ? 2 * root.card-width + 64px
-        : root.player-full && root.player-at-edge ? 2 * root.player-room : 32px;
+    property <float> player-rise: root.player-shown ? 1 : 0;
+    property <length> player-room: 68px * Desk.player.zoom * root.player-rise;
+
+    animate player-rise {
+        duration: 350ms;
+        easing: ease-out;
+    }
+
+    property <length> margins: Screen.items.length > 0 ? 2 * root.card-width + 64px : 32px;
     property <length> column-width: min(prompt-box.width, root.content-width - root.margins);
     property <int> chat-column: Screen.items.length > 0 ? 1 : Desk.chat-column;
     property <length> chat-x: root.chat-held ? Desk.pointer-x - main.x - root.column-width / 2
@@ -459,7 +455,7 @@ export component AppWindow inherits Window {
                 x: 16px;
                 y: Desk.row == 0
                     ? notices.y + notices.height + (notices.height > 0px ? 12px : 0px)
-                    : 16px + root.strip-space;
+                    : 16px;
                 width: parent.width - 32px;
                 height: max(0px, Desk.row == 0
                     ? parent.height - 16px - self.y
@@ -629,11 +625,26 @@ export component AppWindow inherits Window {
                 height: area.height;
             }
 
+            Rectangle {
+                x: composer.x + prompt-box.x + (prompt-box.width - self.width) / 2;
+                y: composer.y + prompt-box.y - card.shown-height;
+                width: prompt-box.width * 0.8;
+                height: card.height;
+                clip: true;
+                visible: root.player-rise > 0 && root.composer-shown;
+                opacity: 1 - root.immersion;
+
+                card := PlayerCard {
+                    y: (1 - root.player-rise) * self.height;
+                    width: parent.width;
+                }
+            }
+
             composer := GridLayout {
                 property <length> rest-x: Desk.column == 0 ? 16px
                     : Desk.column == 1 ? (parent.width - self.width) / 2
                     : parent.width - self.width - 16px;
-                property <length> rest-y: Desk.row == 0 ? 16px + root.strip-space
+                property <length> rest-y: Desk.row == 0 ? 16px
                     : Desk.row == 1 ? (parent.height - self.height) / 2
                     : parent.height - self.height - 16px;
                 property <float> centering: root.entries.length == 0 && !Desk.arranging ? 1 : 0;
@@ -659,7 +670,7 @@ export component AppWindow inherits Window {
                     row: 0;
                     col: 1;
                     width: prompt-box.width;
-                    padding-bottom: 8px;
+                    padding-bottom: 8px + root.player-room;
 
                     WidgetGroup {
                         items: Desk.cells[0];
@@ -781,32 +792,6 @@ export component AppWindow inherits Window {
             card-width: root.card-width;
         }
 
-        if root.player-full: PlayerPanel {
-            property <bool> held: Desk.dragging && Desk.dragged == Widget.player;
-
-            property <length> rest-x: main.x + max(16px, min(main.width - self.width - 16px,
-                (Desk.player-column + 0.5) * main.width / 9 - self.width / 2));
-            property <length> cell-y: max(16px, min(root.height - self.height - 16px,
-                (Desk.player-row + 0.5) * root.height / 9 - self.height / 2));
-            property <bool> covers-box: self.rest-x < main.x + composer.x + composer.width
-                && self.rest-x + self.width > main.x + composer.x
-                && self.cell-y < composer.y + composer.height
-                && self.cell-y + self.height > composer.y;
-            property <length> rest-y: !self.covers-box ? self.cell-y
-                : composer.y + composer.height / 2 > root.height / 2
-                    ? max(8px, composer.y - self.height - 12px)
-                    : composer.y + composer.height + 12px;
-
-            x: self.held ? Desk.pointer-x - self.width / 2 : self.rest-x;
-            y: self.held ? Desk.pointer-y - self.height / 2 : self.rest-y;
-        }
-
-        if root.player-compact: PlayerStrip {
-            x: main.x + (main.width - self.width) / 2;
-            y: 12px;
-            width: min(360px, main.width - 32px);
-        }
-
         viewer := Viewer {
             x: main.x + (root.sidebar-on-right ? 0px : sidebar.covered-width);
             y: 0px;
@@ -840,11 +825,10 @@ export component AppWindow inherits Window {
             y: 0px;
             width: main.width;
             height: parent.height;
-            target-column: root.player-held ? root.spot-column : root.window-column;
-            target-row: root.player-held ? root.spot-row : root.window-row;
-            highlighted: Desk.dragged == Widget.prompt || Desk.dragged == Widget.player
-                || Desk.dragged == Widget.chat || Desk.dragged == Widget.live;
-            fine: root.player-held;
+            target-column: root.window-column;
+            target-row: root.window-row;
+            highlighted: Desk.dragged == Widget.prompt || Desk.dragged == Widget.chat
+                || Desk.dragged == Widget.live;
             whole-column: root.chat-held;
         }
 
@@ -860,8 +844,8 @@ export component AppWindow inherits Window {
             target-column: root.widget-column;
             target-row: root.widget-row;
             target-box-column: root.box-column;
-            highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.player
-                && Desk.dragged != Widget.chat && Desk.dragged != Widget.live;
+            highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
+                && Desk.dragged != Widget.live;
         }
 
         BranchPopup {
@@ -871,8 +855,8 @@ export component AppWindow inherits Window {
             floor: min(Desk.branch-y, prompt-box.absolute-position.y);
         }
 
-        if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.player
-                && Desk.dragged != Widget.chat && Desk.dragged != Widget.live: WidgetView {
+        if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
+                && Desk.dragged != Widget.live: WidgetView {
             ghost: true;
             placed: Desk.held;
             state: root.widget-state;

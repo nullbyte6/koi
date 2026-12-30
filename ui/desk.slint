@@ -46,6 +46,14 @@ export struct WidgetState {
     context-low: bool,
 }
 
+/// Where a piece of the player sits in its card and how large it is: `x` is a fraction of
+/// the width, `y` a height in pixels of an unscaled card.
+export struct PiecePlace {
+    x: float,
+    y: float,
+    zoom: float,
+}
+
 /// Placement of the widgets and the drag in progress.
 export global Desk {
     in-out property <bool> arranging;
@@ -62,8 +70,7 @@ export global Desk {
     in property <[Placed]> start-widgets;
     in property <[[Placed]]> cells;
     in property <Placed> player;
-    in property <int> player-column: 8;
-    in property <int> player-row: 4;
+    in property <[PiecePlace]> player-pieces;
     in property <Placed> live;
     in property <int> live-column: 1;
     in property <int> live-row: 2;
@@ -75,6 +82,8 @@ export global Desk {
     callback place(Widget, int, int, int);
     callback toggle(Widget);
     callback resize(Widget, int);
+    callback move-piece(int, float, float);
+    callback resize-piece(int, int);
     callback keep();
 
     /// Starts arranging.
@@ -470,35 +479,15 @@ export component LayoutGrid inherits Rectangle {
     in property <int> target-column;
     in property <int> target-row;
     in property <bool> highlighted;
-    in property <bool> fine;
     in property <bool> whole-column;
 
-    property <int> parts: root.fine ? 9 : 3;
 
     if Desk.dragging && root.highlighted: Rectangle {
-        x: root.target-column * root.width / root.parts;
-        y: root.whole-column ? 0px : root.target-row * root.height / root.parts;
-        width: root.width / root.parts;
-        height: root.whole-column ? root.height : root.height / root.parts;
+        x: root.target-column * root.width / 3;
+        y: root.whole-column ? 0px : root.target-row * root.height / 3;
+        width: root.width / 3;
+        height: root.whole-column ? root.height : root.height / 3;
         background: Theme.accent.with-alpha(0.12);
-    }
-
-    if root.fine: Rectangle {
-        for index in 8: Rectangle {
-            x: (index + 1) * root.width / 9;
-            y: 0px;
-            width: 1px;
-            height: root.height;
-            background: Theme.gray.with-alpha(0.25);
-        }
-
-        for index in 8: Rectangle {
-            x: 0px;
-            y: (index + 1) * root.height / 9;
-            width: root.width;
-            height: 1px;
-            background: Theme.gray.with-alpha(0.25);
-        }
     }
 
     for index in 2: DashedLine {

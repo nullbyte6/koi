@@ -5,10 +5,10 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use koi::layout::{BOX_COLUMNS, Layout, Placement};
+use koi::layout::{BOX_COLUMNS, Layout, Piece, Placement};
 use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 
-use crate::{AppWindow, Desk, Placed, Widget};
+use crate::{AppWindow, Desk, PiecePlace, Placed, Widget};
 
 /// Index of the middle cell, the one inside the prompt box.
 const INSIDE: usize = 4;
@@ -29,13 +29,9 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             let mut layout: RefMut<'_, Layout> = placed.borrow_mut();
             let column: u8 = u8::try_from(column).unwrap_or(0);
             let row: u8 = u8::try_from(row).unwrap_or(0);
-            if widget == Widget::Player {
-                layout.move_player(column, row);
-            } else {
-                let moved: &mut Placement = placement(&mut layout, widget);
-                moved.move_to(column, row);
-                moved.move_within_box(u8::try_from(box_column).unwrap_or(0));
-            }
+            let moved: &mut Placement = placement(&mut layout, widget);
+            moved.move_to(column, row);
+            moved.move_within_box(u8::try_from(box_column).unwrap_or(0));
             show(&window, &layout);
         },
     );
@@ -74,6 +70,8 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             show(&window, &layout);
         });
 
+    connect_pieces(window, layout.clone());
+
     let window_handle: Weak<AppWindow> = window.as_weak();
     window.global::<Desk>().on_keep(move || {
         let Some(window) = window_handle.upgrade() else {
@@ -83,6 +81,46 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             window.set_error_text(format!("Could not save the layout: {error}").into());
         }
     });
+}
+
+/// Moves and resizes the pieces of the player.
+fn connect_pieces(window: &AppWindow, layout: Rc<RefCell<Layout>>) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let moved: Rc<RefCell<Layout>> = layout.clone();
+    window
+        .global::<Desk>()
+        .on_move_piece(move |index: i32, x: f32, y: f32| {
+            change_piece(&window_handle, &moved, index, |piece: &mut Piece| {
+                piece.move_to(x, y)
+            });
+        });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window
+        .global::<Desk>()
+        .on_resize_piece(move |index: i32, direction: i32| {
+            change_piece(&window_handle, &layout, index, |piece: &mut Piece| {
+                piece.resize(direction)
+            });
+        });
+}
+
+/// Applies a change to one piece of the player and shows the layout.
+fn change_piece(
+    window: &Weak<AppWindow>,
+    layout: &RefCell<Layout>,
+    index: i32,
+    change: impl FnOnce(&mut Piece),
+) {
+    let Some(window) = window.upgrade() else {
+        return;
+    };
+    let mut layout: RefMut<'_, Layout> = layout.borrow_mut();
+    let index: usize = usize::try_from(index).unwrap_or(0);
+    if let Some(piece) = layout.player_pieces.get_mut(index) {
+        change(piece);
+    }
+    show(&window, &layout);
 }
 
 /// The placement of a widget in the layout.
@@ -193,9 +231,16 @@ fn show(window: &AppWindow, layout: &Layout) {
     });
     desk.set_live_column(layout.live.column.into());
     desk.set_live_row(layout.live.row.into());
-    let (player_column, player_row): (u8, u8) = layout.player_position();
-    desk.set_player_column(player_column.into());
-    desk.set_player_row(player_row.into());
+    let pieces: Vec<PiecePlace> = layout
+        .player_pieces
+        .iter()
+        .map(|piece: &Piece| PiecePlace {
+            x: piece.x,
+            y: piece.y,
+            zoom: piece.size as f32 / 100.0,
+        })
+        .collect();
+    desk.set_player_pieces(ModelRc::new(VecModel::from(pieces)));
     let cells: Vec<ModelRc<Placed>> = cells.into_iter().map(model).collect();
     desk.set_cells(ModelRc::new(VecModel::from(cells)));
 }
