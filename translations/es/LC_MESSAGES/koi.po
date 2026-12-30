@@ -238,6 +238,12 @@ msgstr "Aún no hay chats"
 msgid "Delete chat"
 msgstr "Borrar chat"
 
+msgid "Deleted: {}"
+msgstr "Borrado: {}"
+
+msgid "Undo"
+msgstr "Deshacer"
+
 msgid "Personality"
 msgstr "Personalidad"
 

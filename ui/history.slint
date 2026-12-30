@@ -14,17 +14,20 @@ export struct ChatItem {
 }
 
 /// Saved chats and what the user asks to do with them. `items` are those that match
-/// `query`, `current` is the chat on screen, and `leaving` is true while its messages slide away to make room for a new one.
+/// `query`, `current` is the chat on screen, `deleted` is the title of the chat that can
+/// still be put back, and `leaving` is true while its messages slide away to make room for a new one.
 export global Chats {
     in property <[ChatItem]> items;
     in property <int> current: -1;
     in-out property <string> query;
     in-out property <bool> leaving;
+    in property <string> deleted;
 
     callback refresh();
     callback start();
     callback open(int);
     callback remove(int);
+    callback restore();
 }
 
 /// Title of a saved chat with the button that deletes it.
@@ -134,11 +137,64 @@ component SearchField inherits Rectangle {
     }
 }
 
+/// Notice of the chat that was just deleted, with the button that puts it back.
+component DeletedNotice inherits Rectangle {
+    height: 34px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.outline;
+
+    Text {
+        x: 10px;
+        width: parent.width - undo.width - 20px;
+        height: parent.height;
+        text: @tr("Deleted: {}", Chats.deleted);
+        color: Theme.gray;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    undo := Rectangle {
+        x: parent.width - self.width - 3px;
+        y: 3px;
+        width: label.preferred-width + 20px;
+        height: parent.height - 6px;
+        border-radius: 8px;
+        background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
+
+        accessible-role: button;
+        accessible-label: label.text;
+        accessible-action-default => {
+            Chats.restore();
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Chats.restore();
+            }
+        }
+
+        label := Text {
+            width: parent.width;
+            height: parent.height;
+            text: @tr("Undo");
+            color: Theme.accent;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}
+
 /// Saved chats, newest first and grouped by day.
 export component HistoryPage inherits VerticalLayout {
     spacing: 4px;
 
     SearchField { }
+
+    if Chats.deleted != "": DeletedNotice { }
 
     if Chats.items.length == 0: Text {
         text: Chats.query == "" ? @tr("No chats yet") : @tr("No chats found");

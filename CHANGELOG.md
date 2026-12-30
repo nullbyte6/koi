@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add undoing the deletion of a chat from the history.
 - Add reading public web pages, asking first once Koi has read external content.
 - Add editing part of a file without rewriting all of it.
 - Update the attach and dictation icons to a larger size.

@@ -220,6 +220,12 @@ impl History {
     /// Lists the saved chats that match what is searched, newest first.
     fn list(&self, window: &AppWindow) {
         let query: SharedString = window.global::<Chats>().get_query();
+        let deleted: String = self
+            .conversing
+            .store
+            .deleted_chat_title()
+            .unwrap_or_default();
+        window.global::<Chats>().set_deleted(deleted.into());
         match self.conversing.store.search_chats(&query) {
             Ok(chats) => {
                 let mut previous: Option<String> = None;
@@ -274,6 +280,14 @@ impl History {
             .set_current(i32::try_from(id).unwrap_or(-1));
     }
 
+    /// Puts the latest deleted chat back in the history.
+    fn restore(&self, window: &AppWindow) {
+        if let Err(error) = self.conversing.store.restore_chat() {
+            window.set_error_text(format!("Could not restore the chat: {error}").into());
+        }
+        self.list(window);
+    }
+
     /// Deletes a saved chat, clearing the screen if it was the one shown.
     fn remove(&self, window: &AppWindow, id: i64) {
         if lock(&self.conversing.session).chat == Some(id) {
@@ -319,6 +333,14 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
             && window.get_voice_mode() == crate::VoiceMode::Idle
         {
             shared.open(&window, i64::from(id));
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_restore(move || {
+        if let Some(window) = handle.upgrade() {
+            shared.restore(&window);
         }
     });
 

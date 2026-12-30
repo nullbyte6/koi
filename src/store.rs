@@ -73,9 +73,17 @@ pub struct ChatSummary {
     pub age: i64,
 }
 
+/// A chat that was just deleted, kept in memory so that it can be put back.
+struct DeletedChat {
+    title: String,
+    content: String,
+    updated_at: String,
+}
+
 /// Handle to the assistant database.
 pub struct Store {
     connection: Mutex<Connection>,
+    deleted_chat: Mutex<Option<DeletedChat>>,
 }
 
 impl Store {
@@ -121,6 +129,7 @@ impl Store {
         )?;
         Ok(Self {
             connection: Mutex::new(connection),
+            deleted_chat: Mutex::new(None),
         })
     }
 
@@ -619,15 +628,50 @@ impl Store {
         Ok(found)
     }
 
-    /// Removes a saved chat.
+    /// Removes a saved chat, which `restore_chat` can put back until another one is removed.
     pub fn delete_chat(&self, id: i64) -> rusqlite::Result<()> {
-        self.lock()
-            .execute("DELETE FROM chats WHERE id = ?1", params![id])?;
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let deleted: Option<DeletedChat> = connection
+            .query_row(
+                "SELECT title, content, updated_at FROM chats WHERE id = ?1",
+                params![id],
+                |row: &Row<'_>| {
+                    Ok(DeletedChat {
+                        title: row.get(0)?,
+                        content: row.get(1)?,
+                        updated_at: row.get(2)?,
+                    })
+                },
+            )
+            .optional()?;
+        connection.execute("DELETE FROM chats WHERE id = ?1", params![id])?;
+        *self.lock_deleted() = deleted;
+        Ok(())
+    }
+
+    /// Title of the chat that can be put back, if there is one.
+    pub fn deleted_chat_title(&self) -> Option<String> {
+        self.lock_deleted()
+            .as_ref()
+            .map(|chat: &DeletedChat| chat.title.clone())
+    }
+
+    /// Puts back the latest deleted chat, with the date it had.
+    pub fn restore_chat(&self) -> rusqlite::Result<()> {
+        let mut deleted: MutexGuard<'_, Option<DeletedChat>> = self.lock_deleted();
+        if let Some(chat) = deleted.as_ref() {
+            self.lock().execute(
+                "INSERT INTO chats (title, content, updated_at) VALUES (?1, ?2, ?3)",
+                params![chat.title, chat.content, chat.updated_at],
+            )?;
+            *deleted = None;
+        }
         Ok(())
     }
 
     /// Erases every fact and saved chat, along with the undo history that could bring a fact back.
     pub fn erase_memories(&self) -> rusqlite::Result<()> {
+        *self.lock_deleted() = None;
         self.lock().execute_batch(
             "PRAGMA secure_delete = ON;
             DELETE FROM memories;
@@ -647,6 +691,13 @@ impl Store {
             DELETE FROM routines;
             DELETE FROM changes;
             VACUUM;",
+        )
+    }
+
+    /// Locks the deleted chat, which stays usable even if another holder panicked.
+    fn lock_deleted(&self) -> MutexGuard<'_, Option<DeletedChat>> {
+        self.deleted_chat.lock().unwrap_or_else(
+            |poisoned: PoisonError<MutexGuard<'_, Option<DeletedChat>>>| poisoned.into_inner(),
         )
     }
 
