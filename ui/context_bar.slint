@@ -21,8 +21,8 @@ export component Pill inherits Rectangle {
     border-width: 1px;
     border-color: root.highlighted || root.filled ? Theme.accent : Theme.border;
     background: root.filled
-        ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
-        : (touch.has-hover ? Theme.foreground.with-alpha(0.1) : Theme.surface);
+        ? (touch.has-hover ? Theme.accent.mix(Theme.background, 0.85) : Theme.accent)
+        : (touch.has-hover ? Theme.surface.mix(Theme.foreground, 0.9) : Theme.surface);
 
     accessible-role: button;
     accessible-label: root.label;

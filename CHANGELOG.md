@@ -3,6 +3,7 @@
 ## v26.12 - 2026-12-30
 
 - Update the release script from `release.bat` to `release.py`.
+- Fix the pills turning see-through under the mouse.
 
 ## v26.12 - 2026-12-29
 
