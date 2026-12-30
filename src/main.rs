@@ -299,7 +299,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         context_tokens: 0,
         last_turn: None,
         turn_started: None,
-        progress: progress::Progress::default(),
     }));
 
     let window: AppWindow = AppWindow::new()?;
