@@ -11,6 +11,8 @@ use koi::voice_server;
 use slint::{ComponentHandle, Weak};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
+use windows::Win32::System::Diagnostics::Debug::MessageBeep;
+use windows::Win32::UI::WindowsAndMessaging::MB_ICONWARNING;
 
 use crate::{AppWindow, Setup};
 
@@ -39,6 +41,8 @@ pub fn connect(window: &AppWindow, runtime: Handle, data: PathBuf) {
         }
     });
 
+    setup.on_warn(play_warning_sound);
+
     let handle: Weak<AppWindow> = window.as_weak();
     setup.on_skip(move || {
         task.borrow().abort();
@@ -48,6 +52,11 @@ pub fn connect(window: &AppWindow, runtime: Handle, data: PathBuf) {
             start_voice(&window, &data);
         }
     });
+}
+
+/// Plays the sound that Windows uses for warnings.
+fn play_warning_sound() {
+    let _ = unsafe { MessageBeep(MB_ICONWARNING) };
 }
 
 /// Shows the screen and downloads what is missing in the background.

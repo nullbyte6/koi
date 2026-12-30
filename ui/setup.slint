@@ -1,6 +1,7 @@
 //! Screen of the first start, which shows the download of the speech models.
 
 import { Pill } from "context_bar.slint";
+import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
 /// State of the download. The screen shows while it is `active`.
@@ -13,11 +14,72 @@ export global Setup {
     in property <string> error;
 
     callback retry();
+    callback warn();
     callback skip();
+}
+
+/// Card that asks to confirm leaving the download for later.
+component SkipWarning inherits Rectangle {
+    callback keep();
+    callback skip();
+
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.surface;
+    accessible-role: groupbox;
+    accessible-label: title.text;
+    accessible-description: detail.text;
+
+    init => {
+        Narrator.announce(title.text + " " + detail.text);
+    }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+
+        title := Text {
+            text: @tr("Skip the download?");
+            font-size: 15px * Theme.text-scale;
+            font-weight: 600;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        detail := Text {
+            text: @tr("Without these models, the live mode, dictation and reading aloud will not work. Koi will offer the download again on its next start.");
+            color: Theme.gray;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+
+            Pill {
+                text: @tr("Skip anyway");
+                clicked => {
+                    root.skip();
+                }
+            }
+
+            Pill {
+                text: Setup.error == "" ? @tr("Keep downloading") : @tr("Go back");
+                filled: true;
+                clicked => {
+                    root.keep();
+                }
+            }
+        }
+    }
 }
 
 /// Covers the window with the progress of the download and a way to leave it for later.
 export component SetupView inherits Rectangle {
+    property <bool> confirming-skip;
+
     background: Theme.background;
 
     TouchArea {
@@ -79,14 +141,24 @@ export component SetupView inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                HorizontalLayout {
+                if root.confirming-skip: SkipWarning {
+                    keep => {
+                        root.confirming-skip = false;
+                    }
+                    skip => {
+                        Setup.skip();
+                    }
+                }
+
+                if !root.confirming-skip: HorizontalLayout {
                     alignment: center;
                     spacing: 8px;
 
                     Pill {
                         text: @tr("Skip for now");
                         clicked => {
-                            Setup.skip();
+                            root.confirming-skip = true;
+                            Setup.warn();
                         }
                     }
 

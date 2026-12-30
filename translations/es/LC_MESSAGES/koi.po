@@ -1113,5 +1113,20 @@ msgstr "{} % · {} de {} GB"
 msgid "Skip for now"
 msgstr "Omitir por ahora"
 
+msgid "Skip the download?"
+msgstr "¿Omitir la descarga?"
+
+msgid "Without these models, the live mode, dictation and reading aloud will not work. Koi will offer the download again on its next start."
+msgstr "Sin estos modelos no funcionarán el modo en vivo, el dictado ni la lectura en voz alta. Koi volverá a ofrecer la descarga en el próximo arranque."
+
+msgid "Skip anyway"
+msgstr "Omitir igualmente"
+
+msgid "Keep downloading"
+msgstr "Seguir descargando"
+
+msgid "Go back"
+msgstr "Volver"
+
 msgid "Try again"
 msgstr "Reintentar"
