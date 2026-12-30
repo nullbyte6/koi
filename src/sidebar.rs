@@ -13,6 +13,7 @@ use koi::models;
 use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, VOLUME};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
+use koi::store;
 use koi::style::{Length, Mode, Personality, Tone};
 use koi::user_command::UserCommand;
 use koi::voice_server;
@@ -429,6 +430,11 @@ pub fn connect(
 
     connect_choices(window, &sidebar);
     connect_models(window, &sidebar);
+    window
+        .global::<Preferences>()
+        .on_matches(|query: SharedString, words: SharedString| {
+            store::fold(&words).contains(&store::fold(query.trim()))
+        });
     connect_koi(window, &sidebar);
     connect_commands(window, &sidebar);
 

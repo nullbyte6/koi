@@ -11,6 +11,7 @@ import { LabeledSlider, SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
 import { Toggle } from "toggle.slint";
 import { Narrator } from "narrator.slint";
+import { SearchField } from "search.slint";
 import { Chats, HistoryPage } from "history.slint";
 import { Routines, RoutinesPage } from "routines.slint";
 import { Tasks, TasksPage } from "tasks.slint";
@@ -68,6 +69,13 @@ export global Preferences {
     in property <int> tone-index;
     in property <int> length-index;
     in property <int> mode-index;
+    in-out property <string> query;
+
+    pure callback matches(string, string) -> bool;
+
+    public pure function shows(words: string) -> bool {
+        return self.matches(self.query, words);
+    }
     in-out property <[string]> installed-models;
     in property <[string]> models;
     in property <int> conversation-model-index;
@@ -335,11 +343,13 @@ component NamedDropdown inherits VerticalLayout {
 component GeneralSettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("General");
+
     Caption {
-        text: @tr("General");
+        text: root.title;
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Language")): NamedDropdown {
         label: @tr("Language");
         options: ["English", "Español"];
         selected: Preferences.language-index;
@@ -348,7 +358,7 @@ component GeneralSettings inherits VerticalLayout {
         }
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Conversation model")): NamedDropdown {
         label: @tr("Conversation model");
         options: Preferences.models;
         selected: Preferences.conversation-model-index;
@@ -357,7 +367,7 @@ component GeneralSettings inherits VerticalLayout {
         }
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Agent model")): NamedDropdown {
         label: @tr("Agent model");
         options: Preferences.models;
         selected: Preferences.agent-model-index;
@@ -366,7 +376,7 @@ component GeneralSettings inherits VerticalLayout {
         }
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Start with Windows")): Toggle {
         label: @tr("Start with Windows");
         checked: Preferences.starts-with-windows;
         toggled(on) => {
@@ -374,7 +384,7 @@ component GeneralSettings inherits VerticalLayout {
         }
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Tell me where I left off")): Toggle {
         label: @tr("Tell me where I left off");
         checked: Preferences.welcome-back;
         toggled(on) => {
@@ -382,7 +392,7 @@ component GeneralSettings inherits VerticalLayout {
         }
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Offer to commit my work")): Toggle {
         label: @tr("Offer to commit my work");
         checked: Preferences.git-suggestions;
         toggled(on) => {
@@ -395,11 +405,13 @@ component GeneralSettings inherits VerticalLayout {
 component ReplySettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("Replies");
+
     Caption {
-        text: @tr("Replies");
+        text: root.title;
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Personality")): NamedDropdown {
         label: @tr("Personality");
         options: [@tr("Balanced"), @tr("Curious"), @tr("Playful"), @tr("Patient"), @tr("Candid")];
         selected: Preferences.personality-index;
@@ -408,7 +420,7 @@ component ReplySettings inherits VerticalLayout {
         }
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Tone")): NamedDropdown {
         label: @tr("Tone");
         options: [@tr("Natural"), @tr("Warm"), @tr("Casual"), @tr("Formal"), @tr("Direct")];
         selected: Preferences.tone-index;
@@ -417,7 +429,7 @@ component ReplySettings inherits VerticalLayout {
         }
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Response length")): NamedDropdown {
         label: @tr("Response length");
         options: [@tr("Short"), @tr("Medium"), @tr("Long")];
         selected: Preferences.length-index;
@@ -426,7 +438,7 @@ component ReplySettings inherits VerticalLayout {
         }
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Mode")): NamedDropdown {
         label: @tr("Mode");
         options: [@tr("Automatic"), @tr("Conversation"), @tr("Agent")];
         selected: Preferences.mode-index;
@@ -435,17 +447,21 @@ component ReplySettings inherits VerticalLayout {
         }
     }
 
-    Text {
-        text: @tr("Your instructions");
-        accessible-role: none;
-    }
+    if Preferences.shows(root.title + "|" + @tr("Your instructions")): VerticalLayout {
+        spacing: 8px;
 
-    Field {
-        label: @tr("Your instructions");
-        placeholder: @tr("How Koi should treat you");
-        text <=> Preferences.instructions;
-        changed text => {
-            Preferences.change-instructions(self.text);
+        Text {
+            text: @tr("Your instructions");
+            accessible-role: none;
+        }
+
+        Field {
+            label: @tr("Your instructions");
+            placeholder: @tr("How Koi should treat you");
+            text <=> Preferences.instructions;
+            changed text => {
+                Preferences.change-instructions(self.text);
+            }
         }
     }
 }
@@ -454,11 +470,13 @@ component ReplySettings inherits VerticalLayout {
 component PermissionSettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("Permissions");
+
     Caption {
-        text: @tr("Permissions");
+        text: root.title;
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Act without asking")): Toggle {
         label: @tr("Act without asking");
         checked: Preferences.automatic;
         toggled(on) => {
@@ -471,17 +489,19 @@ component PermissionSettings inherits VerticalLayout {
 component VoiceSettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("Voice");
+
     Caption {
-        text: @tr("Voice");
+        text: root.title;
     }
 
-    if Preferences.voices.length == 0: Text {
+    if Preferences.voices.length == 0 && Preferences.shows(root.title + "|" + @tr("Voice")): Text {
         text: @tr("The voice is not installed");
         color: Theme.gray;
         wrap: word-wrap;
     }
 
-    if Preferences.voices.length > 0: Dropdown {
+    if Preferences.voices.length > 0 && Preferences.shows(root.title + "|" + @tr("Voice")): Dropdown {
         label: @tr("Voice");
         options: Preferences.voices;
         selected: Preferences.voice-index;
@@ -490,7 +510,7 @@ component VoiceSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Volume")): LabeledSlider {
         label: @tr("Volume");
         unit: "%";
         limits: Preferences.volume-limits;
@@ -500,7 +520,7 @@ component VoiceSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Gain")): LabeledSlider {
         label: @tr("Gain");
         unit: " dB";
         limits: Preferences.gain-limits;
@@ -510,7 +530,7 @@ component VoiceSettings inherits VerticalLayout {
         }
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Stop and listen when I say Koi")): Toggle {
         label: @tr("Stop and listen when I say Koi");
         checked: Preferences.listening;
         toggled(on) => {
@@ -523,55 +543,61 @@ component VoiceSettings inherits VerticalLayout {
 component AppearanceSettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("Appearance");
+
     Caption {
-        text: @tr("Appearance");
+        text: root.title;
     }
 
-    Text {
-        text: @tr("Accent color");
-        accessible-role: none;
-    }
+    if Preferences.shows(root.title + "|" + @tr("Accent color")): VerticalLayout {
+        spacing: 8px;
 
-    OptionRow {
-        label: @tr("Use the Windows accent");
-        selected: Preferences.accent-index < 0;
-        clicked => {
-            Preferences.choose-accent(-1);
+        Text {
+            text: @tr("Accent color");
+            accessible-role: none;
         }
-    }
 
-    HorizontalLayout {
-        alignment: start;
-        spacing: 3px;
-
-        for accent[index] in Preferences.accents: Swatch {
-            label: accent.name;
-            tint: accent.tint;
-            selected: index == Preferences.accent-index;
+        OptionRow {
+            label: @tr("Use the Windows accent");
+            selected: Preferences.accent-index < 0;
             clicked => {
-                Preferences.choose-accent(index);
+                Preferences.choose-accent(-1);
             }
         }
 
-        Swatch {
-            label: @tr("Custom color");
-            tint: @conic-gradient(#ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg,
-                #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg);
-            selected: Preferences.accent-index == Preferences.accents.length;
-            clicked => {
-                Preferences.choose-accent(Preferences.accents.length);
+        HorizontalLayout {
+            alignment: start;
+            spacing: 3px;
+
+            for accent[index] in Preferences.accents: Swatch {
+                label: accent.name;
+                tint: accent.tint;
+                selected: index == Preferences.accent-index;
+                clicked => {
+                    Preferences.choose-accent(index);
+                }
+            }
+
+            Swatch {
+                label: @tr("Custom color");
+                tint: @conic-gradient(#ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg,
+                    #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg);
+                selected: Preferences.accent-index == Preferences.accents.length;
+                clicked => {
+                    Preferences.choose-accent(Preferences.accents.length);
+                }
+            }
+        }
+
+        if Preferences.accent-index == Preferences.accents.length: ColorPicker {
+            chosen: Preferences.custom-accent;
+            picked(tint) => {
+                Preferences.choose-custom-accent(tint);
             }
         }
     }
 
-    if Preferences.accent-index == Preferences.accents.length: ColorPicker {
-        chosen: Preferences.custom-accent;
-        picked(tint) => {
-            Preferences.choose-custom-accent(tint);
-        }
-    }
-
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Water ripples")): Toggle {
         label: @tr("Water ripples");
         checked: Preferences.ripples;
         toggled(on) => {
@@ -584,11 +610,13 @@ component AppearanceSettings inherits VerticalLayout {
 component KoiSettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("Your koi");
+
     Caption {
-        text: @tr("Your koi");
+        text: root.title;
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Size")): LabeledSlider {
         label: @tr("Size");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-size;
@@ -597,7 +625,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Speed")): LabeledSlider {
         label: @tr("Speed");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-speed;
@@ -606,7 +634,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Chubbiness")): LabeledSlider {
         label: @tr("Chubbiness");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-girth;
@@ -615,7 +643,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Fins")): LabeledSlider {
         label: @tr("Fins");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-fins;
@@ -624,7 +652,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Tail")): LabeledSlider {
         label: @tr("Tail");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-tail;
@@ -633,7 +661,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Whiskers")): LabeledSlider {
         label: @tr("Whiskers");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-whiskers;
@@ -642,7 +670,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Eyes")): LabeledSlider {
         label: @tr("Eyes");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-eyes;
@@ -651,7 +679,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    LabeledSlider {
+    if Preferences.shows(root.title + "|" + @tr("Spots")): LabeledSlider {
         label: @tr("Spots");
         limits: Preferences.koi-trait-limits;
         value <=> Preferences.koi-spots;
@@ -660,7 +688,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    NamedDropdown {
+    if Preferences.shows(root.title + "|" + @tr("Swimming")): NamedDropdown {
         label: @tr("Swimming");
         options: [@tr("Wherever it likes"), @tr("In circles"), @tr("Along the edges"),
             @tr("After the mouse")];
@@ -670,7 +698,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Speech bubbles")): Toggle {
         label: @tr("Speech bubbles");
         checked: Preferences.koi-bubbles;
         toggled(on) => {
@@ -678,7 +706,7 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
-    if Preferences.koi-bubbles: Field {
+    if Preferences.koi-bubbles && Preferences.shows(root.title + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases")): Field {
         label: @tr("Its phrases");
         placeholder: @tr("Its phrases, separated by |");
         text <=> Preferences.koi-phrases;
@@ -753,11 +781,13 @@ component CommandSettings inherits VerticalLayout {
 component AccessibilitySettings inherits VerticalLayout {
     spacing: 8px;
 
+    property <string> title: @tr("Accessibility");
+
     Caption {
-        text: @tr("Accessibility");
+        text: root.title;
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("High contrast")): Toggle {
         label: @tr("High contrast");
         checked: Preferences.high-contrast;
         toggled(on) => {
@@ -765,7 +795,7 @@ component AccessibilitySettings inherits VerticalLayout {
         }
     }
 
-    Toggle {
+    if Preferences.shows(root.title + "|" + @tr("Narrator")): Toggle {
         label: @tr("Narrator");
         checked: Preferences.narrator;
         toggled(on) => {
@@ -778,25 +808,44 @@ component AccessibilitySettings inherits VerticalLayout {
 component SettingsPage inherits VerticalLayout {
     spacing: 24px;
 
+    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
+    property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("Your instructions");
+    property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
+    property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Accent color") + "|" + @tr("Water ripples");
+    property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
+    property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
+    property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
+
     init => {
         Preferences.refresh-models();
     }
 
-    GeneralSettings { }
+    SearchField {
+        label: @tr("Search settings");
+        text <=> Preferences.query;
+    }
 
-    ReplySettings { }
+    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words): Text {
+        text: @tr("No settings found");
+        color: Theme.gray;
+    }
 
-    PermissionSettings { }
+    if Preferences.shows(root.general-words): GeneralSettings { }
 
-    VoiceSettings { }
+    if Preferences.shows(root.reply-words): ReplySettings { }
 
-    AppearanceSettings { }
+    if Preferences.shows(root.permission-words): PermissionSettings { }
 
-    KoiSettings { }
+    if Preferences.shows(root.voice-words): VoiceSettings { }
 
-    CommandSettings { }
+    if Preferences.shows(root.appearance-words): AppearanceSettings { }
 
-    AccessibilitySettings { }
+    if Preferences.shows(root.koi-words): KoiSettings { }
+
+    if Preferences.shows(root.command-words): CommandSettings { }
+
+    if Preferences.shows(root.accessibility-words): AccessibilitySettings { }
 }
 
 /// One destructive action, which runs only after a second click confirms it.

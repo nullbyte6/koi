@@ -1,0 +1,58 @@
+//! Search field of the pages of the sidebar.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton } from "icons.slint";
+
+/// Field that narrows a list to what mentions the text written in it, with a button that
+/// empties it.
+export component SearchField inherits Rectangle {
+    in property <string> label;
+    in-out property <string> text;
+
+    callback edited();
+
+    height: 34px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.outline;
+
+    if root.text == "": Text {
+        x: 10px;
+        height: parent.height;
+        text: root.label;
+        color: Theme.gray;
+        accessible-role: none;
+        vertical-alignment: center;
+    }
+
+    input := TextInput {
+        x: 10px;
+        width: parent.width - 44px;
+        height: parent.height;
+        color: Theme.foreground;
+        vertical-alignment: center;
+        accessible-label: root.label;
+        text <=> root.text;
+
+        edited => {
+            root.edited();
+        }
+    }
+
+    if root.text != "": IconButton {
+        x: parent.width - self.width;
+        label: @tr("Clear search");
+        clicked => {
+            root.text = "";
+            root.edited();
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+            color: Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+}

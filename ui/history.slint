@@ -3,6 +3,7 @@
 import { Theme } from "theme.slint";
 import { Icon, IconButton } from "icons.slint";
 import { Narrator } from "narrator.slint";
+import { SearchField } from "search.slint";
 
 /// One saved chat. `age` is the number of days since its last message.
 export struct ChatItem {
@@ -89,54 +90,6 @@ component ChatRow inherits Rectangle {
     }
 }
 
-/// Field that narrows the chats to those that mention what is written in it.
-component SearchField inherits Rectangle {
-    height: 34px;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: input.has-focus ? Theme.accent : Theme.outline;
-
-    if input.text == "": Text {
-        x: 10px;
-        height: parent.height;
-        text: @tr("Search chats");
-        color: Theme.gray;
-        accessible-role: none;
-        vertical-alignment: center;
-    }
-
-    input := TextInput {
-        x: 10px;
-        width: parent.width - 44px;
-        height: parent.height;
-        color: Theme.foreground;
-        vertical-alignment: center;
-        accessible-label: @tr("Search chats");
-        text <=> Chats.query;
-
-        edited => {
-            Chats.refresh();
-        }
-    }
-
-    if Chats.query != "": IconButton {
-        x: parent.width - self.width;
-        label: @tr("Clear search");
-        clicked => {
-            Chats.query = "";
-            Chats.refresh();
-        }
-
-        Icon {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
-            color: Theme.gray;
-            stroke-width: 1.5px;
-        }
-    }
-}
-
 /// Notice of the chat that was just deleted, with the button that puts it back.
 component DeletedNotice inherits Rectangle {
     height: 34px;
@@ -192,7 +145,13 @@ component DeletedNotice inherits Rectangle {
 export component HistoryPage inherits VerticalLayout {
     spacing: 4px;
 
-    SearchField { }
+    SearchField {
+        label: @tr("Search chats");
+        text <=> Chats.query;
+        edited => {
+            Chats.refresh();
+        }
+    }
 
     if Chats.deleted != "": DeletedNotice { }
 

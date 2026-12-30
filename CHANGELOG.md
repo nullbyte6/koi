@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add searching the settings.
 - Add choosing the conversation model and the agent model in the settings, among the
   installed ones that can use tools.
 - Fix Koi reasoning in circles when asked to delete a file, with a tool that deletes it and

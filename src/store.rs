@@ -750,7 +750,7 @@ fn read_routine(row: &Row<'_>) -> rusqlite::Result<Routine> {
 }
 
 /// The text in lower case and without the accents of Spanish, as searches compare it.
-fn fold(text: &str) -> String {
+pub fn fold(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .map(|letter: char| match letter {

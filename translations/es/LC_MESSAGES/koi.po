@@ -238,6 +238,12 @@ msgstr "Aún no hay chats"
 msgid "Delete chat"
 msgstr "Borrar chat"
 
+msgid "Search settings"
+msgstr "Buscar ajustes"
+
+msgid "No settings found"
+msgstr "No hay ajustes que coincidan"
+
 msgid "Conversation model"
 msgstr "Modelo de conversación"
 
