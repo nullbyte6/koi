@@ -6,9 +6,11 @@ import { Icon, IconButton } from "icons.slint";
 import { Theme } from "theme.slint";
 import { Diagram, DiagramBox } from "diagram.slint";
 import { Plot, ChartBox } from "chart.slint";
+import { Form, FormBox } from "form.slint";
 
 export { Diagram, DiagramNode, DiagramLink } from "diagram.slint";
 export { Charts, Plot, PlotMark, PlotParameter, PlotSeries } from "chart.slint";
+export { Forms, Form, FormInput, FormResult } from "form.slint";
 
 /// A cell of a table and the part of the width of the table that its column takes.
 export struct TableCell {
@@ -21,8 +23,8 @@ export struct TableRow {
     cells: [TableCell],
 }
 
-/// A stretch of a reply: formatted prose, code with the name of its language, or a drawing
-/// or table. `text` draws the first two, and `code` is the block as written. The first of
+/// A stretch of a reply: formatted prose, code with the name of its language, or a drawing,
+/// form or table. `text` draws the first two, and `code` is the block as written. The first of
 /// the `rows` of a table is its header.
 export struct ReplyBlock {
     is-code: bool,
@@ -30,6 +32,8 @@ export struct ReplyBlock {
     diagram: Diagram,
     is-chart: bool,
     plot: Plot,
+    is-form: bool,
+    form: Form,
     is-table: bool,
     rows: [TableRow],
     language: string,
@@ -203,7 +207,8 @@ export component ReplyText inherits VerticalLayout {
     spacing: 8px;
 
     for block in root.blocks: VerticalLayout {
-        if !block.is-code && !block.is-diagram && !block.is-chart && !block.is-table: StyledText {
+        if !block.is-code && !block.is-diagram && !block.is-chart && !block.is-form
+            && !block.is-table: StyledText {
             width: root.width;
             text: block.text;
             default-color: Theme.foreground;
@@ -220,6 +225,11 @@ export component ReplyText inherits VerticalLayout {
         if block.is-chart: ChartBox {
             width: root.width;
             plot: block.plot;
+        }
+
+        if block.is-form: FormBox {
+            width: root.width;
+            form: block.form;
         }
 
         if block.is-table: TableBox {

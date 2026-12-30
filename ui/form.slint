@@ -1,0 +1,229 @@
+//! A form drawn inside a reply: sliders and checkboxes, the results computed from them and
+//! a button that sends them as a message.
+
+import { ChoiceButton } from "permission.slint";
+import { Theme } from "theme.slint";
+import { Toggle } from "toggle.slint";
+
+/// A slider between `from` and `to` that moves by `step`, or a checkbox that is 1 when
+/// checked. `shown` is the value as written.
+export struct FormInput {
+    label: string,
+    check: bool,
+    from: float,
+    to: float,
+    step: float,
+    value: float,
+    shown: string,
+}
+
+/// A computed value and its label.
+export struct FormResult {
+    label: string,
+    shown: string,
+}
+
+/// The parts of a form. `code` is what it was read from, and an empty `button` means none.
+export struct Form {
+    code: string,
+    title: string,
+    inputs: [FormInput],
+    results: [FormResult],
+    button: string,
+}
+
+/// Computes a form again with one of its controls moved, and sends the message of its
+/// button.
+export global Forms {
+    pure callback change(Form, int, float) -> Form;
+    callback send(Form);
+}
+
+/// Name, track and value of a slider.
+component FormSlider inherits HorizontalLayout {
+    in property <FormInput> input;
+    in property <float> value;
+    in property <string> shown;
+
+    callback moved(float);
+
+    property <float> span: root.input.to - root.input.from;
+    property <float> fraction: clamp((root.value - root.input.from) / max(0.000001, root.span), 0, 1);
+
+    spacing: 8px;
+
+    Text {
+        width: 96px;
+        text: root.input.label;
+        color: Theme.foreground;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+
+    keys := FocusScope {
+        horizontal-stretch: 1;
+        height: 24px;
+        accessible-role: slider;
+        accessible-label: root.input.label;
+        accessible-value: root.shown;
+        accessible-value-minimum: root.input.from;
+        accessible-value-maximum: root.input.to;
+        accessible-value-step: root.input.step;
+        accessible-action-increment => {
+            root.moved(min(root.input.to, root.value + root.input.step));
+        }
+        accessible-action-decrement => {
+            root.moved(max(root.input.from, root.value - root.input.step));
+        }
+
+        key-pressed(event) => {
+            if (event.text == Key.RightArrow) {
+                root.moved(min(root.input.to, root.value + root.input.step));
+                return accept;
+            }
+            if (event.text == Key.LeftArrow) {
+                root.moved(max(root.input.from, root.value - root.input.step));
+                return accept;
+            }
+            return reject;
+        }
+
+        track := Rectangle {
+            x: 8px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 16px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.foreground.with-alpha(0.15);
+
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.fraction;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+        }
+
+        Rectangle {
+            x: track.x + track.width * root.fraction - self.width / 2;
+            y: (parent.height - self.height) / 2;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            background: Theme.accent;
+            border-width: keys.has-focus ? 2px : 0px;
+            border-color: Theme.foreground;
+        }
+
+        TouchArea {
+            function drag() {
+                root.moved(root.input.from
+                    + clamp((self.mouse-x - track.x) / track.width, 0, 1) * root.span);
+            }
+
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    keys.focus();
+                    self.drag();
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    self.drag();
+                }
+            }
+        }
+    }
+
+    Text {
+        width: 56px;
+        text: root.shown;
+        color: Theme.gray;
+        font-size: 12px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+/// Box that holds a form.
+export component FormBox inherits Rectangle {
+    in property <Form> form;
+
+    property <bool> changed-by-user;
+    property <Form> latest;
+    property <Form> current: root.changed-by-user ? root.latest : root.form;
+
+    function move(index: int, value: float) {
+        root.latest = Forms.change(root.current, index, value);
+        root.changed-by-user = true;
+    }
+
+    height: layout.preferred-height;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.outline;
+    background: Theme.background;
+
+    layout := VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        if root.form.title != "": Text {
+            text: root.form.title;
+            color: Theme.foreground;
+            font-size: 13px;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+
+        for input[index] in root.form.inputs: VerticalLayout {
+            if input.check: Toggle {
+                label: input.label;
+                checked: root.current.inputs[index].value != 0;
+                toggled(checked) => {
+                    root.move(index, checked ? 1 : 0);
+                }
+            }
+
+            if !input.check: FormSlider {
+                input: input;
+                value: root.current.inputs[index].value;
+                shown: root.current.inputs[index].shown;
+                moved(value) => {
+                    root.move(index, value);
+                }
+            }
+        }
+
+        for result[index] in root.form.results: HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: result.label;
+                color: Theme.gray;
+                font-size: 13px;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.current.results[index].shown;
+                color: Theme.accent;
+                font-size: 20px;
+                font-weight: 600;
+                horizontal-alignment: right;
+            }
+        }
+
+        if root.form.button != "": ChoiceButton {
+            label: root.form.button;
+            clicked => {
+                Forms.send(root.current);
+            }
+        }
+    }
+}

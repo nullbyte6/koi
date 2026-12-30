@@ -307,6 +307,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_entries(entries);
     window.global::<Markdown>().on_parse(reply_format::parse);
     window.global::<Charts>().on_draw(reply_format::redraw);
+    connect_forms(&window);
     if let Some(message) = folder_error {
         window.set_error_text(message.into());
     }
@@ -678,6 +679,22 @@ fn connect_choose(window: &AppWindow, session: Arc<Mutex<Session>>) {
         let answered: bool = answer_question(&window, &mut lock(&session), &option);
         if !answered && !window.get_busy() {
             send_option(&window, option);
+        }
+    });
+}
+
+/// Draws the forms of the replies again and sends what their buttons say, as an option that
+/// was pressed.
+fn connect_forms(window: &AppWindow) {
+    window
+        .global::<Forms>()
+        .on_change(reply_format::change_form);
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window.global::<Forms>().on_send(move |form: Form| {
+        if let Some(window) = window_handle.upgrade()
+            && let Some(message) = reply_format::form_message(&form)
+        {
+            window.invoke_choose(message.into());
         }
     });
 }

@@ -17,8 +17,8 @@ use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer,
 
 use crate::fish::{self, Animation};
 use crate::{
-    AppWindow, Charts, ChatEntry, EntryKind, Markdown, MiniWindow, Theme, VoiceMode, reply_format,
-    tray,
+    AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Theme, VoiceMode,
+    reply_format, tray,
 };
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
@@ -269,6 +269,22 @@ fn connect_controls(mini: &Rc<Mini>) {
     connect_voice(mini);
 }
 
+/// Draws the forms of the replies again and sends what their buttons say through the main
+/// window.
+fn connect_forms(mini: &Mini) {
+    mini.window
+        .global::<Forms>()
+        .on_change(reply_format::change_form);
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.global::<Forms>().on_send(move |form: Form| {
+        if let Some(main) = main.upgrade()
+            && let Some(message) = reply_format::form_message(&form)
+        {
+            main.invoke_choose(message.into());
+        }
+    });
+}
+
 /// Wires the recording buttons of the mini window.
 fn connect_voice(mini: &Rc<Mini>) {
     let main: Weak<AppWindow> = mini.main.clone();
@@ -323,6 +339,7 @@ pub fn connect(
         .global::<Markdown>()
         .on_parse(reply_format::parse);
     mini.window.global::<Charts>().on_draw(reply_format::redraw);
+    connect_forms(&mini);
     connect_controls(&mini);
 
     let shared: Rc<Mini> = mini.clone();

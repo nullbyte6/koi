@@ -2,13 +2,16 @@
 
 use koi::chart::{self, Chart, Kind, Mark, Parameter, Series};
 use koi::flowchart::{self, Flowchart, Link, Node, Shape};
+use koi::form::{self, Control, Input, Output};
 use koi::highlight::{self, Role, Span};
 use koi::markdown::{self, Segment};
-use slint::{Color, ModelRc, SharedString, StyledText, StyledTextFromMarkdownError, VecModel};
+use slint::{
+    Color, Model, ModelRc, SharedString, StyledText, StyledTextFromMarkdownError, VecModel,
+};
 
 use crate::{
-    Diagram, DiagramLink, DiagramNode, Plot, PlotMark, PlotParameter, PlotSeries, Reply,
-    ReplyBlock, TableCell, TableRow,
+    Diagram, DiagramLink, DiagramNode, Form, FormInput, FormResult, Plot, PlotMark, PlotParameter,
+    PlotSeries, Reply, ReplyBlock, TableCell, TableRow,
 };
 
 /// Language of the code blocks that are drawn as flowcharts.
@@ -16,6 +19,9 @@ const DIAGRAM_LANGUAGE: &str = "mermaid";
 
 /// Language of the code blocks that are drawn as charts.
 const CHART_LANGUAGE: &str = "chart";
+
+/// Language of the code blocks that are drawn as forms.
+const FORM_LANGUAGE: &str = "widget";
 
 /// Least and most characters that a column of a table counts as when sharing its width.
 const COLUMN_CHARACTERS: (usize, usize) = (9, 40);
@@ -140,7 +146,7 @@ fn table(rows: Vec<Vec<String>>) -> ModelRc<TableRow> {
     ModelRc::new(VecModel::from(rows))
 }
 
-/// The block that draws a finished block of code describing a flowchart or a chart.
+/// The block that draws a finished block of code describing a flowchart, a chart or a form.
 fn drawing(language: &str, code: &str) -> Option<ReplyBlock> {
     match language {
         DIAGRAM_LANGUAGE => flowchart::read(code).map(|flowchart: Flowchart| ReplyBlock {
@@ -151,6 +157,11 @@ fn drawing(language: &str, code: &str) -> Option<ReplyBlock> {
         CHART_LANGUAGE => chart::read(code, &[]).map(|chart: Chart| ReplyBlock {
             is_chart: true,
             plot: plot(code, chart),
+            ..ReplyBlock::default()
+        }),
+        FORM_LANGUAGE => form::read(code, &[]).map(|read: form::Form| ReplyBlock {
+            is_form: true,
+            form: shown_form(code, read),
             ..ReplyBlock::default()
         }),
         _ => None,
@@ -257,6 +268,72 @@ fn marks(marks: Vec<Mark>) -> ModelRc<PlotMark> {
         })
         .collect();
     ModelRc::new(VecModel::from(marks))
+}
+
+/// The form with the control at `index` moved to `value`.
+pub fn change_form(shown: Form, index: i32, value: f32) -> Form {
+    let mut chosen: Vec<f64> = chosen_values(&shown);
+    if let Some(moved) = usize::try_from(index)
+        .ok()
+        .and_then(|index: usize| chosen.get_mut(index))
+    {
+        *moved = value.into();
+    }
+    form::read(&shown.code, &chosen)
+        .map(|read: form::Form| shown_form(&shown.code, read))
+        .unwrap_or(shown)
+}
+
+/// The message that the button of the form sends.
+pub fn form_message(shown: &Form) -> Option<String> {
+    form::read(&shown.code, &chosen_values(shown))?.message()
+}
+
+/// The values of the controls of the form, in their order.
+fn chosen_values(shown: &Form) -> Vec<f64> {
+    shown
+        .inputs
+        .iter()
+        .map(|input: FormInput| input.value.into())
+        .collect()
+}
+
+/// The form as the interface understands it, with the code that describes it.
+fn shown_form(code: &str, read: form::Form) -> Form {
+    let inputs: Vec<FormInput> = read
+        .inputs
+        .into_iter()
+        .map(|input: Input| {
+            let (check, from, to, step): (bool, f64, f64, f64) = match input.control {
+                Control::Slider { from, to, step } => (false, from, to, step),
+                Control::Check => (true, 0.0, 1.0, 1.0),
+            };
+            FormInput {
+                label: input.label.into(),
+                check,
+                from: from as f32,
+                to: to as f32,
+                step: step as f32,
+                value: input.value as f32,
+                shown: input.shown.into(),
+            }
+        })
+        .collect();
+    let results: Vec<FormResult> = read
+        .results
+        .into_iter()
+        .map(|result: Output| FormResult {
+            label: result.label.into(),
+            shown: result.shown.into(),
+        })
+        .collect();
+    Form {
+        code: code.into(),
+        title: read.title.into(),
+        inputs: ModelRc::new(VecModel::from(inputs)),
+        results: ModelRc::new(VecModel::from(results)),
+        button: read.button.into(),
+    }
 }
 
 /// The Markdown drawn with its format, or the `plain` text if it cannot be.
