@@ -60,7 +60,6 @@ export component AppWindow inherits Window {
     in property <VoiceMode> voice-mode;
     in property <[float]> levels;
     in property <string> recording-time;
-    in property <int> playing-note: -1;
     in property <bool> retryable;
     in property <int> reading-row: -1;
     in property <float> reading-progress;
@@ -96,7 +95,6 @@ export component AppWindow inherits Window {
     callback answer(bool);
     callback choose(string);
     callback zoom(int);
-    callback record-note();
     in property <LiveState> live;
     in property <string> live-error;
     in property <bool> live-hearing;
@@ -108,7 +106,6 @@ export component AppWindow inherits Window {
     callback dictate();
     callback finish-recording();
     callback cancel-recording();
-    callback toggle-playback(int);
     callback retry();
     callback rate(int, int);
     callback copy-chat();
@@ -218,7 +215,7 @@ export component AppWindow inherits Window {
         } else if (widget == Widget.folder) {
             root.choose-folder();
         } else if (widget == Widget.send) {
-            if (root.voice-mode == VoiceMode.note || root.voice-mode == VoiceMode.dictation) {
+            if (root.voice-mode == VoiceMode.dictation) {
                 root.finish-recording();
             } else if (root.busy) {
                 root.stop();
@@ -507,8 +504,7 @@ export component AppWindow inherits Window {
                                                 && root.entries[index + 1].kind == EntryKind.result));
                                     streaming: root.busy && index == root.entries.length - 1;
                                     init => {
-                                        if (self.entry.kind == EntryKind.user
-                                            || self.entry.kind == EntryKind.voice) {
+                                        if (self.entry.kind == EntryKind.user) {
                                             conversation.held = false;
                                         }
                                     }
@@ -532,10 +528,6 @@ export component AppWindow inherits Window {
                                         root.read-aloud(index);
                                     }
                                     column-width: root.column-width;
-                                    playing-note: root.playing-note;
-                                    toggle-playback(note) => {
-                                        root.toggle-playback(note);
-                                    }
                                 }
 
                                 if root.busy: Working {

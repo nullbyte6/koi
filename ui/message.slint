@@ -14,7 +14,6 @@ export enum EntryKind {
     assistant,
     tool,
     reminder,
-    voice,
     result,
 }
 
@@ -22,9 +21,6 @@ export enum EntryKind {
 export struct ChatEntry {
     kind: EntryKind,
     content: string,
-    waveform: [float],
-    duration: string,
-    note: int,
     rating: int,
     time: string,
     elapsed: string,
@@ -102,79 +98,6 @@ component Avatar inherits Rectangle {
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
-    }
-}
-
-/// Voice note with a play button, its waveform and the transcript below.
-component VoiceNote inherits Rectangle {
-    in property <ChatEntry> entry;
-    in property <bool> playing;
-
-    callback toggle();
-
-    width: 340px;
-    height: layout.preferred-height;
-    border-radius: 18px;
-    border-bottom-right-radius: 6px;
-    background: Theme.accent;
-
-    layout := VerticalLayout {
-        padding: 10px;
-        padding-left: 12px;
-        padding-right: 16px;
-        spacing: 6px;
-
-        HorizontalLayout {
-            spacing: 10px;
-
-            IconButton {
-                label: root.playing ? @tr("Stop voice note") : @tr("Play voice note");
-                clicked => {
-                    root.toggle();
-                }
-
-                if !root.playing: Icon {
-                    commands: "M 8 5 L 19 12 L 8 19 Z";
-                    color: Theme.accent-foreground;
-                    fill: Theme.accent-foreground;
-                }
-
-                if root.playing: Icon {
-                    commands: "M 8 6 L 8 18 M 16 6 L 16 18";
-                    color: Theme.accent-foreground;
-                }
-            }
-
-            Rectangle {
-                horizontal-stretch: 1;
-
-                for peak[index] in root.entry.waveform: Rectangle {
-                    x: index * parent.width / root.entry.waveform.length;
-                    y: (parent.height - self.height) / 2;
-                    width: max(2px, parent.width / root.entry.waveform.length - 2px);
-                    height: max(3px, peak * 28px);
-                    border-radius: self.width / 2;
-                    background: Theme.accent-foreground;
-                }
-            }
-
-            Text {
-                text: root.entry.duration;
-                color: Theme.accent-foreground;
-                font-size: 12px;
-                vertical-alignment: center;
-            }
-        }
-
-        TextInput {
-            width: root.width - 28px;
-            text: root.entry.content;
-            color: Theme.accent-foreground.with-alpha(0.75);
-            font-size: 12px;
-            read-only: true;
-            single-line: false;
-            wrap: word-wrap;
-        }
     }
 }
 
@@ -367,28 +290,14 @@ component QueryResult inherits VerticalLayout {
 export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
     in property <length> column-width;
-    in property <int> playing-note;
     in property <bool> retryable;
     in property <bool> streaming;
     in property <bool> reading;
     in property <float> reading-progress;
 
-    callback toggle-playback(int);
     callback retry();
     callback rate(int);
     callback read-aloud();
-
-    if root.entry.kind == EntryKind.voice: HorizontalLayout {
-        alignment: end;
-
-        VoiceNote {
-            entry: root.entry;
-            playing: root.playing-note == root.entry.note;
-            toggle => {
-                root.toggle-playback(root.entry.note);
-            }
-        }
-    }
 
     if root.entry.kind == EntryKind.user: VerticalLayout {
         spacing: 6px;

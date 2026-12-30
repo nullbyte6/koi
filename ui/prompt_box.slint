@@ -86,7 +86,7 @@ export component PromptBox inherits Rectangle {
 
     property <float> zoom: Desk.prompt-zoom;
     property <VoiceMode> mode: root.state.mode;
-    property <bool> recording: root.mode == VoiceMode.note || root.mode == VoiceMode.dictation;
+    property <bool> recording: root.mode == VoiceMode.dictation;
 
     callback activated(Widget);
     callback remove-attachment(int);

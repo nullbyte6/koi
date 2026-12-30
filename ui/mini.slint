@@ -32,15 +32,13 @@ export component MiniWindow inherits Window {
     callback stop();
     callback answer(bool);
     callback choose(string);
-    callback record-note();
     callback finish-recording();
     callback cancel-recording();
     callback expand();
     callback dismiss();
     callback drag();
 
-    property <bool> recording: root.voice-mode == VoiceMode.note
-        || root.voice-mode == VoiceMode.dictation;
+    property <bool> recording: root.voice-mode == VoiceMode.dictation;
     property <bool> working: root.busy || root.voice-mode == VoiceMode.transcribing;
 
     public function focus-input() {
@@ -179,21 +177,16 @@ export component MiniWindow inherits Window {
                         }
                     }
 
-                    IconButton {
-                        label: root.recording ? @tr("Cancel recording") : @tr("Record a voice note");
+                    if root.recording: IconButton {
+                        label: @tr("Cancel recording");
                         clicked => {
-                            if (root.recording) {
-                                root.cancel-recording();
-                            } else {
-                                root.record-note();
-                            }
+                            root.cancel-recording();
                         }
 
                         Icon {
                             x: (parent.width - self.width) / 2;
                             y: (parent.height - self.height) / 2;
-                            commands: root.recording ? "M 6 6 L 18 18 M 18 6 L 6 18"
-                                : "M 9 6 A 3 3 0 0 1 15 6 L 15 11 A 3 3 0 0 1 9 11 Z M 5 11 A 7 7 0 0 0 19 11 M 12 18 L 12 21";
+                            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
                             color: Theme.foreground;
                             stroke-width: 1.5px;
                         }

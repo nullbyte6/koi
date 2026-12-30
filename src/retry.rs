@@ -46,9 +46,9 @@ fn remove_reply(window: &AppWindow, answered: usize) {
     let prompt_row: Option<usize> = (0..entries.row_count())
         .rev()
         .filter(|row: &usize| {
-            entries.row_data(*row).is_some_and(|entry: ChatEntry| {
-                matches!(entry.kind, EntryKind::User | EntryKind::Voice)
-            })
+            entries
+                .row_data(*row)
+                .is_some_and(|entry: ChatEntry| matches!(entry.kind, EntryKind::User))
         })
         .nth(answered);
     if let Some(prompt_row) = prompt_row {

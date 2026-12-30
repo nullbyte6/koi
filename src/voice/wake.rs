@@ -1,5 +1,5 @@
-//! Barge-in: while enabled, listens for the name of Koi, which silences it and takes
-//! what the user says next. Everything is transcribed on this computer and discarded.
+//! Barge-in: while enabled, listens for the name of Koi, which silences it and opens the
+//! live mode. Everything is transcribed on this computer and discarded.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -9,7 +9,8 @@ use std::time::Duration;
 use koi::audio::{Clip, Recorder};
 use slint::{ComponentHandle, Timer, TimerMode, Weak};
 
-use super::{LOUD_LEVEL, Voice, send_note, start_recording};
+use super::live::Live;
+use super::{LOUD_LEVEL, Voice};
 use crate::{AppWindow, LiveState, Preferences, VoiceMode};
 
 /// Ways in which the transcription writes the name.
@@ -36,6 +37,7 @@ type Heard = (Clip, String);
 /// State of the microphone that waits for the name.
 struct Listener {
     voice: Rc<Voice>,
+    live: Rc<Live>,
     recorder: RefCell<Option<Recorder>>,
     speaking: Cell<bool>,
     quiet: Cell<u32>,
@@ -54,8 +56,7 @@ impl Listener {
         }
         let wanted: bool = window.global::<Preferences>().get_listening()
             && window.get_live() == LiveState::Off
-            && window.get_voice_mode() == VoiceMode::Idle
-            && window.get_playing_note() < 0;
+            && window.get_voice_mode() == VoiceMode::Idle;
         if !wanted {
             self.recorder.take();
             self.speaking.set(false);
@@ -134,20 +135,17 @@ impl Listener {
             window.invoke_stop();
         }
         self.voice.conversing.hush();
-        if text.split_whitespace().count() >= REQUEST_WORDS {
-            send_note(window, &self.voice, clip);
-        } else {
-            start_recording(window, &self.voice, VoiceMode::Note);
-            self.voice.hands_free.set(Some((false, 0)));
-        }
+        let requested: bool = text.split_whitespace().count() >= REQUEST_WORDS;
+        self.live.call(window, requested.then_some(clip));
     }
 }
 
 /// Starts looking for the name; the returned timer must be kept alive.
-pub(super) fn watch(window: &AppWindow, voice: Rc<Voice>) -> Timer {
+pub(super) fn watch(window: &AppWindow, voice: Rc<Voice>, live: Rc<Live>) -> Timer {
     let (results, heard): (Sender<Heard>, Receiver<Heard>) = mpsc::channel();
     let listener: Listener = Listener {
         voice,
+        live,
         recorder: RefCell::new(None),
         speaking: Cell::new(false),
         quiet: Cell::new(0),

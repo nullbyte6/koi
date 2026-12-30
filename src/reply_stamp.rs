@@ -33,7 +33,7 @@ fn latest_reply_row(entries: &ModelRc<ChatEntry>) -> Option<usize> {
     for row in (0..entries.row_count()).rev() {
         match entries.row_data(row)?.kind {
             EntryKind::Assistant => return Some(row),
-            EntryKind::User | EntryKind::Voice => return None,
+            EntryKind::User => return None,
             _ => {}
         }
     }

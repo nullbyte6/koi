@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Update the live mode to replace voice notes, and open it by saying "Koi".
 - Add cutting Koi short in the live mode by speaking over it.
 - Update the live mode to answer sooner, ending a turn by what was said and loading the models when it starts.
 - Update the release script from `release.bat` to `release.py`.

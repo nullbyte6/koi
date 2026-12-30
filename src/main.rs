@@ -52,7 +52,6 @@ use std::time::{Duration, Instant};
 use global_hotkey::GlobalHotKeyManager;
 use koi::agent::{Agent, CONTEXT_TOKENS};
 use koi::attachments::{self, Attachment, Content};
-use koi::audio::Clip;
 use koi::audit::AuditLog;
 use koi::catch_up;
 use koi::chat::{self, Conversation, ReplyEvent};
@@ -224,52 +223,6 @@ impl Conversing {
             };
             agent.reply(messages, mode, calculation, on_event).await;
         }));
-    }
-
-    /// Transcribes the voice note shown at `row` and replies to what it says.
-    fn answer_note(
-        &self,
-        window: &AppWindow,
-        row: usize,
-        clip: Clip,
-        transcriber: Arc<Transcriber>,
-    ) {
-        let turn: u64 = self.open_turn(window);
-        let conversing: Self = self.clone();
-        let window_handle: Weak<AppWindow> = window.as_weak();
-        let task: JoinHandle<()> = self.runtime.spawn_blocking(move || {
-            let transcript: Result<String, String> = transcriber.transcribe(&clip);
-            let _ = window_handle.upgrade_in_event_loop(move |window: AppWindow| {
-                let entries: ModelRc<ChatEntry> = window.get_entries();
-                if lock(&conversing.session).turn == turn
-                    && let Some(mut entry) = entries.row_data(row)
-                {
-                    entry.content = match &transcript {
-                        Ok(text) if !text.is_empty() => text.into(),
-                        _ => "No transcript".into(),
-                    };
-                    entries.set_row_data(row, entry);
-                }
-                let is_current: bool = lock(&conversing.session).turn == turn && window.get_busy();
-                if !is_current {
-                    return;
-                }
-                match transcript {
-                    Ok(text) if !text.is_empty() => conversing.reply_to(&window, &text, turn),
-                    Ok(_) => {
-                        window.set_error_text(
-                            "Could not understand anything in the voice note".into(),
-                        );
-                        finish_turn(&window, &mut lock(&conversing.session));
-                    }
-                    Err(message) => {
-                        window.set_error_text(format!("Could not transcribe: {message}").into());
-                        finish_turn(&window, &mut lock(&conversing.session));
-                    }
-                }
-            });
-        });
-        lock(&self.session).task = Some(task);
     }
 }
 

@@ -132,7 +132,7 @@ fn shorten(text: &str) -> String {
 /// A message of the window as it is saved.
 fn line(entry: ChatEntry) -> Line {
     let author: Author = match entry.kind {
-        EntryKind::User | EntryKind::Voice => Author::User,
+        EntryKind::User => Author::User,
         EntryKind::Assistant => Author::Assistant,
         EntryKind::Tool => Author::Tool,
         EntryKind::Reminder => Author::Reminder,
@@ -175,15 +175,11 @@ fn entry(line: &Line) -> ChatEntry {
                 .filter_map(|picture: &String| thumbnail::restored(picture))
                 .collect::<Vec<slint::Image>>(),
         )),
-        ..ChatEntry::default()
     }
 }
 
 /// Stops whatever is going on and leaves an empty chat on screen.
 pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path::Path) {
-    if window.get_playing_note() >= 0 {
-        window.invoke_toggle_playback(window.get_playing_note());
-    }
     if window.get_busy() {
         window.invoke_stop();
     }

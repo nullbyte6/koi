@@ -94,15 +94,9 @@ const COMMANDS: &[Command] = &[
         window.invoke_attach()
     }),
     command("Dictate", "Dictar", |window, _| window.invoke_dictate()),
-    command(
-        "Record a voice note",
-        "Grabar una nota de voz",
-        |window, _| {
-            if !window.get_busy() && window.get_voice_mode() == VoiceMode::Idle {
-                window.invoke_record_note();
-            }
-        },
-    ),
+    command("Start live mode", "Iniciar el modo live", |window, _| {
+        window.invoke_start_live()
+    }),
     command(
         "Undo the last change",
         "Deshacer el último cambio",

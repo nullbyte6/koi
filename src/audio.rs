@@ -1,6 +1,5 @@
-//! Microphone capture, playback of recorded clips and the signal processing between them.
+//! Capture of the microphone and of the speakers, and the processing of what was captured.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -35,24 +34,6 @@ impl Clip {
         self.samples
             .iter()
             .all(|sample: &f32| sample.abs() < SILENCE_PEAK)
-    }
-
-    /// Peaks of `bars` equal slices, scaled so that the loudest one is 1.
-    pub fn waveform(&self, bars: usize) -> Vec<f32> {
-        let slice: usize = self.samples.len().div_ceil(bars.max(1)).max(1);
-        let peaks: Vec<f32> = self
-            .samples
-            .chunks(slice)
-            .map(|chunk: &[f32]| {
-                chunk
-                    .iter()
-                    .fold(0.0, |peak: f32, sample: &f32| peak.max(sample.abs()))
-            })
-            .collect();
-        let loudest: f32 = peaks
-            .iter()
-            .fold(SILENCE_PEAK, |peak: f32, value: &f32| peak.max(*value));
-        peaks.iter().map(|peak: &f32| peak / loudest).collect()
     }
 
     /// Samples converted to another sample rate.
@@ -186,46 +167,6 @@ impl Recorder {
     }
 }
 
-/// A clip being played through the default output, stopped when dropped.
-pub struct Player {
-    _stream: Stream,
-    finished: Arc<AtomicBool>,
-}
-
-impl Player {
-    /// Starts playing `clip`.
-    pub fn play(clip: &Clip) -> Result<Self, String> {
-        let device: Device = cpal::default_host()
-            .default_output_device()
-            .ok_or_else(|| "no audio output found".to_string())?;
-        let supported: cpal::SupportedStreamConfig = device
-            .default_output_config()
-            .map_err(|error: cpal::Error| error.to_string())?;
-        let config: StreamConfig = supported.config();
-        let samples: Vec<f32> = clip.resampled(config.sample_rate);
-        let finished: Arc<AtomicBool> = Arc::default();
-        let stream: Stream = match supported.sample_format() {
-            SampleFormat::F32 => output_stream::<f32>(&device, config, samples, finished.clone()),
-            SampleFormat::I16 => output_stream::<i16>(&device, config, samples, finished.clone()),
-            SampleFormat::I32 => output_stream::<i32>(&device, config, samples, finished.clone()),
-            SampleFormat::U16 => output_stream::<u16>(&device, config, samples, finished.clone()),
-            format => Err(format!("unsupported output format: {format}")),
-        }?;
-        stream
-            .play()
-            .map_err(|error: cpal::Error| error.to_string())?;
-        Ok(Self {
-            _stream: stream,
-            finished,
-        })
-    }
-
-    /// Whether the whole clip has been sent to the device.
-    pub fn is_finished(&self) -> bool {
-        self.finished.load(Ordering::Relaxed)
-    }
-}
-
 /// Locks the capture, which stays usable even if the audio thread panicked.
 fn lock(capture: &Mutex<Capture>) -> MutexGuard<'_, Capture> {
     capture
@@ -262,37 +203,6 @@ where
                 let frames: usize = (data.len() / channels).max(1);
                 capture.level = ((energy / frames as f32).sqrt() * METER_GAIN).min(1.0);
                 capture.updated = Some(Instant::now());
-            },
-            |_: cpal::Error| {},
-            None,
-        )
-        .map_err(|error: cpal::Error| error.to_string())
-}
-
-/// Opens an output stream that sends mono samples to every channel.
-fn output_stream<T>(
-    device: &Device,
-    config: StreamConfig,
-    samples: Vec<f32>,
-    finished: Arc<AtomicBool>,
-) -> Result<Stream, String>
-where
-    T: SizedSample + FromSample<f32>,
-{
-    let channels: usize = usize::from(config.channels).max(1);
-    let mut position: usize = 0;
-    device
-        .build_output_stream(
-            config,
-            move |data: &mut [T], _: &cpal::OutputCallbackInfo| {
-                for frame in data.chunks_mut(channels) {
-                    let sample: f32 = samples.get(position).copied().unwrap_or(0.0);
-                    position += 1;
-                    frame.fill(T::from_sample_(sample));
-                }
-                if position >= samples.len() {
-                    finished.store(true, Ordering::Relaxed);
-                }
             },
             |_: cpal::Error| {},
             None,

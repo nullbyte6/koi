@@ -948,7 +948,7 @@ impl Animation {
         let voice: VoiceMode = window.get_voice_mode();
         if asking {
             Mood::Asking
-        } else if voice == VoiceMode::Note || voice == VoiceMode::Dictation {
+        } else if voice == VoiceMode::Dictation {
             Mood::Listening
         } else if self.speaker.is_playing() || is_replying(window) {
             Mood::Speaking

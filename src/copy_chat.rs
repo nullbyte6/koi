@@ -38,7 +38,7 @@ fn copy(window: &AppWindow) {
 /// `labels` holds the names of the user, the assistant and a reminder, in that order.
 fn written(entry: &ChatEntry, labels: &[SharedString]) -> String {
     let speaker: usize = match entry.kind {
-        EntryKind::User | EntryKind::Voice => 0,
+        EntryKind::User => 0,
         EntryKind::Assistant => 1,
         EntryKind::Reminder => 2,
         EntryKind::Result => return entry.content.to_string(),

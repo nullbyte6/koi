@@ -14,7 +14,7 @@ use koi::transcribe::Transcriber;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
 use super::echo::EchoGate;
-use super::{LOUD_LEVEL, MIN_SECONDS, Voice, stop_playback};
+use super::{LOUD_LEVEL, MIN_SECONDS, Voice};
 use crate::{AppWindow, EntryKind, LiveState, VoiceMode, push_entry};
 
 /// Pause between looks at the microphone and at the reply.
@@ -37,6 +37,9 @@ const LONG_PAUSE_TICKS: u32 = 26;
 
 /// Audio kept while Koi speaks, which holds the start of what cuts it short.
 const CUT_IN_LEAD: f32 = 0.8;
+
+/// Quiet looks after which a conversation opened by saying the name of Koi closes itself.
+const CALLED_WAIT_TICKS: u32 = 160;
 
 /// Shortest turn, in seconds, whose language is kept for the rest of the conversation.
 const LANGUAGE_SECONDS: f32 = 2.0;
@@ -98,7 +101,7 @@ impl Turn {
 }
 
 /// The spoken conversation in progress.
-struct Live {
+pub(super) struct Live {
     voice: Rc<Voice>,
     recorder: RefCell<Option<Recorder>>,
     turn: RefCell<Turn>,
@@ -107,6 +110,7 @@ struct Live {
     language: Cell<Option<&'static str>>,
     loud: Cell<u32>,
     quiet: Cell<u32>,
+    called: Cell<bool>,
     timer: Timer,
 }
 
@@ -119,11 +123,11 @@ impl Live {
         {
             return;
         }
-        stop_playback(window, &self.voice);
         self.voice.conversing.hush();
         window.set_error_text(SharedString::new());
         window.set_live_error(SharedString::new());
         self.language.set(None);
+        self.called.set(false);
         self.listen(window);
         if window.get_live() == LiveState::Off {
             return;
@@ -137,6 +141,21 @@ impl Live {
                 live.tick(&window);
             }
         });
+    }
+
+    /// Opens the mode because the name of Koi was said, taking `request` as the first turn
+    /// when the name came with one. A conversation opened like this closes itself once the
+    /// user stays quiet.
+    pub(super) fn call(self: &Rc<Self>, window: &AppWindow, request: Option<Clip>) {
+        self.start(window);
+        if window.get_live() == LiveState::Off {
+            return;
+        }
+        self.called.set(true);
+        if let Some(clip) = request {
+            self.start_draft(clip);
+            self.finish_turn(window);
+        }
     }
 
     /// Loads the speech and reply models while the user says the first thing.
@@ -274,6 +293,7 @@ impl Live {
     /// was said reads as a whole sentence. What sounds while something else is speaking or
     /// replying is ignored.
     fn examine(&self, window: &AppWindow) {
+        let mut abandoned: bool = false;
         let finished: bool = {
             let recorder: std::cell::Ref<'_, Option<Recorder>> = self.recorder.borrow();
             let Some(recorder) = recorder.as_ref() else {
@@ -296,6 +316,7 @@ impl Live {
                 self.loud.set(0);
             }
             if deaf || !speaking {
+                abandoned = self.called.get() && self.quiet.get() >= CALLED_WAIT_TICKS;
                 recorder.keep_last(LEAD);
                 false
             } else {
@@ -307,6 +328,8 @@ impl Live {
         };
         if finished {
             self.finish_turn(window);
+        } else if abandoned {
+            self.end(window);
         }
     }
 
@@ -494,8 +517,8 @@ fn is_asking(window: &AppWindow) -> bool {
 }
 
 /// Wires the button that opens the live mode, the controls of its view and the reply that
-/// it reads aloud.
-pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
+/// it reads aloud. Returns the mode, so that it can be opened by voice.
+pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) -> Rc<Live> {
     let live: Rc<Live> = Rc::new(Live {
         voice,
         recorder: RefCell::new(None),
@@ -505,6 +528,7 @@ pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
         language: Cell::new(None),
         loud: Cell::new(0),
         quiet: Cell::new(0),
+        called: Cell::new(false),
         timer: Timer::default(),
     });
 
@@ -536,9 +560,11 @@ pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
     window.on_reply_discarded(move || shared.discard());
 
     let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Live> = live.clone();
     window.on_end_live(move || {
         if let Some(window) = handle.upgrade() {
-            live.end(&window);
+            shared.end(&window);
         }
     });
+    live
 }

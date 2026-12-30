@@ -222,7 +222,7 @@ fn latest_reply(main: &AppWindow) -> ChatEntry {
         .rev()
         .filter_map(|row: usize| entries.row_data(row))
         .find(|entry: &ChatEntry| entry.kind != EntryKind::Result)
-        .filter(|entry: &ChatEntry| !matches!(entry.kind, EntryKind::User | EntryKind::Voice))
+        .filter(|entry: &ChatEntry| !matches!(entry.kind, EntryKind::User))
         .unwrap_or_default()
 }
 
@@ -269,15 +269,8 @@ fn connect_controls(mini: &Rc<Mini>) {
     connect_voice(mini);
 }
 
-/// Wires the voice note buttons of the mini window.
+/// Wires the recording buttons of the mini window.
 fn connect_voice(mini: &Rc<Mini>) {
-    let main: Weak<AppWindow> = mini.main.clone();
-    mini.window.on_record_note(move || {
-        if let Some(main) = main.upgrade() {
-            main.invoke_record_note();
-        }
-    });
-
     let main: Weak<AppWindow> = mini.main.clone();
     mini.window.on_finish_recording(move || {
         if let Some(main) = main.upgrade() {

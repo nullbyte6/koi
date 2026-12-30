@@ -53,7 +53,6 @@ impl Greeter {
         let session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         !window.get_busy()
             && window.get_voice_mode() == VoiceMode::Idle
-            && window.get_playing_note() < 0
             && window.get_prompt().trim().is_empty()
             && session.attachments.is_empty()
     }

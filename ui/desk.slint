@@ -9,7 +9,6 @@ import { Theme } from "theme.slint";
 /// What the prompt box is doing with the microphone.
 export enum VoiceMode {
     idle,
-    note,
     dictation,
     transcribing,
 }
@@ -129,7 +128,7 @@ export component DragHandle inherits TouchArea {
     }
 }
 
-/// Four bars that stand for recording a voice note.
+/// Four bars that stand for the live mode.
 component VisualizerIcon inherits Rectangle {
     in property <float> zoom: 1;
 
@@ -276,9 +275,8 @@ export component WidgetView inherits Rectangle {
     property <Widget> widget: root.placed.widget;
     property <float> zoom: root.placed.zoom;
     property <bool> idle: root.state.mode == VoiceMode.idle;
-    property <bool> recording: root.state.mode == VoiceMode.note
-        || root.state.mode == VoiceMode.dictation;
-    property <bool> starts-note: !root.state.busy && !root.recording && !root.state.has-message;
+    property <bool> recording: root.state.mode == VoiceMode.dictation;
+    property <bool> starts-live: !root.state.busy && !root.recording && !root.state.has-message;
 
     callback activated(Widget);
 
@@ -339,17 +337,16 @@ export component WidgetView inherits Rectangle {
             zoom: root.zoom;
             label: root.state.busy && !root.recording ? @tr("Stop")
                 : root.state.mode == VoiceMode.dictation ? @tr("Finish dictation")
-                : root.starts-note ? @tr("Start live mode") : @tr("Send");
+                : root.starts-live ? @tr("Start live mode") : @tr("Send");
             clicked => {
                 root.activated(root.widget);
             }
 
-            if root.starts-note: VisualizerIcon {
+            if root.starts-live: VisualizerIcon {
                 zoom: root.zoom;
             }
 
-            if root.state.mode == VoiceMode.note
-                    || (!root.recording && !root.state.busy && root.state.has-message): Icon {
+            if !root.recording && !root.state.busy && root.state.has-message: Icon {
                 width: 18px * root.zoom;
                 height: 18px * root.zoom;
                 commands: "M 12 20 L 12 5 M 5 12 L 12 5 L 19 12";

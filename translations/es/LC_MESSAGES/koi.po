@@ -157,17 +157,11 @@ msgstr "Modelo de Ollama"
 msgid "Operating system"
 msgstr "Sistema operativo"
 
-msgid "Play voice note"
-msgstr "Reproducir la nota de voz"
-
 msgid "Processor"
 msgstr "Procesador"
 
 msgid "Reading the system details…"
 msgstr "Leyendo los datos del sistema…"
-
-msgid "Record voice note"
-msgstr "Grabar nota de voz"
 
 msgid "Reminder"
 msgstr "Recordatorio"
@@ -192,9 +186,6 @@ msgstr "Parar"
 
 msgid "Stop and listen when I say Koi"
 msgstr "Parar y escuchar si digo Koi"
-
-msgid "Stop voice note"
-msgstr "Parar la nota de voz"
 
 msgid "System details"
 msgstr "Datos del sistema"
@@ -466,9 +457,6 @@ msgstr "D"
 
 msgid "Thinking…"
 msgstr "Pensando…"
-
-msgid "Record a voice note"
-msgstr "Grabar una nota de voz"
 
 msgid "Open the whole window"
 msgstr "Abrir la ventana completa"
