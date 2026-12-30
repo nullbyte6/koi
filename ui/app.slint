@@ -793,8 +793,9 @@ export component AppWindow inherits Window {
 
         BranchPopup {
             branch: root.branch;
-            x: max(8px, min(Desk.branch-x - main.x, parent.width - self.width - 8px));
-            floor: min(Desk.branch-y, prompt-box.absolute-position.y) - main.y;
+            x: max(8px, min(Desk.branch-x + (Desk.branch-width - self.width) / 2,
+                parent.width - self.width - 8px));
+            floor: min(Desk.branch-y, prompt-box.absolute-position.y);
         }
 
         if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.player
