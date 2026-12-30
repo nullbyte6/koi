@@ -127,6 +127,24 @@ msgstr "Respuestas"
 msgid "Appearance"
 msgstr "Apariencia"
 
+msgid "Font"
+msgstr "Tipografía"
+
+msgid "Text size"
+msgstr "Tamaño del texto"
+
+msgid "Code font"
+msgstr "Tipografía del código"
+
+msgid "Code size"
+msgstr "Tamaño del código"
+
+msgid "Put .ttf or .otf files in the fonts folder to choose them here."
+msgstr "Pon archivos .ttf u .otf en la carpeta de fuentes para elegirlos aquí."
+
+msgid "Open the fonts folder"
+msgstr "Abrir la carpeta de fuentes"
+
 msgid "Theme"
 msgstr "Tema"
 

@@ -42,6 +42,22 @@ pub const GAIN: SliderRange = SliderRange {
     default: 0,
 };
 
+/// Size of the text of the interface, in pixels.
+pub const TEXT_SIZE: SliderRange = SliderRange {
+    minimum: 12,
+    maximum: 18,
+    step: 1,
+    default: 14,
+};
+
+/// Size of the text of code, in pixels.
+pub const CODE_SIZE: SliderRange = SliderRange {
+    minimum: 11,
+    maximum: 20,
+    step: 1,
+    default: 13,
+};
+
 /// Smallest context window offered, in tokens, unless the models admit less.
 pub const MIN_CONTEXT_TOKENS: u64 = 8 * TOKENS_PER_STEP_UNIT;
 
@@ -125,7 +141,8 @@ impl Appearance {
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow
 /// the accent color of Windows. With [`CUSTOM_ACCENT`] it is `custom_accent`, which is
-/// kept while another accent is in use.
+/// kept while another accent is in use. An empty `font` or `code_font` is the one that
+/// comes with Koi.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -134,6 +151,10 @@ pub struct Settings {
     pub volume: i32,
     pub gain: i32,
     pub appearance: Appearance,
+    pub font: String,
+    pub code_font: String,
+    pub text_size: i32,
+    pub code_size: i32,
     pub accent: Option<String>,
     pub custom_accent: [u8; 3],
     pub high_contrast: bool,
@@ -166,6 +187,10 @@ impl Default for Settings {
             volume: VOLUME.default,
             gain: GAIN.default,
             appearance: Appearance::default(),
+            font: String::new(),
+            code_font: String::new(),
+            text_size: TEXT_SIZE.default,
+            code_size: CODE_SIZE.default,
             accent: None,
             custom_accent: ACCENTS[2].rgb,
             high_contrast: false,
@@ -202,6 +227,8 @@ impl Settings {
             zoom: settings.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
             volume: VOLUME.snap(settings.volume),
             gain: GAIN.snap(settings.gain),
+            text_size: TEXT_SIZE.snap(settings.text_size),
+            code_size: CODE_SIZE.snap(settings.code_size),
             koi: settings.koi.snapped(),
             context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..settings

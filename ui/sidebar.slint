@@ -58,6 +58,21 @@ export global Preferences {
     in property <[string]> voices;
     in property <int> voice-index;
     in property <int> appearance-index;
+    in property <[string]> fonts;
+    in property <[string]> code-fonts;
+    in property <int> font-index;
+    in property <int> code-font-index;
+    in property <SliderLimits> text-size-limits;
+    in property <SliderLimits> code-size-limits;
+    in-out property <int> text-size;
+    in-out property <int> code-size;
+
+    callback choose-font(int);
+    callback choose-code-font(int);
+    callback change-text-size(int);
+    callback change-code-size(int);
+    callback open-fonts-folder();
+    callback refresh-fonts();
     in property <[AccentChoice]> accents;
     in property <int> accent-index: -1;
     in property <color> custom-accent;
@@ -161,7 +176,7 @@ export global Preferences {
 /// Small gray title above a group of options.
 component Caption inherits Text {
     color: Theme.gray;
-    font-size: 12px;
+    font-size: 12px * Theme.text-scale;
     font-weight: 600;
 }
 
@@ -407,7 +422,7 @@ component GeneralSettings inherits VerticalLayout {
         Text {
             text: @tr("How many tokens of the chat the models read. More takes more video memory.");
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             wrap: word-wrap;
         }
     }
@@ -586,7 +601,7 @@ component SpotifySettings inherits VerticalLayout {
     Text {
         text: @tr("Create an app at developer.spotify.com/dashboard with the Web API and this redirect address, then paste its Client ID. Playing needs Spotify Premium.");
         color: Theme.gray;
-        font-size: 12px;
+        font-size: 12px * Theme.text-scale;
         wrap: word-wrap;
     }
 
@@ -594,7 +609,7 @@ component SpotifySettings inherits VerticalLayout {
         text: Preferences.spotify-redirect;
         read-only: true;
         color: Theme.foreground;
-        font-size: 12px;
+        font-size: 12px * Theme.text-scale;
         accessible-label: @tr("Redirect address");
     }
 
@@ -634,7 +649,7 @@ component SpotifySettings inherits VerticalLayout {
     }
 }
 
-/// Light or dark mode, accent color and the effects of the window.
+/// Light or dark mode, typefaces, accent color and the effects of the window.
 component AppearanceSettings inherits VerticalLayout {
     spacing: 8px;
 
@@ -650,6 +665,66 @@ component AppearanceSettings inherits VerticalLayout {
         selected: Preferences.appearance-index;
         chosen(index) => {
             Preferences.choose-appearance(index);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Font")): NamedDropdown {
+        label: @tr("Font");
+        options: Preferences.fonts;
+        selected: Preferences.font-index;
+        chosen(index) => {
+            Preferences.choose-font(index);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Text size")): LabeledSlider {
+        label: @tr("Text size");
+        unit: " px";
+        limits: Preferences.text-size-limits;
+        value <=> Preferences.text-size;
+        edited(value) => {
+            Preferences.change-text-size(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Code font")): NamedDropdown {
+        label: @tr("Code font");
+        options: Preferences.code-fonts;
+        selected: Preferences.code-font-index;
+        chosen(index) => {
+            Preferences.choose-code-font(index);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Code size")): LabeledSlider {
+        label: @tr("Code size");
+        unit: " px";
+        limits: Preferences.code-size-limits;
+        value <=> Preferences.code-size;
+        edited(value) => {
+            Preferences.change-code-size(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Font") + "|" + @tr("Code font") + "|" + @tr("Open the fonts folder")): VerticalLayout {
+        spacing: 4px;
+
+        Text {
+            text: @tr("Put .ttf or .otf files in the fonts folder to choose them here.");
+            color: Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+
+            ChoiceButton {
+                label: @tr("Open the fonts folder");
+                clicked => {
+                    Preferences.open-fonts-folder();
+                }
+            }
         }
     }
 
@@ -831,7 +906,7 @@ component CommandSettings inherits VerticalLayout {
     Text {
         text: @tr("Call them with /name, the command palette or Ctrl + 1 to 9. Start with > to run PowerShell.");
         color: Theme.gray;
-        font-size: 12px;
+        font-size: 12px * Theme.text-scale;
         wrap: word-wrap;
     }
 
@@ -917,13 +992,14 @@ component SettingsPage inherits VerticalLayout {
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
-    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Accent color") + "|" + @tr("Water ripples");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
 
     init => {
         Preferences.refresh-models();
+        Preferences.refresh-fonts();
     }
 
     SearchField {
@@ -975,7 +1051,7 @@ component ErasureCard inherits VerticalLayout {
     Text {
         text: root.explanation;
         color: Theme.gray;
-        font-size: 12px;
+        font-size: 12px * Theme.text-scale;
         wrap: word-wrap;
     }
 
@@ -1172,7 +1248,7 @@ export component Sidebar inherits Rectangle {
                         : root.section == Section.home ? @tr("Home")
                         : root.section == Section.danger-zone ? @tr("Danger zone")
                         : root.section == Section.history ? @tr("History") : @tr("About");
-                    font-size: 16px;
+                    font-size: 16px * Theme.text-scale;
                     font-weight: 600;
                 }
             }

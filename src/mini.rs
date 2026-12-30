@@ -118,6 +118,10 @@ impl Mini {
         own.set_chosen_accent(theme.get_chosen_accent());
         own.set_high_contrast(theme.get_high_contrast());
         own.set_appearance(theme.get_appearance());
+        own.set_font(theme.get_font());
+        own.set_code_font(theme.get_code_font());
+        own.set_text_size(theme.get_text_size());
+        own.set_code_size(theme.get_code_size());
     }
 
     /// Starts in the lower right corner and then keeps the lower edge still while the

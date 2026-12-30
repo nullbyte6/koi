@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add choosing the font and size of the text and of code in the settings, with the fonts
+  dropped in `.koi/fonts`.
 - Add a moon button at the top right that switches between light and dark mode.
 - Add choosing light, dark or the mode of Windows in the settings, which fades the whole window
   from one to the other.

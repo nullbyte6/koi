@@ -11,8 +11,8 @@ use koi::agent::Agent;
 use koi::look::{MARKINGS, Swimming, TRAIT};
 use koi::models::{self, Models};
 use koi::settings::{
-    ACCENTS, Accent, Appearance, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS, GAIN,
-    LANGUAGES, MIN_CONTEXT_TOKENS, Settings, TOKENS_PER_STEP_UNIT, VOLUME,
+    ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
+    GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, Settings, TEXT_SIZE, TOKENS_PER_STEP_UNIT, VOLUME,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -22,6 +22,7 @@ use koi::user_command::UserCommand;
 use koi::voice_server;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
+use crate::fonts::Fonts;
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
     SliderLimits, Switch, Theme, about, appearance, autostart, chats, display, lock, show_context,
@@ -34,6 +35,12 @@ pub struct Folders {
     pub workspace: PathBuf,
 }
 
+/// Typeface of the interface that comes with Koi.
+const DEFAULT_FONT: &str = "Inter";
+
+/// Typeface of code until the user chooses another one.
+const DEFAULT_CODE_FONT: &str = "Consolas";
+
 /// What the controls of the sidebar change.
 struct Sidebar {
     settings: Rc<RefCell<Settings>>,
@@ -42,6 +49,7 @@ struct Sidebar {
     folders: Folders,
     conversing: Conversing,
     context_limit: Cell<Option<u64>>,
+    fonts: RefCell<Fonts>,
 }
 
 impl Sidebar {
@@ -106,6 +114,7 @@ impl Sidebar {
         preferences.set_instructions(settings.instructions.as_str().into());
         preferences.set_spotify_client_id(settings.spotify_client_id.as_str().into());
         show_commands(&preferences, &settings.commands);
+        self.show_fonts(window, settings);
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
         preferences.set_koi_size(settings.koi.scale);
         preferences.set_koi_scale(settings.koi.size_factor());
@@ -141,6 +150,30 @@ impl Sidebar {
 }
 
 impl Sidebar {
+    /// Lists the typefaces that can be chosen and draws the window with the chosen ones.
+    fn show_fonts(&self, window: &AppWindow, settings: &Settings) {
+        let added: Vec<String> = self.fonts.borrow().families();
+        let preferences: Preferences<'_> = window.global::<Preferences>();
+        let theme: Theme<'_> = window.global::<Theme>();
+
+        let (names, index): (Vec<SharedString>, usize) =
+            font_choice(DEFAULT_FONT, &added, &settings.font);
+        theme.set_font(names[index].clone());
+        preferences.set_font_index(index as i32);
+        preferences.set_fonts(ModelRc::new(VecModel::from(names)));
+
+        let (names, index): (Vec<SharedString>, usize) =
+            font_choice(DEFAULT_CODE_FONT, &added, &settings.code_font);
+        theme.set_code_font(names[index].clone());
+        preferences.set_code_font_index(index as i32);
+        preferences.set_code_fonts(ModelRc::new(VecModel::from(names)));
+
+        preferences.set_text_size(settings.text_size);
+        preferences.set_code_size(settings.code_size);
+        theme.set_text_size(settings.text_size as f32);
+        theme.set_code_size(settings.code_size as f32);
+    }
+
     /// Puts the context window on its slider, within what the models admit.
     fn show_context_choice(&self, window: &AppWindow, settings: &Settings) {
         let limit: Option<u64> = self.context_limit.get();
@@ -211,6 +244,85 @@ impl Sidebar {
     fn restart_conversation(&self, window: &AppWindow) {
         chats::clear(window, &self.conversing, &self.folders.workspace);
         window.global::<Chats>().invoke_refresh();
+    }
+}
+
+/// The typefaces offered, the one that comes with Koi first, and the position of the
+/// chosen one, or of the first if it is no longer there.
+fn font_choice(default: &str, added: &[String], chosen: &str) -> (Vec<SharedString>, usize) {
+    let names: Vec<SharedString> = std::iter::once(default)
+        .chain(
+            added
+                .iter()
+                .map(String::as_str)
+                .filter(|name: &&str| *name != default),
+        )
+        .map(SharedString::from)
+        .collect();
+    let index: usize = names
+        .iter()
+        .position(|name: &SharedString| name == chosen)
+        .unwrap_or_default();
+    (names, index)
+}
+
+/// Saves the typefaces and sizes that the user picks and reads the fonts folder again.
+fn connect_fonts(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    preferences.on_choose_font(change_font(window, sidebar, |settings| &mut settings.font));
+    preferences.on_choose_code_font(change_font(window, sidebar, |settings| {
+        &mut settings.code_font
+    }));
+    preferences.on_change_text_size(change_trait(window, sidebar, TEXT_SIZE, |settings| {
+        &mut settings.text_size
+    }));
+    preferences.on_change_code_size(change_trait(window, sidebar, CODE_SIZE, |settings| {
+        &mut settings.code_size
+    }));
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_refresh_fonts(move || {
+        if let Some(window) = handle.upgrade() {
+            shared.fonts.borrow_mut().refresh();
+            shared.show_fonts(&window, &shared.settings.borrow());
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_open_fonts_folder(move || {
+        let opened: std::io::Result<std::process::Child> = std::process::Command::new("explorer")
+            .arg(shared.fonts.borrow().folder())
+            .spawn();
+        if let (Some(window), Err(error)) = (handle.upgrade(), opened) {
+            window.set_error_text(format!("Could not open the folder: {error}").into());
+        }
+    });
+}
+
+/// Handler of a dropdown that saves the typeface picked in it, the first being none.
+fn change_font(
+    window: &AppWindow,
+    sidebar: &Rc<Sidebar>,
+    field: fn(&mut Settings) -> &mut String,
+) -> impl FnMut(i32) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    move |index: i32| {
+        let Some(window) = handle.upgrade() else {
+            return;
+        };
+        let added: Vec<String> = shared.fonts.borrow().families();
+        let (names, _): (Vec<SharedString>, usize) = font_choice("", &added, "");
+        let name: Option<&SharedString> = usize::try_from(index)
+            .ok()
+            .and_then(|index: usize| names.get(index));
+        if let Some(name) = name {
+            shared.change(&window, |settings: &mut Settings| {
+                *field(settings) = name.to_string()
+            });
+        }
     }
 }
 
@@ -400,6 +512,7 @@ pub fn connect(
     folders: Folders,
     conversing: Conversing,
 ) {
+    let fonts_folder: PathBuf = folders.data.join("fonts");
     let sidebar: Rc<Sidebar> = Rc::new(Sidebar {
         settings,
         settings_path,
@@ -407,6 +520,7 @@ pub fn connect(
         folders,
         conversing,
         context_limit: Cell::new(None),
+        fonts: RefCell::new(Fonts::open(fonts_folder)),
     });
     list_choices(window, &sidebar.voices);
     sidebar.show(window, &sidebar.settings.borrow());
@@ -533,6 +647,7 @@ pub fn connect(
         });
     connect_koi(window, &sidebar);
     connect_commands(window, &sidebar);
+    connect_fonts(window, &sidebar);
 
     let handle: Weak<AppWindow> = window.as_weak();
     preferences.on_change_gain(move |gain: i32| {
@@ -734,6 +849,8 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
     preferences.set_volume_limits(limits(VOLUME));
     preferences.set_gain_limits(limits(GAIN));
     preferences.set_koi_trait_limits(limits(TRAIT));
+    preferences.set_text_size_limits(limits(TEXT_SIZE));
+    preferences.set_code_size_limits(limits(CODE_SIZE));
 }
 
 /// Name shown for a voice file, such as `Voice 01` for `voice-01.wav`.

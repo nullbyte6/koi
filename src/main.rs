@@ -15,6 +15,7 @@ mod display;
 mod due;
 mod fish;
 mod folder_picker;
+mod fonts;
 mod fork;
 mod git_helper;
 mod instance;
@@ -474,7 +475,7 @@ fn place_window(
 
 /// Applies the zoom again after a monitor change resets the scale of the window, ends the
 /// arranging when the window loses the focus, as the release of Alt is then lost, follows
-/// the light or dark mode of Windows, attaches the files dropped on it and lets the mouse
+/// the light or dark mode of Windows, reads the fonts folder again on focus, attaches the files dropped on it and lets the mouse
 /// disturb the water.
 fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripples: Ripples) {
     let window_handle: Weak<AppWindow> = window.as_weak();
@@ -501,6 +502,7 @@ fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripp
                 }
                 if matches!(event, WinitEvent::Focused(true)) {
                     appearance::dress(&window);
+                    window.global::<Preferences>().invoke_refresh_fonts();
                 }
                 if let WinitEvent::DroppedFile(path) = event {
                     window.invoke_drop_file(path.to_string_lossy().as_ref().into());
