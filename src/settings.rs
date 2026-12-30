@@ -137,6 +137,7 @@ pub struct Settings {
     pub conversation_model: String,
     pub agent_model: String,
     pub context_tokens: u64,
+    pub spotify_client_id: String,
     pub koi: Look,
     pub commands: Vec<UserCommand>,
 }
@@ -167,6 +168,7 @@ impl Default for Settings {
             conversation_model: DEFAULT_CONVERSATION_MODEL.to_string(),
             agent_model: DEFAULT_AGENT_MODEL.to_string(),
             context_tokens: DEFAULT_CONTEXT_TOKENS,
+            spotify_client_id: String::new(),
             koi: Look::default(),
             commands: Vec::new(),
         }

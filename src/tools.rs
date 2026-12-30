@@ -148,6 +148,7 @@ pub enum Action {
     },
     PlayMusic {
         query: String,
+        kind: music::Kind,
     },
 }
 
@@ -287,6 +288,7 @@ impl Action {
             }),
             "play_music" => Ok(Self::PlayMusic {
                 query: text_argument(arguments, "query")?,
+                kind: music::Kind::parse(&text_argument(arguments, "kind").unwrap_or_default())?,
             }),
             _ => Err(format!("unknown tool: {name}")),
         }
@@ -431,7 +433,7 @@ impl Action {
                 None => "Catch up on your tasks and chats".to_string(),
             },
             Self::Open { target } => format!("Open\n\n{}", target.label()),
-            Self::PlayMusic { query } => format!("Play in Spotify: “{query}”"),
+            Self::PlayMusic { query, .. } => format!("Play in Spotify: “{query}”"),
         }
     }
 
@@ -501,16 +503,9 @@ impl Action {
             Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
             Self::CatchUp { project } => catch_up::gather(store, project.as_deref()).map(truncate),
             Self::Open { target } => launch::open(target),
-            Self::PlayMusic { query } => play_music(query.clone()).await,
+            Self::PlayMusic { query, kind } => music::play(query, *kind).await,
         }
     }
-}
-
-/// Plays music away from the threads that answer, as Spotify takes a while to load.
-async fn play_music(query: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || music::play(&query))
-        .await
-        .map_err(|error: tokio::task::JoinError| error.to_string())?
 }
 
 /// Shows the items and tells the model what the user is now looking at.
@@ -730,11 +725,12 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "play_music",
-            "Play a song, album, artist or playlist in Spotify, opening it if needed. Use it \
-             instead of open whenever the user asks to hear something. query is its name followed \
-             by the artist, without years or other words, such as 'Breach Twenty One Pilots'.",
-            &[("query", "string")],
-            &["query"],
+            "Play a song, album, artist or playlist in Spotify. Use it instead of open whenever \
+             the user asks to hear something. query is its name followed by the artist, without \
+             years or other words, such as 'Breach Twenty One Pilots'. kind is 'song', 'album', \
+             'artist' or 'playlist'.",
+            &[("query", "string"), ("kind", "string")],
+            &["query", "kind"],
         ),
         definition(
             "catch_up",

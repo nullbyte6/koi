@@ -35,6 +35,7 @@ mod routines_page;
 mod screen;
 mod shell;
 mod sidebar;
+mod spotify_panel;
 mod summarize;
 mod tasks_page;
 mod thumbnail;
@@ -379,6 +380,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     fork::connect(&window, conversing.clone(), workspace.clone());
     tasks_page::connect(&window, store.clone());
     player_panel::connect(&window);
+    spotify_panel::connect(&window, runtime.handle().clone());
     let _routines: Timer = routines_page::connect(&window, store.clone());
     let _git: Timer = git_helper::connect(
         &window,

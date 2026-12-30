@@ -139,6 +139,14 @@ export global Preferences {
     in property <bool> starts-with-windows;
     in-out property <string> instructions;
     callback change-instructions(string);
+    in-out property <string> spotify-client-id;
+    in property <string> spotify-redirect;
+    in property <bool> spotify-connected;
+    in property <bool> spotify-connecting;
+    in property <string> spotify-error;
+    callback change-spotify-client-id(string);
+    callback connect-spotify(string);
+    callback disconnect-spotify();
     in property <bool> listening;
 
     callback flip(Switch, bool);
@@ -565,6 +573,65 @@ component VoiceSettings inherits VerticalLayout {
     }
 }
 
+/// The account of Spotify that plays the music.
+component SpotifySettings inherits VerticalLayout {
+    spacing: 8px;
+
+    Caption {
+        text: "Spotify";
+    }
+
+    Text {
+        text: @tr("Create an app at developer.spotify.com/dashboard with the Web API and this redirect address, then paste its Client ID. Playing needs Spotify Premium.");
+        color: Theme.gray;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    TextInput {
+        text: Preferences.spotify-redirect;
+        read-only: true;
+        color: Theme.foreground;
+        font-size: 12px;
+        accessible-label: @tr("Redirect address");
+    }
+
+    Field {
+        label: "Client ID";
+        placeholder: "Client ID";
+        text <=> Preferences.spotify-client-id;
+        changed text => {
+            Preferences.change-spotify-client-id(self.text);
+        }
+    }
+
+    if Preferences.spotify-connected || Preferences.spotify-connecting || Preferences.spotify-error != "": Text {
+        text: Preferences.spotify-connecting ? @tr("Waiting for you to sign in on the browser") : Preferences.spotify-error != "" ? Preferences.spotify-error : @tr("Connected to Spotify");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        if !Preferences.spotify-connected: ChoiceButton {
+            label: @tr("Connect");
+            filled: true;
+            clicked => {
+                Preferences.connect-spotify(Preferences.spotify-client-id);
+            }
+        }
+
+        if Preferences.spotify-connected || Preferences.spotify-connecting: ChoiceButton {
+            label: Preferences.spotify-connecting ? @tr("Cancel") : @tr("Disconnect");
+            clicked => {
+                Preferences.disconnect-spotify();
+            }
+        }
+    }
+}
+
 /// Accent color and the effects of the window.
 component AppearanceSettings inherits VerticalLayout {
     spacing: 8px;
@@ -838,6 +905,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
+    property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
     property <string> appearance-words: @tr("Appearance") + "|" + @tr("Accent color") + "|" + @tr("Water ripples");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
@@ -852,7 +920,7 @@ component SettingsPage inherits VerticalLayout {
         text <=> Preferences.query;
     }
 
-    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words): Text {
+    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.spotify-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words): Text {
         text: @tr("No settings found");
         color: Theme.gray;
     }
@@ -864,6 +932,8 @@ component SettingsPage inherits VerticalLayout {
     if Preferences.shows(root.permission-words): PermissionSettings { }
 
     if Preferences.shows(root.voice-words): VoiceSettings { }
+
+    if Preferences.shows(root.spotify-words): SpotifySettings { }
 
     if Preferences.shows(root.appearance-words): AppearanceSettings { }
 

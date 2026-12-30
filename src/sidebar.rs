@@ -25,6 +25,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
     SliderLimits, Switch, Theme, about, autostart, chats, display, lock, show_context,
+    spotify_panel,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -103,6 +104,7 @@ impl Sidebar {
         preferences.set_git_suggestions(settings.git_suggestions);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
+        preferences.set_spotify_client_id(settings.spotify_client_id.as_str().into());
         show_commands(&preferences, &settings.commands);
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
         preferences.set_koi_size(settings.koi.scale);
@@ -196,6 +198,7 @@ impl Sidebar {
         self.erase_logs()?;
         erase_folder(&self.folders.data.join("backups"))?;
         self.restart_conversation(window);
+        spotify_panel::disconnect(window);
         self.change(window, |settings: &mut Settings| {
             *settings = Settings::default()
         });
@@ -506,6 +509,15 @@ pub fn connect(
         if let Some(window) = handle.upgrade() {
             shared.change(&window, |settings: &mut Settings| {
                 settings.instructions = instructions.to_string()
+            });
+        }
+    });
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_spotify_client_id(move |client_id: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.spotify_client_id = client_id.trim().to_string()
             });
         }
     });

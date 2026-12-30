@@ -287,6 +287,15 @@ pub fn open(target: &Target) -> Result<String, String> {
     Ok(format!("opened: {}", target.label()))
 }
 
+/// Opens a web address in the default browser, keeping its query as it is.
+pub fn open_web_page(address: &str) -> Result<(), String> {
+    Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", address])
+        .spawn()
+        .map_err(|error: std::io::Error| error.to_string())?;
+    Ok(())
+}
+
 /// Hands a path or an address to Windows, which opens it with the program in charge.
 pub(crate) fn open_address(address: &str) -> Result<(), String> {
     Command::new("explorer.exe")

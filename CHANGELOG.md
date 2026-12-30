@@ -4,6 +4,8 @@
 
 - Fix replies failing when the model says nothing after using a tool.
 - Add playing songs, albums, artists and playlists in Spotify when asked for by name.
+- Update playing music to use the Spotify Web API, with an account connected in the
+  settings, so that the window of Spotify no longer comes up.
 - Fix messages being cut off by a band around the player, which now show behind it.
 - Fix replies failing when the model writes a tool call that cannot be read.
 - Fix charts shown as code when they have a caption line or series written as ranges.

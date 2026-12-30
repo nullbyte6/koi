@@ -33,6 +33,7 @@ pub mod server;
 pub mod settings;
 pub mod slider;
 pub mod speech;
+pub mod spotify;
 pub mod sql;
 pub mod store;
 pub mod style;
