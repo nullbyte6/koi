@@ -1,4 +1,4 @@
-//! Small copies of the attached pictures, shown in the window and saved with the chats.
+//! Reduced copies of the attached pictures, shown in the window and saved with the chats.
 
 use std::io::Cursor;
 
@@ -9,7 +9,7 @@ use ollama_rs::generation::images::Image;
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 /// Longest side of a thumbnail, in pixels.
-const THUMBNAIL_SIDE: u32 = 480;
+const THUMBNAIL_SIDE: u32 = 1280;
 
 /// The thumbnail of a picture that goes to the model.
 pub fn of(picture: &Image) -> Option<slint::Image> {

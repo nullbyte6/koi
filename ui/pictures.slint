@@ -1,23 +1,108 @@
-//! Thumbnails of the pictures that went with a message.
+//! Thumbnails of the attached pictures and the view that enlarges one of them.
 
 import { Theme } from "theme.slint";
 
-/// One picture cropped to a rounded frame.
+/// The enlarged picture and the place on the window where it grows from.
+export global Enlarged {
+    in-out property <bool> open;
+    out property <image> picture;
+    out property <length> x;
+    out property <length> y;
+    out property <length> width;
+    out property <length> height;
+    out property <length> radius;
+
+    public function show(picture: image, x: length, y: length, width: length, height: length, radius: length) {
+        self.picture = picture;
+        self.x = x;
+        self.y = y;
+        self.width = width;
+        self.height = height;
+        self.radius = radius;
+        self.open = true;
+    }
+}
+
+/// Covers the window with the enlarged picture, which grows from its thumbnail and goes back
+/// to it when pressed.
+export component PictureViewer inherits Rectangle {
+    property <float> progress: Enlarged.open ? 1 : 0;
+    property <length> natural-width: max(1, Enlarged.picture.width) * 1px;
+    property <length> natural-height: max(1, Enlarged.picture.height) * 1px;
+    property <float> scale: min(1, min((root.width - 64px) / root.natural-width,
+        (root.height - 64px) / root.natural-height));
+    property <length> full-width: root.natural-width * root.scale;
+    property <length> full-height: root.natural-height * root.scale;
+
+    visible: root.progress > 0;
+    background: Theme.background.with-alpha(0.92 * root.progress);
+
+    animate progress {
+        duration: 280ms;
+        easing: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    TouchArea {
+        clicked => {
+            Enlarged.open = false;
+        }
+        scroll-event => {
+            return accept;
+        }
+    }
+
+    Rectangle {
+        x: Enlarged.x + ((root.width - root.full-width) / 2 - Enlarged.x) * root.progress;
+        y: Enlarged.y + ((root.height - root.full-height) / 2 - Enlarged.y) * root.progress;
+        width: Enlarged.width + (root.full-width - Enlarged.width) * root.progress;
+        height: Enlarged.height + (root.full-height - Enlarged.height) * root.progress;
+        border-radius: Enlarged.radius;
+        clip: true;
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: Enlarged.picture;
+            image-fit: cover;
+            accessible-role: image;
+            accessible-label: @tr("Attached picture");
+        }
+    }
+}
+
+/// One picture cropped to a rounded frame, which enlarges when pressed.
 component Thumbnail inherits Rectangle {
     in property <image> picture;
 
     border-radius: 12px;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: touch.has-hover ? Theme.accent : Theme.border;
     clip: true;
+
+    accessible-role: button;
+    accessible-label: @tr("Attached picture");
+    accessible-action-default => {
+        root.enlarge();
+    }
+
+    function enlarge() {
+        Enlarged.show(root.picture, root.absolute-position.x, root.absolute-position.y,
+            root.width, root.height, root.border-radius);
+    }
 
     Image {
         width: parent.width;
         height: parent.height;
         source: root.picture;
         image-fit: cover;
-        accessible-role: image;
-        accessible-label: @tr("Attached picture");
+        accessible-role: none;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.enlarge();
+        }
     }
 }
 

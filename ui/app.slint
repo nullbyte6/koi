@@ -9,6 +9,7 @@ import { DiffLine, FileChange, FileStatus } from "changes.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
 import { LiveState, LiveView } from "live.slint";
 import { PromptBox, AttachedItem } from "prompt_box.slint";
+import { Enlarged, PictureViewer } from "pictures.slint";
 import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
 import { OwnCommand, AccentChoice, Erasure, Preferences, Sidebar } from "sidebar.slint";
@@ -325,6 +326,10 @@ export component AppWindow inherits Window {
 
         capture-key-pressed(event) => {
             Narrator.announce-key(event.text, event.modifiers.control);
+            if (event.text == Key.Escape && Enlarged.open) {
+                Enlarged.open = false;
+                return accept;
+            }
             if (root.live != LiveState.off) {
                 if (event.text == Key.Escape) {
                     Desk.stop();
@@ -895,6 +900,13 @@ export component AppWindow inherits Window {
                 root.palette-open = false;
                 prompt-box.focus-input();
             }
+        }
+
+        PictureViewer {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
         }
 
         Image {
