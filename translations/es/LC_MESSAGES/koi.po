@@ -1002,6 +1002,14 @@ msgctxt "Keyword"
 msgid "checked"
 msgstr "marcada|marcado"
 
+msgctxt "Keyword"
+msgid "play"
+msgstr "reproducir"
+
+msgctxt "Keyword"
+msgid "pause"
+msgstr "pausar"
+
 msgid "Context size"
 msgstr "Tamaño del contexto"
 

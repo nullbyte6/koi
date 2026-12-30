@@ -24,6 +24,7 @@ pub mod markdown;
 pub mod math;
 pub mod media;
 pub mod models;
+pub mod music;
 pub mod permissions;
 pub mod player;
 pub mod question;

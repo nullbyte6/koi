@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add playing songs, albums, artists and playlists in Spotify when asked for by name.
 - Fix messages being cut off by a band around the player, which now show behind it.
 - Fix replies failing when the model writes a tool call that cannot be read.
 - Fix charts shown as code when they have a caption line or series written as ranges.

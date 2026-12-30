@@ -19,6 +19,7 @@ use crate::catch_up;
 use crate::disk;
 use crate::launch::{self, Target};
 use crate::media::{self, Screen};
+use crate::music;
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::routine::{self, Routine};
 use crate::sql;
@@ -144,6 +145,9 @@ pub enum Action {
     },
     Open {
         target: Target,
+    },
+    PlayMusic {
+        query: String,
     },
 }
 
@@ -281,6 +285,9 @@ impl Action {
                     &environment.apps_cache,
                 )?,
             }),
+            "play_music" => Ok(Self::PlayMusic {
+                query: text_argument(arguments, "query")?,
+            }),
             _ => Err(format!("unknown tool: {name}")),
         }
     }
@@ -315,7 +322,9 @@ impl Action {
             Self::RunCommand { .. } | Self::CreateRoutine { .. } | Self::ReadPage { .. } => {
                 Risk::Execute
             }
-            Self::WebSearch { .. } | Self::ShowMedia { .. } => Risk::Network,
+            Self::WebSearch { .. } | Self::ShowMedia { .. } | Self::PlayMusic { .. } => {
+                Risk::Network
+            }
             Self::LookAtScreen => Risk::Screen,
             Self::Open {
                 target: Target::Folder(_),
@@ -422,6 +431,7 @@ impl Action {
                 None => "Catch up on your tasks and chats".to_string(),
             },
             Self::Open { target } => format!("Open\n\n{}", target.label()),
+            Self::PlayMusic { query } => format!("Play in Spotify: “{query}”"),
         }
     }
 
@@ -491,8 +501,16 @@ impl Action {
             Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
             Self::CatchUp { project } => catch_up::gather(store, project.as_deref()).map(truncate),
             Self::Open { target } => launch::open(target),
+            Self::PlayMusic { query } => play_music(query.clone()).await,
         }
     }
+}
+
+/// Plays music away from the threads that answer, as Spotify takes a while to load.
+async fn play_music(query: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || music::play(&query))
+        .await
+        .map_err(|error: tokio::task::JoinError| error.to_string())?
 }
 
 /// Shows the items and tells the model what the user is now looking at.
@@ -709,6 +727,14 @@ pub fn definitions() -> Vec<ToolInfo> {
              or its full path. Subfolders are searched for it. If nothing is found, try its English name.",
             &[("name", "string")],
             &["name"],
+        ),
+        definition(
+            "play_music",
+            "Play a song, album, artist or playlist in Spotify, opening it if needed. Use it \
+             instead of open whenever the user asks to hear something. query is its name followed \
+             by the artist, without years or other words, such as 'Breach Twenty One Pilots'.",
+            &[("query", "string")],
+            &["query"],
         ),
         definition(
             "catch_up",

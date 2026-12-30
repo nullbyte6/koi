@@ -283,9 +283,15 @@ pub fn open(target: &Target) -> Result<String, String> {
         Target::Program { id, .. } => format!(r"shell:AppsFolder\{id}"),
         Target::Folder(path) | Target::File(path) => path.display().to_string(),
     };
+    open_address(&argument)?;
+    Ok(format!("opened: {}", target.label()))
+}
+
+/// Hands a path or an address to Windows, which opens it with the program in charge.
+pub(crate) fn open_address(address: &str) -> Result<(), String> {
     Command::new("explorer.exe")
-        .raw_arg(format!("\"{argument}\""))
+        .raw_arg(format!("\"{address}\""))
         .spawn()
         .map_err(|error: std::io::Error| error.to_string())?;
-    Ok(format!("opened: {}", target.label()))
+    Ok(())
 }

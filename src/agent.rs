@@ -37,7 +37,7 @@ const HAND_OVER_TOOL: &str = "use_agent_mode";
 const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
     answering, only when the user asks to act on their files, run a command, save or recall \
     a memory, a reminder, a task or a routine, to know where they left off, to be shown something or to see photos or \
-    videos, to play, pause or close a video, to look something up on the web or know current \
+    videos, to play, pause or close a video, to play music, to look something up on the web or know current \
     events, to look at their screen or something on it, to open a program, folder or \
     file, or when the \
     task needs several steps, code, maths or a plan, and when the user wants options to choose from. Never call it for greetings, small talk, \
