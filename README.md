@@ -11,55 +11,94 @@ Rust · Slint · Ollama · GPL v3
 </div>
 
 Koi chats, remembers, speaks, listens and does things on your PC, with local models served by
-[Ollama](https://ollama.com).
+[Ollama](https://ollama.com). No account, no API key.
+
+[What you can ask](#what-you-can-ask) · [Features](#features) · [Permissions](#permissions) ·
+[Getting started](#getting-started) · [Shortcuts](#keyboard-shortcuts)
+
+## What you can ask
+
+| You say | Koi does |
+| --- | --- |
+| "Where did I leave off?" | Reads your git changes, recent files, pending tasks and latest chats, and suggests what to go on with. |
+| "What is filling my disk?" | Measures the free space and the largest folders. |
+| "Read this page and sum it up: …" | Opens the link and reads its text. |
+| "In notes.txt, change the date to Friday" | Edits only that part and shows the lines that changed. |
+| "Remind me in 20 minutes to stretch" | Sends a Windows notification with buttons to snooze it. |
+| "Every Friday at 17:00, remind me to send the report" | Creates a routine. |
+| "Open the Koi folder" | Finds programs, folders and files by their name. |
+| "Shut down the PC in half an hour" | Schedules it, and can cancel it. |
+| "What is on my screen?" | Takes one picture, after asking you, and reads it. |
+| "Plot sin(x - t) and let me move t" | Draws the chart with a slider that can animate it. |
+| "Check this SQL query" | Runs it in a temporary database and shows the real result. |
+| "Show me photos of koi ponds" | Puts photos and videos on screen. |
+| "Undo that" | Reverts the last change to a file, memory, reminder, task or routine. |
 
 ## Features
 
-- **Local models** for conversation and tools, chosen in the settings among those installed.
-- **Readable replies:** formatted text, and code highlighted in boxes with a button to copy it, maths formulas,
-  flowcharts and charts drawn in place, with sliders that move and animate functions.
-- **Attachments:** drop files and pictures on the window, or paste them with `Ctrl + V`.
-- **Voice:** dictation, a live mode to talk with Koi aloud and a button that reads a reply aloud. Say "Koi" to interrupt it and start talking.
-- **Your koi:** choose its shape, spots, size, speed and how it swims.
-- **Speech bubbles:** the koi says what it is up to, and your own phrases while it rests.
-- **Your commands:** a message you send often, or a PowerShell command, under `/name`, in the
-  command palette and on `Ctrl + 1` to `Ctrl + 9`.
+### Chat
+
+- **Two local models:** a small one chats, and a larger one reasons and uses the tools. Choose
+  both in the settings, among your installed models that can use tools.
+- **Readable replies:** formatted text, highlighted code, maths formulas, tables, flowcharts
+  and charts drawn in place, with buttons to copy code and tables.
+- **Attachments:** drop text files and pictures on the window, or paste them with `Ctrl + V`.
+- **Questions with buttons:** when there are a few ways to go on, pick one with a click.
+- **Second tries:** edit your latest message, retry the reply, rate it or have it read aloud.
+- **History:** every chat is kept and can be searched by what was said in it. A deleted chat
+  can be brought back, and a full one can continue in a new chat.
+- **Memory:** facts Koi keeps between chats, which you can edit.
+
+### Your PC
+
+- **Files:** lists, reads, searches, creates, edits and deletes them in the working folder, with
+  a card of the lines that changed. Press the folder pill to work somewhere else.
+- **PowerShell:** Koi runs commands for you, or write `>` in the command palette to run your own.
 - **Git:** offers to commit and push your work with a message it writes; nothing runs until you
   press a button.
-- **Questions with buttons:** when there are a few ways to go on, pick one with a click.
-- **Your PC:** works with files, runs PowerShell, opens programs and looks at your screen.
-  Press the pill of the folder to work in another one.
-- **Disk space:** shows how full a disk is and which folders take the most.
-  Write `>` in the command palette to run a command yourself.
-- **Web:** searches DuckDuckGo, reads pages and shows photos and videos.
-- **Player:** shows and controls what any app is playing on Windows; hold `Alt` to move it.
-- **History:** every chat is kept, and can be searched by what was said in it.
-- **Memory and reminders** that last between chats; reminders arrive as Windows notifications.
-- **Routines:** Koi notifies you of something at the time and days you choose.
-- **Always at hand:** a mini window over your other apps, and a command palette for everything.
-- **Your way:** English or Spanish, your own instructions, personality, accent color and accessibility options.
+- **Web:** searches DuckDuckGo, reads public pages and shows photos and videos.
+- **Player:** shows and controls what any app is playing on Windows.
+- **Tasks, reminders and routines,** with Windows notifications.
 
-## Running in the background
+### Voice
 
-Closing the window leaves Koi in the notification area, where the mini window shortcut,
-reminders and routines keep working. Click its icon to open it again, or quit from its menu.
-Turn on **Start with Windows** in the settings to have it there from the moment you sign in,
-without opening its window. Starting Koi again shows the one already running; `koi <folder>` with another folder replaces
-it, unless it is busy.
+- **Live mode:** talk with Koi aloud, speak over it to cut it short and press `Esc` to leave.
+- **Dictation** with a local Whisper model.
+- **Say "Koi"** to interrupt it and start talking, once you turn it on in the settings.
+
+### Make it yours
+
+- **Your koi:** its shape, spots, size, speed, how it swims and what it says in its speech bubbles.
+- **Your commands:** a message you send often, or a PowerShell command, under `/name`, in the
+  command palette and on `Ctrl + 1` to `Ctrl + 9`.
+- **Your replies:** personality, tone, length and your own instructions.
+- **Your window:** accent color, water ripples, zoom, and widgets you can move and resize while
+  holding `Alt`.
+- **English or Spanish,** with high contrast and a narrator. The settings can be searched.
+
+### Always at hand
+
+A mini window over your other apps, a command palette for everything, and an icon in the
+notification area. Closing the window leaves Koi running there, so the shortcut, reminders and
+routines keep working; quit from the menu of the icon. **Start with Windows** has it there from
+the moment you sign in, and `koi <folder>` opens it in that folder.
 
 Routines only show a notification, and only while Koi is running. One missed while Koi was
 closed notifies on the next start.
 
 ## Permissions
 
-Models and voice run locally; only web searches and media reach the internet. In **Ask** mode,
-Koi asks before doing anything beyond reading. In **Automatic** mode it acts on its own, but
-still asks before looking at the screen, or before running commands, opening things and reading
-web pages after reading external content. Every tool call is logged.
+Models and voice run locally. Koi reaches the internet to search, read pages and show media,
+and through the commands you let it run. In **Ask** mode, it asks before doing anything beyond
+reading. In **Automatic** mode it acts on its own, but still asks before looking at the screen,
+or before running commands, opening things and reading web pages after reading external
+content. Every tool call is logged.
 
 > [!WARNING]
-> PowerShell commands are not sandboxed, and reading files in the working folder (your home
-> folder by default) never asks. Use Automatic mode with care.
+> PowerShell commands are not sandboxed and cannot be undone, and reading files in the working
+> folder (your home folder by default) never asks. Use Automatic mode with care.
+
+Everything Koi keeps is in `%USERPROFILE%\.koi`, and the danger zone of the sidebar erases it.
 
 ## Getting started
 
@@ -75,24 +114,45 @@ cd koi
 cargo run --release
 ```
 
-To open any folder with `koi .`, run `cargo install --path .`.
+To install it and open any folder with `koi .`, run `python release.py`.
 
 ### Voice (optional)
 
-- **Spoken replies:** put Fun-CosyVoice3-0.5B in
-  `%USERPROFILE%\.koi\models\Fun-CosyVoice3-0.5B`, then run:
+- **Listening** (dictation and live mode): download
+  [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) into
+  `%USERPROFILE%\.koi\models`.
+- **Speaking:** put Fun-CosyVoice3-0.5B in `%USERPROFILE%\.koi\models\Fun-CosyVoice3-0.5B`, then
+  run these from the repository:
 
   ```powershell
   py -3.12 -m venv "$env:USERPROFILE\.koi\venv"
+  ```
+
+  ```powershell
   & "$env:USERPROFILE\.koi\venv\Scripts\python.exe" -m pip install -r voice\requirements.txt
   ```
 
-  The pinned PyTorch build targets the AMD RX 9070 XT (ROCm); other cards need a different one.
+  ```powershell
+  Copy-Item -Recurse voice "$env:USERPROFILE\.koi"
+  ```
+
+  The last one lets an installed Koi find the voice. The pinned PyTorch build targets the AMD
+  RX 9070 XT (ROCm); other cards need a different one.
 
 ## Keyboard shortcuts
 
-`Ctrl` + `Shift` + `K` mini window, from anywhere · `Ctrl` + `K` command palette ·
-`Ctrl` + `N` new chat · `Ctrl` + `H` history · `Ctrl` + `B` sidebar · `Ctrl` + `B`, `6` routines
+| Keys | Action |
+| --- | --- |
+| `Ctrl` + `Shift` + `K` | Mini window, from anywhere |
+| `Ctrl` + `K` | Command palette |
+| `Ctrl` + `N` | New chat |
+| `Ctrl` + `H` | History |
+| `Ctrl` + `B` | Sidebar |
+| `Ctrl` + `B`, then `1` to `7` | Sections of the sidebar |
+| `Ctrl` + `1` to `9` | Your commands |
+| `Ctrl` + `Shift` + `C` | Hide or show the conversation |
+| `Ctrl` + `+` / `-` / `0` | Zoom in, out or reset |
+| `Alt`, held | Move and resize the widgets |
 
 ## More
 
