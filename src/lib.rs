@@ -23,6 +23,7 @@ pub mod look;
 pub mod markdown;
 pub mod math;
 pub mod media;
+pub mod model_download;
 pub mod models;
 pub mod music;
 pub mod permissions;

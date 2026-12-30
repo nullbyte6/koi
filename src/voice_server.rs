@@ -16,7 +16,10 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const CONNECT_TIMEOUT: Duration = Duration::from_millis(300);
 
 /// Variable that tells the server where the speech model is.
-const MODEL_VARIABLE: &str = "KOI_VOICE_MODEL";
+pub const MODEL_VARIABLE: &str = "KOI_VOICE_MODEL";
+
+/// Folder of the speech model inside the models folder.
+pub const MODEL_FOLDER: &str = "Fun-CosyVoice3-0.5B";
 
 /// Launches the server unless it is already running. It loads in the background and
 /// stays up after Koi closes, so that the next start can speak at once.
@@ -43,10 +46,7 @@ pub fn start(data: &Path) -> Result<(), String> {
         .stderr(errors)
         .creation_flags(CREATE_NO_WINDOW);
     if std::env::var_os(MODEL_VARIABLE).is_none() {
-        command.env(
-            MODEL_VARIABLE,
-            data.join("models").join("Fun-CosyVoice3-0.5B"),
-        );
+        command.env(MODEL_VARIABLE, data.join("models").join(MODEL_FOLDER));
     }
     command.spawn().map(drop).map_err(describe)
 }
