@@ -70,6 +70,11 @@ pub enum Action {
         path: PathBuf,
         content: String,
     },
+    EditFile {
+        path: PathBuf,
+        old_text: String,
+        new_text: String,
+    },
     RunCommand {
         command: String,
     },
@@ -114,6 +119,9 @@ pub enum Action {
     UndoLastChange,
     WebSearch {
         query: String,
+    },
+    ReadPage {
+        url: String,
     },
     ShowMedia {
         query: String,
@@ -170,6 +178,11 @@ impl Action {
                 path: path("path")?,
                 content: text_argument(arguments, "content")?,
             }),
+            "edit_file" => Ok(Self::EditFile {
+                path: path("path")?,
+                old_text: text_argument(arguments, "old_text")?,
+                new_text: text_argument(arguments, "new_text")?,
+            }),
             "run_sql" => Ok(Self::RunSql {
                 script: text_argument(arguments, "sql")?,
             }),
@@ -217,6 +230,9 @@ impl Action {
             "undo_last_change" => Ok(Self::UndoLastChange),
             "web_search" => Ok(Self::WebSearch {
                 query: text_argument(arguments, "query")?,
+            }),
+            "read_page" => Ok(Self::ReadPage {
+                url: web::public_address(&text_argument(arguments, "url")?)?.to_string(),
             }),
             "show_media" => Ok(Self::ShowMedia {
                 query: text_argument(arguments, "query")?,
@@ -279,6 +295,7 @@ impl Action {
             | Self::CatchUp { .. }
             | Self::RunSql { .. } => Risk::Read,
             Self::WriteFile { .. }
+            | Self::EditFile { .. }
             | Self::Remember { .. }
             | Self::Forget { .. }
             | Self::CreateReminder { .. }
@@ -288,7 +305,9 @@ impl Action {
             | Self::DeleteTask { .. }
             | Self::CancelRoutine { .. }
             | Self::UndoLastChange => Risk::Write,
-            Self::RunCommand { .. } | Self::CreateRoutine { .. } => Risk::Execute,
+            Self::RunCommand { .. } | Self::CreateRoutine { .. } | Self::ReadPage { .. } => {
+                Risk::Execute
+            }
             Self::WebSearch { .. } | Self::ShowMedia { .. } => Risk::Network,
             Self::LookAtScreen => Risk::Screen,
             Self::Open {
@@ -307,6 +326,7 @@ impl Action {
                 | Self::SearchFiles { .. }
                 | Self::RunCommand { .. }
                 | Self::WebSearch { .. }
+                | Self::ReadPage { .. }
                 | Self::ShowMedia { .. }
                 | Self::ShowFiles { .. }
                 | Self::LookAtScreen
@@ -324,6 +344,14 @@ impl Action {
             Self::WriteFile { path, content } => {
                 format!("Write {}\n\n{content}", display_path(path))
             }
+            Self::EditFile {
+                path,
+                old_text,
+                new_text,
+            } => format!(
+                "Edit {}\n\nReplace:\n{old_text}\n\nWith:\n{new_text}",
+                display_path(path)
+            ),
             Self::RunCommand { command } => format!("Run in PowerShell\n\n{command}"),
             Self::RunSql { .. } => "Run SQL in a temporary database".to_string(),
             Self::SearchMemory { query } => format!("Search memory: “{query}”"),
@@ -367,6 +395,7 @@ impl Action {
             },
             Self::UndoLastChange => "Undo the last change".to_string(),
             Self::WebSearch { query } => format!("Search the web (DuckDuckGo): “{query}”"),
+            Self::ReadPage { url } => format!("Read the web page\n\n{url}"),
             Self::ShowMedia { query } => {
                 format!("Search photos and videos (DuckDuckGo, Wikimedia Commons): “{query}”")
             }
@@ -415,6 +444,11 @@ impl Action {
             Self::ReadFile { path } => read_file(path),
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
             Self::WriteFile { path, content } => write_file(path, content, environment),
+            Self::EditFile {
+                path,
+                old_text,
+                new_text,
+            } => edit_file(path, old_text, new_text, environment),
             Self::RunCommand { command } => run_command(command, &environment.workspace).await,
             Self::RunSql { script } => sql::run(script).await.map(truncate),
             Self::SearchMemory { query } => search_memory(store, query),
@@ -434,6 +468,7 @@ impl Action {
             Self::CancelRoutine { id } => cancel_routine(store, *id),
             Self::UndoLastChange => undo::undo_last(store, &environment.backups),
             Self::WebSearch { query } => web::search(query).await.map(truncate),
+            Self::ReadPage { url } => web::read(url).await.map(truncate),
             Self::ShowMedia { query } => Ok(put_on_screen(media::search(query).await?, show)),
             Self::ShowFiles { path } => Ok(put_on_screen(media::files(path)?, show)),
             Self::ControlVideo { command } => {
@@ -515,6 +550,16 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Create or replace a text file of the workspace with the full content.",
             &[("path", "string"), ("content", "string")],
             &["path", "content"],
+        ),
+        definition(
+            "edit_file",
+            "Change part of a text file of the workspace. old_text is copied exactly from the file and must appear in it once; new_text replaces it. Read the file first. Prefer this to write_file for any change to an existing file.",
+            &[
+                ("path", "string"),
+                ("old_text", "string"),
+                ("new_text", "string"),
+            ],
+            &["path", "old_text", "new_text"],
         ),
         definition(
             "run_command",
@@ -615,6 +660,12 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Search the web for current information. The user must approve each search.",
             &[("query", "string")],
             &["query"],
+        ),
+        definition(
+            "read_page",
+            "Read the text of a public web page, such as one the user gives or a result of web_search.",
+            &[("url", "string")],
+            &["url"],
         ),
         definition(
             "show_media",
@@ -857,6 +908,42 @@ fn search_file(path: &Path, workspace: &Path, needle: &str, matches: &mut Vec<St
         .find(|(_, line): &(usize, &str)| line.to_lowercase().contains(needle));
     if let Some((index, line)) = found {
         matches.push(format!("{relative}:{}: {}", index + 1, line.trim()));
+    }
+}
+
+/// Replaces the only occurrence of a text in a file, keeping a copy of the previous version.
+/// Line breaks are matched to those of the file.
+fn edit_file(
+    path: &Path,
+    old_text: &str,
+    new_text: &str,
+    environment: &Environment,
+) -> Result<String, String> {
+    let content: String =
+        fs::read_to_string(path).map_err(|error: std::io::Error| error.to_string())?;
+    let windows_breaks: bool = content.contains("\r\n");
+    let adapted = |text: &str| -> String {
+        let plain: String = text.replace("\r\n", "\n");
+        if windows_breaks {
+            plain.replace('\n', "\r\n")
+        } else {
+            plain
+        }
+    };
+    let old: String = adapted(old_text);
+    if old.is_empty() {
+        return Err("old_text is empty".to_string());
+    }
+    match content.matches(&old).count() {
+        1 => write_file(
+            path,
+            &content.replacen(&old, &adapted(new_text), 1),
+            environment,
+        ),
+        0 => Err("old_text is not in the file: read it and copy it exactly".to_string()),
+        found => Err(format!(
+            "old_text appears {found} times: include more of the lines around it"
+        )),
     }
 }
 

@@ -31,7 +31,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
   Press the pill of the folder to work in another one.
 - **Disk space:** shows how full a disk is and which folders take the most.
   Write `>` in the command palette to run a command yourself.
-- **Web:** searches DuckDuckGo and shows photos and videos.
+- **Web:** searches DuckDuckGo, reads pages and shows photos and videos.
 - **Player:** shows and controls what any app is playing on Windows; hold `Alt` to move it.
 - **History:** every chat is kept, and can be searched by what was said in it.
 - **Memory and reminders** that last between chats; reminders arrive as Windows notifications.
@@ -54,8 +54,8 @@ closed notifies on the next start.
 
 Models and voice run locally; only web searches and media reach the internet. In **Ask** mode,
 Koi asks before doing anything beyond reading. In **Automatic** mode it acts on its own, but
-still asks before looking at the screen, or before running commands and opening things after
-reading external content. Every tool call is logged.
+still asks before looking at the screen, or before running commands, opening things and reading
+web pages after reading external content. Every tool call is logged.
 
 > [!WARNING]
 > PowerShell commands are not sandboxed, and reading files in the working folder (your home
