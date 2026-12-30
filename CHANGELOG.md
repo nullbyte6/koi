@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-30
 
+- Update carrying and throwing the koi, which now hangs from the part that was grabbed and
+  swings with its own momentum.
+- Fix parts of the koi leaving the window while it swims, is carried or is thrown.
 - Add carrying and throwing the koi with the mouse, bouncing off the edges of the window, and
   making it dart away with a click.
 - Add choosing whether the koi swims on top of the interface, now by default, or underneath.

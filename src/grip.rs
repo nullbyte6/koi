@@ -21,8 +21,8 @@ const FLICK_TIME: Duration = Duration::from_millis(100);
 pub enum Grab {
     /// Nothing holds the koi.
     Free,
-    /// The head of the koi is carried to a point.
-    Held((f32, f32)),
+    /// One part of the koi, counted from the head, is carried to a point.
+    Held((f32, f32), usize),
     /// The koi was clicked at a point.
     Clicked((f32, f32)),
     /// The koi was let go at a velocity, in pixels a second.
@@ -36,7 +36,8 @@ pub type Part = ((f32, f32), f32);
 struct Press {
     from: (f32, f32),
     since: Instant,
-    head_offset: (f32, f32),
+    part: usize,
+    offset: (f32, f32),
     trail: Vec<(Instant, (f32, f32))>,
     dragged: bool,
     covers: bool,
@@ -95,10 +96,10 @@ impl Grip {
         }
         let pointer: (f32, f32) = hand.pointer;
         match &hand.press {
-            Some(press) if press.dragged || press.since.elapsed() > CLICK_TIME => Grab::Held((
-                pointer.0 + press.head_offset.0,
-                pointer.1 + press.head_offset.1,
-            )),
+            Some(press) if press.dragged || press.since.elapsed() > CLICK_TIME => Grab::Held(
+                (pointer.0 + press.offset.0, pointer.1 + press.offset.1),
+                press.part,
+            ),
             _ => Grab::Free,
         }
     }
@@ -121,20 +122,24 @@ impl Grip {
     fn press(&self, on_top: bool) -> bool {
         let mut hand: RefMut<'_, Hand> = self.0.borrow_mut();
         let pointer: (f32, f32) = hand.pointer;
-        let touches: bool = hand
+        let off = |&((x, y), _): &Part| (pointer.0 - x).hypot(pointer.1 - y);
+        let touched: Option<(usize, (f32, f32))> = hand
             .body
             .iter()
-            .any(|&((x, y), reach): &Part| (pointer.0 - x).hypot(pointer.1 - y) <= reach);
-        let Some(&(head, _)) = hand.body.first() else {
+            .enumerate()
+            .filter(|&(_, part): &(usize, &Part)| off(part) <= part.1)
+            .min_by(|first: &(usize, &Part), second: &(usize, &Part)| {
+                off(first.1).total_cmp(&off(second.1))
+            })
+            .map(|(part, &(center, _)): (usize, &Part)| (part, center));
+        let Some((part, center)) = touched else {
             return false;
         };
-        if !touches {
-            return false;
-        }
         hand.press = Some(Press {
             from: pointer,
             since: Instant::now(),
-            head_offset: (head.0 - pointer.0, head.1 - pointer.1),
+            part,
+            offset: (center.0 - pointer.0, center.1 - pointer.1),
             trail: vec![(Instant::now(), pointer)],
             dragged: false,
             covers: on_top,

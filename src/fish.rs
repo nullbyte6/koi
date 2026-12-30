@@ -1,7 +1,7 @@
 //! Animation of the koi: it swims around the window without stopping, reads what the
 //! window is doing to change its pace and colour, sends out waves while it talks and
-//! leaves a wake in the water when it hurries. It can be carried and thrown with the mouse,
-//! bouncing off the edges. Its shape, markings, way of swimming and words follow what the
+//! leaves a wake in the water when it hurries. It can be grabbed by any part of its body,
+//! dangled and thrown with the mouse, bouncing off the edges, and it never leaves the water. Its shape, markings, way of swimming and words follow what the
 //! user chose.
 
 use std::cell::{Ref, RefCell};
@@ -135,8 +135,17 @@ const DORSAL_STEPS: usize = 24;
 /// Points used to draw a spot or an eye.
 const SPOT_STEPS: usize = 24;
 
-/// Distance kept between the nose and the edges while carried or thrown.
-const EDGE: f32 = 20.0;
+/// Space kept between the outline of the koi and the edges, which covers its strokes.
+const INSET: f32 = 3.0;
+
+/// How quickly the water calms the swinging of a carried koi, per second.
+const HELD_DRAG: f32 = 3.0;
+
+/// Speed that the tail of a carried koi beats at, at least, as it struggles.
+const STRUGGLE: f32 = 90.0;
+
+/// Sharpest turn away from an edge that the koi ran into, in radians per second.
+const VEER: f32 = 4.0;
 
 /// Share of its speed that a thrown koi keeps when it hits an edge.
 const BOUNCE: f32 = 0.7;
@@ -156,7 +165,7 @@ const FLEE_SPEED: f32 = 520.0;
 /// Swing of the tail of a clicked koi.
 const FLICK_WAG: f32 = 18.0;
 
-/// Sharpest turn of a carried or thrown koi, in radians per second.
+/// Sharpest turn of a thrown or fleeing koi, in radians per second.
 const SWING: f32 = 14.0;
 
 /// Fastest speed that the tail keeps up with.
@@ -278,6 +287,8 @@ struct Swimmer {
     looping: f32,
     corner: usize,
     flight: Option<(f32, f32)>,
+    limp: bool,
+    velocities: Vec<(f32, f32)>,
     chance: Chance,
 }
 
@@ -300,6 +311,8 @@ impl Swimmer {
             looping: 0.0,
             corner: 0,
             flight: None,
+            limp: false,
+            velocities: vec![(0.0, 0.0); JOINTS + 1],
             chance: Chance::new(),
         }
     }
@@ -323,39 +336,125 @@ impl Swimmer {
             x + self.heading.cos() * self.speed * step,
             y + self.heading.sin() * self.speed * step,
         );
-        self.follow();
-        self.beat(step);
+        self.follow_from(0);
+        self.beat(step, self.speed);
     }
 
-    /// Moves the tail to the rhythm of the speed.
-    fn beat(&mut self, step: f32) {
-        self.stroke += (1.2 + self.speed.min(FASTEST_BEAT) * 0.07) * step;
-        self.wag += (2.0 + self.speed.min(120.0) * 0.06 - self.wag) * (step * 2.0).min(1.0);
+    /// Moves the tail to the rhythm of a speed.
+    fn beat(&mut self, step: f32, speed: f32) {
+        self.stroke += (1.2 + speed.min(FASTEST_BEAT) * 0.07) * step;
+        self.wag += (2.0 + speed.min(120.0) * 0.06 - self.wag) * (step * 2.0).min(1.0);
     }
 
-    /// Carries the head to `place`, inside the field, with the body trailing behind.
-    fn carry(&mut self, step: f32, place: (f32, f32), field: (f32, f32)) {
-        let head: (f32, f32) = self.joints[0];
-        let place: (f32, f32) = (within(place.0, field.0), within(place.1, field.1));
-        let moved: f32 = distance(head, place);
-        if moved > 1.0 {
-            self.face((place.0 - head.0, place.1 - head.1), step);
+    /// Stops swimming and lets the body hang loose.
+    fn go_limp(&mut self) {
+        if self.limp {
+            return;
         }
+        self.limp = true;
         self.looping = 0.0;
         self.flight = None;
         self.turn = 0.0;
-        self.speed = (moved / step.max(f32::EPSILON)).min(FASTEST_THROW);
-        self.joints[0] = place;
-        self.follow();
-        self.beat(step);
+        self.velocities.fill((0.0, 0.0));
     }
 
-    /// Sends the koi off at a velocity, no faster than it can be thrown.
+    /// Carries one joint to `place`, inside the field, with the rest of the body swinging
+    /// from it.
+    fn carry(&mut self, step: f32, joint: usize, place: (f32, f32), field: (f32, f32)) {
+        self.go_limp();
+        let place: (f32, f32) = (
+            place.0.clamp(0.0, field.0.max(0.0)),
+            place.1.clamp(0.0, field.1.max(0.0)),
+        );
+        self.drift(step, HELD_DRAG);
+        self.joints[joint] = place;
+        self.follow_from(joint);
+        self.align();
+        self.beat(step, self.speed.max(STRUGGLE));
+    }
+
+    /// Lets the loose body slide on its own momentum.
+    fn tumble(&mut self, step: f32) {
+        self.drift(step, WATER_DRAG);
+        self.follow_from(JOINTS / 2);
+        self.align();
+        self.beat(step, self.speed);
+    }
+
+    /// Moves every joint by its own velocity, which the water slows down.
+    fn drift(&mut self, step: f32, drag: f32) {
+        let slowing: f32 = (-drag * step).exp();
+        for (joint, velocity) in self.joints.iter_mut().zip(&self.velocities) {
+            joint.0 += velocity.0 * slowing * step;
+            joint.1 += velocity.1 * slowing * step;
+        }
+    }
+
+    /// Turns the heading to where the nose of the loose body points.
+    fn align(&mut self) {
+        let (nose, neck): ((f32, f32), (f32, f32)) = (self.joints[0], self.joints[1]);
+        self.heading = (nose.1 - neck.1).atan2(nose.0 - neck.0);
+    }
+
+    /// Takes the velocity of every joint from the way it came since `before`, turning the
+    /// whole koi back if it was thrown into an edge that `push` moved it away from. Tells
+    /// whether it bounced.
+    fn keep_momentum(
+        &mut self,
+        step: f32,
+        before: &[(f32, f32)],
+        push: (f32, f32),
+        held: bool,
+    ) -> bool {
+        let step: f32 = step.max(f32::EPSILON);
+        let ways: Vec<(f32, f32)> = self
+            .joints
+            .iter()
+            .zip(before)
+            .map(|(now, then): (&(f32, f32), &(f32, f32))| {
+                (
+                    (now.0 - push.0 - then.0) / step,
+                    (now.1 - push.1 - then.1) / step,
+                )
+            })
+            .collect();
+        let mean: (f32, f32) = average(&ways);
+        let across: bool = !held && mean.0 * push.0 < 0.0;
+        let down: bool = !held && mean.1 * push.1 < 0.0;
+        let kick: (f32, f32) = (
+            if across {
+                -(1.0 + BOUNCE) * mean.0
+            } else {
+                push.0 / step
+            },
+            if down {
+                -(1.0 + BOUNCE) * mean.1
+            } else {
+                push.1 / step
+            },
+        );
+        self.velocities = ways
+            .into_iter()
+            .map(|(x, y): (f32, f32)| capped((x + kick.0, y + kick.1)))
+            .collect();
+        let momentum: (f32, f32) = average(&self.velocities);
+        self.speed = momentum.0.hypot(momentum.1);
+        if !held && self.speed < GLIDE_END {
+            self.limp = false;
+            self.chasing = PATIENCE;
+        }
+        (across || down) && self.speed >= GLIDE_END
+    }
+
+    /// Lets go of the koi at a velocity, no faster than it can be thrown, keeping the swing
+    /// that its body already had.
     fn throw(&mut self, velocity: (f32, f32)) {
-        let speed: f32 = velocity.0.hypot(velocity.1);
-        let share: f32 = (FASTEST_THROW / speed.max(f32::EPSILON)).min(1.0);
-        self.looping = 0.0;
-        self.flight = Some((velocity.0 * share, velocity.1 * share));
+        self.go_limp();
+        let velocity: (f32, f32) = capped(velocity);
+        let mean: (f32, f32) = average(&self.velocities);
+        for swing in &mut self.velocities {
+            *swing = (velocity.0 + swing.0 - mean.0, velocity.1 + swing.1 - mean.1);
+        }
     }
 
     /// Darts away from `place` with a flick of the tail.
@@ -366,24 +465,22 @@ impl Swimmer {
         } else {
             self.heading
         };
-        self.throw((away.cos() * FLEE_SPEED, away.sin() * FLEE_SPEED));
+        self.looping = 0.0;
+        self.limp = false;
+        self.flight = Some((away.cos() * FLEE_SPEED, away.sin() * FLEE_SPEED));
         self.wag = FLICK_WAG;
     }
 
-    /// Lets a thrown koi slide through the water, bouncing off the edges, until it is
-    /// slow enough to swim again. Tells whether it hit an edge.
-    fn glide(&mut self, step: f32, velocity: (f32, f32), field: (f32, f32)) -> bool {
+    /// Lets a fleeing koi dart through the water until it is slow enough to swim again.
+    fn glide(&mut self, step: f32, velocity: (f32, f32)) {
         let (x, y): (f32, f32) = self.joints[0];
-        let (x, across): (f32, f32) = rebound(x + velocity.0 * step, velocity.0, field.0);
-        let (y, down): (f32, f32) = rebound(y + velocity.1 * step, velocity.1, field.1);
-        let bounced: bool = across * velocity.0 < 0.0 || down * velocity.1 < 0.0;
         let slowing: f32 = (-WATER_DRAG * step).exp();
-        let velocity: (f32, f32) = (across * slowing, down * slowing);
-        self.face(velocity, step);
+        let velocity: (f32, f32) = (velocity.0 * slowing, velocity.1 * slowing);
+        self.face(velocity, step * SWING);
         self.speed = velocity.0.hypot(velocity.1);
-        self.joints[0] = (x, y);
-        self.follow();
-        self.beat(step);
+        self.joints[0] = (x + velocity.0 * step, y + velocity.1 * step);
+        self.follow_from(0);
+        self.beat(step, self.speed);
         if self.speed < GLIDE_END {
             self.flight = None;
             self.turn = 0.0;
@@ -391,13 +488,75 @@ impl Swimmer {
         } else {
             self.flight = Some(velocity);
         }
-        bounced
     }
 
-    /// Turns the head towards a direction, as fast as a carried or thrown koi can.
-    fn face(&mut self, direction: (f32, f32), step: f32) {
+    /// Turns a fleeing koi back from the edges that `push` moved it away from. Tells
+    /// whether it was heading into one.
+    fn rebound(&mut self, push: (f32, f32)) -> bool {
+        let Some((mut across, mut down)) = self.flight else {
+            return false;
+        };
+        let into: (bool, bool) = (across * push.0 < 0.0, down * push.1 < 0.0);
+        if into.0 {
+            across *= -BOUNCE;
+        }
+        if into.1 {
+            down *= -BOUNCE;
+        }
+        self.flight = Some((across, down));
+        into.0 || into.1
+    }
+
+    /// Turns a swimming koi towards the middle after it ran into an edge.
+    fn veer(&mut self, step: f32, field: (f32, f32)) {
+        let (x, y): (f32, f32) = self.joints[0];
+        self.face((field.0 / 2.0 - x, field.1 / 2.0 - y), step * VEER);
+        self.chasing = PATIENCE;
+    }
+
+    /// Moves the whole koi as little as needed for all of its outline to fit in the field,
+    /// and tells how far it moved.
+    fn keep_inside(
+        &mut self,
+        build: Build,
+        puff: f32,
+        shake: f32,
+        field: (f32, f32),
+    ) -> (f32, f32) {
+        let (mut low, mut high): ((f32, f32), (f32, f32)) =
+            ((f32::MAX, f32::MAX), (f32::MIN, f32::MIN));
+        for (x, y) in self.outline(build, puff, shake) {
+            low = (low.0.min(x), low.1.min(y));
+            high = (high.0.max(x), high.1.max(y));
+        }
+        let push: (f32, f32) = (
+            push_inside(low.0, high.0, field.0),
+            push_inside(low.1, high.1, field.1),
+        );
+        for joint in &mut self.joints {
+            *joint = (joint.0 + push.0, joint.1 + push.1);
+        }
+        push
+    }
+
+    /// Points around everything that sticks out of the koi.
+    fn outline(&self, build: Build, puff: f32, shake: f32) -> Vec<(f32, f32)> {
+        let mut points: Vec<(f32, f32)> = self.place(body_points(build.body), puff, shake);
+        for side in [1.0, -1.0] {
+            let front: Vec<(f32, f32)> = front_fin_points(side, self.flap(), build);
+            let middle: Vec<(f32, f32)> = middle_fin_points(side, self.flap(), build);
+            points.extend(self.place(front, puff, shake));
+            points.extend(self.place(middle, puff, shake));
+            points.extend(self.place_tail(tail_lobe_points(side), build, puff, shake));
+        }
+        points.extend(self.place_tail(tail_veil_points(), build, puff, shake));
+        points.extend(self.whisker_lines(build, puff, shake).concat());
+        points
+    }
+
+    /// Turns the head towards a direction, by `most` radians at most.
+    fn face(&mut self, direction: (f32, f32), most: f32) {
         let bearing: f32 = direction.1.atan2(direction.0);
-        let most: f32 = SWING * step;
         self.heading += wrap(bearing - self.heading).clamp(-most, most);
     }
 
@@ -452,6 +611,17 @@ impl Swimmer {
                 }
             }
         }
+        let ahead: (f32, f32) = (
+            head.0 + self.heading.cos() * MARGIN,
+            head.1 + self.heading.sin() * MARGIN,
+        );
+        let nearing: bool = ahead.0 < MARGIN / 2.0
+            || ahead.1 < MARGIN / 2.0
+            || ahead.0 > field.0 - MARGIN / 2.0
+            || ahead.1 > field.1 - MARGIN / 2.0;
+        if nearing && route.swimming != Swimming::Pointer {
+            sharpest = CHASE_TURN;
+        }
         let bearing: f32 = (self.target.1 - head.1).atan2(self.target.0 - head.0);
         let turn: f32 = (wrap(bearing - self.heading) * 1.4).clamp(-sharpest, sharpest);
         let burst: f32 = (0.5 + 0.5 * (time * 1.3).sin()).powi(3);
@@ -475,21 +645,47 @@ impl Swimmer {
         place
     }
 
-    /// Drags every joint behind the one before it, without letting the spine kink.
-    fn follow(&mut self) {
-        let length: f32 = LENGTH / JOINTS as f32;
-        let mut previous: f32 = self.heading;
-        for joint in 1..=JOINTS {
-            let (ahead, behind): ((f32, f32), (f32, f32)) =
-                (self.joints[joint - 1], self.joints[joint]);
-            let pull: f32 = (ahead.1 - behind.1).atan2(ahead.0 - behind.0);
-            let angle: f32 = previous + wrap(pull - previous).clamp(-BEND, BEND);
-            self.joints[joint] = (
-                ahead.0 - angle.cos() * length,
-                ahead.1 - angle.sin() * length,
-            );
-            previous = angle;
+    /// Drags every joint after the one that leads it, towards both ends of the spine from
+    /// `root`, without letting the spine kink.
+    fn follow_from(&mut self, root: usize) {
+        let mut previous: f32 = match root {
+            0 => self.heading,
+            _ => self.direction(root, root - 1),
+        };
+        for joint in root + 1..=JOINTS {
+            previous = self.hang(joint, joint - 1, previous);
         }
+        if root == 0 {
+            return;
+        }
+        let mut previous: f32 = if root < JOINTS {
+            self.direction(root, root + 1)
+        } else {
+            self.direction(root - 1, root)
+        };
+        for joint in (0..root).rev() {
+            previous = self.hang(joint, joint + 1, previous);
+        }
+    }
+
+    /// Angle that looks from one joint to another.
+    fn direction(&self, from: usize, to: usize) -> f32 {
+        let (from, to): ((f32, f32), (f32, f32)) = (self.joints[from], self.joints[to]);
+        (to.1 - from.1).atan2(to.0 - from.0)
+    }
+
+    /// Pulls a joint behind its `leader`, bending no more than allowed from the `previous`
+    /// piece of the spine, and returns the angle of the new one.
+    fn hang(&mut self, joint: usize, leader: usize, previous: f32) -> f32 {
+        let length: f32 = LENGTH / JOINTS as f32;
+        let pull: f32 = self.direction(joint, leader);
+        let angle: f32 = previous + wrap(pull - previous).clamp(-BEND, BEND);
+        let ahead: (f32, f32) = self.joints[leader];
+        self.joints[joint] = (
+            ahead.0 - angle.cos() * length,
+            ahead.1 - angle.sin() * length,
+        );
+        angle
     }
 
     /// Point of the spine at `along`, from 0 at the nose to 1 at the tail, waving more
@@ -645,13 +841,22 @@ impl Swimmer {
         commands
     }
 
-    /// Open paths of the two pairs of barbels at the mouth, or none when the user wants
-    /// a koi without them.
+    /// Open paths of the barbels at the mouth.
     fn whiskers(&self, build: Build, puff: f32, shake: f32) -> String {
         let mut commands: String = String::new();
+        for line in self.whisker_lines(build, puff, shake) {
+            add_line(&mut commands, &line);
+        }
+        commands
+    }
+
+    /// Points of the two pairs of barbels at the mouth, or none when the user wants a koi
+    /// without them.
+    fn whisker_lines(&self, build: Build, puff: f32, shake: f32) -> Vec<Vec<(f32, f32)>> {
+        let mut lines: Vec<Vec<(f32, f32)>> = Vec::new();
         let length: f32 = build.whiskers;
         if length <= 0.0 {
-            return commands;
+            return lines;
         }
         let nose: (f32, f32) = self.at(0.03, 0.0);
         let neck: (f32, f32) = self.at(0.1, 0.0);
@@ -682,10 +887,10 @@ impl Swimmer {
                     width * 0.6 + (9.0 + sway * 0.5) * length,
                 ),
             ];
-            add_line(&mut commands, &curves(&[long]));
-            add_line(&mut commands, &curves(&[short]));
+            lines.push(curves(&[long]));
+            lines.push(curves(&[short]));
         }
-        commands
+        lines
     }
 
     /// Closed paths of a circle on each side of the head, placed at `along` the spine and
@@ -966,20 +1171,50 @@ impl Animation {
         match grab {
             Grab::Clicked(place) => self.swimmer.flee(place),
             Grab::Thrown(velocity) => self.swimmer.throw(velocity),
-            Grab::Free | Grab::Held(_) => {}
+            Grab::Free | Grab::Held(..) => {}
         }
-        let mut bounced: bool = false;
-        if let Grab::Held(place) = grab {
-            self.swimmer.carry(step, place, field);
+        self.ripple(window, step, time);
+        self.rise(window, step, now);
+        let before: Vec<(f32, f32)> = self.swimmer.joints.clone();
+        if let Grab::Held(place, joint) = grab {
+            self.swimmer.carry(step, joint, place, field);
+        } else if self.swimmer.limp {
+            self.swimmer.tumble(step);
         } else if let Some(velocity) = self.swimmer.flight {
-            bounced = self.swimmer.glide(step, velocity, field);
+            self.swimmer.glide(step, velocity);
         } else {
             self.swimmer
                 .swim(step, time, self.pace * speed, field, route);
         }
-        self.ripple(window, step, time);
-        self.rise(window, step, now);
-        bounced
+        self.contain(field, now, step, &before, matches!(grab, Grab::Held(..)))
+    }
+
+    /// Keeps the whole koi inside the field, as it is about to be drawn. Tells whether it
+    /// bounced off an edge.
+    fn contain(
+        &mut self,
+        field: (f32, f32),
+        now: Instant,
+        step: f32,
+        before: &[(f32, f32)],
+        held: bool,
+    ) -> bool {
+        if field.0 <= 0.0 || field.1 <= 0.0 {
+            return false;
+        }
+        let build: Build = Build::of(&self.settings.borrow().koi);
+        let (puff, shake): (f32, f32) = self.swell((now - self.mood_since).as_secs_f32());
+        let push: (f32, f32) = self.swimmer.keep_inside(build, puff, shake, field);
+        if self.swimmer.limp {
+            return self.swimmer.keep_momentum(step, before, push, held);
+        }
+        if self.swimmer.flight.is_some() {
+            return self.swimmer.rebound(push);
+        }
+        if push != (0.0, 0.0) {
+            self.swimmer.veer(step, field);
+        }
+        false
     }
 
     /// Moves the koi towards the layer it belongs to, rising slowly and diving fast, with a
@@ -1138,8 +1373,9 @@ impl Animation {
         self.grip.set_body(body);
     }
 
-    /// The outline, the waves and the colors `age` seconds into the current mood.
-    fn pose(&mut self, age: f32) -> Pose {
+    /// How much wider the koi is drawn and how far it shakes `age` seconds into the current
+    /// mood.
+    fn swell(&self, age: f32) -> (f32, f32) {
         let beating: bool = matches!(self.mood, Mood::Asking | Mood::Reminding) && age % 2.8 < 1.4;
         let beat: f32 = if beating {
             (age % 0.7 / 0.7 * PI).sin().powi(2)
@@ -1153,6 +1389,12 @@ impl Animation {
         };
         let breach: f32 = (self.surface * PI).sin() * BREACH_SWELL;
         let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15 + breach;
+        (puff, shake)
+    }
+
+    /// The outline, the waves and the colors `age` seconds into the current mood.
+    fn pose(&mut self, age: f32) -> Pose {
+        let (puff, shake): (f32, f32) = self.swell(age);
         let spine: Vec<(f32, f32)> = (0..=WAVE_JOINTS)
             .map(|joint: usize| self.swimmer.spine(joint as f32 / WAVE_JOINTS as f32))
             .collect();
@@ -1222,26 +1464,38 @@ fn in_water(window: &AppWindow, grab: Grab) -> Grab {
     let place = |(x, y): (f32, f32)| -> (f32, f32) { ((x - left) / unit, y / unit) };
     match grab {
         Grab::Free => Grab::Free,
-        Grab::Held(point) => Grab::Held(place(point)),
+        Grab::Held(point, joint) => Grab::Held(place(point), joint),
         Grab::Clicked(point) => Grab::Clicked(place(point)),
         Grab::Thrown((x, y)) => Grab::Thrown((x / unit, y / unit)),
     }
 }
 
-/// A coordinate kept away from the edges of a side of the field.
-fn within(position: f32, side: f32) -> f32 {
-    position.clamp(EDGE, (side - EDGE).max(EDGE))
+/// How far to move something that spans from `low` to `high` so that it fits in a side of
+/// the field, or centers it there if it is longer than the side.
+fn push_inside(low: f32, high: f32, side: f32) -> f32 {
+    if high - low > side - 2.0 * INSET {
+        (side - low - high) / 2.0
+    } else {
+        (INSET - low).max(0.0) + (side - INSET - high).min(0.0)
+    }
 }
 
-/// The coordinate and the speed of a thrown koi along one side of the field, turned
-/// back if it reached an edge.
-fn rebound(position: f32, velocity: f32, side: f32) -> (f32, f32) {
-    let kept: f32 = within(position, side);
-    if (kept - position) * velocity < 0.0 {
-        (kept, -velocity * BOUNCE)
-    } else {
-        (position, velocity)
-    }
+/// A velocity no faster than the koi can be thrown.
+fn capped(velocity: (f32, f32)) -> (f32, f32) {
+    let speed: f32 = velocity.0.hypot(velocity.1);
+    let share: f32 = (FASTEST_THROW / speed.max(f32::EPSILON)).min(1.0);
+    (velocity.0 * share, velocity.1 * share)
+}
+
+/// The mean of some velocities.
+fn average(velocities: &[(f32, f32)]) -> (f32, f32) {
+    let count: f32 = velocities.len().max(1) as f32;
+    let (x, y): (f32, f32) = velocities
+        .iter()
+        .fold((0.0, 0.0), |sum: (f32, f32), velocity: &(f32, f32)| {
+            (sum.0 + velocity.0, sum.1 + velocity.1)
+        });
+    (x / count, y / count)
 }
 
 /// Kind of the newest entry of the conversation.
