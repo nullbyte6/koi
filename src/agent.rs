@@ -77,6 +77,10 @@ const MALFORMED_CALL_ERRORS: [&str; 2] = ["XML syntax error", "error parsing too
 const LAST_STEP_NOTE: &str = "[No steps are left and you cannot call tools now. Tell the \
     user, in their language, what you found, what is still missing and how to go on.]";
 
+/// What the model is told when it says nothing after using tools.
+const SILENT_STEP_NOTE: &str = "[You said nothing and you cannot call tools now. Tell the \
+    user, in their language, what you did and what you could not do.]";
+
 /// What the model is told when it titles a chat.
 const TITLE_INSTRUCTIONS: &str = "Write a title of at most five words that summarizes the \
     user's message, in the language of the message. Do not answer the message. \
@@ -361,8 +365,10 @@ impl Agent {
         let thinks: bool = models::can_think(&models.agent).await;
         let mut role: Role = Role::first(mode);
         let mut queried: bool = false;
+        let mut acted: bool = false;
+        let mut closing_note: &str = LAST_STEP_NOTE;
         for _ in 0..MAX_STEPS {
-            let answer: ChatMessage = request_readable_answer(
+            let requested: Result<ChatMessage, String> = request_readable_answer(
                 role,
                 &models,
                 thinks,
@@ -371,7 +377,14 @@ impl Agent {
                 calculation,
                 on_event,
             )
-            .await?;
+            .await;
+            let answer: ChatMessage = match requested {
+                Err(error) if acted && error == EMPTY_ANSWER_ERROR => {
+                    closing_note = SILENT_STEP_NOTE;
+                    break;
+                }
+                requested => requested?,
+            };
             if answer.tool_calls.is_empty() {
                 if !queried {
                     show_real_result(&answer.content, on_event).await;
@@ -388,6 +401,7 @@ impl Agent {
                 }
                 Role::Agent | Role::Closer => {
                     let mut step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
+                    acted = true;
                     queried = queried || step.iter().any(is_query_result);
                     forget_pictures(&mut messages);
                     messages.extend(step.iter().cloned());
@@ -396,7 +410,7 @@ impl Agent {
                 }
             }
         }
-        messages.push(ChatMessage::user(LAST_STEP_NOTE.to_string()));
+        messages.push(ChatMessage::user(closing_note.to_string()));
         let answer: ChatMessage = request_readable_answer(
             Role::Closer,
             &models,
