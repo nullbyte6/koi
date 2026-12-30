@@ -66,11 +66,16 @@ export global Preferences {
     in property <SliderLimits> code-size-limits;
     in-out property <int> text-size;
     in-out property <int> code-size;
+    in property <int> fact-font-index;
+    in property <SliderLimits> fact-size-limits;
+    in-out property <int> fact-size;
 
     callback choose-font(int);
     callback choose-code-font(int);
     callback change-text-size(int);
     callback change-code-size(int);
+    callback choose-fact-font(int);
+    callback change-fact-size(int);
     callback open-fonts-folder();
     callback refresh-fonts();
     in property <[AccentChoice]> accents;
@@ -703,6 +708,25 @@ component AppearanceSettings inherits VerticalLayout {
         value <=> Preferences.code-size;
         edited(value) => {
             Preferences.change-code-size(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Fun fact font")): NamedDropdown {
+        label: @tr("Fun fact font");
+        options: Preferences.fonts;
+        selected: Preferences.fact-font-index;
+        chosen(index) => {
+            Preferences.choose-fact-font(index);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Fun fact size")): LabeledSlider {
+        label: @tr("Fun fact size");
+        unit: " px";
+        limits: Preferences.fact-size-limits;
+        value <=> Preferences.fact-size;
+        edited(value) => {
+            Preferences.change-fact-size(value);
         }
     }
 

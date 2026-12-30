@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add choosing the font and size of the fun facts in the settings.
 - Fix the live mode closing Koi on processors without AVX-512, by building Whisper for AVX2
   instead of for the processor of the computer that builds it.
 - Add a confirmation with the warning sound of Windows before skipping the download of the

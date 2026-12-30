@@ -12,7 +12,8 @@ use koi::look::{MARKINGS, Swimming, TRAIT};
 use koi::models::{self, Models};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
-    GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, Settings, TEXT_SIZE, TOKENS_PER_STEP_UNIT, VOLUME,
+    FACT_SIZE, GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, Settings, TEXT_SIZE, TOKENS_PER_STEP_UNIT,
+    VOLUME,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -168,10 +169,21 @@ impl Sidebar {
         preferences.set_code_font_index(index as i32);
         preferences.set_code_fonts(ModelRc::new(VecModel::from(names)));
 
+        let chosen: &str = if settings.fact_font.is_empty() {
+            &settings.font
+        } else {
+            &settings.fact_font
+        };
+        let (names, index): (Vec<SharedString>, usize) = font_choice(DEFAULT_FONT, &added, chosen);
+        theme.set_fact_font(names[index].clone());
+        preferences.set_fact_font_index(index as i32);
+
         preferences.set_text_size(settings.text_size);
         preferences.set_code_size(settings.code_size);
+        preferences.set_fact_size(settings.fact_size);
         theme.set_text_size(settings.text_size as f32);
         theme.set_code_size(settings.code_size as f32);
+        theme.set_fact_size(settings.fact_size as f32);
     }
 
     /// Puts the context window on its slider, within what the models admit.
@@ -269,15 +281,23 @@ fn font_choice(default: &str, added: &[String], chosen: &str) -> (Vec<SharedStri
 /// Saves the typefaces and sizes that the user picks and reads the fonts folder again.
 fn connect_fonts(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
-    preferences.on_choose_font(change_font(window, sidebar, |settings| &mut settings.font));
-    preferences.on_choose_code_font(change_font(window, sidebar, |settings| {
+    preferences.on_choose_font(change_font(window, sidebar, "", |settings| {
+        &mut settings.font
+    }));
+    preferences.on_choose_code_font(change_font(window, sidebar, "", |settings| {
         &mut settings.code_font
+    }));
+    preferences.on_choose_fact_font(change_font(window, sidebar, DEFAULT_FONT, |settings| {
+        &mut settings.fact_font
     }));
     preferences.on_change_text_size(change_trait(window, sidebar, TEXT_SIZE, |settings| {
         &mut settings.text_size
     }));
     preferences.on_change_code_size(change_trait(window, sidebar, CODE_SIZE, |settings| {
         &mut settings.code_size
+    }));
+    preferences.on_change_fact_size(change_trait(window, sidebar, FACT_SIZE, |settings| {
+        &mut settings.fact_size
     }));
 
     let handle: Weak<AppWindow> = window.as_weak();
@@ -301,10 +321,12 @@ fn connect_fonts(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     });
 }
 
-/// Handler of a dropdown that saves the typeface picked in it, the first being none.
+/// Handler of a dropdown that saves the typeface picked in it, the first being saved as
+/// `first`.
 fn change_font(
     window: &AppWindow,
     sidebar: &Rc<Sidebar>,
+    first: &'static str,
     field: fn(&mut Settings) -> &mut String,
 ) -> impl FnMut(i32) + 'static {
     let handle: Weak<AppWindow> = window.as_weak();
@@ -314,7 +336,7 @@ fn change_font(
             return;
         };
         let added: Vec<String> = shared.fonts.borrow().families();
-        let (names, _): (Vec<SharedString>, usize) = font_choice("", &added, "");
+        let (names, _): (Vec<SharedString>, usize) = font_choice(first, &added, "");
         let name: Option<&SharedString> = usize::try_from(index)
             .ok()
             .and_then(|index: usize| names.get(index));
@@ -851,6 +873,7 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
     preferences.set_koi_trait_limits(limits(TRAIT));
     preferences.set_text_size_limits(limits(TEXT_SIZE));
     preferences.set_code_size_limits(limits(CODE_SIZE));
+    preferences.set_fact_size_limits(limits(FACT_SIZE));
 }
 
 /// Name shown for a voice file, such as `Voice 01` for `voice-01.wav`.

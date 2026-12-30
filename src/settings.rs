@@ -58,6 +58,14 @@ pub const CODE_SIZE: SliderRange = SliderRange {
     default: 13,
 };
 
+/// Size of the text of the fun fact of an empty chat, in pixels.
+pub const FACT_SIZE: SliderRange = SliderRange {
+    minimum: 12,
+    maximum: 28,
+    step: 1,
+    default: 16,
+};
+
 /// Smallest context window offered, in tokens, unless the models admit less.
 pub const MIN_CONTEXT_TOKENS: u64 = 8 * TOKENS_PER_STEP_UNIT;
 
@@ -142,7 +150,7 @@ impl Appearance {
 /// The accent is the name of a color chosen in the application, or `None` to follow
 /// the accent color of Windows. With [`CUSTOM_ACCENT`] it is `custom_accent`, which is
 /// kept while another accent is in use. An empty `font` or `code_font` is the one that
-/// comes with Koi.
+/// comes with Koi, and an empty `fact_font` is the one of the interface.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -155,6 +163,8 @@ pub struct Settings {
     pub code_font: String,
     pub text_size: i32,
     pub code_size: i32,
+    pub fact_font: String,
+    pub fact_size: i32,
     pub accent: Option<String>,
     pub custom_accent: [u8; 3],
     pub high_contrast: bool,
@@ -191,6 +201,8 @@ impl Default for Settings {
             code_font: String::new(),
             text_size: TEXT_SIZE.default,
             code_size: CODE_SIZE.default,
+            fact_font: String::new(),
+            fact_size: FACT_SIZE.default,
             accent: None,
             custom_accent: ACCENTS[2].rgb,
             high_contrast: false,
@@ -229,6 +241,7 @@ impl Settings {
             gain: GAIN.snap(settings.gain),
             text_size: TEXT_SIZE.snap(settings.text_size),
             code_size: CODE_SIZE.snap(settings.code_size),
+            fact_size: FACT_SIZE.snap(settings.fact_size),
             koi: settings.koi.snapped(),
             context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..settings
