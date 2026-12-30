@@ -127,6 +127,18 @@ msgstr "Respuestas"
 msgid "Appearance"
 msgstr "Apariencia"
 
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Automatic (with Windows)"
+msgstr "Automático (con Windows)"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Dark"
+msgstr "Oscuro"
+
 msgid "Language"
 msgstr "Idioma"
 

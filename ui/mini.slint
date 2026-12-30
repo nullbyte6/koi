@@ -1,7 +1,7 @@
 //! Small window that floats over everything else: the koi, the latest reply and a field
 //! to ask, opened from anywhere with Ctrl + Shift + K.
 
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
 import { Icon, IconButton } from "icons.slint";
 import { PermissionCard } from "permission.slint";
@@ -40,6 +40,11 @@ export component MiniWindow inherits Window {
 
     property <bool> recording: root.voice-mode == VoiceMode.dictation;
     property <bool> working: root.busy || root.voice-mode == VoiceMode.transcribing;
+
+    property <ColorScheme> color-scheme: Theme.color-scheme;
+    changed color-scheme => {
+        Palette.color-scheme = self.color-scheme;
+    }
 
     public function focus-input() {
         input.focus();

@@ -16,7 +16,10 @@ use slint::{
 use tokio::runtime::Handle;
 use wry::dpi::{PhysicalPosition, PhysicalSize};
 use wry::http::{HeaderValue, Response, header::CONTENT_TYPE};
-use wry::{NewWindowResponse, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
+use wry::{
+    NewWindowResponse, Rect, Theme as WebTheme, WebContext, WebView, WebViewBuilder,
+    WebViewBuilderExtWindows, WebViewExtWindows,
+};
 
 use crate::{AppWindow, MediaCard, Screen};
 
@@ -38,6 +41,7 @@ struct Shown {
     context: Option<WebContext>,
     profile: PathBuf,
     placement: Timer,
+    dark: Option<bool>,
 }
 
 thread_local! {
@@ -90,6 +94,25 @@ pub fn image(picture: &Picture) -> Image {
         picture.width,
         picture.height,
     ))
+}
+
+/// Makes the web view light or dark as the window is, or follow Windows with `None`.
+pub fn set_dark(dark: Option<bool>) {
+    SHOWN.with_borrow_mut(|shown: &mut Shown| {
+        shown.dark = dark;
+        if let Some(player) = &shown.player {
+            let _ = player.set_theme(web_theme(dark));
+        }
+    });
+}
+
+/// The theme of the web view for a light, dark or unforced window.
+fn web_theme(dark: Option<bool>) -> WebTheme {
+    match dark {
+        Some(true) => WebTheme::Dark,
+        Some(false) => WebTheme::Light,
+        None => WebTheme::Auto,
+    }
 }
 
 /// Closes the viewer and stops its video.
@@ -178,12 +201,14 @@ fn play(window: &AppWindow, address: &str) -> Result<(), String> {
     let embedded: Option<String> = address
         .starts_with("https://")
         .then(|| player_page(address));
+    let theme: WebTheme = SHOWN.with_borrow(|shown: &Shown| web_theme(shown.dark));
     let built: Option<wry::Result<WebView>> =
         window.window().with_winit_window(|parent: &WinitWindow| {
             let builder: WebViewBuilder<'_> = WebViewBuilder::new_with_web_context(&mut context)
                 .with_bounds(frame(window))
                 .with_autoplay(true)
                 .with_https_scheme(true)
+                .with_theme(theme)
                 .with_new_window_req_handler(|_, _| NewWindowResponse::Deny);
             match embedded {
                 Some(page) => builder

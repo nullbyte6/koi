@@ -8,17 +8,18 @@ use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use koi::settings::Settings;
 use koi::speech::Speaker;
-use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::dpi::{PhysicalPosition, PhysicalSize};
+use slint::winit_030::winit::event::WindowEvent as WinitEvent;
 use slint::winit_030::winit::monitor::MonitorHandle;
 use slint::winit_030::winit::platform::windows::WindowExtWindows;
 use slint::winit_030::winit::window::Window as WinitWindow;
+use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, Weak};
 
 use crate::fish::{self, Animation};
 use crate::{
     AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Theme, VoiceMode,
-    reply_format, tray,
+    appearance, reply_format, tray,
 };
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
@@ -116,6 +117,7 @@ impl Mini {
         own.set_custom_accent(theme.get_custom_accent());
         own.set_chosen_accent(theme.get_chosen_accent());
         own.set_high_contrast(theme.get_high_contrast());
+        own.set_appearance(theme.get_appearance());
     }
 
     /// Starts in the lower right corner and then keeps the lower edge still while the
@@ -302,6 +304,22 @@ fn connect_voice(mini: &Rc<Mini>) {
     });
 }
 
+/// Fades the main window when the mini one hears first that Windows changed between
+/// light and dark, as the change reaches both at once.
+fn follow_windows(mini: &Mini) {
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window
+        .window()
+        .on_winit_window_event(move |_: &slint::Window, event: &WinitEvent| {
+            if matches!(event, WinitEvent::ThemeChanged(_))
+                && let Some(main) = main.upgrade()
+            {
+                appearance::follow_windows(&main);
+            }
+            EventResult::Propagate
+        });
+}
+
 /// Registers Ctrl + Shift + K for the whole of Windows. It works while the returned
 /// manager lives.
 fn register_shortcut(window: &AppWindow) -> Result<GlobalHotKeyManager, global_hotkey::Error> {
@@ -340,6 +358,7 @@ pub fn connect(
         .on_parse(reply_format::parse);
     mini.window.global::<Charts>().on_draw(reply_format::redraw);
     connect_forms(&mini);
+    follow_windows(&mini);
     connect_controls(&mini);
 
     let shared: Rc<Mini> = mini.clone();

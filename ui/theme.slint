@@ -5,14 +5,24 @@ import { Palette } from "std-widgets.slint";
 /// Colors shared by every component. The accent is the one of Windows unless the user
 /// chose another, with black or white over it depending on how light it is. High
 /// contrast replaces the system colors with white on black.
+///
+/// An `appearance` of 0 follows Windows, 1 is light and 2 is dark.
 export global Theme {
     in property <bool> custom-accent;
     in property <color> chosen-accent;
     in property <bool> high-contrast;
+    in property <int> appearance;
+
+    property <color> base: root.background;
 
     property <bool> light-accent: root.chosen-accent.red * 0.299
         + root.chosen-accent.green * 0.587 + root.chosen-accent.blue * 0.114 > 150;
 
+    out property <ColorScheme> color-scheme: root.high-contrast || root.appearance == 2
+        ? ColorScheme.dark
+        : root.appearance == 1 ? ColorScheme.light : ColorScheme.unknown;
+    out property <bool> dark: root.base.red * 0.299 + root.base.green * 0.587
+        + root.base.blue * 0.114 < 128;
     out property <brush> accent: root.custom-accent ? root.chosen-accent : Palette.accent-background;
     out property <brush> accent-foreground: root.custom-accent
         ? (root.light-accent ? black : white) : Palette.accent-foreground;

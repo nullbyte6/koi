@@ -11,8 +11,8 @@ use koi::agent::Agent;
 use koi::look::{MARKINGS, Swimming, TRAIT};
 use koi::models::{self, Models};
 use koi::settings::{
-    ACCENTS, Accent, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS, GAIN, LANGUAGES,
-    MIN_CONTEXT_TOKENS, Settings, TOKENS_PER_STEP_UNIT, VOLUME,
+    ACCENTS, Accent, Appearance, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS, GAIN,
+    LANGUAGES, MIN_CONTEXT_TOKENS, Settings, TOKENS_PER_STEP_UNIT, VOLUME,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -24,7 +24,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak
 
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
-    SliderLimits, Switch, Theme, about, autostart, chats, display, lock, show_context,
+    SliderLimits, Switch, Theme, about, appearance, autostart, chats, display, lock, show_context,
     spotify_panel,
 };
 
@@ -127,8 +127,9 @@ impl Sidebar {
         };
         preferences.set_accent_index(accent_index.map_or(-1, |index: usize| index as i32));
         preferences.set_custom_accent(color(settings.custom_accent));
+        preferences.set_appearance_index(position(&Appearance::ALL, settings.appearance));
+        appearance::apply(window, settings.appearance, settings.high_contrast);
         let theme: Theme<'_> = window.global::<Theme>();
-        theme.set_high_contrast(settings.high_contrast);
         theme.set_custom_accent(accent_index.is_some());
         if let Some(index) = accent_index {
             let rgb: [u8; 3] = ACCENTS
@@ -543,9 +544,12 @@ pub fn connect(
     });
 }
 
-/// Stores the personality, tone, length and mode that the user picks.
+/// Stores the appearance, personality, tone, length and mode that the user picks.
 fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
+    preferences.on_choose_appearance(choose(window, sidebar, &Appearance::ALL, |settings| {
+        &mut settings.appearance
+    }));
     preferences.on_choose_personality(choose(window, sidebar, &Personality::ALL, |settings| {
         &mut settings.personality
     }));

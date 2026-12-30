@@ -107,6 +107,20 @@ pub fn language_at(index: i32) -> &'static str {
         .unwrap_or(LANGUAGES[0])
 }
 
+/// Whether the interface is light or dark, or follows Windows.
+#[derive(Serialize, Deserialize, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Appearance {
+    #[default]
+    Automatic,
+    Light,
+    Dark,
+}
+
+impl Appearance {
+    /// Every choice, in the order they are offered.
+    pub const ALL: [Self; 3] = [Self::Automatic, Self::Light, Self::Dark];
+}
+
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow
@@ -119,6 +133,7 @@ pub struct Settings {
     pub voice: String,
     pub volume: i32,
     pub gain: i32,
+    pub appearance: Appearance,
     pub accent: Option<String>,
     pub custom_accent: [u8; 3],
     pub high_contrast: bool,
@@ -150,6 +165,7 @@ impl Default for Settings {
             voice: DEFAULT_VOICE.to_string(),
             volume: VOLUME.default,
             gain: GAIN.default,
+            appearance: Appearance::default(),
             accent: None,
             custom_accent: ACCENTS[2].rgb,
             high_contrast: false,

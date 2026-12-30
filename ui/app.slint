@@ -298,10 +298,13 @@ export component AppWindow inherits Window {
         * Preferences.koi-scale;
 
     in property <image> app-icon;
-    property <bool> contrasted: Theme.high-contrast;
-    changed contrasted => {
-        Palette.color-scheme = self.contrasted ? ColorScheme.dark : ColorScheme.unknown;
+    property <ColorScheme> color-scheme: Theme.color-scheme;
+    changed color-scheme => {
+        Palette.color-scheme = self.color-scheme;
     }
+
+    in property <image> theme-snapshot;
+    in property <float> theme-snapshot-opacity;
 
     changed tray-labels => {
         root.relabel-tray();
@@ -914,6 +917,17 @@ export component AppWindow inherits Window {
             height: parent.height;
             source: root.ripple-picture;
             image-fit: fill;
+            accessible-role: none;
+        }
+
+        if root.theme-snapshot-opacity > 0: Image {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            source: root.theme-snapshot;
+            image-fit: fill;
+            opacity: root.theme-snapshot-opacity;
             accessible-role: none;
         }
     }

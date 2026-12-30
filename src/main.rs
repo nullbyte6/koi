@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod about;
+mod appearance;
 mod arrange;
 mod attach;
 mod autostart;
@@ -413,6 +414,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let _shortcut: Option<GlobalHotKeyManager> =
         mini::connect(&window, speaker.clone(), settings.clone())?;
     let _tray: Option<TrayIcon> = tray::connect(&window);
+    appearance::dress(&window);
     if let Some(server) = pipe {
         instance::serve(&window, server, runtime.handle(), workspace.clone());
     }
@@ -464,14 +466,16 @@ fn place_window(
             window.set_error_text(format!("Could not maximize the window: {error}").into());
         }
         display::apply_zoom(window.window(), settings.borrow().zoom);
+        appearance::dress(&window);
         watch_window_events(&window, settings, ripples);
     })?;
     Ok(())
 }
 
 /// Applies the zoom again after a monitor change resets the scale of the window, ends the
-/// arranging when the window loses the focus, as the release of Alt is then lost, attaches
-/// the files dropped on it and lets the mouse disturb the water.
+/// arranging when the window loses the focus, as the release of Alt is then lost, follows
+/// the light or dark mode of Windows, attaches the files dropped on it and lets the mouse
+/// disturb the water.
 fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripples: Ripples) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window
@@ -492,6 +496,12 @@ fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripp
                 });
             }
             if let Some(window) = window_handle.upgrade() {
+                if matches!(event, WinitEvent::ThemeChanged(_)) {
+                    appearance::follow_windows(&window);
+                }
+                if matches!(event, WinitEvent::Focused(true)) {
+                    appearance::dress(&window);
+                }
                 if let WinitEvent::DroppedFile(path) = event {
                     window.invoke_drop_file(path.to_string_lossy().as_ref().into());
                 }
