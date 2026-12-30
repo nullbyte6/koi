@@ -37,6 +37,7 @@ mod retry;
 mod ripples;
 mod routines_page;
 mod screen;
+mod screen_edges;
 mod setup;
 mod shell;
 mod sidebar;

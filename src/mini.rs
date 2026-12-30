@@ -19,7 +19,7 @@ use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer,
 use crate::fish::{self, Animation};
 use crate::{
     AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Theme, VoiceMode,
-    appearance, reply_format, tray,
+    appearance, reply_format, screen_edges, tray,
 };
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
@@ -35,6 +35,7 @@ struct Mini {
     koi: RefCell<Animation>,
     frames: Timer,
     height: Cell<u32>,
+    bottom: Cell<i32>,
     placed: Cell<bool>,
     hidden_for_capture: Cell<bool>,
     main_was_minimized: Cell<bool>,
@@ -125,7 +126,7 @@ impl Mini {
     }
 
     /// Starts in the lower right corner and then keeps the lower edge still while the
-    /// height changes, wherever the user dragged the window.
+    /// height changes, wherever the user dragged the window, without leaving the screen.
     fn place(&self) {
         self.window
             .window()
@@ -134,18 +135,26 @@ impl Mini {
                 if size.height == 0 {
                     return;
                 }
+                screen_edges::keep(native);
                 let previous: u32 = self.height.replace(size.height);
                 if !self.placed.get() {
                     self.placed.set(corner(native, size));
                     self.focus_native(native);
-                } else if previous != size.height
-                    && let Ok(position) = native.outer_position()
-                {
-                    let grown: i32 = size.height as i32 - previous as i32;
-                    native
-                        .set_outer_position(PhysicalPosition::new(position.x, position.y - grown));
+                    self.keep_bottom(native, size);
+                } else if previous == size.height {
+                    self.keep_bottom(native, size);
+                } else if let Ok(position) = native.outer_position() {
+                    let top: i32 = self.bottom.get() - size.height as i32;
+                    native.set_outer_position(PhysicalPosition::new(position.x, top));
                 }
             });
+    }
+
+    /// Remembers where the lower edge of the window is.
+    fn keep_bottom(&self, native: &WinitWindow, size: PhysicalSize<u32>) {
+        if let Ok(position) = native.outer_position() {
+            self.bottom.set(position.y + size.height as i32);
+        }
     }
 
     /// Takes the focus once the native window exists.
@@ -358,6 +367,7 @@ pub fn connect(
         )),
         frames: Timer::default(),
         height: Cell::new(0),
+        bottom: Cell::new(0),
         placed: Cell::new(false),
         hidden_for_capture: Cell::new(false),
         main_was_minimized: Cell::new(false),

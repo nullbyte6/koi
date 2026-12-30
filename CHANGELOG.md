@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Fix the mini window leaving the screen, which now stops at its edges and above the taskbar.
 - Update carrying and throwing the koi, which now hangs from the part that was grabbed and
   swings with its own momentum.
 - Fix parts of the koi leaving the window while it swims, is carried or is thrown.
