@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Update the player to follow Spotify only.
 - Update the waves of the talking koi to rings around it, like those of the live mode.
 - Fix the delay of the player controls in showing what was pressed.
 - Add a button that summarizes the chat when its context is running low.

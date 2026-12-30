@@ -1,4 +1,4 @@
-//! What Windows says is playing in any application, and the controls of that player.
+//! What Windows says Spotify is playing, and the controls of its player.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -19,6 +19,9 @@ const WINDOWS_EPOCH_SECONDS: i64 = 11_644_473_600;
 
 /// Largest cover that is read, in bytes.
 const COVER_LIMIT: u64 = 8 * 1024 * 1024;
+
+/// Name of the only player that is followed.
+const SPOTIFY: &str = "Spotify";
 
 /// Song or video that a player has loaded.
 pub struct Track {
@@ -45,7 +48,7 @@ pub enum Control {
     Seek(f32),
 }
 
-/// Access to the player that Windows considers the current one.
+/// Access to the player of Spotify among those that Windows knows.
 pub struct Player {
     manager: SessionManager,
 }
@@ -57,17 +60,32 @@ impl Player {
         Ok(Self { manager })
     }
 
-    /// What is playing or paused, if anything with a title is.
+    /// The session of Spotify, if it is open.
+    fn session(&self) -> Option<Session> {
+        self.manager
+            .GetSessions()
+            .ok()?
+            .into_iter()
+            .find(|session: &Session| {
+                session
+                    .SourceAppUserModelId()
+                    .is_ok_and(|identifier| source_name(&identifier.to_string()) == SPOTIFY)
+            })
+    }
+
+    /// What Spotify is playing or has paused, if it is open and has a track.
     pub fn track(&self) -> Option<Track> {
-        let session: Session = self.manager.GetCurrentSession().ok()?;
+        let session: Session = self.session()?;
         read(&session)
             .ok()
             .filter(|track: &Track| !track.title.is_empty())
     }
 
-    /// Passes a request on to the current player, which may ignore it.
+    /// Passes a request on to Spotify, which may ignore it. Without it nothing is done.
     pub fn control(&self, control: Control) -> Result<()> {
-        let session: Session = self.manager.GetCurrentSession()?;
+        let Some(session) = self.session() else {
+            return Ok(());
+        };
         match control {
             Control::Toggle => session.TryTogglePlayPauseAsync()?.join()?,
             Control::Previous => session.TrySkipPreviousAsync()?.join()?,
