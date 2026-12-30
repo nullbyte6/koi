@@ -1,7 +1,8 @@
 //! Animation of the koi: it swims around the window without stopping, reads what the
 //! window is doing to change its pace and colour, sends out waves while it talks and
-//! leaves a wake in the water when it hurries. Its shape, markings, way of swimming and
-//! words follow what the user chose.
+//! leaves a wake in the water when it hurries. It can be carried and thrown with the mouse,
+//! bouncing off the edges. Its shape, markings, way of swimming and words follow what the
+//! user chose.
 
 use std::cell::{Ref, RefCell};
 use std::f32::consts::{PI, TAU};
@@ -17,6 +18,7 @@ use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
+use crate::grip::{Grab, Grip, Part};
 use crate::ripples::Ripples;
 use crate::{
     AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, LiveState, MiniWindow,
@@ -133,6 +135,36 @@ const DORSAL_STEPS: usize = 24;
 /// Points used to draw a spot or an eye.
 const SPOT_STEPS: usize = 24;
 
+/// Distance kept between the nose and the edges while carried or thrown.
+const EDGE: f32 = 20.0;
+
+/// Share of its speed that a thrown koi keeps when it hits an edge.
+const BOUNCE: f32 = 0.7;
+
+/// How quickly the water slows a thrown koi down, per second.
+const WATER_DRAG: f32 = 1.4;
+
+/// Speed below which a thrown koi swims on its own again.
+const GLIDE_END: f32 = 70.0;
+
+/// Fastest that the koi can be thrown.
+const FASTEST_THROW: f32 = 1800.0;
+
+/// Speed at which a clicked koi darts away.
+const FLEE_SPEED: f32 = 520.0;
+
+/// Swing of the tail of a clicked koi.
+const FLICK_WAG: f32 = 18.0;
+
+/// Sharpest turn of a carried or thrown koi, in radians per second.
+const SWING: f32 = 14.0;
+
+/// Fastest speed that the tail keeps up with.
+const FASTEST_BEAT: f32 = 250.0;
+
+/// How far past its flanks the koi can be grabbed.
+const GRAB_SLACK: f32 = 8.0;
+
 /// Places of the spots as the point of the spine, the offset across the body and the half
 /// sizes along and across it. Offsets and widths are shares of the half width there.
 const SPOTS: [(f32, f32, f32, f32); 10] = [
@@ -245,6 +277,7 @@ struct Swimmer {
     chasing: f32,
     looping: f32,
     corner: usize,
+    flight: Option<(f32, f32)>,
     chance: Chance,
 }
 
@@ -266,6 +299,7 @@ impl Swimmer {
             chasing: PATIENCE,
             looping: 0.0,
             corner: 0,
+            flight: None,
             chance: Chance::new(),
         }
     }
@@ -290,8 +324,92 @@ impl Swimmer {
             y + self.heading.sin() * self.speed * step,
         );
         self.follow();
-        self.stroke += (1.2 + self.speed * 0.07) * step;
+        self.beat(step);
+    }
+
+    /// Moves the tail to the rhythm of the speed.
+    fn beat(&mut self, step: f32) {
+        self.stroke += (1.2 + self.speed.min(FASTEST_BEAT) * 0.07) * step;
         self.wag += (2.0 + self.speed.min(120.0) * 0.06 - self.wag) * (step * 2.0).min(1.0);
+    }
+
+    /// Carries the head to `place`, inside the field, with the body trailing behind.
+    fn carry(&mut self, step: f32, place: (f32, f32), field: (f32, f32)) {
+        let head: (f32, f32) = self.joints[0];
+        let place: (f32, f32) = (within(place.0, field.0), within(place.1, field.1));
+        let moved: f32 = distance(head, place);
+        if moved > 1.0 {
+            self.face((place.0 - head.0, place.1 - head.1), step);
+        }
+        self.looping = 0.0;
+        self.flight = None;
+        self.turn = 0.0;
+        self.speed = (moved / step.max(f32::EPSILON)).min(FASTEST_THROW);
+        self.joints[0] = place;
+        self.follow();
+        self.beat(step);
+    }
+
+    /// Sends the koi off at a velocity, no faster than it can be thrown.
+    fn throw(&mut self, velocity: (f32, f32)) {
+        let speed: f32 = velocity.0.hypot(velocity.1);
+        let share: f32 = (FASTEST_THROW / speed.max(f32::EPSILON)).min(1.0);
+        self.looping = 0.0;
+        self.flight = Some((velocity.0 * share, velocity.1 * share));
+    }
+
+    /// Darts away from `place` with a flick of the tail.
+    fn flee(&mut self, place: (f32, f32)) {
+        let head: (f32, f32) = self.joints[0];
+        let away: f32 = if distance(head, place) > 1.0 {
+            (head.1 - place.1).atan2(head.0 - place.0)
+        } else {
+            self.heading
+        };
+        self.throw((away.cos() * FLEE_SPEED, away.sin() * FLEE_SPEED));
+        self.wag = FLICK_WAG;
+    }
+
+    /// Lets a thrown koi slide through the water, bouncing off the edges, until it is
+    /// slow enough to swim again. Tells whether it hit an edge.
+    fn glide(&mut self, step: f32, velocity: (f32, f32), field: (f32, f32)) -> bool {
+        let (x, y): (f32, f32) = self.joints[0];
+        let (x, across): (f32, f32) = rebound(x + velocity.0 * step, velocity.0, field.0);
+        let (y, down): (f32, f32) = rebound(y + velocity.1 * step, velocity.1, field.1);
+        let bounced: bool = across * velocity.0 < 0.0 || down * velocity.1 < 0.0;
+        let slowing: f32 = (-WATER_DRAG * step).exp();
+        let velocity: (f32, f32) = (across * slowing, down * slowing);
+        self.face(velocity, step);
+        self.speed = velocity.0.hypot(velocity.1);
+        self.joints[0] = (x, y);
+        self.follow();
+        self.beat(step);
+        if self.speed < GLIDE_END {
+            self.flight = None;
+            self.turn = 0.0;
+            self.chasing = PATIENCE;
+        } else {
+            self.flight = Some(velocity);
+        }
+        bounced
+    }
+
+    /// Turns the head towards a direction, as fast as a carried or thrown koi can.
+    fn face(&mut self, direction: (f32, f32), step: f32) {
+        let bearing: f32 = direction.1.atan2(direction.0);
+        let most: f32 = SWING * step;
+        self.heading += wrap(bearing - self.heading).clamp(-most, most);
+    }
+
+    /// Where the body can be grabbed, from the head to the tail.
+    fn parts(&self, build: Build) -> impl Iterator<Item = Part> {
+        (0..=JOINTS).map(move |joint: usize| {
+            let along: f32 = joint as f32 / JOINTS as f32;
+            (
+                self.spine(along),
+                half_width(along, build.body) + GRAB_SLACK,
+            )
+        })
     }
 
     /// Turn and speed wanted to follow the chosen way of swimming.
@@ -710,6 +828,7 @@ struct Pose {
 pub struct Animation {
     speaker: Speaker,
     ripples: Ripples,
+    grip: Grip,
     started: Instant,
     previous: Instant,
     mood: Mood,
@@ -732,11 +851,17 @@ pub struct Animation {
 
 impl Animation {
     /// A koi at rest, as the settings describe it.
-    pub fn new(speaker: Speaker, ripples: Ripples, settings: Rc<RefCell<Settings>>) -> Self {
+    pub fn new(
+        speaker: Speaker,
+        ripples: Ripples,
+        grip: Grip,
+        settings: Rc<RefCell<Settings>>,
+    ) -> Self {
         let now: Instant = Instant::now();
         Self {
             speaker,
             ripples,
+            grip,
             started: now,
             previous: now,
             mood: Mood::Resting,
@@ -766,7 +891,11 @@ impl Animation {
             return;
         }
         let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
-        self.advance(window, field, now);
+        let grab: Grab = in_water(window, self.grip.take());
+        if self.advance(window, field, now, grab) {
+            self.splash(window);
+        }
+        self.keep_body(window);
         self.leave_wake(window);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
         window.set_koi_shape(pose.shape);
@@ -790,7 +919,7 @@ impl Animation {
     pub fn draw_mini(&mut self, main: &AppWindow, mini: &MiniWindow) {
         let now: Instant = Instant::now();
         let field: (f32, f32) = (mini.get_koi_field_width(), mini.get_koi_field_height());
-        self.advance(main, field, now);
+        self.advance(main, field, now, Grab::Free);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
         mini.set_koi_shape(pose.shape);
         if let Some(waves) = pose.waves {
@@ -799,8 +928,10 @@ impl Animation {
         mini.set_koi_tone(pose.tone);
     }
 
-    /// Swims inside `field` and ages the voice, following what `window` is doing.
-    fn advance(&mut self, window: &AppWindow, field: (f32, f32), now: Instant) {
+    /// Swims inside `field` and ages the voice, following what `window` is doing and
+    /// what the hand did, in the coordinates of the water. Tells whether a thrown koi
+    /// hit an edge.
+    fn advance(&mut self, window: &AppWindow, field: (f32, f32), now: Instant, grab: Grab) -> bool {
         let step: f32 = (now - self.previous).as_secs_f32().min(0.1);
         let time: f32 = (now - self.started).as_secs_f32();
         self.previous = now;
@@ -832,10 +963,23 @@ impl Animation {
                 .pointer()
                 .map(|(x, y): (f32, f32)| ((x - window.get_koi_field_x()) / unit, y / unit)),
         };
-        self.swimmer
-            .swim(step, time, self.pace * speed, field, route);
+        match grab {
+            Grab::Clicked(place) => self.swimmer.flee(place),
+            Grab::Thrown(velocity) => self.swimmer.throw(velocity),
+            Grab::Free | Grab::Held(_) => {}
+        }
+        let mut bounced: bool = false;
+        if let Grab::Held(place) = grab {
+            self.swimmer.carry(step, place, field);
+        } else if let Some(velocity) = self.swimmer.flight {
+            bounced = self.swimmer.glide(step, velocity, field);
+        } else {
+            self.swimmer
+                .swim(step, time, self.pace * speed, field, route);
+        }
         self.ripple(window, step, time);
         self.rise(window, step, now);
+        bounced
     }
 
     /// Moves the koi towards the layer it belongs to, rising slowly and diving fast, with a
@@ -848,10 +992,7 @@ impl Animation {
             Layer::Surfacing => self.idle_for(now) >= SURFACING_IDLE,
         };
         if above && self.surface == 0.0 && layer == Layer::Surfacing {
-            let (x, y): (f32, f32) = self.swimmer.joints[0];
-            let unit: f32 = window.get_koi_field_unit();
-            let point: (f32, f32) = (window.get_koi_field_x() + x * unit, y * unit);
-            self.ripples.splash(window, point);
+            self.splash(window);
         }
         self.surface = if above {
             (self.surface + step / RISE_SECONDS).min(1.0)
@@ -976,6 +1117,27 @@ impl Animation {
         self.ripples.wake(window, point);
     }
 
+    /// Splashes the water at the head of the koi.
+    fn splash(&self, window: &AppWindow) {
+        let (x, y): (f32, f32) = self.swimmer.joints[0];
+        let unit: f32 = window.get_koi_field_unit();
+        let point: (f32, f32) = (window.get_koi_field_x() + x * unit, y * unit);
+        self.ripples.splash(window, point);
+    }
+
+    /// Tells the hand where the body of the koi is in the window.
+    fn keep_body(&self, window: &AppWindow) {
+        let build: Build = Build::of(&self.settings.borrow().koi);
+        let unit: f32 = window.get_koi_field_unit();
+        let left: f32 = window.get_koi_field_x();
+        let body: Vec<Part> = self
+            .swimmer
+            .parts(build)
+            .map(|((x, y), reach): Part| ((left + x * unit, y * unit), reach * unit))
+            .collect();
+        self.grip.set_body(body);
+    }
+
     /// The outline, the waves and the colors `age` seconds into the current mood.
     fn pose(&mut self, age: f32) -> Pose {
         let beating: bool = matches!(self.mood, Mood::Asking | Mood::Reminding) && age % 2.8 < 1.4;
@@ -1050,6 +1212,35 @@ impl Animation {
         } else {
             Mood::Resting
         }
+    }
+}
+
+/// What the hand did, moved from the coordinates of the window to those of the water.
+fn in_water(window: &AppWindow, grab: Grab) -> Grab {
+    let unit: f32 = window.get_koi_field_unit().max(f32::EPSILON);
+    let left: f32 = window.get_koi_field_x();
+    let place = |(x, y): (f32, f32)| -> (f32, f32) { ((x - left) / unit, y / unit) };
+    match grab {
+        Grab::Free => Grab::Free,
+        Grab::Held(point) => Grab::Held(place(point)),
+        Grab::Clicked(point) => Grab::Clicked(place(point)),
+        Grab::Thrown((x, y)) => Grab::Thrown((x / unit, y / unit)),
+    }
+}
+
+/// A coordinate kept away from the edges of a side of the field.
+fn within(position: f32, side: f32) -> f32 {
+    position.clamp(EDGE, (side - EDGE).max(EDGE))
+}
+
+/// The coordinate and the speed of a thrown koi along one side of the field, turned
+/// back if it reached an edge.
+fn rebound(position: f32, velocity: f32, side: f32) -> (f32, f32) {
+    let kept: f32 = within(position, side);
+    if (kept - position) * velocity < 0.0 {
+        (kept, -velocity * BOUNCE)
+    } else {
+        (position, velocity)
     }
 }
 
@@ -1299,10 +1490,11 @@ pub fn animate(
     window: &AppWindow,
     speaker: Speaker,
     ripples: Ripples,
+    grip: Grip,
     settings: Rc<RefCell<Settings>>,
 ) -> Timer {
     let handle: Weak<AppWindow> = window.as_weak();
-    let mut animation: Animation = Animation::new(speaker, ripples, settings);
+    let mut animation: Animation = Animation::new(speaker, ripples, grip, settings);
     let timer: Timer = Timer::default();
     timer.start(TimerMode::Repeated, FRAME, move || {
         if let Some(window) = handle.upgrade() {

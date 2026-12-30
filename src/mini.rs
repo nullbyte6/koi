@@ -350,7 +350,12 @@ pub fn connect(
     let mini: Rc<Mini> = Rc::new(Mini {
         main: window.as_weak(),
         window: MiniWindow::new()?,
-        koi: RefCell::new(Animation::new(speaker, Default::default(), settings)),
+        koi: RefCell::new(Animation::new(
+            speaker,
+            Default::default(),
+            Default::default(),
+            settings,
+        )),
         frames: Timer::default(),
         height: Cell::new(0),
         placed: Cell::new(false),

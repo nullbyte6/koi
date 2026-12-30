@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add carrying and throwing the koi with the mouse, bouncing off the edges of the window, and
+  making it dart away with a click.
 - Add choosing whether the koi swims on top of the interface, now by default, or underneath.
 - Add a dynamic mode in which the koi comes up to the surface after 45 seconds without
   activity and dives back on the next one.

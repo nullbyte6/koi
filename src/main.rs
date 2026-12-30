@@ -19,6 +19,7 @@ mod fonts;
 mod fork;
 mod fun_facts;
 mod git_helper;
+mod grip;
 mod instance;
 mod memories;
 mod memory_request;
@@ -56,6 +57,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use global_hotkey::GlobalHotKeyManager;
+use grip::Grip;
 use koi::agent::Agent;
 use koi::attachments::{self, Attachment, Content};
 use koi::audit::AuditLog;
@@ -430,8 +432,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         window.show()?;
     }
     let ripples: Ripples = Ripples::default();
-    place_window(&window, settings.clone(), settings_path, ripples.clone())?;
-    let _fish: Timer = fish::animate(&window, speaker, ripples, settings);
+    let grip: Grip = Grip::default();
+    place_window(
+        &window,
+        settings.clone(),
+        settings_path,
+        ripples.clone(),
+        grip.clone(),
+    )?;
+    let _fish: Timer = fish::animate(&window, speaker, ripples, grip, settings);
     slint::run_event_loop_until_quit()?;
     Ok(())
 }
@@ -443,6 +452,7 @@ fn place_window(
     settings: Rc<RefCell<Settings>>,
     settings_path: PathBuf,
     ripples: Ripples,
+    grip: Grip,
 ) -> Result<(), Box<dyn Error>> {
     let window_handle: Weak<AppWindow> = window.as_weak();
     let zoomed: Rc<RefCell<Settings>> = settings.clone();
@@ -468,16 +478,21 @@ fn place_window(
         }
         display::apply_zoom(window.window(), settings.borrow().zoom);
         appearance::dress(&window);
-        watch_window_events(&window, settings, ripples);
+        watch_window_events(&window, settings, ripples, grip);
     })?;
     Ok(())
 }
 
 /// Applies the zoom again after a monitor change resets the scale of the window, ends the
 /// arranging when the window loses the focus, as the release of Alt is then lost, follows
-/// the light or dark mode of Windows, reads the fonts folder again on focus, attaches the files dropped on it and lets the mouse
-/// disturb the water.
-fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripples: Ripples) {
+/// the light or dark mode of Windows, reads the fonts folder again on focus, attaches the
+/// files dropped on it and lets the mouse disturb the water and grab the koi.
+fn watch_window_events(
+    window: &AppWindow,
+    settings: Rc<RefCell<Settings>>,
+    ripples: Ripples,
+    grip: Grip,
+) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     window
         .window()
@@ -508,6 +523,11 @@ fn watch_window_events(window: &AppWindow, settings: Rc<RefCell<Settings>>, ripp
                     window.invoke_drop_file(path.to_string_lossy().as_ref().into());
                 }
                 ripples.follow(&window, event);
+                let scale: f32 = window.window().scale_factor();
+                let on_top: bool = window.get_koi_surface() >= 0.5;
+                if !window.global::<Setup>().get_active() && grip.follow(event, scale, on_top) {
+                    return EventResult::PreventDefault;
+                }
             }
             EventResult::Propagate
         });
