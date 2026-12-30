@@ -3,7 +3,7 @@
 
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use koi::water::{Block, Water};
 use slint::winit_030::WinitWindowAccessor;
@@ -42,6 +42,7 @@ struct Pool {
     pointer: (f32, f32),
     last_drop: (f32, f32),
     pressed: bool,
+    last_input: Option<Instant>,
 }
 
 /// Handle to the ripples of the window, which its clones share.
@@ -51,6 +52,15 @@ pub struct Ripples(Rc<RefCell<Pool>>);
 impl Ripples {
     /// Follows the mouse, leaving every event to the interface as well.
     pub fn follow(&self, window: &AppWindow, event: &WinitEvent) {
+        if matches!(
+            event,
+            WinitEvent::CursorMoved { .. }
+                | WinitEvent::MouseInput { .. }
+                | WinitEvent::MouseWheel { .. }
+                | WinitEvent::KeyboardInput { .. }
+        ) {
+            self.0.borrow_mut().last_input = Some(Instant::now());
+        }
         match event {
             WinitEvent::CursorMoved { position, .. } => {
                 let scale: f32 = window.window().scale_factor();
@@ -71,6 +81,16 @@ impl Ripples {
     pub fn pointer(&self) -> Option<(f32, f32)> {
         let pointer: (f32, f32) = self.0.borrow().pointer;
         (pointer != (0.0, 0.0)).then_some(pointer)
+    }
+
+    /// When the mouse or the keyboard was last used over the window.
+    pub fn last_input(&self) -> Option<Instant> {
+        self.0.borrow().last_input
+    }
+
+    /// Splashes a point of the window, given in logical pixels.
+    pub fn splash(&self, window: &AppWindow, point: (f32, f32)) {
+        self.disturb(window, point, CLICK.0, CLICK.1);
     }
 
     /// Leaves the wake of the koi at a point of the window, given in logical pixels.

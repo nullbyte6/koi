@@ -680,6 +680,9 @@ msgstr "Por debajo"
 msgid "On top"
 msgstr "Por arriba"
 
+msgid "Dynamic"
+msgstr "Dinámico"
+
 msgid "Wherever it likes"
 msgstr "Por donde quiera"
 

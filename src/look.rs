@@ -33,17 +33,18 @@ impl Swimming {
     pub const ALL: [Self; 4] = [Self::Free, Self::Circles, Self::Edges, Self::Pointer];
 }
 
-/// Whether the koi swims under the interface or over it.
+/// Whether the koi swims under the interface, over it or comes up once Koi is left idle.
 #[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub enum Layer {
     Below,
     #[default]
     Above,
+    Surfacing,
 }
 
 impl Layer {
     /// Every layer, in the order the settings offer them.
-    pub const ALL: [Self; 2] = [Self::Below, Self::Above];
+    pub const ALL: [Self; 3] = [Self::Below, Self::Above, Self::Surfacing];
 }
 
 /// Everything about the koi that the user chooses, with its traits from 1 to 100. The

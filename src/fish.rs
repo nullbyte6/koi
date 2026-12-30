@@ -33,6 +33,18 @@ pub const FRAME: Duration = Duration::from_millis(33);
 /// which draws every other frame.
 const BACKGROUND_FRAME: Duration = Duration::from_millis(50);
 
+/// Time without activity after which the dynamic koi comes up.
+const SURFACING_IDLE: Duration = Duration::from_secs(45);
+
+/// Seconds the koi takes to come up to the surface.
+const RISE_SECONDS: f32 = 1.8;
+
+/// Seconds the koi takes to dive back under the interface.
+const DIVE_SECONDS: f32 = 0.5;
+
+/// How much the koi swells halfway between the two layers.
+const BREACH_SWELL: f32 = 0.22;
+
 /// How long a new reminder is announced.
 const REMINDER_TIME: Duration = Duration::from_secs(4);
 
@@ -715,6 +727,7 @@ pub struct Animation {
     chance: Chance,
     bubble: Option<Bubble>,
     silence: f32,
+    surface: f32,
 }
 
 impl Animation {
@@ -741,6 +754,7 @@ impl Animation {
             chance: Chance::new(),
             bubble: None,
             silence: CHATTER.0,
+            surface: 0.0,
         }
     }
 
@@ -768,8 +782,7 @@ impl Animation {
             window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
         }
         window.set_koi_tone(pose.tone);
-        let above: bool = self.settings.borrow().koi.layer == Layer::Above;
-        window.set_koi_surface(if above { 1.0 } else { 0.0 });
+        window.set_koi_surface(smooth(self.surface));
     }
 
     /// Advances to the present and draws a koi in the mini window, in the mood of the
@@ -822,6 +835,41 @@ impl Animation {
         self.swimmer
             .swim(step, time, self.pace * speed, field, route);
         self.ripple(window, step, time);
+        self.rise(window, step, now);
+    }
+
+    /// Moves the koi towards the layer it belongs to, rising slowly and diving fast, with a
+    /// splash when it starts to come up on its own.
+    fn rise(&mut self, window: &AppWindow, step: f32, now: Instant) {
+        let layer: Layer = self.settings.borrow().koi.layer;
+        let above: bool = match layer {
+            Layer::Below => false,
+            Layer::Above => true,
+            Layer::Surfacing => self.idle_for(now) >= SURFACING_IDLE,
+        };
+        if above && self.surface == 0.0 && layer == Layer::Surfacing {
+            let (x, y): (f32, f32) = self.swimmer.joints[0];
+            let unit: f32 = window.get_koi_field_unit();
+            let point: (f32, f32) = (window.get_koi_field_x() + x * unit, y * unit);
+            self.ripples.splash(window, point);
+        }
+        self.surface = if above {
+            (self.surface + step / RISE_SECONDS).min(1.0)
+        } else {
+            (self.surface - step / DIVE_SECONDS).max(0.0)
+        };
+    }
+
+    /// How long Koi has been at rest without the mouse or the keyboard being used.
+    fn idle_for(&self, now: Instant) -> Duration {
+        if self.mood != Mood::Resting {
+            return Duration::ZERO;
+        }
+        let since: Instant = self
+            .ripples
+            .last_input()
+            .map_or(self.mood_since, |input: Instant| input.max(self.mood_since));
+        now.saturating_duration_since(since)
     }
 
     /// Says what goes with a new mood.
@@ -941,7 +989,8 @@ impl Animation {
         } else {
             0.0
         };
-        let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15;
+        let breach: f32 = (self.surface * PI).sin() * BREACH_SWELL;
+        let puff: f32 = 1.0 + beat * 0.12 + self.loudness * 0.15 + breach;
         let spine: Vec<(f32, f32)> = (0..=WAVE_JOINTS)
             .map(|joint: usize| self.swimmer.spine(joint as f32 / WAVE_JOINTS as f32))
             .collect();
@@ -1017,6 +1066,11 @@ fn last_kind(window: &AppWindow) -> Option<EntryKind> {
 /// Whether the text of a reply is arriving.
 fn is_replying(window: &AppWindow) -> bool {
     window.get_busy() && last_kind(window) == Some(EntryKind::Assistant)
+}
+
+/// Eases a progress from 0 to 1 at both of its ends.
+fn smooth(progress: f32) -> f32 {
+    progress * progress * (3.0 - 2.0 * progress)
 }
 
 /// Rise and fall of a voice talking, between 0 and 1.

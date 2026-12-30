@@ -905,7 +905,7 @@ component KoiSettings inherits VerticalLayout {
 
     if Preferences.shows(root.title + "|" + @tr("Where it swims")): NamedDropdown {
         label: @tr("Where it swims");
-        options: [@tr("Underneath"), @tr("On top")];
+        options: [@tr("Underneath"), @tr("On top"), @tr("Dynamic")];
         selected: Preferences.koi-layer-index;
         chosen(index) => {
             Preferences.choose-koi-layer(index);
