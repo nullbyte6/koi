@@ -194,20 +194,24 @@ fn number(text: &str) -> Option<f64> {
         .filter(|number: &f64| number.is_finite())
 }
 
-/// Each formula computed with the values of the controls.
+/// Each formula computed with the values of the controls and of the results above it, which
+/// it calls by their label without spaces.
 fn results(inputs: &[Input], formulas: Vec<(&str, &str)>) -> Option<Vec<Output>> {
-    let names: Vec<String> = inputs
+    let mut names: Vec<String> = inputs
         .iter()
         .map(|input: &Input| input.name.clone())
         .collect();
-    let values: Vec<f64> = inputs.iter().map(|input: &Input| input.value).collect();
+    let mut values: Vec<f64> = inputs.iter().map(|input: &Input| input.value).collect();
     formulas
         .into_iter()
         .map(|(label, formula): (&str, &str)| {
             let expression: Expression = Expression::parse_named(formula, &names)?;
+            let value: f64 = expression.at(0.0, &values);
+            names.push(label.to_lowercase().split_whitespace().collect());
+            values.push(value);
             (!label.is_empty()).then(|| Output {
                 label: label.to_string(),
-                shown: written(expression.at(0.0, &values)),
+                shown: written(value),
             })
         })
         .collect()
