@@ -25,6 +25,7 @@ import { Narrator } from "narrator.slint";
 import { Markdown, Reply, ReplyBlock, Diagram, DiagramNode, DiagramLink, Charts, Plot, PlotMark, PlotParameter, PlotSeries, Forms, Form, FormInput, FormResult, TableCell, TableRow } from "reply.slint";
 import { MiniWindow } from "mini.slint";
 import { ContextWarning } from "context_bar.slint";
+import { Icon, IconButton } from "icons.slint";
 import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
 import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
@@ -651,7 +652,7 @@ export component AppWindow inherits Window {
                 property <length> rest-x: Desk.column == 0 ? 16px
                     : Desk.column == 1 ? (parent.width - self.width) / 2
                     : parent.width - self.width - 16px;
-                property <length> rest-y: Desk.row == 0 ? 16px
+                property <length> rest-y: Desk.row == 0 ? (Desk.column == 2 ? 58px : 16px)
                     : Desk.row == 1 ? (parent.height - self.height) / 2
                     : parent.height - self.height - 16px;
                 property <float> centering: root.entries.length == 0 && !Desk.arranging ? 1 : 0;
@@ -793,10 +794,26 @@ export component AppWindow inherits Window {
 
         CardColumns {
             x: main.x;
-            y: 0px;
+            y: 42px;
             width: root.content-width;
-            height: area.y + area.height - area.under-player;
+            height: area.y + area.height - area.under-player - self.y;
             card-width: root.card-width;
+        }
+
+        IconButton {
+            x: main.x + main.width - self.width - 12px;
+            y: 12px;
+            label: Theme.dark ? @tr("Switch to light mode") : @tr("Switch to dark mode");
+            clicked => {
+                Preferences.choose-appearance(Theme.dark ? 1 : 2);
+            }
+
+            Icon {
+                commands: "M 21 12.8 A 9 9 0 1 1 11.2 3 A 7 7 0 0 0 21 12.8 Z";
+                color: Theme.foreground;
+                fill: Theme.dark ? Theme.foreground : transparent;
+                stroke-width: 1.5px;
+            }
         }
 
         viewer := Viewer {

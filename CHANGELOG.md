@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add a moon button at the top right that switches between light and dark mode.
 - Add choosing light, dark or the mode of Windows in the settings, which fades the whole window
   from one to the other.
 - Fix replies failing when the model says nothing after using a tool.

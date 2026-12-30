@@ -139,6 +139,12 @@ msgstr "Claro"
 msgid "Dark"
 msgstr "Oscuro"
 
+msgid "Switch to light mode"
+msgstr "Cambiar a modo claro"
+
+msgid "Switch to dark mode"
+msgstr "Cambiar a modo oscuro"
+
 msgid "Language"
 msgstr "Idioma"
 
