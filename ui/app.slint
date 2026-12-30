@@ -452,6 +452,9 @@ export component AppWindow inherits Window {
             height: parent.height;
 
             area := Rectangle {
+                property <length> under-player: Desk.row != 0 && notices.height == 0px
+                    && root.composer-shown ? (12px + prompt-box.y) * root.player-rise : 0px;
+
                 x: 16px;
                 y: Desk.row == 0
                     ? notices.y + notices.height + (notices.height > 0px ? 12px : 0px)
@@ -459,7 +462,7 @@ export component AppWindow inherits Window {
                 width: parent.width - 32px;
                 height: max(0px, Desk.row == 0
                     ? parent.height - 16px - self.y
-                    : notices.y - (notices.height > 0px ? 12px : 0px) - self.y);
+                    : notices.y - (notices.height > 0px ? 12px : 0px) - self.y + self.under-player);
                 clip: true;
 
                 conversation := ScrollView {
@@ -491,6 +494,7 @@ export component AppWindow inherits Window {
 
                     VerticalLayout {
                         alignment: start;
+                        padding-bottom: area.under-player;
 
                         HorizontalLayout {
                             alignment: start;
@@ -788,7 +792,7 @@ export component AppWindow inherits Window {
             x: main.x;
             y: 0px;
             width: root.content-width;
-            height: area.y + area.height;
+            height: area.y + area.height - area.under-player;
             card-width: root.card-width;
         }
 
