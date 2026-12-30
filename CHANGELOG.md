@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Update the fun fact to stay while typing and to fade out when the first message appears.
 - Add choosing the font and size of the fun facts in the settings.
 - Fix the live mode closing Koi on processors without AVX-512, by building Whisper for AVX2
   instead of for the processor of the computer that builds it.

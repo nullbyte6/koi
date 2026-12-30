@@ -151,6 +151,7 @@ export component AppWindow inherits Window {
 
     property <bool> messages-hidden;
     property <bool> chat-empty: root.entries.length == 0;
+    property <float> fact-presence: root.chat-empty ? 1 : 0;
     property <bool> palette-open;
     property <bool> sidebar-on-right;
     property <bool> sidebar-chord;
@@ -192,6 +193,11 @@ export component AppWindow inherits Window {
         context-used: root.context-used,
         context-low: root.context-low,
     };
+
+    animate fact-presence {
+        duration: 450ms;
+        easing: ease-out;
+    }
 
     animate immersion {
         duration: 400ms;
@@ -679,7 +685,7 @@ export component AppWindow inherits Window {
                 }
             }
 
-            if root.chat-empty && !Desk.arranging && root.composer-shown: Text {
+            Text {
                 x: composer.x + prompt-box.x;
                 y: composer.y - self.height - 16px;
                 width: prompt-box.width;
@@ -689,8 +695,9 @@ export component AppWindow inherits Window {
                 font-size: Theme.fact-size;
                 horizontal-alignment: center;
                 wrap: word-wrap;
-                opacity: 1 - root.immersion;
-                visible: prompt-box.text == "" && notices.height == 0px && self.y >= 0px;
+                opacity: root.fact-presence * (1 - root.immersion);
+                visible: root.fact-presence > 0 && !Desk.arranging && root.composer-shown
+                    && notices.height == 0px && self.y >= 0px;
             }
 
             composer := GridLayout {
