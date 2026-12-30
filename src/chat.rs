@@ -201,6 +201,7 @@ impl Conversation {
              ```chart\ntype: bar\ntitle: Visits\nlabels: Mon, Tue\nWeb: 10, 25\n```\n\
              For functions, only the range and one formula per line, never lists of values:\n\
              ```chart\nx: -5..5\ny = x^2\ny = 2x + 1\n```\n\
+             Each series has one number for each label, never a range. \
              Use 'type: line' for a trend, at most three series and decimals with a point. \
              Draw a chart or a diagram only when the user asks for one or the data calls for \
              it, never to decorate an answer. \

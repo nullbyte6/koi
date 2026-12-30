@@ -54,7 +54,8 @@ pub fn data(code: &str, chosen: &[f64]) -> Option<Data> {
     let mut title: String = String::new();
     let mut kind: Option<Kind> = None;
     let mut labels: Vec<String> = Vec::new();
-    let mut range: (f64, f64) = DEFAULT_RANGE;
+    let mut range: Option<(f64, f64)> = None;
+    let mut ranged: bool = false;
     let mut listed: Vec<(String, Vec<f64>)> = Vec::new();
     let mut formulas: Vec<(&str, &str)> = Vec::new();
     let mut parameters: Vec<Parameter> = Vec::new();
@@ -81,13 +82,17 @@ pub fn data(code: &str, chosen: &[f64]) -> Option<Data> {
             key if is_keyword("type", key) => kind = Some(kind_named(value)?),
             key if is_keyword("title", key) => title = unquoted(value).to_string(),
             key if is_keyword("labels", key) => labels = items(value).map(str::to_string).collect(),
-            "x" if value.contains("..") => range = range_of(value)?,
+            "x" if value.contains("..") => range = Some(range_of(value)?),
             "x" => labels = items(value).map(str::to_string).collect(),
             name if is_parameter_name(name) && value.contains("..") => {
                 let given: Option<f64> = chosen.get(parameters.len()).copied();
                 parameters.push(parameter(name, range_of(value)?, given));
             }
-            _ => listed.push(series_of(line)?),
+            _ if !value.chars().any(|letter: char| letter.is_ascii_digit()) => {}
+            _ => {
+                ranged = ranged || value.contains("..");
+                listed.push(series_of(line)?);
+            }
         }
     }
     let mut names: Vec<String> = parameters
@@ -110,11 +115,17 @@ pub fn data(code: &str, chosen: &[f64]) -> Option<Data> {
         parameters.push(parameter(name, range, given));
     }
     let values: Values = match (listed.is_empty(), functions.is_empty()) {
-        (false, true) if parameters.is_empty() => listed_values(labels, listed)?,
-        (true, false) => function_values(range, functions, parameters)?,
+        (false, true) if parameters.is_empty() => {
+            if let Some((from, to)) = range.filter(|_| ranged && labels.is_empty()) {
+                labels = vec![from.to_string(), to.to_string()];
+            }
+            listed_values(labels, listed)?
+        }
+        (true, false) => function_values(range.unwrap_or(DEFAULT_RANGE), functions, parameters)?,
         _ => return None,
     };
     let kind: Kind = match &values {
+        Values::Listed { .. } if ranged => kind.unwrap_or(Kind::Lines),
         Values::Listed { .. } => kind.unwrap_or(Kind::Bars),
         Values::Functions { .. } => Kind::Lines,
     };
@@ -209,14 +220,19 @@ fn range_of(text: &str) -> Option<(f64, f64)> {
 }
 
 /// The name and numbers of a line such as `Sales: 1, 2`. Models often write it after a
-/// `name:` or `series:`, which is left out.
+/// `name:` or `series:`, which is left out. Some give only where a series starts and ends,
+/// as `Sales: 1..9`.
 fn series_of(line: &str) -> Option<(String, Vec<f64>)> {
     let (name, values): (&str, &str) = line.rsplit_once(':')?;
     let name: &str = match name.split_once(':') {
         Some(("name" | "series", rest)) => rest,
         _ => name,
     };
-    Some((unquoted(name).to_string(), numbers(values)?))
+    let numbers: Vec<f64> = match values.split_once("..") {
+        Some((start, end)) => numbers(&format!("{start},{end}"))?,
+        None => numbers(values)?,
+    };
+    Some((unquoted(name).to_string(), numbers))
 }
 
 /// The series of numbers, all of the same length, with one label for each position.

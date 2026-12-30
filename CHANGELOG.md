@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Fix charts shown as code when they have a caption line or series written as ranges.
 - Update the player to come up from behind the prompt box, with a cover and buttons that can be moved and resized.
 - Update the player to follow Spotify only.
 - Update the waves of the talking koi to rings around it, like those of the live mode.
