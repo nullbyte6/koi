@@ -1,5 +1,5 @@
 //! Live mode: a spoken conversation that goes on until it is closed. It listens, transcribes,
-//! asks the conversation model and speaks the reply, without writing anything in the chat.
+//! sends what was said as a message of the chat and speaks the reply.
 
 use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
@@ -7,15 +7,11 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use koi::audio::{Clip, Recorder};
-use koi::chat::{Conversation, ReplyEvent};
 use koi::speech::Sentences;
-use koi::style::Mode;
-use ollama_rs::generation::chat::ChatMessage;
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
-use tokio::task::JoinHandle;
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
 use super::{LOUD_LEVEL, MIN_SECONDS, Voice, stop_playback};
-use crate::{AppWindow, LiveState, VoiceMode, lock};
+use crate::{AppWindow, EntryKind, LiveState, VoiceMode, push_entry};
 
 /// Pause between looks at the microphone and at the reply.
 const TICK: Duration = Duration::from_millis(50);
@@ -32,45 +28,36 @@ const LEAD: f32 = 0.5;
 /// Longest wait for the voice to make progress before listening again.
 const VOICE_PATIENCE: Duration = Duration::from_secs(20);
 
-/// What arrives from the work done in the background during a turn.
-enum Signal {
-    Heard(Result<String, String>),
-    Reply(ReplyEvent),
-}
+/// What Whisper made of a turn of the user.
+type Transcription = Result<String, String>;
 
-/// What one turn has pending, dropped as a whole when the turn is left.
+/// What the current turn has pending, dropped as a whole when the turn is left.
+#[derive(Default)]
 struct Turn {
-    signals: Receiver<Signal>,
-    sender: Sender<Signal>,
-    task: Option<JoinHandle<()>>,
+    heard: Option<Receiver<Transcription>>,
+    active: bool,
     sentences: Sentences,
     queued: usize,
-    replied: bool,
     spoken: usize,
-    progressed_at: Instant,
+    progressed_at: Option<Instant>,
 }
 
 impl Turn {
-    /// A turn with nothing done yet.
-    fn new() -> Self {
-        let (sender, signals): (Sender<Signal>, Receiver<Signal>) = mpsc::channel();
-        Self {
-            signals,
-            sender,
-            task: None,
-            sentences: Sentences::default(),
-            queued: 0,
-            replied: false,
-            spoken: 0,
-            progressed_at: Instant::now(),
-        }
+    /// Notes that the turn moved on, so that the voice is given more time.
+    fn progress(&mut self) {
+        self.progressed_at = Some(Instant::now());
+    }
+
+    /// Whether nothing has moved on for too long.
+    fn is_stuck(&self) -> bool {
+        self.progressed_at
+            .is_some_and(|since: Instant| since.elapsed() > VOICE_PATIENCE)
     }
 }
 
 /// The spoken conversation in progress.
 struct Live {
     voice: Rc<Voice>,
-    conversation: RefCell<Option<Conversation>>,
     recorder: RefCell<Option<Recorder>>,
     turn: RefCell<Turn>,
     speaking: Cell<bool>,
@@ -79,7 +66,7 @@ struct Live {
 }
 
 impl Live {
-    /// Silences everything else and starts to listen, knowing what the chat on screen says.
+    /// Silences everything else and starts to listen.
     fn start(self: &Rc<Self>, window: &AppWindow) {
         if window.get_live() != LiveState::Off
             || window.get_busy()
@@ -89,8 +76,6 @@ impl Live {
         }
         stop_playback(window, &self.voice);
         self.voice.conversing.hush();
-        let aside: Conversation = lock(&self.voice.conversing.session).conversation.aside();
-        self.conversation.replace(Some(aside));
         window.set_error_text(SharedString::new());
         window.set_live_error(SharedString::new());
         self.listen(window);
@@ -106,15 +91,15 @@ impl Live {
         });
     }
 
-    /// Closes the live mode and forgets what was said in it.
+    /// Closes the live mode. A reply still arriving goes on being written, in silence.
     fn end(&self, window: &AppWindow) {
         if window.get_live() == LiveState::Off {
             return;
         }
         self.timer.stop();
-        self.leave_turn();
+        self.turn.take();
+        self.voice.conversing.hush();
         self.recorder.take();
-        self.conversation.take();
         window.set_live_hearing(false);
         window.set_live(LiveState::Off);
         window.set_live_error(SharedString::new());
@@ -124,20 +109,12 @@ impl Live {
     /// Cuts the reply short and listens again.
     fn interrupt(&self, window: &AppWindow) {
         if matches!(window.get_live(), LiveState::Thinking | LiveState::Speaking) {
-            self.leave_turn();
+            self.turn.take();
+            if window.get_busy() {
+                window.invoke_stop();
+            }
+            self.voice.conversing.hush();
             self.listen(window);
-        }
-    }
-
-    /// Stops the work and the voice of the current turn.
-    fn leave_turn(&self) {
-        let left: Turn = self.turn.replace(Turn::new());
-        if let Some(task) = left.task {
-            task.abort();
-        }
-        self.voice.conversing.speaker.stop();
-        if let Some(conversation) = self.conversation.borrow_mut().as_mut() {
-            conversation.end_turn();
         }
     }
 
@@ -158,31 +135,47 @@ impl Live {
         }
     }
 
+    /// Closes the microphone while a reply is being worked out or said.
+    fn stop_listening(&self, window: &AppWindow, state: LiveState) {
+        self.recorder.take();
+        window.set_live_hearing(false);
+        window.set_live(state);
+    }
+
     /// Advances whatever the current state is waiting for.
     fn tick(&self, window: &AppWindow) {
         if window.get_live() == LiveState::Listening {
-            self.examine(window);
+            let answered: bool = self.turn.borrow().active && !is_asking(window);
+            if answered {
+                self.stop_listening(window, LiveState::Thinking);
+            } else {
+                self.examine(window);
+            }
             return;
         }
-        loop {
-            let signal: Result<Signal, mpsc::TryRecvError> = self.turn.borrow().signals.try_recv();
-            match signal {
-                Ok(Signal::Heard(heard)) => self.ask(window, heard),
-                Ok(Signal::Reply(event)) => self.take(window, event),
-                Err(_) => break,
-            }
+        let heard: Option<Transcription> = self
+            .turn
+            .borrow()
+            .heard
+            .as_ref()
+            .and_then(|receiver: &Receiver<Transcription>| receiver.try_recv().ok());
+        if let Some(heard) = heard {
+            self.send(window, heard);
         }
-        self.wait_for_voice(window);
+        self.follow(window);
     }
 
-    /// Follows the microphone and ends the turn of the user after a pause.
+    /// Follows the microphone and ends the turn of the user after a pause. What sounds while
+    /// something else is speaking or replying is ignored.
     fn examine(&self, window: &AppWindow) {
         let clip: Option<Clip> = {
             let recorder: std::cell::Ref<'_, Option<Recorder>> = self.recorder.borrow();
             let Some(recorder) = recorder.as_ref() else {
                 return;
             };
-            let level: f32 = recorder.level();
+            let deaf: bool = self.voice.conversing.speaker.is_playing()
+                || (window.get_busy() && !is_asking(window));
+            let level: f32 = if deaf { 0.0 } else { recorder.level() };
             window.set_levels(ModelRc::new(VecModel::from(vec![level])));
             window.set_live_hearing(level > LOUD_LEVEL);
             if level > LOUD_LEVEL {
@@ -191,7 +184,8 @@ impl Live {
             } else {
                 self.quiet.set(self.quiet.get() + 1);
             }
-            if !self.speaking.get() {
+            if deaf || !self.speaking.get() {
+                self.speaking.set(false);
                 recorder.keep_last(LEAD);
                 None
             } else if self.quiet.get() >= PAUSE_TICKS || recorder.seconds() >= LONGEST {
@@ -211,94 +205,64 @@ impl Live {
             self.speaking.set(false);
             return;
         }
-        self.recorder.take();
-        window.set_live_hearing(false);
-        window.set_live(LiveState::Thinking);
+        self.stop_listening(window, LiveState::Thinking);
         window.set_live_error(SharedString::new());
-        let turn: Turn = Turn::new();
-        let sender: Sender<Signal> = turn.sender.clone();
+        let (sender, receiver): (Sender<Transcription>, Receiver<Transcription>) = mpsc::channel();
         let transcriber: std::sync::Arc<koi::transcribe::Transcriber> =
             self.voice.transcriber.clone();
         self.voice.conversing.runtime().spawn_blocking(move || {
-            let _ = sender.send(Signal::Heard(transcriber.transcribe(&clip)));
+            let _ = sender.send(transcriber.transcribe(&clip));
         });
-        self.turn.replace(turn);
+        self.turn.replace(Turn {
+            heard: Some(receiver),
+            ..Turn::default()
+        });
     }
 
-    /// Sends what was heard to the conversation model.
-    fn ask(&self, window: &AppWindow, heard: Result<String, String>) {
+    /// Writes what was heard in the chat and asks for the reply, or gives it as the answer
+    /// to the question that Koi is waiting on.
+    fn send(&self, window: &AppWindow, heard: Transcription) {
         let text: String = match heard {
             Ok(text) if !text.is_empty() => text,
             Ok(_) => return self.listen(window),
             Err(message) => return self.fail(window, format!("Could not transcribe: {message}")),
         };
-        let now: String = self
-            .voice
-            .conversing
-            .store
-            .now_description()
-            .unwrap_or_else(|error: rusqlite::Error| format!("unknown ({error})"));
-        let Some(messages) =
-            self.conversation
-                .borrow_mut()
-                .as_mut()
-                .map(|conversation: &mut Conversation| {
-                    conversation.begin_turn(&text, &now, false, Vec::new())
-                })
-        else {
-            return;
-        };
         self.voice.conversing.speaker.stop();
-        self.voice.conversing.speaker.hear(&text);
-        let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
-        turn.progressed_at = Instant::now();
-        turn.task = Some(self.request(messages, turn.sender.clone()));
-    }
-
-    /// Asks for the reply in the background, without tools.
-    fn request(&self, messages: Vec<ChatMessage>, sender: Sender<Signal>) -> JoinHandle<()> {
-        let agent: std::sync::Arc<koi::agent::Agent> = self.voice.conversing.agent.clone();
-        self.voice.conversing.runtime().spawn(async move {
-            agent
-                .reply(
-                    messages,
-                    Mode::Conversation,
-                    false,
-                    move |event: ReplyEvent| {
-                        let _ = sender.send(Signal::Reply(event));
-                    },
-                )
-                .await;
-        })
+        {
+            let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
+            turn.heard = None;
+            turn.active = true;
+            turn.progress();
+        }
+        if is_asking(window) {
+            window.invoke_choose(text.into());
+        } else {
+            push_entry(window, EntryKind::User, text.as_str().into());
+            let turn: u64 = self.voice.conversing.open_turn(window);
+            self.voice.conversing.reply_to(window, &text, turn);
+        }
     }
 
     /// Speaks each sentence of the reply as soon as it is complete.
-    fn take(&self, window: &AppWindow, event: ReplyEvent) {
-        match event {
-            ReplyEvent::Chunk(chunk) => {
-                if let Some(conversation) = self.conversation.borrow_mut().as_mut() {
-                    conversation.append_reply(&chunk);
-                }
-                let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
-                for sentence in turn.sentences.push(&chunk) {
-                    self.say(window, &mut turn, sentence);
-                }
-            }
-            ReplyEvent::Finished => {
-                if let Some(conversation) = self.conversation.borrow_mut().as_mut() {
-                    conversation.end_turn();
-                }
-                let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
-                if let Some(sentence) = turn.sentences.flush() {
-                    self.say(window, &mut turn, sentence);
-                }
-                turn.replied = true;
-                turn.progressed_at = Instant::now();
-            }
-            ReplyEvent::Failed(message) => {
-                self.fail(window, format!("Could not complete the reply: {message}"));
-            }
-            _ => {}
+    fn speak(&self, window: &AppWindow, chunk: &str) {
+        let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
+        if !turn.active || window.get_live() == LiveState::Off {
+            return;
+        }
+        turn.progress();
+        for sentence in turn.sentences.push(chunk) {
+            self.say(window, &mut turn, sentence);
+        }
+    }
+
+    /// Takes back what was being said of a reply that was dropped.
+    fn discard(&self) {
+        let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
+        if turn.active {
+            self.voice.conversing.speaker.stop();
+            turn.sentences = Sentences::default();
+            turn.queued = 0;
+            turn.spoken = 0;
         }
     }
 
@@ -306,51 +270,65 @@ impl Live {
     fn say(&self, window: &AppWindow, turn: &mut Turn, sentence: String) {
         self.voice.conversing.speaker.say(sentence);
         turn.queued += 1;
-        turn.progressed_at = Instant::now();
-        window.set_live(LiveState::Speaking);
+        turn.progress();
+        self.stop_listening(window, LiveState::Speaking);
     }
 
-    /// Listens again once the whole reply has been heard, or if the voice gives no sign.
-    fn wait_for_voice(&self, window: &AppWindow) {
-        if window.get_live() == LiveState::Listening {
+    /// Listens again once the reply has been heard, or once Koi has asked something.
+    fn follow(&self, window: &AppWindow) {
+        if window.get_live() == LiveState::Listening || !self.turn.borrow().active {
             return;
         }
-        let finished: bool = {
+        let asking: bool = is_asking(window);
+        let ended: bool = !window.get_busy();
+        let (heard, stuck): (bool, bool) = {
             let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
+            if (ended || asking)
+                && let Some(sentence) = turn.sentences.flush()
+            {
+                self.say(window, &mut turn, sentence);
+            }
             let playing: bool = self.voice.conversing.speaker.is_playing();
             let spoken: usize = self.voice.conversing.speaker.spoken();
             if playing || spoken != turn.spoken {
                 turn.spoken = spoken;
-                turn.progressed_at = Instant::now();
+                turn.progress();
             }
-            let heard: bool = !playing && spoken >= turn.queued;
-            turn.replied && (heard || turn.progressed_at.elapsed() > VOICE_PATIENCE)
+            (!playing && spoken >= turn.queued, turn.is_stuck())
         };
-        if finished {
-            let silent: bool = self.turn.borrow().spoken < self.turn.borrow().queued;
-            self.turn.replace(Turn::new());
+        if ended && (heard || stuck) {
+            self.turn.take();
             self.listen(window);
-            if silent {
+            if !window.get_error_text().is_empty() {
+                window.set_live_error(window.get_error_text());
+            } else if !heard {
                 window.set_live_error("The voice did not answer".into());
             }
+        } else if asking && heard {
+            self.listen(window);
         }
     }
 
     /// Shows what went wrong and listens again.
     fn fail(&self, window: &AppWindow, message: String) {
-        self.leave_turn();
+        self.turn.take();
         self.listen(window);
         window.set_live_error(message.into());
     }
 }
 
-/// Wires the button that opens the live mode and the controls of its view.
+/// Whether Koi is waiting for the user to answer a question of the reply.
+fn is_asking(window: &AppWindow) -> bool {
+    window.get_busy() && window.get_question_options().row_count() > 0
+}
+
+/// Wires the button that opens the live mode, the controls of its view and the reply that
+/// it reads aloud.
 pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
     let live: Rc<Live> = Rc::new(Live {
         voice,
-        conversation: RefCell::new(None),
         recorder: RefCell::new(None),
-        turn: RefCell::new(Turn::new()),
+        turn: RefCell::default(),
         speaking: Cell::new(false),
         quiet: Cell::new(0),
         timer: Timer::default(),
@@ -371,6 +349,17 @@ pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
             shared.interrupt(&window);
         }
     });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Live> = live.clone();
+    window.on_reply_chunk(move |chunk: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.speak(&window, &chunk);
+        }
+    });
+
+    let shared: Rc<Live> = live.clone();
+    window.on_reply_discarded(move || shared.discard());
 
     let handle: Weak<AppWindow> = window.as_weak();
     window.on_end_live(move || {

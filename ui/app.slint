@@ -103,6 +103,8 @@ export component AppWindow inherits Window {
     callback start-live();
     callback interrupt-live();
     callback end-live();
+    callback reply-chunk(string);
+    callback reply-discarded();
     callback dictate();
     callback finish-recording();
     callback cancel-recording();
@@ -178,6 +180,14 @@ export component AppWindow inherits Window {
     animate immersion {
         duration: 400ms;
         easing: ease-in-out;
+    }
+
+    property <bool> composer-shown: root.immersion < 1;
+
+    changed composer-shown => {
+        if (self.composer-shown) {
+            prompt-box.focus-input();
+        }
     }
 
     changed live => {
@@ -324,6 +334,9 @@ export component AppWindow inherits Window {
                     root.end-live();
                 } else if (event.text == Key.Alt && !event.modifiers.control) {
                     Desk.start();
+                } else if (event.modifiers.control && event.modifiers.shift
+                        && (event.text == "c" || event.text == "C")) {
+                    root.messages-hidden = !root.messages-hidden;
                 }
                 return accept;
             }
@@ -432,9 +445,8 @@ export component AppWindow inherits Window {
         }
 
         main := Rectangle {
-            opacity: 1 - root.immersion;
             x: root.sidebar-on-right ? 0px : sidebar.rail-width;
-            y: root.immersion * 24px;
+            y: 0px;
             width: root.content-width;
             height: parent.height;
 
@@ -624,7 +636,10 @@ export component AppWindow inherits Window {
                     + ((parent.height - self.height) / 2 - self.rest-y) * self.centering;
 
                 x: root.box-held ? Desk.pointer-x - main.x - self.width / 2 : self.home-x;
-                y: root.box-held ? Desk.pointer-y - self.height / 2 : self.home-y;
+                y: (root.box-held ? Desk.pointer-y - self.height / 2 : self.home-y)
+                    + root.immersion * 24px;
+                opacity: 1 - root.immersion;
+                visible: root.composer-shown;
                 width: self.preferred-width;
                 height: self.preferred-height;
 
@@ -751,24 +766,6 @@ export component AppWindow inherits Window {
             }
         }
 
-        LiveView {
-            visible: root.immersion > 0;
-            shown: root.immersion;
-            x: main.x;
-            y: 0px;
-            width: main.width;
-            height: parent.height;
-            state: root.live;
-            hearing: root.live-hearing;
-            error: root.live-error;
-            interrupt => {
-                root.interrupt-live();
-            }
-            close => {
-                root.end-live();
-            }
-        }
-
         CardColumns {
             x: main.x;
             y: 0px;
@@ -810,6 +807,25 @@ export component AppWindow inherits Window {
             height: parent.height;
             visible: Screen.open >= 0 && root.confirmation-action == ""
                 && root.question-options.length == 0 && Git.offer == GitOffer.none;
+        }
+
+        LiveView {
+            visible: root.immersion > 0;
+            shown: root.immersion;
+            x: main.x;
+            y: 0px;
+            width: main.width;
+            height: parent.height;
+            state: root.live;
+            hearing: root.live-hearing;
+            error: root.live-error;
+            answering: root.confirmation-action != "" || root.question-options.length > 0;
+            interrupt => {
+                root.interrupt-live();
+            }
+            close => {
+                root.end-live();
+            }
         }
 
         if Desk.arranging: LayoutGrid {

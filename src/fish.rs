@@ -934,18 +934,19 @@ impl Animation {
         }
         self.entries = count;
 
+        let asking: bool = !window.get_confirmation_action().is_empty()
+            || window.get_question_options().row_count() > 0;
         match window.get_live() {
             LiveState::Off => {}
             _ if !window.get_live_error().is_empty() => return Mood::Failing,
             LiveState::Listening => return Mood::Listening,
+            _ if asking => return Mood::Asking,
             LiveState::Thinking => return Mood::Thinking,
             LiveState::Speaking => return Mood::Speaking,
         }
 
         let voice: VoiceMode = window.get_voice_mode();
-        if !window.get_confirmation_action().is_empty()
-            || window.get_question_options().row_count() > 0
-        {
+        if asking {
             Mood::Asking
         } else if voice == VoiceMode::Note || voice == VoiceMode::Dictation {
             Mood::Listening

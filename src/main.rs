@@ -195,6 +195,11 @@ impl Conversing {
             message.content.push_str(choices::NOTE);
             mode = Mode::Agent;
         }
+        if window.get_live() != LiveState::Off
+            && let Some(message) = messages.last_mut()
+        {
+            message.content.push_str(chat::SPOKEN_NOTE);
+        }
         let calculation: bool = chat::holds_calculation(&messages);
         if mode == Mode::Automatic && calculation {
             mode = Mode::Agent;
@@ -769,6 +774,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             session.conversation.append_reply(&chunk);
             session.progress.step(window, "");
             append_reply(window, &chunk);
+            window.invoke_reply_chunk(chunk.into());
         }
         ReplyEvent::Thought(chunk) => session.progress.think(window, &chunk),
         ReplyEvent::Activity(text) => {
@@ -783,6 +789,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             show_confirmation(window, &request.description);
         }
         ReplyEvent::Ask(request) => {
+            window.invoke_reply_chunk(format!("{}\n", request.question.text).into());
             push_entry(window, EntryKind::Assistant, request.question.text.into());
             show_options(window, request.question.options);
             session.question = Some(request.answer);
@@ -795,6 +802,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::HandOver => {
+            window.invoke_reply_discarded();
             if session.conversation.discard_reply() {
                 remove_last_entry(window);
             }

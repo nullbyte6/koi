@@ -3,6 +3,7 @@
 ## v26.12 - 2026-12-30
 
 - Update the release script from `release.bat` to `release.py`.
+- Add what is said in the live mode to the chat and its history, and let it use tools with their permissions.
 - Update the live mode to a single animated button that can be arranged, fading in and out, and closed with Esc.
 - Add a first live mode, a spoken conversation that is not written in the chat, on the button that recorded voice notes.
 - Update the folder pill to hold the git branch, whose name slides up on hover, in place of the branch pill.
