@@ -68,7 +68,7 @@ export component AppWindow inherits Window {
     in property <KoiShape> koi-shape;
     in property <string> koi-bubble;
     in property <string> activity;
-    in property <string> thought;
+    in property <bool> thinking;
     in property <float> koi-head-x;
     in property <float> koi-head-y;
     in property <[KoiWave]> koi-waves;
@@ -543,7 +543,7 @@ export component AppWindow inherits Window {
 
                                 if root.busy: Working {
                                     activity: root.activity;
-                                    thought: root.thought;
+                                    thinking: root.thinking;
                                     writing: root.entries.length > 0
                                         && root.entries[root.entries.length - 1].kind
                                             == EntryKind.assistant;

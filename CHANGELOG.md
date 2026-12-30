@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Update the indicator of a reply on its way to leave out the text of the reasoning.
 - Add editing the latest message, which returns to the prompt box with its attachments.
 - Add undoing the deletion of a chat from the history.
 - Add reading public web pages, asking first once Koi has read external content.

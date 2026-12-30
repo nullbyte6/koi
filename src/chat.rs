@@ -69,7 +69,7 @@ pub struct TakenBack {
 pub enum ReplyEvent {
     Chunk(String),
     Activity(String),
-    Thought(String),
+    Thinking,
     QueryResult(String),
     Confirm(ConfirmationRequest),
     Ask(QuestionRequest),

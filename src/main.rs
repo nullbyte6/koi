@@ -135,7 +135,7 @@ impl Conversing {
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
         state.turn_started = Some(Instant::now());
-        state.progress.step(window, "");
+        progress::step(window, "");
         self.speaker.stop();
         state.turn
     }
@@ -241,7 +241,6 @@ struct Session {
     context_tokens: u64,
     last_turn: Option<Instant>,
     turn_started: Option<Instant>,
-    progress: progress::Progress,
 }
 
 /// Gives the window the icon drawn when the application was compiled.
@@ -733,13 +732,13 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
     match event {
         ReplyEvent::Chunk(chunk) => {
             session.conversation.append_reply(&chunk);
-            session.progress.step(window, "");
+            progress::step(window, "");
             append_reply(window, &chunk);
             window.invoke_reply_chunk(chunk.into());
         }
-        ReplyEvent::Thought(chunk) => session.progress.think(window, &chunk),
+        ReplyEvent::Thinking => progress::think(window),
         ReplyEvent::Activity(text) => {
-            session.progress.step(window, &text);
+            progress::step(window, &text);
             push_entry(window, EntryKind::Tool, text.into());
         }
         ReplyEvent::QueryResult(tables) => {

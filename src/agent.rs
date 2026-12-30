@@ -575,10 +575,12 @@ async fn request_answer(
             generated_tokens = totals.eval_count;
         }
         answer.tool_calls.extend(part.message.tool_calls);
-        if let Some(thought) = part.message.thinking
-            && !thought.is_empty()
+        if part
+            .message
+            .thinking
+            .is_some_and(|thought: String| !thought.is_empty())
         {
-            on_event(ReplyEvent::Thought(thought));
+            on_event(ReplyEvent::Thinking);
         }
         if !part.message.content.is_empty() {
             answer.content.push_str(&part.message.content);
