@@ -165,7 +165,8 @@ impl Conversation {
              button: Explain the maths\n```\n\
              Write its texts in the user's language. Name each control with one word and use those names in the formulas, which may also \
              use the label of a result above them. The user can move and check the controls. A checkbox \
-             is written 'name: check Label' and counts 1 when checked. The button, at most one, \
+             is written 'name: check Label', or 'name: checked Label' to show it already checked, and \
+             counts 1 when checked. To check boxes for the user, write the widget again. The button, at most one, \
              sends you its text with the values of the controls. \
              A picture the user attached is already in front of you: read it and never look \
              for its file. Work out exercises and problems yourself, without searching the \

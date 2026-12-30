@@ -997,3 +997,7 @@ msgstr "botón|boton"
 msgctxt "Keyword"
 msgid "check"
 msgstr "casilla"
+
+msgctxt "Keyword"
+msgid "checked"
+msgstr "marcada|marcado"

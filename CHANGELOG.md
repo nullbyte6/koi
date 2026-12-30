@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add checkboxes of widgets that start checked.
 - Fix widgets shown as code when a result uses one above it.
 - Update the texts and recognized words of other languages to come from the translation
   catalog, leaving only English in the code.

@@ -2,7 +2,8 @@
 //! results computed from them.
 //!
 //! A block holds one part per line: `title: …`, `name: slider 0..10 = 5`,
-//! `name: check Label` or `check: Label` for a checkbox, `Label = formula` for a result over
+//! `name: check Label` or `check: Label` for a checkbox, `checked` instead of `check` for
+//! one that starts checked, `Label = formula` for a result over
 //! the names of the controls, and `button: Label` for a button that sends a message.
 
 use crate::chart::expression::Expression;
@@ -94,7 +95,11 @@ pub fn read(code: &str, chosen: &[f64]) -> Option<Form> {
                 key if is_keyword("button", key) => form.button = button_label(value)?,
                 key if is_keyword("check", key) => {
                     let name: String = format!("check{}", form.inputs.len() + 1);
-                    form.inputs.push(checkbox(name, value, given));
+                    form.inputs.push(checkbox(name, value, false, given));
+                }
+                key if is_keyword("checked", key) => {
+                    let name: String = format!("check{}", form.inputs.len() + 1);
+                    form.inputs.push(checkbox(name, value, true, given));
                 }
                 _ => form.inputs.push(control(key, value, given)?),
             }
@@ -127,14 +132,15 @@ fn control(name: &str, description: &str, given: Option<f64>) -> Option<Input> {
     let (kind, rest): (&str, &str) = description.split_once(' ')?;
     match kind.to_lowercase().as_str() {
         "slider" => slider(name, rest, given),
-        "check" => Some(checkbox(name, rest.trim(), given)),
+        "check" => Some(checkbox(name, rest.trim(), false, given)),
+        "checked" => Some(checkbox(name, rest.trim(), true, given)),
         _ => None,
     }
 }
 
-/// A checkbox, unchecked unless it was chosen.
-fn checkbox(name: String, label: &str, given: Option<f64>) -> Input {
-    let value: f64 = if given.is_some_and(|value: f64| value != 0.0) {
+/// A checkbox, which is `checked` at the start unless another value was chosen.
+fn checkbox(name: String, label: &str, checked: bool, given: Option<f64>) -> Input {
+    let value: f64 = if given.map_or(checked, |value: f64| value != 0.0) {
         1.0
     } else {
         0.0
