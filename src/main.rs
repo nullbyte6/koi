@@ -17,6 +17,7 @@ mod fish;
 mod folder_picker;
 mod fonts;
 mod fork;
+mod fun_facts;
 mod git_helper;
 mod instance;
 mod memories;
@@ -364,6 +365,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         conversing.clone(),
     );
     show_app_icon(&window);
+    fun_facts::connect(&window, data_folder.join("facts.txt"));
     if let Err(error) = notify::register(&data_folder) {
         window.set_error_text(format!("Could not set up the notifications: {error}").into());
     }

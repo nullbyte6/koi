@@ -127,6 +127,42 @@ msgstr "Respuestas"
 msgid "Appearance"
 msgstr "Apariencia"
 
+msgid "Koi are carp that farmers in Japan began breeding for their colors two centuries ago."
+msgstr "Los koi son carpas que los campesinos de Japón empezaron a criar por sus colores hace dos siglos."
+
+msgid "Nishikigoi, the Japanese name of ornamental koi, means brocaded carp."
+msgstr "Nishikigoi, el nombre japonés de los koi ornamentales, significa carpa de brocado."
+
+msgid "Koi can learn to recognize who feeds them and to eat from their hand."
+msgstr "Los koi pueden aprender a reconocer a quien les da de comer y a comer de su mano."
+
+msgid "Koi have no teeth in their mouth: they grind their food with teeth in their throat."
+msgstr "Los koi no tienen dientes en la boca: trituran la comida con dientes que tienen en la garganta."
+
+msgid "The barbels of a koi let it taste what it touches."
+msgstr "Los bigotes de un koi le permiten saborear lo que toca."
+
+msgid "An octopus has three hearts."
+msgstr "Un pulpo tiene tres corazones."
+
+msgid "A day on Venus lasts longer than its year."
+msgstr "Un día en Venus dura más que su año."
+
+msgid "Bananas are berries, but strawberries are not."
+msgstr "Los plátanos son bayas, pero las fresas no."
+
+msgid "Wombats leave droppings shaped like cubes."
+msgstr "Los wombats hacen cacas con forma de cubo."
+
+msgid "The Eiffel Tower grows some centimeters on hot days."
+msgstr "La Torre Eiffel crece unos centímetros los días de calor."
+
+msgid "In 1947 a moth found inside the Harvard Mark II computer was taped into its logbook."
+msgstr "En 1947, una polilla hallada dentro del ordenador Harvard Mark II acabó pegada en su cuaderno de registro."
+
+msgid "Sharks are older than trees."
+msgstr "Los tiburones son más antiguos que los árboles."
+
 msgid "Font"
 msgstr "Tipografía"
 

@@ -118,6 +118,22 @@ export component AppWindow inherits Window {
     callback toggle-mini();
     callback step-aside(bool);
     callback relabel-tray();
+    out property <[string]> fun-facts: [
+        @tr("Koi are carp that farmers in Japan began breeding for their colors two centuries ago."),
+        @tr("Nishikigoi, the Japanese name of ornamental koi, means brocaded carp."),
+        @tr("Koi can learn to recognize who feeds them and to eat from their hand."),
+        @tr("Koi have no teeth in their mouth: they grind their food with teeth in their throat."),
+        @tr("The barbels of a koi let it taste what it touches."),
+        @tr("An octopus has three hearts."),
+        @tr("A day on Venus lasts longer than its year."),
+        @tr("Bananas are berries, but strawberries are not."),
+        @tr("Wombats leave droppings shaped like cubes."),
+        @tr("The Eiffel Tower grows some centimeters on hot days."),
+        @tr("In 1947 a moth found inside the Harvard Mark II computer was taped into its logbook."),
+        @tr("Sharks are older than trees."),
+    ];
+    in property <string> fun-fact;
+    callback next-fun-fact();
     out property <[string]> speaker-labels: [@tr("You"), "Koi", @tr("Reminder")];
     out property <[string]> tray-labels: [@tr("Open Koi"), @tr("Mini window"), @tr("Quit Koi")];
     out property <NotificationLabels> notification-labels: {
@@ -133,6 +149,7 @@ export component AppWindow inherits Window {
     };
 
     property <bool> messages-hidden;
+    property <bool> chat-empty: root.entries.length == 0;
     property <bool> palette-open;
     property <bool> sidebar-on-right;
     property <bool> sidebar-chord;
@@ -192,6 +209,16 @@ export component AppWindow inherits Window {
         if (root.live != LiveState.off) {
             keys.focus();
         }
+    }
+
+    changed chat-empty => {
+        if (self.chat-empty) {
+            root.next-fun-fact();
+        }
+    }
+
+    changed fun-facts => {
+        root.next-fun-fact();
     }
 
     changed releases => {
@@ -646,6 +673,19 @@ export component AppWindow inherits Window {
                     y: (1 - root.player-rise) * self.height;
                     width: parent.width;
                 }
+            }
+
+            if root.chat-empty && !Desk.arranging && root.composer-shown: Text {
+                x: composer.x + prompt-box.x;
+                y: composer.y - self.height - 16px;
+                width: prompt-box.width;
+                text: root.fun-fact;
+                color: Theme.gray;
+                font-size: 16px * Theme.text-scale;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                opacity: 1 - root.immersion;
+                visible: prompt-box.text == "" && notices.height == 0px && self.y >= 0px;
             }
 
             composer := GridLayout {

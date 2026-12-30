@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add a fun fact above the prompt box of an empty chat, also taken from `.koi/facts.txt`.
 - Add choosing the font and size of the text and of code in the settings, with the fonts
   dropped in `.koi/fonts`.
 - Add a moon button at the top right that switches between light and dark mode.
