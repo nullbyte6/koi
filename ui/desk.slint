@@ -22,7 +22,6 @@ export enum Widget {
     dictate,
     send,
     folder,
-    branch,
     context,
     player,
     chat,
@@ -65,6 +64,9 @@ export global Desk {
     in property <Placed> player;
     in property <int> player-column: 8;
     in property <int> player-row: 4;
+    in-out property <bool> branch-hovered;
+    in-out property <length> branch-x;
+    in-out property <length> branch-y;
 
     callback place(Widget, int, int, int);
     callback toggle(Widget);
@@ -204,6 +206,60 @@ component PermissionSwitch inherits Rectangle {
     }
 }
 
+/// Two commits and the fork between them, which stand for a git branch.
+component BranchIcon inherits Icon {
+    in property <float> zoom: 1;
+
+    width: 18px * root.zoom;
+    height: 18px * root.zoom;
+    stroke-width: 1.4px;
+    color: Theme.gray;
+    commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
+}
+
+/// Name of the checked out branch, which slides up while the pointer is over the folder
+/// pill. It sits over whatever is higher, the pill or the prompt box.
+export component BranchPopup inherits Rectangle {
+    in property <string> branch;
+    in property <length> floor;
+
+    property <float> reveal: Desk.branch-hovered && !Desk.arranging ? 1 : 0;
+
+    visible: root.reveal > 0;
+    opacity: root.reveal;
+    width: row.preferred-width;
+    height: 30px;
+    y: root.floor - self.height - 8px + (1 - root.reveal) * 12px;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.surface;
+
+    animate reveal {
+        duration: 180ms;
+        easing: ease-out;
+    }
+
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+
+        VerticalLayout {
+            alignment: center;
+
+            BranchIcon { }
+        }
+
+        Text {
+            text: root.branch;
+            color: Theme.foreground;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+}
+
 /// One widget, dimmed when switched off and then shown only while arranging. While it is
 /// held, its place stays empty and a ghost of it follows the pointer.
 export component WidgetView inherits Rectangle {
@@ -313,9 +369,33 @@ export component WidgetView inherits Rectangle {
         if root.shown && root.widget == Widget.folder: Pill {
             zoom: root.zoom;
             text: root.state.folder;
-            label: @tr("Folder: {}", root.state.folder);
+            label: root.state.branch == "" ? @tr("Folder: {}", root.state.folder)
+                : @tr("Folder: {}", root.state.folder) + ", " + @tr("Branch: {}", root.state.branch);
             clicked => {
                 root.activated(root.widget);
+            }
+            changed hovered => {
+                Desk.branch-hovered = self.hovered && root.state.branch != "";
+                Desk.branch-x = self.absolute-position.x;
+                Desk.branch-y = self.absolute-position.y;
+            }
+
+            if root.state.branch != "": VerticalLayout {
+                alignment: center;
+
+                BranchIcon {
+                    zoom: root.zoom;
+                }
+            }
+
+            if root.state.branch != "": VerticalLayout {
+                alignment: center;
+
+                Rectangle {
+                    width: 1px;
+                    height: 14px * root.zoom;
+                    background: Theme.outline;
+                }
             }
 
             VerticalLayout {
@@ -327,24 +407,6 @@ export component WidgetView inherits Rectangle {
                     stroke-width: 1.4px;
                     color: Theme.gray;
                     commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
-                }
-            }
-        }
-
-        if root.shown && root.state.branch != "" && root.widget == Widget.branch: Pill {
-            zoom: root.zoom;
-            text: root.state.branch;
-            label: @tr("Branch: {}", root.state.branch);
-
-            VerticalLayout {
-                alignment: center;
-
-                Icon {
-                    width: 18px * root.zoom;
-                    height: 18px * root.zoom;
-                    stroke-width: 1.4px;
-                    color: Theme.gray;
-                    commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
                 }
             }
         }

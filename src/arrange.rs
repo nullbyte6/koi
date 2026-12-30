@@ -91,7 +91,6 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
         Widget::Dictate => &mut layout.dictate,
         Widget::Send => &mut layout.send,
         Widget::Folder => &mut layout.folder,
-        Widget::Branch => &mut layout.branch,
         Widget::Context => &mut layout.context,
         Widget::Player => &mut layout.player,
         Widget::Chat => &mut layout.chat,
@@ -128,13 +127,12 @@ fn text_columns(taken: &[u8]) -> Range<u8> {
 /// Places the widgets of the window as the layout says. Inside the prompt box they follow
 /// the order of their columns, around the text, and they all scale with the box.
 fn show(window: &AppWindow, layout: &Layout) {
-    let widgets: [(Widget, Placement); 7] = [
+    let widgets: [(Widget, Placement); 6] = [
         (Widget::Attach, layout.attach),
         (Widget::Permissions, layout.permissions),
         (Widget::Dictate, layout.dictate),
         (Widget::Send, layout.send),
         (Widget::Folder, layout.folder),
-        (Widget::Branch, layout.branch),
         (Widget::Context, layout.context),
     ];
     let mut inside: Vec<(u8, Placed)> = Vec::new();

@@ -25,7 +25,7 @@ import { MiniWindow } from "mini.slint";
 import { ContextWarning } from "context_bar.slint";
 import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
-import { Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
+import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
@@ -789,6 +789,12 @@ export component AppWindow inherits Window {
             target-box-column: root.box-column;
             highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.player
                 && Desk.dragged != Widget.chat;
+        }
+
+        BranchPopup {
+            branch: root.branch;
+            x: max(8px, min(Desk.branch-x - main.x, parent.width - self.width - 8px));
+            floor: min(Desk.branch-y, prompt-box.absolute-position.y) - main.y;
         }
 
         if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.player

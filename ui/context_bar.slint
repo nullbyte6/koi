@@ -12,6 +12,7 @@ export component Pill inherits Rectangle {
     in property <bool> highlighted;
     in property <bool> filled;
     in property <float> zoom: 1;
+    out property <bool> hovered: touch.has-hover;
 
     callback clicked();
 
