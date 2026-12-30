@@ -15,6 +15,15 @@ use crate::{
 /// Rough number of characters in a token, to estimate the context before the next reply.
 const CHARS_PER_TOKEN: usize = 4;
 
+/// Estimates the tokens that the messages take.
+pub fn estimated_tokens(messages: &[ChatMessage]) -> u64 {
+    let characters: usize = messages
+        .iter()
+        .map(|message: &ChatMessage| message.content.len())
+        .sum();
+    (characters / CHARS_PER_TOKEN) as u64
+}
+
 /// Forks the chat on screen when the user presses the button. The model is not asked, so it
 /// is immediate.
 pub fn connect(window: &AppWindow, conversing: Conversing, folder: PathBuf) {
@@ -62,11 +71,7 @@ fn fork(window: &AppWindow, conversing: &Conversing, folder: &Path) {
 
     let mut state: MutexGuard<'_, Session> = lock(&conversing.session);
     let session: &mut Session = &mut state;
-    let characters: usize = carried
-        .iter()
-        .map(|message: &ChatMessage| message.content.len())
-        .sum();
-    session.context_tokens = (characters / CHARS_PER_TOKEN) as u64;
+    session.context_tokens = estimated_tokens(&carried);
     session.conversation.resume(carried);
     session.attachments = attachments;
     attach::show(window, &session.attachments);

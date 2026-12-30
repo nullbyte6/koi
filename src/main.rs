@@ -35,6 +35,7 @@ mod routines_page;
 mod screen;
 mod shell;
 mod sidebar;
+mod summarize;
 mod tasks_page;
 mod thumbnail;
 mod tray;
@@ -223,7 +224,8 @@ impl Conversing {
                 });
             };
             if full {
-                messages = agent.compact(messages, &on_event).await;
+                let end: usize = chat::summary_end(&messages).unwrap_or_default();
+                messages = agent.compact(messages, end, &on_event).await;
             }
             agent.reply(messages, mode, calculation, on_event).await;
         }));
@@ -400,6 +402,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         settings.clone(),
     );
     retry::connect(&window, conversing.clone());
+    summarize::connect(&window, conversing.clone());
     rating::connect(&window, conversing.clone());
     copy_chat::connect(&window);
     let _reading: Timer = read_aloud::connect(&window, conversing.speaker.clone());
@@ -787,8 +790,14 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::Summarized { end, summary } => {
             session.conversation.compact(end, summary);
-            session.context_tokens = 0;
+            session.context_tokens = fork::estimated_tokens(session.conversation.turns());
+            show_context(
+                window,
+                session.context_tokens,
+                session.keeper.agent.context_tokens(),
+            );
         }
+        ReplyEvent::SummaryDone => summarize::finish(window, session),
         ReplyEvent::HandOver => {
             window.invoke_reply_discarded();
             if session.conversation.discard_reply() {

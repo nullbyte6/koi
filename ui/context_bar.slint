@@ -103,8 +103,10 @@ export component ContextRing inherits Rectangle {
     }
 }
 
-/// Card with which Koi proposes to continue elsewhere when the context runs low.
+/// Card with which Koi proposes to summarize the chat or continue elsewhere when the
+/// context runs low.
 export component ContextWarning inherits Rectangle {
+    callback summarize();
     callback fork();
     callback new-chat();
 
@@ -119,7 +121,7 @@ export component ContextWarning inherits Rectangle {
         spacing: 10px;
 
         Text {
-            text: @tr("This chat is running out of context. So that I don't forget things, let's continue in another one.");
+            text: @tr("This chat is running out of context. So that I don't forget things, let me summarize it, or let's continue in another one.");
             color: Theme.foreground;
             wrap: word-wrap;
         }
@@ -132,6 +134,13 @@ export component ContextWarning inherits Rectangle {
                 text: @tr("New chat");
                 clicked => {
                     root.new-chat();
+                }
+            }
+
+            Pill {
+                text: @tr("Summarize");
+                clicked => {
+                    root.summarize();
                 }
             }
 

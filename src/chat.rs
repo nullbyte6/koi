@@ -129,6 +129,7 @@ pub enum ReplyEvent {
     StepAside(bool),
     ContextUsed(u64),
     Summarized { end: usize, summary: ChatMessage },
+    SummaryDone,
     Finished,
     Failed(String),
 }
@@ -292,6 +293,11 @@ impl Conversation {
         if (1..=self.history.len()).contains(&end) {
             self.history.splice(1..end, [summary]);
         }
+    }
+
+    /// The system instructions followed by the messages of the chat.
+    pub fn messages(&self) -> &[ChatMessage] {
+        &self.history
     }
 
     /// Messages of the chat, without the system instructions.

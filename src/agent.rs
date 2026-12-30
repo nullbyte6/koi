@@ -143,16 +143,17 @@ impl Agent {
         used >= self.context_tokens() * FULL_TENTHS / 10
     }
 
-    /// Summarizes the older messages, so that the rest fits in the context window. The
-    /// messages are returned as they were if there is nothing to summarize or it fails.
+    /// Summarizes the messages before `end`, so that the rest fits in the context window.
+    /// The messages are returned as they were if there is nothing to summarize or it fails.
     pub async fn compact(
         &self,
         mut messages: Vec<ChatMessage>,
+        end: usize,
         on_event: impl Fn(ReplyEvent),
     ) -> Vec<ChatMessage> {
-        let Some(end) = chat::summary_end(&messages) else {
+        if !(2..=messages.len()).contains(&end) {
             return messages;
-        };
+        }
         on_event(ReplyEvent::Activity(
             "Summarizing the earlier messages to make room".to_string(),
         ));

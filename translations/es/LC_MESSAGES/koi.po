@@ -343,8 +343,11 @@ msgstr "{}%"
 msgid "{}% context"
 msgstr "{}% de contexto"
 
-msgid "This chat is running out of context. So that I don't forget things, let's continue in another one."
-msgstr "A este chat le queda poco contexto. Para que no me olvide de cosas, mejor seguimos en otro."
+msgid "This chat is running out of context. So that I don't forget things, let me summarize it, or let's continue in another one."
+msgstr "A este chat le queda poco contexto. Para que no me olvide de cosas, lo resumo o seguimos en otro."
+
+msgid "Summarize"
+msgstr "Resumir"
 
 msgid "Fork chat"
 msgstr "Forkear chat"
