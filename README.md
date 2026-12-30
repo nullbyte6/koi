@@ -129,11 +129,15 @@ To install it and open any folder with `koi .`, run `python release.py`.
 
 ### Voice (optional)
 
-- **Listening** (dictation and live mode): download
-  [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) into
-  `%USERPROFILE%\.koi\models`.
-- **Speaking:** put Fun-CosyVoice3-0.5B in `%USERPROFILE%\.koi\models\Fun-CosyVoice3-0.5B`, then
-  run these from the repository:
+On its first start, Koi downloads the two speech models into `%USERPROFILE%\.koi\models` and
+shows the progress: Whisper `small` for listening (dictation and live mode) and
+Fun-CosyVoice3-0.5B for speaking, about 5.9 GB together. You can skip it for now; while a model
+is missing, the next start offers it again and continues where it stopped. If you keep the
+speaking model somewhere else, set `KOI_VOICE_MODEL` to its folder and it is not downloaded.
+
+- **Listening** needs nothing else.
+- **Speaking** also needs a Python 3.12 environment. `develop.py` prepares it, or run these from
+  the repository:
 
   ```powershell
   py -3.12 -m venv "$env:USERPROFILE\.koi\venv"
