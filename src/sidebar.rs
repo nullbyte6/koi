@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::{Arc, MutexGuard};
 
 use koi::agent::Agent;
-use koi::look::{MARKINGS, Swimming, TRAIT};
+use koi::look::{Layer, MARKINGS, Swimming, TRAIT};
 use koi::models::{self, Models};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
@@ -117,6 +117,7 @@ impl Sidebar {
         show_commands(&preferences, &settings.commands);
         self.show_fonts(window, settings);
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
+        preferences.set_koi_layer_index(position(&Layer::ALL, settings.koi.layer));
         preferences.set_koi_size(settings.koi.scale);
         preferences.set_koi_scale(settings.koi.size_factor());
         preferences.set_koi_speed(settings.koi.pace);
@@ -706,6 +707,9 @@ fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
     preferences.on_choose_koi_swimming(choose(window, sidebar, &Swimming::ALL, |settings| {
         &mut settings.koi.swimming
+    }));
+    preferences.on_choose_koi_layer(choose(window, sidebar, &Layer::ALL, |settings| {
+        &mut settings.koi.layer
     }));
 
     preferences.on_change_koi_size(change_trait(window, sidebar, TRAIT, |settings| {

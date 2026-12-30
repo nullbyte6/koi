@@ -33,6 +33,19 @@ impl Swimming {
     pub const ALL: [Self; 4] = [Self::Free, Self::Circles, Self::Edges, Self::Pointer];
 }
 
+/// Whether the koi swims under the interface or over it.
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub enum Layer {
+    Below,
+    #[default]
+    Above,
+}
+
+impl Layer {
+    /// Every layer, in the order the settings offer them.
+    pub const ALL: [Self; 2] = [Self::Below, Self::Above];
+}
+
 /// Everything about the koi that the user chooses, with its traits from 1 to 100. The
 /// phrases are those it says while resting, separated by `|`, with its own ones when
 /// empty.
@@ -48,6 +61,7 @@ pub struct Look {
     pub eyes: i32,
     pub markings: i32,
     pub swimming: Swimming,
+    pub layer: Layer,
     pub bubbles: bool,
     pub phrases: String,
 }
@@ -92,6 +106,7 @@ impl Default for Look {
             eyes: TRAIT.default,
             markings: MARKINGS.default,
             swimming: Swimming::default(),
+            layer: Layer::default(),
             bubbles: true,
             phrases: String::new(),
         }

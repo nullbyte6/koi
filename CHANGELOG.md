@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add choosing whether the koi swims on top of the interface, now by default, or underneath.
 - Update the fun fact to stay while typing and to fade out when the first message appears.
 - Add choosing the font and size of the fun facts in the settings.
 - Fix the live mode closing Koi on processors without AVX-512, by building Whisper for AVX2

@@ -671,6 +671,15 @@ msgstr "Manchas"
 msgid "Swimming"
 msgstr "Cómo nada"
 
+msgid "Where it swims"
+msgstr "Por dónde nada"
+
+msgid "Underneath"
+msgstr "Por debajo"
+
+msgid "On top"
+msgstr "Por arriba"
+
 msgid "Wherever it likes"
 msgstr "Por donde quiera"
 

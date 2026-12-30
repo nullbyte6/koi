@@ -79,6 +79,7 @@ export component AppWindow inherits Window {
     out property <length> koi-field-unit: root.koi-unit;
     out property <float> koi-field-height: water.field-height;
     in property <KoiTone> koi-tone;
+    in property <float> koi-surface;
     in property <image> ripple-picture;
     out property <length> prompt-box-x: prompt-box.absolute-position.x;
     out property <length> prompt-box-y: prompt-box.absolute-position.y;
@@ -484,6 +485,8 @@ export component AppWindow inherits Window {
             head-y: root.koi-head-y;
             waves: root.koi-waves;
             tone: root.koi-tone;
+            presence: 1 - root.koi-surface;
+            visible: root.koi-surface < 1;
         }
 
         main := Rectangle {
@@ -977,6 +980,21 @@ export component AppWindow inherits Window {
             y: 0px;
             width: parent.width;
             height: parent.height;
+        }
+
+        if root.koi-surface > 0: Fish {
+            x: main.x;
+            y: 0px;
+            width: main.width;
+            height: parent.height;
+            unit: root.koi-unit;
+            shape: root.koi-shape;
+            words: root.koi-bubble;
+            head-x: root.koi-head-x;
+            head-y: root.koi-head-y;
+            waves: root.koi-waves;
+            tone: root.koi-tone;
+            presence: root.koi-surface;
         }
 
         if Setup.active: SetupView {

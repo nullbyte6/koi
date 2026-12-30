@@ -131,6 +131,7 @@ export global Preferences {
     in property <bool> git-suggestions;
     in property <bool> koi-bubbles;
     in property <int> koi-swimming-index;
+    in property <int> koi-layer-index;
     in property <SliderLimits> koi-trait-limits;
     in-out property <int> koi-size: 50;
     in-out property <int> koi-speed;
@@ -144,6 +145,7 @@ export global Preferences {
     in-out property <string> koi-phrases;
 
     callback choose-koi-swimming(int);
+    callback choose-koi-layer(int);
     in property <[OwnCommand]> commands;
     callback add-command();
     callback remove-command(int);
@@ -901,6 +903,15 @@ component KoiSettings inherits VerticalLayout {
         }
     }
 
+    if Preferences.shows(root.title + "|" + @tr("Where it swims")): NamedDropdown {
+        label: @tr("Where it swims");
+        options: [@tr("Underneath"), @tr("On top")];
+        selected: Preferences.koi-layer-index;
+        chosen(index) => {
+            Preferences.choose-koi-layer(index);
+        }
+    }
+
     if Preferences.shows(root.title + "|" + @tr("Speech bubbles")): Toggle {
         label: @tr("Speech bubbles");
         checked: Preferences.koi-bubbles;
@@ -1017,7 +1028,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
     property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples");
-    property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
+    property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
 

@@ -9,7 +9,7 @@ use std::fmt::Write;
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use koi::look::{self, Look, Swimming};
+use koi::look::{self, Layer, Look, Swimming};
 use koi::settings::Settings;
 use koi::speech::Speaker;
 use koi::translation::translate;
@@ -768,6 +768,8 @@ impl Animation {
             window.set_koi_waves(ModelRc::new(VecModel::from(waves)));
         }
         window.set_koi_tone(pose.tone);
+        let above: bool = self.settings.borrow().koi.layer == Layer::Above;
+        window.set_koi_surface(if above { 1.0 } else { 0.0 });
     }
 
     /// Advances to the present and draws a koi in the mini window, in the mood of the

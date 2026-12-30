@@ -77,6 +77,7 @@ export component Fish inherits Rectangle {
     in property <float> head-y;
     in property <[KoiWave]> waves;
     in property <KoiTone> tone;
+    in property <float> presence: 1;
 
     out property <float> field-width: self.width / self.unit;
     out property <float> field-height: self.height / self.unit;
@@ -90,14 +91,14 @@ export component Fish inherits Rectangle {
         stroke: root.tint;
         stroke-width: 2px;
         fill: transparent;
-        opacity: 1 - wave.fade;
+        opacity: (1 - wave.fade) * root.presence;
     }
 
     Water {
         unit: root.unit;
         commands: root.shape.fins;
         fill: root.tint;
-        opacity: 0.62;
+        opacity: 0.62 * root.presence;
 
         animate fill {
             duration: 300ms;
@@ -110,7 +111,7 @@ export component Fish inherits Rectangle {
         fill: transparent;
         stroke: root.tint;
         stroke-width: root.unit * 1.2;
-        opacity: 0.9;
+        opacity: 0.9 * root.presence;
     }
 
     if root.shape.whiskers != "": Water {
@@ -119,12 +120,14 @@ export component Fish inherits Rectangle {
         fill: transparent;
         stroke: root.tint;
         stroke-width: root.unit * 2.2;
+        opacity: root.presence;
     }
 
     Water {
         unit: root.unit;
         commands: root.shape.body;
         fill: root.tint;
+        opacity: root.presence;
 
         animate fill {
             duration: 300ms;
@@ -135,7 +138,7 @@ export component Fish inherits Rectangle {
         unit: root.unit;
         commands: root.shape.spots;
         fill: Theme.foreground;
-        opacity: 0.9;
+        opacity: 0.9 * root.presence;
     }
 
     Water {
@@ -144,23 +147,27 @@ export component Fish inherits Rectangle {
         fill: Theme.surface.with-alpha(0.55);
         stroke: root.tint;
         stroke-width: root.unit * 1.2;
+        opacity: root.presence;
     }
 
     if root.shape.eyes != "": Water {
         unit: root.unit;
         commands: root.shape.eyes;
         fill: Theme.surface;
+        opacity: root.presence;
     }
 
     if root.shape.pupils != "": Water {
         unit: root.unit;
         commands: root.shape.pupils;
         fill: Theme.gray;
+        opacity: root.presence;
     }
 
     if root.words != "": Bubble {
         words: root.words;
         tint: root.tint;
+        opacity: root.presence;
         x: clamp(root.head-x * root.unit - self.width / 2, 8px,
             max(8px, root.width - self.width - 8px));
         y: max(8px, root.head-y * root.unit - self.height - 40px * (root.unit / 1px));
