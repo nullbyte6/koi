@@ -25,6 +25,7 @@ export enum Widget {
     context,
     player,
     chat,
+    live,
 }
 
 /// A widget placed in a cell, which may be switched off.
@@ -64,6 +65,9 @@ export global Desk {
     in property <Placed> player;
     in property <int> player-column: 8;
     in property <int> player-row: 4;
+    in property <Placed> live;
+    in property <int> live-column: 1;
+    in property <int> live-row: 2;
     in-out property <bool> branch-hovered;
     in-out property <length> branch-x;
     in-out property <length> branch-y;

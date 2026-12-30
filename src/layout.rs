@@ -84,9 +84,10 @@ pub struct Spot {
     pub row: u8,
 }
 
-/// Placement of every widget. The cells of the prompt box, the player and the messages are
-/// ones of the whole window, of which the messages only use the column; the cell of any other widget is relative to the prompt box, the middle one
-/// being inside it.
+/// Placement of every widget. The cells of the prompt box, the player, the messages and the
+/// button of the live mode are ones of the whole window, of which the messages only use the
+/// column; the cell of any other widget is relative to the prompt box, the middle one being
+/// inside it.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Layout {
@@ -100,6 +101,7 @@ pub struct Layout {
     pub player: Placement,
     pub chat: Placement,
     pub player_spot: Spot,
+    pub live: Placement,
 }
 
 impl Default for Layout {
@@ -117,6 +119,7 @@ impl Default for Layout {
             player: Placement::at(2, 1),
             chat: Placement::at(1, 1),
             player_spot: Spot { column: 2, row: 1 },
+            live: Placement::at(1, 2),
         }
     }
 }
@@ -144,6 +147,7 @@ impl Layout {
             &mut self.context,
             &mut self.player,
             &mut self.chat,
+            &mut self.live,
         ] {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
@@ -155,6 +159,7 @@ impl Layout {
         self.player_spot.row = self.player_spot.row.min(SPOTS - 1);
         self.prompt.enabled = true;
         self.send.enabled = true;
+        self.live.enabled = true;
     }
 
     /// Column and row of the player among the nine by nine places of the window.

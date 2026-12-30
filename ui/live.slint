@@ -1,6 +1,9 @@
-//! View of the live mode, laid over the koi while the spoken conversation goes on.
+//! View of the live mode, laid over the koi while the spoken conversation goes on: a single
+//! button that shows what is happening, closes the mode and can be arranged.
 
-import { IconButton, Icon } from "icons.slint";
+import { Desk, DragHandle, Widget } from "desk.slint";
+import { Icon } from "icons.slint";
+import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
 /// What the live mode is doing.
@@ -11,14 +14,98 @@ export enum LiveState {
     speaking,
 }
 
-/// Status of the conversation and the button that closes it, at the bottom. Pressing
-/// anywhere else cuts the reply short.
+/// Square button that closes the live mode. It rests while listening, sends out waves while
+/// it hears someone and pulses while the reply is being worked out.
+component LiveButton inherits Rectangle {
+    in property <LiveState> state;
+    in property <bool> hearing;
+    in property <float> zoom: 1;
+
+    property <length> side: 56px * root.zoom;
+    property <float> presence: root.hearing && root.state == LiveState.listening ? 1 : 0;
+    property <float> pulse: root.state == LiveState.thinking
+        ? (1 - cos(animation-tick() / 1s * 324deg)) / 2 : 0;
+
+    callback clicked();
+
+    width: root.side;
+    height: root.side;
+
+    accessible-role: button;
+    accessible-label: @tr("End live mode");
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    animate presence {
+        duration: 350ms;
+        easing: ease-out;
+    }
+
+    if root.presence > 0: Rectangle {
+        for wave in 3: Rectangle {
+            property <float> phase: mod(animation-tick() / 1.4s + wave / 3, 1);
+
+            width: root.side * (1 + self.phase);
+            height: self.width;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            border-radius: self.width * 0.3;
+            border-width: 2px;
+            border-color: Theme.accent;
+            opacity: (1 - self.phase) * root.presence;
+        }
+    }
+
+    Rectangle {
+        width: root.side * (1 + 0.14 * root.pulse);
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width * 0.3;
+        background: touch.has-hover ? Theme.accent.mix(Theme.background, 0.85) : Theme.accent;
+
+        Icon {
+            width: 24px * root.zoom;
+            height: 24px * root.zoom;
+            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+            color: Theme.accent-foreground;
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(@tr("End live mode"));
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// The button in its cell of a grid of three by three. Pressing anywhere else cuts the reply
+/// short. `shown` goes from 0 to 1 as the view comes in.
 export component LiveView inherits Rectangle {
     in property <LiveState> state;
+    in property <bool> hearing;
     in property <string> error;
+    in property <float> shown;
+
+    property <bool> held: Desk.dragging && Desk.dragged == Widget.live;
+    property <length> margin: 32px;
+    property <length> rest-x: Desk.live-column == 0 ? root.margin
+        : Desk.live-column == 1 ? (root.width - button.width) / 2
+        : root.width - button.width - root.margin;
+    property <length> rest-y: Desk.live-row == 0 ? root.margin
+        : Desk.live-row == 1 ? (root.height - button.height) / 2
+        : root.height - button.height - root.margin;
 
     callback interrupt();
     callback close();
+
+    opacity: root.shown;
 
     TouchArea {
         clicked => {
@@ -26,62 +113,30 @@ export component LiveView inherits Rectangle {
         }
     }
 
-    VerticalLayout {
-        alignment: end;
-        padding-bottom: 32px;
-        spacing: 12px;
-
-        if root.error != "": Text {
-            text: root.error;
-            color: #e5484d;
-            wrap: word-wrap;
-            horizontal-alignment: center;
+    button := LiveButton {
+        x: root.held ? Desk.pointer-x - root.absolute-position.x - self.width / 2 : root.rest-x;
+        y: (root.held ? Desk.pointer-y - root.absolute-position.y - self.height / 2 : root.rest-y)
+            + (1 - root.shown) * 24px;
+        state: root.state;
+        hearing: root.hearing;
+        zoom: Desk.live.zoom * (0.6 + 0.4 * root.shown);
+        clicked => {
+            root.close();
         }
 
-        HorizontalLayout {
-            alignment: center;
-
-            Rectangle {
-                height: 52px;
-                border-radius: self.height / 2;
-                border-width: 1px;
-                border-color: Theme.border;
-                background: Theme.surface;
-
-                HorizontalLayout {
-                    padding-left: 22px;
-                    padding-right: 9px;
-                    spacing: 16px;
-
-                    Text {
-                        min-width: 110px;
-                        text: root.state == LiveState.listening ? @tr("Listening…")
-                            : root.state == LiveState.thinking ? @tr("Thinking…")
-                            : @tr("Speaking…");
-                        color: Theme.foreground;
-                        vertical-alignment: center;
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-
-                        IconButton {
-                            filled: true;
-                            label: @tr("End live mode");
-                            clicked => {
-                                root.close();
-                            }
-
-                            Icon {
-                                width: 18px;
-                                height: 18px;
-                                commands: "M 6 6 L 18 18 M 18 6 L 6 18";
-                                color: Theme.accent-foreground;
-                            }
-                        }
-                    }
-                }
-            }
+        if Desk.arranging: DragHandle {
+            widget: Widget.live;
+            placed: Desk.live;
         }
+    }
+
+    if root.error != "": Text {
+        x: 16px;
+        y: Desk.live-row == 0 ? button.y + button.height + 24px : button.y - self.height - 24px;
+        width: root.width - 32px;
+        text: root.error;
+        color: #e5484d;
+        wrap: word-wrap;
+        horizontal-alignment: center;
     }
 }

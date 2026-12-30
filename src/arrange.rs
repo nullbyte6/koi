@@ -46,7 +46,10 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
         let Some(window) = window_handle.upgrade() else {
             return;
         };
-        if matches!(widget, Widget::Prompt | Widget::Send | Widget::Chat) {
+        if matches!(
+            widget,
+            Widget::Prompt | Widget::Send | Widget::Chat | Widget::Live
+        ) {
             return;
         }
         let mut layout: RefMut<'_, Layout> = toggled.borrow_mut();
@@ -94,6 +97,7 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
         Widget::Context => &mut layout.context,
         Widget::Player => &mut layout.player,
         Widget::Chat => &mut layout.chat,
+        Widget::Live => &mut layout.live,
     }
 }
 
@@ -182,6 +186,13 @@ fn show(window: &AppWindow, layout: &Layout) {
         enabled: layout.player.enabled,
         zoom: zoom(layout.player),
     });
+    desk.set_live(Placed {
+        widget: Widget::Live,
+        enabled: true,
+        zoom: zoom(layout.live),
+    });
+    desk.set_live_column(layout.live.column.into());
+    desk.set_live_row(layout.live.row.into());
     let (player_column, player_row): (u8, u8) = layout.player_position();
     desk.set_player_column(player_column.into());
     desk.set_player_row(player_row.into());

@@ -115,6 +115,7 @@ impl Live {
         self.leave_turn();
         self.recorder.take();
         self.conversation.take();
+        window.set_live_hearing(false);
         window.set_live(LiveState::Off);
         window.set_live_error(SharedString::new());
         window.invoke_focus_prompt();
@@ -183,6 +184,7 @@ impl Live {
             };
             let level: f32 = recorder.level();
             window.set_levels(ModelRc::new(VecModel::from(vec![level])));
+            window.set_live_hearing(level > LOUD_LEVEL);
             if level > LOUD_LEVEL {
                 self.speaking.set(true);
                 self.quiet.set(0);
@@ -210,6 +212,7 @@ impl Live {
             return;
         }
         self.recorder.take();
+        window.set_live_hearing(false);
         window.set_live(LiveState::Thinking);
         window.set_live_error(SharedString::new());
         let turn: Turn = Turn::new();
