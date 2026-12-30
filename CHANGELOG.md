@@ -1,5 +1,9 @@
 # Changelog
 
+## v26.12 - 2026-12-30
+
+- Update the release script from `release.bat` to `release.py`.
+
 ## v26.12 - 2026-12-29
 
 - Add a card under each reply with the files that Koi created, edited and deleted, and their changed lines.
