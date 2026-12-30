@@ -42,6 +42,18 @@ pub const GAIN: SliderRange = SliderRange {
     default: 0,
 };
 
+/// Smallest context window offered, in tokens, unless the models admit less.
+pub const MIN_CONTEXT_TOKENS: u64 = 8 * TOKENS_PER_STEP_UNIT;
+
+/// Context window of an untouched installation, in tokens.
+pub const DEFAULT_CONTEXT_TOKENS: u64 = 32 * TOKENS_PER_STEP_UNIT;
+
+/// Tokens of each `k` in which the context window is offered.
+pub const TOKENS_PER_STEP_UNIT: u64 = 1024;
+
+/// Positions of the context window, in `k`, from the smallest one.
+pub const CONTEXT_STEP: i32 = 4;
+
 /// Accent color that can replace the one of Windows.
 pub struct Accent {
     pub name: &'static str,
@@ -124,6 +136,7 @@ pub struct Settings {
     pub instructions: String,
     pub conversation_model: String,
     pub agent_model: String,
+    pub context_tokens: u64,
     pub koi: Look,
     pub commands: Vec<UserCommand>,
 }
@@ -153,6 +166,7 @@ impl Default for Settings {
             instructions: String::new(),
             conversation_model: DEFAULT_CONVERSATION_MODEL.to_string(),
             agent_model: DEFAULT_AGENT_MODEL.to_string(),
+            context_tokens: DEFAULT_CONTEXT_TOKENS,
             koi: Look::default(),
             commands: Vec::new(),
         }
@@ -171,6 +185,7 @@ impl Settings {
             volume: VOLUME.snap(settings.volume),
             gain: GAIN.snap(settings.gain),
             koi: settings.koi.snapped(),
+            context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..settings
         }
     }
@@ -181,6 +196,13 @@ impl Settings {
             conversation: self.conversation_model.clone(),
             agent: self.agent_model.clone(),
         }
+    }
+
+    /// Context window to ask for: the chosen one, within what the models admit if known.
+    pub fn context_within(&self, limit: Option<u64>) -> u64 {
+        limit.map_or(self.context_tokens, |limit: u64| {
+            self.context_tokens.min(limit)
+        })
     }
 
     /// Personality, tone and length of the replies.

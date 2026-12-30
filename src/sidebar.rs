@@ -1,7 +1,7 @@
 //! Sidebar of the window: connects its settings to the stored preferences and the voice,
 //! and its danger zone to the data that Koi keeps.
 
-use std::cell::{RefCell, RefMut};
+use std::cell::{Cell, RefCell, RefMut};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -9,8 +9,11 @@ use std::sync::{Arc, MutexGuard};
 
 use koi::agent::Agent;
 use koi::look::{MARKINGS, Swimming, TRAIT};
-use koi::models;
-use koi::settings::{ACCENTS, Accent, CUSTOM_ACCENT, GAIN, LANGUAGES, Settings, VOLUME};
+use koi::models::{self, Models};
+use koi::settings::{
+    ACCENTS, Accent, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS, GAIN, LANGUAGES,
+    MIN_CONTEXT_TOKENS, Settings, TOKENS_PER_STEP_UNIT, VOLUME,
+};
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
 use koi::store;
@@ -21,7 +24,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak
 
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
-    SliderLimits, Switch, Theme, about, autostart, chats, display, lock,
+    SliderLimits, Switch, Theme, about, autostart, chats, display, lock, show_context,
 };
 
 /// Folders of the application that the sidebar reads or erases.
@@ -37,6 +40,7 @@ struct Sidebar {
     voices: Vec<String>,
     folders: Folders,
     conversing: Conversing,
+    context_limit: Cell<Option<u64>>,
 }
 
 impl Sidebar {
@@ -48,7 +52,7 @@ impl Sidebar {
             voice: settings.voice.clone(),
             level: settings.voice_level(),
         });
-        self.apply_to_conversation(&settings);
+        self.apply_to_conversation(window, &settings);
         self.show(window, &settings);
         if let Err(error) = settings.save(&self.settings_path) {
             window.set_error_text(format!("Could not save the settings: {error}").into());
@@ -56,7 +60,7 @@ impl Sidebar {
     }
 
     /// Makes the next reply follow the chosen style and mode.
-    fn apply_to_conversation(&self, settings: &Settings) {
+    fn apply_to_conversation(&self, window: &AppWindow, settings: &Settings) {
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.conversation.set_style(settings.style());
         session
@@ -67,6 +71,9 @@ impl Sidebar {
             .agent
             .set_automatic(settings.automatic_permissions);
         self.conversing.agent.set_models(settings.models());
+        let capacity: u64 = settings.context_within(self.context_limit.get());
+        self.conversing.agent.set_context(capacity);
+        show_context(window, session.context_tokens, capacity);
     }
 
     /// Writes the preferences into the controls and colors the window with the accent.
@@ -78,6 +85,7 @@ impl Sidebar {
             .position(|voice: &String| *voice == settings.voice);
         about::show_models(window, &settings.models());
         show_model_choices(&preferences, settings);
+        self.show_context_choice(window, settings);
         preferences.set_voice_index(voice_index.map_or(-1, |index: usize| index as i32));
         preferences.set_volume(settings.volume);
         show_language(window, &settings.language);
@@ -130,6 +138,21 @@ impl Sidebar {
 }
 
 impl Sidebar {
+    /// Puts the context window on its slider, within what the models admit.
+    fn show_context_choice(&self, window: &AppWindow, settings: &Settings) {
+        let limit: Option<u64> = self.context_limit.get();
+        let capacity: u64 = settings.context_within(limit);
+        let largest: u64 = limit.unwrap_or_else(|| capacity.max(DEFAULT_CONTEXT_TOKENS));
+        let preferences: Preferences<'_> = window.global::<Preferences>();
+        preferences.set_context_limits(SliderLimits {
+            minimum: in_units(MIN_CONTEXT_TOKENS.min(largest)),
+            maximum: in_units(largest),
+            step: CONTEXT_STEP,
+        });
+        preferences.set_context_size(in_units(capacity));
+        about::show_context_window(window, capacity);
+    }
+
     /// Erases the chosen data and tells how it went.
     fn erase(&self, window: &AppWindow, erasure: Erasure) {
         let result: Result<(), String> = match erasure {
@@ -209,6 +232,31 @@ fn show_language(window: &AppWindow, language: &str) {
     }
 }
 
+/// Tokens in the `k` that the slider of the context window counts.
+fn in_units(tokens: u64) -> i32 {
+    i32::try_from(tokens / TOKENS_PER_STEP_UNIT).unwrap_or(i32::MAX)
+}
+
+/// Asks Ollama in the background how large a context window the chosen models admit.
+fn read_context_limit(window: &AppWindow, sidebar: &Sidebar) {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let agent: Arc<Agent> = sidebar.conversing.agent.clone();
+    let chosen: Models = sidebar.settings.borrow().models();
+    sidebar.conversing.runtime.spawn(async move {
+        if agent.start_server().await.is_err() {
+            return;
+        }
+        let Some(limit) = models::context_limit(&chosen).await else {
+            return;
+        };
+        let _ = handle.upgrade_in_event_loop(move |window: AppWindow| {
+            window
+                .global::<Preferences>()
+                .invoke_context_limit_read(in_units(limit));
+        });
+    });
+}
+
 /// Marks the chosen models in their lists, adding to them one that is not installed.
 fn show_model_choices(preferences: &Preferences<'_>, settings: &Settings) {
     let mut names: Vec<SharedString> = preferences.get_installed_models().iter().collect();
@@ -237,6 +285,9 @@ fn connect_models(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<Sidebar> = sidebar.clone();
     preferences.on_refresh_models(move || {
+        if let Some(window) = handle.upgrade() {
+            read_context_limit(&window, &shared);
+        }
         let handle: Weak<AppWindow> = handle.clone();
         let agent: Arc<Agent> = shared.conversing.agent.clone();
         shared.conversing.runtime.spawn(async move {
@@ -273,6 +324,7 @@ fn connect_models(window: &AppWindow, sidebar: &Rc<Sidebar>) {
             shared.change(&window, |settings: &mut Settings| {
                 settings.conversation_model = model
             });
+            read_context_limit(&window, &shared);
         }
     });
 
@@ -285,8 +337,37 @@ fn connect_models(window: &AppWindow, sidebar: &Rc<Sidebar>) {
             shared.change(&window, |settings: &mut Settings| {
                 settings.agent_model = model
             });
+            read_context_limit(&window, &shared);
         }
     });
+}
+
+/// Keeps the context window within what the models admit and saves the one that is chosen.
+fn connect_context(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_context_limit_read(move |limit: i32| {
+        if let Some(window) = handle.upgrade() {
+            let tokens: u64 = u64::try_from(limit).unwrap_or_default() * TOKENS_PER_STEP_UNIT;
+            shared.context_limit.set(Some(tokens));
+            let settings: std::cell::Ref<'_, Settings> = shared.settings.borrow();
+            shared.apply_to_conversation(&window, &settings);
+            shared.show_context_choice(&window, &settings);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_context(move |size: i32| {
+        if let Some(window) = handle.upgrade() {
+            let tokens: u64 = u64::try_from(size).unwrap_or_default() * TOKENS_PER_STEP_UNIT;
+            shared.change(&window, |settings: &mut Settings| {
+                settings.context_tokens = tokens
+            });
+        }
+    });
+    read_context_limit(window, sidebar);
 }
 
 /// Name of the model at a position of the list offered.
@@ -321,6 +402,7 @@ pub fn connect(
         voices: voice_server::voices(&folders.data),
         folders,
         conversing,
+        context_limit: Cell::new(None),
     });
     list_choices(window, &sidebar.voices);
     sidebar.show(window, &sidebar.settings.borrow());
@@ -430,6 +512,7 @@ pub fn connect(
 
     connect_choices(window, &sidebar);
     connect_models(window, &sidebar);
+    connect_context(window, &sidebar);
     window
         .global::<Preferences>()
         .on_matches(|query: SharedString, words: SharedString| {

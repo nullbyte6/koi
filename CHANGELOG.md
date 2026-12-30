@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add choosing the context size on a slider limited by what the models admit.
+- Update the panel of the sidebar to be wider.
 - Add checkboxes of widgets that start checked.
 - Fix widgets shown as code when a result uses one above it.
 - Update the texts and recognized words of other languages to come from the translation

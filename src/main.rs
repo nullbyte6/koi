@@ -50,7 +50,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use global_hotkey::GlobalHotKeyManager;
-use koi::agent::{Agent, CONTEXT_TOKENS};
+use koi::agent::Agent;
 use koi::attachments::{self, Attachment, Content};
 use koi::audit::AuditLog;
 use koi::catch_up;
@@ -282,6 +282,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     conversation.set_instructions(&settings.instructions);
     agent.set_automatic(settings.automatic_permissions);
     agent.set_models(settings.models());
+    agent.set_context(settings.context_tokens);
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
         conversation,
         turn: 0,
@@ -333,6 +334,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &data,
         &workspace,
         &settings.borrow().models(),
+        settings.borrow().context_tokens,
     );
     memories::connect(&window, conversing.clone(), workspace.clone());
     chats::connect(&window, conversing.clone(), workspace.clone());
@@ -776,7 +778,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::StepAside(_) => {}
         ReplyEvent::ContextUsed(tokens) => {
             session.context_tokens = tokens;
-            show_context(window, tokens);
+            show_context(window, tokens, session.keeper.agent.context_tokens());
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
         ReplyEvent::HandOver => {
@@ -823,8 +825,8 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
 }
 
 /// Shows how much of the context of the model the chat takes.
-fn show_context(window: &AppWindow, tokens: u64) {
-    window.set_context_used(tokens as f32 / CONTEXT_TOKENS as f32);
+fn show_context(window: &AppWindow, tokens: u64, capacity: u64) {
+    window.set_context_used(tokens as f32 / capacity as f32);
 }
 
 /// Shows the approval card for a description, or hides it if the description is empty.

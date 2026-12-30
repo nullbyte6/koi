@@ -1,7 +1,7 @@
 //! Agent loop: asks the model, applies the permission rules and runs its tools.
 
 use std::sync::RwLock;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -25,6 +25,7 @@ use crate::models::{self, Models};
 use crate::permissions::{Verdict, evaluate};
 use crate::question::{self, Question};
 use crate::server::OllamaServer;
+use crate::settings::DEFAULT_CONTEXT_TOKENS;
 use crate::sql;
 use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
@@ -49,9 +50,6 @@ const TALKER_INSTRUCTIONS: &str = "\n\nYou are in conversation mode and have no 
 
 /// Time the window takes to get out of the way before the screen is captured.
 const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);
-
-/// Context window requested from Ollama, in tokens.
-pub const CONTEXT_TOKENS: u64 = 32_768;
 
 /// Randomness of the large model while it works out a calculation, lower than the one the
 /// model has by default for chatting.
@@ -90,6 +88,7 @@ pub struct Agent {
     audit: AuditLog,
     server: OllamaServer,
     models: RwLock<Models>,
+    context: AtomicU64,
     tainted: AtomicBool,
     automatic: AtomicBool,
     journal: Mutex<Journal>,
@@ -103,6 +102,7 @@ impl Agent {
             audit,
             server: OllamaServer::default(),
             models: RwLock::default(),
+            context: AtomicU64::new(DEFAULT_CONTEXT_TOKENS),
             tainted: AtomicBool::new(false),
             automatic: AtomicBool::new(false),
             journal: Mutex::default(),
@@ -112,6 +112,16 @@ impl Agent {
     /// Changes the models that answer, from the next request on.
     pub fn set_models(&self, models: Models) {
         *self.models.write().unwrap_or_else(PoisonError::into_inner) = models;
+    }
+
+    /// Changes the context window, in tokens, from the next request on.
+    pub fn set_context(&self, tokens: u64) {
+        self.context.store(tokens, Ordering::Relaxed);
+    }
+
+    /// Context window requested from Ollama, in tokens.
+    pub fn context_tokens(&self) -> u64 {
+        self.context.load(Ordering::Relaxed)
     }
 
     /// The models that answer now.
@@ -140,7 +150,7 @@ impl Agent {
             models.conversation
         };
         let request: ChatMessageRequest = ChatMessageRequest::new(model, Vec::new())
-            .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
+            .options(ModelOptions::default().num_ctx(self.context_tokens()))
             .think(false);
         let _ = Ollama::default().send_chat_messages(request).await;
     }
@@ -219,7 +229,7 @@ impl Agent {
         ];
         let request: ChatMessageRequest =
             ChatMessageRequest::new(self.models().conversation, messages)
-                .options(ModelOptions::default().num_ctx(CONTEXT_TOKENS))
+                .options(ModelOptions::default().num_ctx(self.context_tokens()))
                 .think(false);
         let response: ChatMessageResponse = Ollama::default()
             .send_chat_messages(request)
@@ -284,6 +294,7 @@ impl Agent {
                 role,
                 &models,
                 thinks,
+                self.context_tokens(),
                 messages.clone(),
                 calculation,
                 on_event,
@@ -318,6 +329,7 @@ impl Agent {
             Role::Closer,
             &models,
             thinks,
+            self.context_tokens(),
             messages,
             calculation,
             on_event,
@@ -568,6 +580,7 @@ async fn request_answer(
     role: Role,
     models: &Models,
     thinks: bool,
+    context: u64,
     mut messages: Vec<ChatMessage>,
     calculation: bool,
     on_event: &impl Fn(ReplyEvent),
@@ -577,7 +590,7 @@ async fn request_answer(
     {
         instructions.content.push_str(TALKER_INSTRUCTIONS);
     }
-    let mut options: ModelOptions = ModelOptions::default().num_ctx(CONTEXT_TOKENS);
+    let mut options: ModelOptions = ModelOptions::default().num_ctx(context);
     if role.thinks() {
         options = options.num_predict(i32::from(GENERATION_LIMIT));
     }

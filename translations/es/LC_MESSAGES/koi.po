@@ -1001,3 +1001,9 @@ msgstr "casilla"
 msgctxt "Keyword"
 msgid "checked"
 msgstr "marcada|marcado"
+
+msgid "Context size"
+msgstr "Tamaño del contexto"
+
+msgid "How many tokens of the chat the models read. More takes more video memory."
+msgstr "Cuántos tokens del chat leen los modelos. Cuantos más, más memoria de vídeo."

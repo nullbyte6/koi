@@ -191,7 +191,7 @@ pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path:
     session.turn += 1;
     session.chat = None;
     session.context_tokens = 0;
-    show_context(window, 0);
+    show_context(window, 0, conversing.agent.context_tokens());
     session.attachments.clear();
     attach::show(window, &session.attachments);
     window.set_question_options(ModelRc::default());
@@ -272,7 +272,11 @@ impl History {
         session.chat = Some(id);
         session.conversation.resume(transcript.messages);
         session.context_tokens = transcript.context_tokens;
-        show_context(window, transcript.context_tokens);
+        show_context(
+            window,
+            transcript.context_tokens,
+            self.conversing.agent.context_tokens(),
+        );
         self.conversing.agent.set_tainted(transcript.tainted);
         show(window, &transcript.lines);
         retry::offer(window, &session.conversation);

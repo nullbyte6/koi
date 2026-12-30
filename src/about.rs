@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use koi::agent::CONTEXT_TOKENS;
 use koi::models::Models;
 use koi::system;
 use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
@@ -25,6 +24,22 @@ const CONVERSATION_FACT: &str = "Conversation model";
 
 /// Name of the fact that tells the model that uses the tools.
 const AGENT_FACT: &str = "Agent model";
+
+/// Name of the fact that tells the context window.
+const CONTEXT_FACT: &str = "Context window";
+
+/// Puts the context window in use among the facts of the application.
+pub fn show_context_window(window: &AppWindow, tokens: u64) {
+    let facts: ModelRc<Fact> = window.global::<AboutKoi>().get_application();
+    for row in 0..facts.row_count() {
+        if facts
+            .row_data(row)
+            .is_some_and(|shown: Fact| shown.name == CONTEXT_FACT)
+        {
+            facts.set_row_data(row, fact(CONTEXT_FACT, &format!("{tokens} tokens")));
+        }
+    }
+}
 
 /// Puts the models in use among the facts of the application.
 pub fn show_models(window: &AppWindow, models: &Models) {
@@ -49,6 +64,7 @@ pub fn connect(
     data: &Path,
     workspace: &Path,
     models: &Models,
+    context_tokens: u64,
 ) {
     let whisper: String = model_path
         .file_stem()
@@ -60,7 +76,7 @@ pub fn connect(
         fact("License", "GNU GPL v3"),
         fact(CONVERSATION_FACT, &models.conversation),
         fact(AGENT_FACT, &models.agent),
-        fact("Context window", &format!("{CONTEXT_TOKENS} tokens")),
+        fact(CONTEXT_FACT, &format!("{context_tokens} tokens")),
         fact("Speech to text", &format!("Whisper ({whisper})")),
         fact("Voice model", VOICE_MODEL),
         fact("Data folder", &data.display().to_string()),

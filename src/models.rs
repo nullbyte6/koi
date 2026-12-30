@@ -2,6 +2,7 @@
 
 use ollama_rs::Ollama;
 use ollama_rs::models::{LocalModel, ModelInfo};
+use serde_json::Value;
 
 /// Small model that chats, unless the user chose another.
 pub const DEFAULT_CONVERSATION_MODEL: &str = "qwen3.5:4b";
@@ -46,6 +47,26 @@ pub async fn installed() -> Result<Vec<String>, String> {
     }
     names.sort();
     Ok(names)
+}
+
+/// Largest context window that both models admit, in tokens, or nothing if Ollama does not
+/// say for either.
+pub async fn context_limit(models: &Models) -> Option<u64> {
+    let conversation: Option<u64> = context_length(&models.conversation).await;
+    let agent: Option<u64> = context_length(&models.agent).await;
+    conversation.into_iter().chain(agent).min()
+}
+
+/// Largest context window of the model, which Ollama lists under its architecture.
+async fn context_length(model: &str) -> Option<u64> {
+    let info: ModelInfo = Ollama::default()
+        .show_model_info(model.to_string())
+        .await
+        .ok()?;
+    info.model_info
+        .iter()
+        .find(|(name, _): &(&String, &Value)| name.ends_with(".context_length"))
+        .and_then(|(_, length): (&String, &Value)| length.as_u64())
 }
 
 /// Whether the model can reason before answering. It is taken to when Ollama does not say,

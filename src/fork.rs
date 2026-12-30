@@ -70,7 +70,11 @@ fn fork(window: &AppWindow, conversing: &Conversing, folder: &Path) {
     session.conversation.resume(carried);
     session.attachments = attachments;
     attach::show(window, &session.attachments);
-    show_context(window, session.context_tokens);
+    show_context(
+        window,
+        session.context_tokens,
+        conversing.agent.context_tokens(),
+    );
     session.keeper.keep(
         window,
         &mut session.chat,

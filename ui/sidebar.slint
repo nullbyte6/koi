@@ -81,6 +81,11 @@ export global Preferences {
     in property <int> conversation-model-index;
     in property <int> agent-model-index;
 
+    in property <SliderLimits> context-limits;
+    in-out property <int> context-size;
+
+    callback context-limit-read(int);
+    callback change-context(int);
     callback refresh-models();
     callback models-listed();
     callback choose-conversation-model(int);
@@ -373,6 +378,27 @@ component GeneralSettings inherits VerticalLayout {
         selected: Preferences.agent-model-index;
         chosen(index) => {
             Preferences.choose-agent-model(index);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Context size")): VerticalLayout {
+        spacing: 4px;
+
+        LabeledSlider {
+            label: @tr("Context size");
+            unit: "k";
+            limits: Preferences.context-limits;
+            value <=> Preferences.context-size;
+            edited(value) => {
+                Preferences.change-context(value);
+            }
+        }
+
+        Text {
+            text: @tr("How many tokens of the chat the models read. More takes more video memory.");
+            color: Theme.gray;
+            font-size: 12px;
+            wrap: word-wrap;
         }
     }
 
@@ -808,7 +834,7 @@ component AccessibilitySettings inherits VerticalLayout {
 component SettingsPage inherits VerticalLayout {
     spacing: 24px;
 
-    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
+    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
     property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
@@ -964,7 +990,7 @@ export component Sidebar inherits Rectangle {
     property <length> width-shown: root.expanded ? 190px : root.rail-width;
     property <float> label-opacity: root.expanded ? 1 : 0;
     property <float> reveal: root.panel-open ? 1 : 0;
-    property <length> panel-width: 280px;
+    property <length> panel-width: 360px;
     property <float> rail-fill: root.reveal > 0 ? 1 : root.label-opacity;
 
     /// Expands the rail or collapses it, as its menu button does.
