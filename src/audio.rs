@@ -2,6 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, SampleFormat, SizedSample, Stream, StreamConfig};
@@ -11,6 +12,10 @@ const SILENCE_PEAK: f32 = 0.02;
 
 /// Gain that maps the loudness of speech to the range of a level meter.
 const METER_GAIN: f32 = 8.0;
+
+/// Time without new audio after which a capture is taken to be silent. A loopback capture
+/// receives nothing while nothing plays.
+const STALE: Duration = Duration::from_millis(200);
 
 /// Mono audio kept in memory.
 #[derive(Clone)]
@@ -79,9 +84,10 @@ impl Clip {
 struct Capture {
     samples: Vec<f32>,
     level: f32,
+    updated: Option<Instant>,
 }
 
-/// An open microphone that keeps everything it hears until finished or dropped.
+/// An open microphone, or a copy of the sound of the computer, that keeps everything it hears until finished or dropped.
 pub struct Recorder {
     _stream: Stream,
     capture: Arc<Mutex<Capture>>,
@@ -97,13 +103,29 @@ impl Recorder {
         let supported: cpal::SupportedStreamConfig = device
             .default_input_config()
             .map_err(|error: cpal::Error| error.to_string())?;
+        Self::capture(&device, supported)
+    }
+
+    /// Starts capturing what the default output is playing.
+    pub fn start_loopback() -> Result<Self, String> {
+        let device: Device = cpal::default_host()
+            .default_output_device()
+            .ok_or_else(|| "no audio output found".to_string())?;
+        let supported: cpal::SupportedStreamConfig = device
+            .default_output_config()
+            .map_err(|error: cpal::Error| error.to_string())?;
+        Self::capture(&device, supported)
+    }
+
+    /// Starts a capture of `device` in the format it works in.
+    fn capture(device: &Device, supported: cpal::SupportedStreamConfig) -> Result<Self, String> {
         let config: StreamConfig = supported.config();
         let capture: Arc<Mutex<Capture>> = Arc::default();
         let stream: Stream = match supported.sample_format() {
-            SampleFormat::F32 => input_stream::<f32>(&device, config, capture.clone()),
-            SampleFormat::I16 => input_stream::<i16>(&device, config, capture.clone()),
-            SampleFormat::I32 => input_stream::<i32>(&device, config, capture.clone()),
-            SampleFormat::U16 => input_stream::<u16>(&device, config, capture.clone()),
+            SampleFormat::F32 => input_stream::<f32>(device, config, capture.clone()),
+            SampleFormat::I16 => input_stream::<i16>(device, config, capture.clone()),
+            SampleFormat::I32 => input_stream::<i32>(device, config, capture.clone()),
+            SampleFormat::U16 => input_stream::<u16>(device, config, capture.clone()),
             format => Err(format!("unsupported microphone format: {format}")),
         }?;
         stream
@@ -118,7 +140,11 @@ impl Recorder {
 
     /// Current loudness between 0 and 1.
     pub fn level(&self) -> f32 {
-        lock(&self.capture).level
+        let capture: MutexGuard<'_, Capture> = lock(&self.capture);
+        let fresh: bool = capture
+            .updated
+            .is_some_and(|updated: Instant| updated.elapsed() < STALE);
+        if fresh { capture.level } else { 0.0 }
     }
 
     /// Seconds captured so far.
@@ -235,6 +261,7 @@ where
                 }
                 let frames: usize = (data.len() / channels).max(1);
                 capture.level = ((energy / frames as f32).sqrt() * METER_GAIN).min(1.0);
+                capture.updated = Some(Instant::now());
             },
             |_: cpal::Error| {},
             None,

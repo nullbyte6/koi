@@ -1,5 +1,6 @@
 //! Voice notes, dictation and the live mode: connects the microphone and Whisper to the window.
 
+mod echo;
 mod live;
 mod wake;
 

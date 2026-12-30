@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-30
 
+- Add cutting Koi short in the live mode by speaking over it.
 - Update the live mode to answer sooner, ending a turn by what was said and loading the models when it starts.
 - Update the release script from `release.bat` to `release.py`.
 - Add what is said in the live mode to the chat and its history, and let it use tools with their permissions.

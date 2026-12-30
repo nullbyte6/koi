@@ -1,5 +1,6 @@
 //! Live mode: a spoken conversation that goes on until it is closed. It listens, transcribes,
-//! sends what was said as a message of the chat and speaks the reply.
+//! sends what was said as a message of the chat and speaks the reply, which the user can cut
+//! short by speaking over it.
 
 use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
@@ -12,6 +13,7 @@ use koi::speech::Sentences;
 use koi::transcribe::Transcriber;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
+use super::echo::EchoGate;
 use super::{LOUD_LEVEL, MIN_SECONDS, Voice, stop_playback};
 use crate::{AppWindow, EntryKind, LiveState, VoiceMode, push_entry};
 
@@ -32,6 +34,9 @@ const SHORT_PAUSE_TICKS: u32 = 11;
 
 /// Quiet looks that end any turn.
 const LONG_PAUSE_TICKS: u32 = 26;
+
+/// Audio kept while Koi speaks, which holds the start of what cuts it short.
+const CUT_IN_LEAD: f32 = 0.8;
 
 /// Shortest turn, in seconds, whose language is kept for the rest of the conversation.
 const LANGUAGE_SECONDS: f32 = 2.0;
@@ -98,6 +103,7 @@ struct Live {
     recorder: RefCell<Option<Recorder>>,
     turn: RefCell<Turn>,
     draft: RefCell<Option<Draft>>,
+    echo: RefCell<EchoGate>,
     language: Cell<Option<&'static str>>,
     loud: Cell<u32>,
     quiet: Cell<u32>,
@@ -122,6 +128,7 @@ impl Live {
         if window.get_live() == LiveState::Off {
             return;
         }
+        self.echo.borrow_mut().open();
         self.warm_up();
         let handle: Weak<AppWindow> = window.as_weak();
         let live: Rc<Self> = self.clone();
@@ -151,6 +158,7 @@ impl Live {
         self.voice.conversing.hush();
         self.recorder.take();
         self.draft.take();
+        self.echo.borrow_mut().close();
         window.set_live_hearing(false);
         window.set_live(LiveState::Off);
         window.set_live_error(SharedString::new());
@@ -219,7 +227,47 @@ impl Live {
         if let Some(heard) = heard {
             self.send(window, heard);
         }
+        if window.get_live() == LiveState::Speaking {
+            self.watch_for_cut_in(window);
+        }
         self.follow(window);
+    }
+
+    /// Stops Koi as soon as the user speaks over it.
+    fn watch_for_cut_in(&self, window: &AppWindow) {
+        let cut_in: bool = self
+            .recorder
+            .borrow()
+            .as_ref()
+            .is_some_and(|recorder: &Recorder| {
+                recorder.keep_last(CUT_IN_LEAD);
+                self.echo
+                    .borrow_mut()
+                    .hears_user(recorder.level(), LOUD_LEVEL)
+            });
+        if cut_in {
+            self.cut_in(window);
+        }
+    }
+
+    /// Silences Koi and goes on with the turn that the user has started. A question that
+    /// Koi was asking stays open, so that what is said answers it.
+    fn cut_in(&self, window: &AppWindow) {
+        self.voice.conversing.hush();
+        if is_asking(window) {
+            let mut turn: RefMut<'_, Turn> = self.turn.borrow_mut();
+            turn.sentences = Sentences::default();
+            turn.queued = 0;
+            turn.spoken = 0;
+        } else {
+            self.turn.take();
+            if window.get_busy() {
+                window.invoke_stop();
+            }
+        }
+        self.forget_speech();
+        self.loud.set(SPEECH_TICKS);
+        window.set_live(LiveState::Listening);
     }
 
     /// Follows the microphone and ends the turn of the user after a pause, sooner if what
@@ -390,7 +438,11 @@ impl Live {
         self.voice.conversing.speaker.say(sentence);
         turn.queued += 1;
         turn.progress();
-        self.stop_listening(window, LiveState::Speaking);
+        if self.recorder.borrow().is_none() {
+            self.recorder.replace(Recorder::start().ok());
+        }
+        window.set_live_hearing(false);
+        window.set_live(LiveState::Speaking);
     }
 
     /// Listens again once the reply has been heard, or once Koi has asked something.
@@ -449,6 +501,7 @@ pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) {
         recorder: RefCell::new(None),
         turn: RefCell::default(),
         draft: RefCell::new(None),
+        echo: RefCell::default(),
         language: Cell::new(None),
         loud: Cell::new(0),
         quiet: Cell::new(0),
