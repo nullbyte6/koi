@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add `develop.py`, which installs the missing tools, pulls the models, prepares the voice and
+  builds and runs Koi from its sources.
 - Add a screen on the first start that downloads the speech models of the live mode and of
   reading aloud, showing the progress.
 - Add a fun fact above the prompt box of an empty chat, also taken from `.koi/facts.txt`.

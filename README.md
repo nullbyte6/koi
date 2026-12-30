@@ -106,6 +106,17 @@ You need Windows 11, [Ollama](https://ollama.com/download), [Rust](https://rustu
 Visual Studio C++ Build Tools, [CMake](https://cmake.org/download/) and
 [LLVM](https://releases.llvm.org) (set `LIBCLANG_PATH` to the folder with `libclang`).
 
+With [Python](https://www.python.org/downloads/) 3.10 or later, one script does all of the
+following: it installs what is missing with winget, clones the repository if you run it on its
+own, pulls the models, prepares the voice and runs Koi.
+
+```powershell
+python develop.py
+```
+
+Add `--install` to also install Koi, `--no-run` to only build it, and `--skip-voice` or `--voice`
+to leave the voice out or to prepare it on another graphics card. To do it by hand:
+
 ```powershell
 ollama pull qwen3.5:4b
 ollama pull qwen3.5:9b
