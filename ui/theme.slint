@@ -1,4 +1,5 @@
-//! The three colors of the interface: the accent, a gray and the colors of the system theme.
+//! The look of the interface: its typefaces and its three colors, which are the accent, a
+//! gray and the colors of the system theme.
 
 import { Palette } from "std-widgets.slint";
 
@@ -14,6 +15,12 @@ export global Theme {
     in property <int> appearance;
 
     property <color> base: root.background;
+
+    in property <string> font: "Inter";
+    in property <string> code-font: "Consolas";
+    in property <length> text-size: 14px;
+    in property <length> code-size: 13px;
+    out property <float> text-scale: root.text-size / 14px;
 
     property <bool> light-accent: root.chosen-accent.red * 0.299
         + root.chosen-accent.green * 0.587 + root.chosen-accent.blue * 0.114 > 150;

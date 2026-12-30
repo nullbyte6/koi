@@ -98,7 +98,7 @@ export component DiagramBox inherits Rectangle {
                 height: parent.height;
                 text: node.label;
                 color: Theme.foreground;
-                font-size: 13px * root.zoom;
+                font-size: 13px * root.zoom * Theme.text-scale;
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 wrap: word-wrap;
@@ -117,7 +117,7 @@ export component DiagramBox inherits Rectangle {
             caption := Text {
                 text: link.label;
                 color: Theme.gray;
-                font-size: 11px * root.zoom;
+                font-size: 11px * root.zoom * Theme.text-scale;
             }
         }
     }

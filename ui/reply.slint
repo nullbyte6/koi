@@ -132,7 +132,7 @@ component TableBox inherits Rectangle {
                         width: root.room * cell.share - 16px;
                         text: cell.text;
                         default-color: Theme.foreground;
-                        default-font-size: 13px;
+                        default-font-size: 13px * Theme.text-scale;
                         selectable: true;
                         selection-background-color: Palette.selection-background;
                         selection-foreground-color: Palette.selection-foreground;
@@ -175,7 +175,7 @@ component CodeBlock inherits Rectangle {
                 horizontal-stretch: 1;
                 text: root.language;
                 color: Theme.gray;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -190,8 +190,8 @@ component CodeBlock inherits Rectangle {
             width: root.width - 24px;
             text: root.highlighted;
             default-color: Theme.foreground;
-            default-font-family: "Consolas";
-            default-font-size: 13px;
+            default-font-family: Theme.code-font;
+            default-font-size: Theme.code-size;
             selectable: true;
             selection-background-color: Palette.selection-background;
             selection-foreground-color: Palette.selection-foreground;

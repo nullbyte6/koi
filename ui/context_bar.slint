@@ -41,7 +41,7 @@ export component Pill inherits Rectangle {
         Text {
             text: root.text;
             color: root.filled ? Theme.accent-foreground : Theme.foreground;
-            font-size: 12px * root.zoom;
+            font-size: 12px * root.zoom * Theme.text-scale;
             vertical-alignment: center;
             accessible-role: none;
         }

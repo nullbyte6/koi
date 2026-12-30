@@ -166,7 +166,7 @@ export component HistoryPage inherits VerticalLayout {
         if chat.first-of-day: Text {
             text: chat.age == 0 ? @tr("Today") : chat.age == 1 ? @tr("Yesterday") : chat.date;
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             font-weight: 600;
         }
 

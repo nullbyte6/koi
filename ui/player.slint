@@ -206,7 +206,7 @@ export component PlayerCard inherits Rectangle {
 
             Text {
                 text: Playback.track.title;
-                font-size: 13px * root.info-zoom;
+                font-size: 13px * root.info-zoom * Theme.text-scale;
                 font-weight: 600;
                 overflow: elide;
             }
@@ -215,7 +215,7 @@ export component PlayerCard inherits Rectangle {
                 text: Playback.track.artist == "" ? Playback.track.source
                     : Playback.track.artist + " · " + Playback.track.source;
                 color: Theme.gray;
-                font-size: 12px * root.info-zoom;
+                font-size: 12px * root.info-zoom * Theme.text-scale;
                 overflow: elide;
             }
 

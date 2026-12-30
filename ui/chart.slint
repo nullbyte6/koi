@@ -99,7 +99,7 @@ component ParameterSlider inherits HorizontalLayout {
         width: 76px;
         text: root.parameter.name + " = " + round(root.value * 100) / 100;
         color: Theme.foreground;
-        font-size: 12px;
+        font-size: 12px * Theme.text-scale;
         vertical-alignment: center;
     }
 
@@ -215,7 +215,7 @@ export component ChartBox inherits Rectangle {
         if root.plot.title != "": Text {
             text: root.plot.title;
             color: Theme.foreground;
-            font-size: 13px;
+            font-size: 13px * Theme.text-scale;
             font-weight: 600;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -255,7 +255,7 @@ export component ChartBox inherits Rectangle {
                     y: value.y * root.unit - self.height / 2;
                     text: value.text;
                     color: Theme.gray;
-                    font-size: 11px * root.zoom;
+                    font-size: 11px * root.zoom * Theme.text-scale;
                 }
 
                 for label in root.plot.labels: Text {
@@ -263,7 +263,7 @@ export component ChartBox inherits Rectangle {
                     y: label.y * root.unit - self.height / 2;
                     text: label.text;
                     color: Theme.gray;
-                    font-size: 11px * root.zoom;
+                    font-size: 11px * root.zoom * Theme.text-scale;
                 }
             }
         }
@@ -297,7 +297,7 @@ export component ChartBox inherits Rectangle {
                 Text {
                     text: series.name;
                     color: Theme.gray;
-                    font-size: 11px;
+                    font-size: 11px * Theme.text-scale;
                 }
             }
         }

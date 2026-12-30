@@ -59,7 +59,7 @@ export component GitCard inherits Rectangle {
         if Git.offer == GitOffer.commit: Text {
             text: Git.files;
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             overflow: elide;
         }
 
@@ -88,7 +88,7 @@ export component GitCard inherits Rectangle {
         if Git.working: Text {
             text: @tr("Working…");
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
         }
 
         if !Git.working: HorizontalLayout {

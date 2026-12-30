@@ -96,7 +96,7 @@ export component PermissionCard inherits Rectangle {
                 Text {
                     text: root.action;
                     color: Theme.gray;
-                    font-size: 12px;
+                    font-size: 12px * Theme.text-scale;
                     wrap: word-wrap;
                 }
             }
@@ -120,7 +120,8 @@ export component PermissionCard inherits Rectangle {
                     code := TextInput {
                         text: root.detail;
                         color: Theme.foreground;
-                        font-family: "Consolas";
+                        font-family: Theme.code-font;
+                        font-size: Theme.code-size - 1px;
                         read-only: true;
                         single-line: false;
                         wrap: word-wrap;

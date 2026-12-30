@@ -243,7 +243,7 @@ component ReplyActions inherits HorizontalLayout {
         Text {
             text: root.time + " · " + @tr("took {}", root.elapsed);
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             vertical-alignment: center;
         }
     }
@@ -277,7 +277,7 @@ component QueryResult inherits VerticalLayout {
     Text {
         text: @tr("Real result of the query");
         color: Theme.gray;
-        font-size: 12px;
+        font-size: 12px * Theme.text-scale;
     }
 
     ReplyText {
@@ -439,7 +439,7 @@ export component Message inherits VerticalLayout {
             height: min(self.preferred-height, 56px);
             text: root.entry.content;
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             wrap: word-wrap;
             overflow: elide;
         }

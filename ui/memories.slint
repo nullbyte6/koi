@@ -81,7 +81,7 @@ component MemoryCard inherits Rectangle {
         if !root.editing && root.item.pinned: Text {
             text: @tr("Always kept in mind");
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
         }
 
         if root.editing: Field {

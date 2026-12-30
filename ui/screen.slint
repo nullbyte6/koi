@@ -97,7 +97,7 @@ component Card inherits Rectangle {
                 text: root.card.duration != "" ? root.card.duration + " · " + root.card.title
                     : root.card.title;
                 color: Theme.gray;
-                font-size: 11px;
+                font-size: 11px * Theme.text-scale;
                 overflow: elide;
             }
         }

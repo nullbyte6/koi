@@ -219,7 +219,7 @@ export component PromptBox inherits Rectangle {
                             width: scroller.width;
                             height: scroller.content-height;
                             color: Theme.foreground;
-                            font-size: 14px * root.zoom;
+                            font-size: 14px * root.zoom * Theme.text-scale;
                             single-line: false;
                             wrap: word-wrap;
                             vertical-alignment: center;
@@ -247,7 +247,7 @@ export component PromptBox inherits Rectangle {
                             accessible-role: none;
                             text: @tr("Write a message");
                             color: Theme.gray;
-                            font-size: 14px * root.zoom;
+                            font-size: 14px * root.zoom * Theme.text-scale;
                             vertical-alignment: center;
                         }
                     }
@@ -257,7 +257,7 @@ export component PromptBox inherits Rectangle {
 
                         Text {
                             text: root.recording-time;
-                            font-size: 14px * root.zoom;
+                            font-size: 14px * root.zoom * Theme.text-scale;
                             color: Theme.foreground;
                             vertical-alignment: center;
                         }
@@ -278,7 +278,7 @@ export component PromptBox inherits Rectangle {
 
                     if root.mode == VoiceMode.transcribing: Text {
                         text: @tr("Transcribing…");
-                        font-size: 14px * root.zoom;
+                        font-size: 14px * root.zoom * Theme.text-scale;
                         color: Theme.gray;
                         vertical-alignment: center;
                     }

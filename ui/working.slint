@@ -57,7 +57,7 @@ export component Working inherits VerticalLayout {
             width: min(self.preferred-width, root.width - 130px);
             text: root.step;
             color: Theme.foreground;
-            font-size: 13px;
+            font-size: 13px * Theme.text-scale;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -65,7 +65,7 @@ export component Working inherits VerticalLayout {
         Text {
             text: root.spent;
             color: Theme.gray;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             vertical-alignment: center;
         }
     }

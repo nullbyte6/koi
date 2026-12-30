@@ -74,8 +74,8 @@ component FileRow inherits VerticalLayout {
                 min-width: 0px;
                 text: root.file.path;
                 color: Theme.foreground;
-                font-family: "Consolas";
-                font-size: 12px;
+                font-family: Theme.code-font;
+                font-size: Theme.code-size - 1px;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -84,21 +84,21 @@ component FileRow inherits VerticalLayout {
                 text: root.file.status == FileStatus.created ? @tr("Created")
                     : root.file.status == FileStatus.edited ? @tr("Edited") : @tr("Deleted");
                 color: Theme.gray;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 vertical-alignment: center;
             }
 
             Text {
                 text: "+" + root.file.added;
                 color: DiffColors.added;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 vertical-alignment: center;
             }
 
             Text {
                 text: "−" + root.file.removed;
                 color: DiffColors.removed;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 vertical-alignment: center;
             }
         }
@@ -118,8 +118,8 @@ component FileRow inherits VerticalLayout {
                     min-width: 0px;
                     text: line.text;
                     color: Theme.foreground;
-                    font-family: "Consolas";
-                    font-size: 12px;
+                    font-family: Theme.code-font;
+                    font-size: Theme.code-size - 1px;
                     wrap: word-wrap;
                 }
             }
@@ -148,7 +148,7 @@ export component ChangeCard inherits Rectangle {
                 text: @tr("Changed files: {}", root.files.length);
                 color: Theme.foreground;
                 font-weight: 600;
-                font-size: 13px;
+                font-size: 13px * Theme.text-scale;
                 vertical-alignment: center;
             }
         }

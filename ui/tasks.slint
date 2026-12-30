@@ -113,7 +113,7 @@ component TaskCard inherits Rectangle {
                 if root.item.due != "": Text {
                     text: root.item.due;
                     color: Theme.gray;
-                    font-size: 12px;
+                    font-size: 12px * Theme.text-scale;
                 }
             }
         }
