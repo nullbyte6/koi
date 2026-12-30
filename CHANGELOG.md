@@ -3,6 +3,7 @@
 ## v26.12 - 2026-12-30
 
 - Add a button that summarizes the chat when its context is running low.
+- Fix silent empty replies and long tool results overflowing a small context.
 - Add summarizing the earlier messages of a chat when it nears the context size.
 - Add choosing the context size on a slider limited by what the models admit.
 - Update the panel of the sidebar to be wider.
