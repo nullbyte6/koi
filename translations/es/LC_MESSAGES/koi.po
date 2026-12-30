@@ -929,3 +929,71 @@ msgstr "Inglés"
 
 msgid "Spanish"
 msgstr "Español"
+
+msgctxt "Detection"
+msgid "solve|calculate|prove that|probability|equation|square root"
+msgstr "resuelv|resolver|calcula|demuestra|ejercicio|probabilidad|ecuacion|derivada|integral de|raiz cuadrada"
+
+msgctxt "Detection"
+msgid "how much|how many|what is|what's"
+msgstr "cuant|cual es|que velocidad"
+
+msgctxt "Detection"
+msgid "ask me|give me options|give me some options"
+msgstr "pregúntame|preguntame|ofréceme|ofreceme|dame opciones|dame algunas opciones|con opciones|opciones para elegir"
+
+msgctxt "Detection"
+msgid "which|prefer|pick|choose"
+msgstr "cuál|cual|prefieres|elige|apetece"
+
+msgctxt "Detection"
+msgid "hey |koi |please "
+msgstr "oye |por favor "
+
+msgctxt "Detection"
+msgid "remember|always remember|don't forget|do not forget"
+msgstr "recuerda|recuerde|siempre recuerda|quiero que recuerdes|acuérdate|acuerdate|no olvides|no te olvides|guarda en tu memoria|guarda en la memoria"
+
+msgctxt "Detection"
+msgid "remind|notify"
+msgstr "avisa|avísa|recordar|recuérdame|recuerdame"
+
+msgctxt "Detection"
+msgid " at | in "
+msgstr " a las | a la | en "
+
+msgctxt "Detection"
+msgid "that |always "
+msgstr "que |siempre "
+
+msgctxt "Detection"
+msgid "always"
+msgstr "siempre"
+
+msgctxt "Keyword"
+msgid "type"
+msgstr "tipo"
+
+msgctxt "Keyword"
+msgid "title"
+msgstr "título|titulo"
+
+msgctxt "Keyword"
+msgid "labels"
+msgstr "etiquetas"
+
+msgctxt "Keyword"
+msgid "bar|bars"
+msgstr "barras"
+
+msgctxt "Keyword"
+msgid "line|lines|function"
+msgstr "líneas|lineas"
+
+msgctxt "Keyword"
+msgid "button"
+msgstr "botón|boton"
+
+msgctxt "Keyword"
+msgid "check"
+msgstr "casilla"

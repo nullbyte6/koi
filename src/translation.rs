@@ -44,6 +44,11 @@ pub fn variants(context: &str, english: &'static str) -> Vec<&'static str> {
         .collect()
 }
 
+/// Whether the word is one of those keywords, in English or any translation.
+pub fn is_keyword(english: &'static str, word: &str) -> bool {
+    variants("Keyword", english).contains(&word)
+}
+
 /// The translations of a catalog that have a context.
 fn entries(catalog: &str) -> Entries {
     let mut found: Entries = HashMap::new();

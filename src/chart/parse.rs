@@ -2,6 +2,7 @@
 
 use super::expression::Expression;
 use super::{Kind, Parameter};
+use crate::translation::is_keyword;
 
 /// Most series or functions a chart tells apart, one for each color.
 const SERIES: usize = 3;
@@ -77,9 +78,9 @@ pub fn data(code: &str, chosen: &[f64]) -> Option<Data> {
         let (key, value): (&str, &str) = line.split_once(':')?;
         let (key, value): (&str, &str) = (key.trim(), value.trim());
         match key.to_lowercase().as_str() {
-            "type" | "tipo" => kind = Some(kind_named(value)?),
-            "title" | "título" | "titulo" => title = unquoted(value).to_string(),
-            "labels" | "etiquetas" => labels = items(value).map(str::to_string).collect(),
+            key if is_keyword("type", key) => kind = Some(kind_named(value)?),
+            key if is_keyword("title", key) => title = unquoted(value).to_string(),
+            key if is_keyword("labels", key) => labels = items(value).map(str::to_string).collect(),
             "x" if value.contains("..") => range = range_of(value)?,
             "x" => labels = items(value).map(str::to_string).collect(),
             name if is_parameter_name(name) && value.contains("..") => {
@@ -169,8 +170,8 @@ fn parameter(name: &str, (from, to): (f64, f64), given: Option<f64>) -> Paramete
 /// The kind of chart that the block asks for.
 fn kind_named(name: &str) -> Option<Kind> {
     match name.to_lowercase().as_str() {
-        "bar" | "bars" | "barras" => Some(Kind::Bars),
-        "line" | "lines" | "líneas" | "lineas" | "function" => Some(Kind::Lines),
+        name if is_keyword("bar|bars", name) => Some(Kind::Bars),
+        name if is_keyword("line|lines|function", name) => Some(Kind::Lines),
         _ => None,
     }
 }

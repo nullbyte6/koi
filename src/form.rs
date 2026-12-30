@@ -6,6 +6,7 @@
 //! the names of the controls, and `button: Label` for a button that sends a message.
 
 use crate::chart::expression::Expression;
+use crate::translation::is_keyword;
 
 /// Most controls of a form.
 const INPUTS: usize = 10;
@@ -89,9 +90,9 @@ pub fn read(code: &str, chosen: &[f64]) -> Option<Form> {
         if let Some((key, value)) = line.split_once(':') {
             let (key, value): (&str, &str) = (key.trim(), value.trim());
             match key.to_lowercase().as_str() {
-                "title" | "título" | "titulo" => form.title = value.to_string(),
-                "button" | "botón" | "boton" => form.button = button_label(value)?,
-                "check" | "casilla" => {
+                key if is_keyword("title", key) => form.title = value.to_string(),
+                key if is_keyword("button", key) => form.button = button_label(value)?,
+                key if is_keyword("check", key) => {
                     let name: String = format!("check{}", form.inputs.len() + 1);
                     form.inputs.push(checkbox(name, value, given));
                 }

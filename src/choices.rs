@@ -1,33 +1,13 @@
 //! Recognizes a request for options and the options that a reply writes out, so that they
 //! can be offered as buttons without depending on the model calling its tool.
 
+use crate::translation::variants;
+
 /// Parts of a message that ask to be offered something to choose from.
-const REQUESTS: [&str; 11] = [
-    "pregúntame",
-    "preguntame",
-    "ofréceme",
-    "ofreceme",
-    "dame opciones",
-    "dame algunas opciones",
-    "con opciones",
-    "opciones para elegir",
-    "ask me",
-    "give me options",
-    "give me some options",
-];
+const REQUESTS: &str = "ask me|give me options|give me some options";
 
 /// Words of a question that asks to choose.
-const CHOOSING: [&str; 9] = [
-    "cuál",
-    "cual",
-    "prefieres",
-    "elige",
-    "apetece",
-    "which",
-    "prefer",
-    "pick",
-    "choose",
-];
+const CHOOSING: &str = "which|prefer|pick|choose";
 
 /// Fewest and most options that get buttons.
 const OPTIONS: std::ops::RangeInclusive<usize> = 2..=5;
@@ -42,7 +22,9 @@ pub const NOTE: &str = "\n\n[The user wants to choose with buttons. Unless ask_u
 /// Whether the message asks Koi for options to choose from.
 pub fn asks_for_options(message: &str) -> bool {
     let text: String = message.to_lowercase();
-    REQUESTS.iter().any(|request: &&str| text.contains(request))
+    variants("Detection", REQUESTS)
+        .iter()
+        .any(|request: &&str| text.contains(request))
 }
 
 /// The options that a reply writes out, as a list or between `|`, when there is something
@@ -50,7 +32,10 @@ pub fn asks_for_options(message: &str) -> bool {
 pub fn written_in(reply: &str, asked: bool) -> Vec<String> {
     let choosing: bool = reply.lines().any(|line: &str| {
         let line: String = line.to_lowercase();
-        line.contains('?') && CHOOSING.iter().any(|word: &&str| line.contains(word))
+        line.contains('?')
+            && variants("Detection", CHOOSING)
+                .iter()
+                .any(|word: &&str| line.contains(word))
     });
     if !asked && !choosing {
         return Vec::new();
