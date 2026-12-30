@@ -214,6 +214,7 @@ impl Conversing {
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
+        let full: bool = agent.is_nearly_full(state.context_tokens);
         state.task = Some(self.runtime.spawn(async move {
             let on_event = move |event: ReplyEvent| {
                 let session: Arc<Mutex<Session>> = events_session.clone();
@@ -221,6 +222,9 @@ impl Conversing {
                     apply_event(&window, &mut lock(&session), turn, event);
                 });
             };
+            if full {
+                messages = agent.compact(messages, &on_event).await;
+            }
             agent.reply(messages, mode, calculation, on_event).await;
         }));
     }
@@ -781,6 +785,10 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             show_context(window, tokens, session.keeper.agent.context_tokens());
         }
         ReplyEvent::Step(messages) => session.conversation.add_step(messages),
+        ReplyEvent::Summarized { end, summary } => {
+            session.conversation.compact(end, summary);
+            session.context_tokens = 0;
+        }
         ReplyEvent::HandOver => {
             window.invoke_reply_discarded();
             if session.conversation.discard_reply() {

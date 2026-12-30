@@ -29,6 +29,56 @@ const SAVED_NOTE: &str = "\n[This message is already saved in memory. Do not cal
 /// How the message of a turn starts, which tells it apart from other messages of the user.
 const TURN_PREFIX: &str = "[Current date and time: ";
 
+/// What opens the message that stands for the messages that were summarized.
+const SUMMARY_PREFIX: &str = "[Summary of the earlier part of this chat]";
+
+/// Longest part of each message that is written out to be summarized.
+const SUMMARIZED_MESSAGE_CHARS: usize = 4_000;
+
+/// Where the messages to keep start when the older ones are summarized: the turn before
+/// the latest one, or the latest one if nothing comes before that. Nothing if there is no
+/// message to summarize.
+pub fn summary_end(messages: &[ChatMessage]) -> Option<usize> {
+    messages
+        .iter()
+        .enumerate()
+        .rev()
+        .filter(|(_, message): &(usize, &ChatMessage)| message.content.starts_with(TURN_PREFIX))
+        .map(|(index, _): (usize, &ChatMessage)| index)
+        .take(2)
+        .filter(|index: &usize| *index > 1)
+        .last()
+}
+
+/// The messages as one text to summarize, keeping its end if it is longer than `limit`.
+pub fn written_out(messages: &[ChatMessage], limit: usize) -> String {
+    let text: String = messages
+        .iter()
+        .filter(|message: &&ChatMessage| !message.content.is_empty())
+        .map(|message: &ChatMessage| {
+            let author: &str = match message.role {
+                MessageRole::User => "User",
+                MessageRole::Assistant => "Koi",
+                MessageRole::Tool => "Tool",
+                MessageRole::System => "System",
+            };
+            let content: String = message
+                .content
+                .chars()
+                .take(SUMMARIZED_MESSAGE_CHARS)
+                .collect();
+            format!("{author}: {content}\n\n")
+        })
+        .collect();
+    let dropped: usize = text.chars().count().saturating_sub(limit);
+    text.chars().skip(dropped).collect()
+}
+
+/// The message that stands for those that the summary tells.
+pub fn summary_message(summary: &str) -> ChatMessage {
+    ChatMessage::user(format!("{SUMMARY_PREFIX}\n{summary}"))
+}
+
 /// What the user wrote in a message, without the date and notes that travel with a turn.
 fn prompt_of(content: &str) -> &str {
     if !content.starts_with(TURN_PREFIX) {
@@ -78,6 +128,7 @@ pub enum ReplyEvent {
     Screen(Screen),
     StepAside(bool),
     ContextUsed(u64),
+    Summarized { end: usize, summary: ChatMessage },
     Finished,
     Failed(String),
 }
@@ -233,6 +284,14 @@ impl Conversation {
     pub fn replace_memories(&mut self, workspace: &Path, pinned: &[Memory]) {
         self.base = Self::new(workspace, pinned).base;
         self.write_instructions();
+    }
+
+    /// Replaces the messages before `end`, after the system instructions, with one that
+    /// summarizes them.
+    pub fn compact(&mut self, end: usize, summary: ChatMessage) {
+        if (1..=self.history.len()).contains(&end) {
+            self.history.splice(1..end, [summary]);
+        }
     }
 
     /// Messages of the chat, without the system instructions.
