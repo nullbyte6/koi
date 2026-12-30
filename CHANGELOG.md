@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add a screen on the first start that downloads the speech models of the live mode and of
+  reading aloud, showing the progress.
 - Add a fun fact above the prompt box of an empty chat, also taken from `.koi/facts.txt`.
 - Add choosing the font and size of the text and of code in the settings, with the fonts
   dropped in `.koi/fonts`.

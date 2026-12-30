@@ -1,0 +1,104 @@
+//! Screen of the first start, which shows the download of the speech models.
+
+import { Pill } from "context_bar.slint";
+import { Theme } from "theme.slint";
+
+/// State of the download. The screen shows while it is `active`.
+export global Setup {
+    in property <bool> active;
+    in property <string> file;
+    in property <float> fraction;
+    in property <string> downloaded;
+    in property <string> total;
+    in property <string> error;
+
+    callback retry();
+    callback skip();
+}
+
+/// Covers the window with the progress of the download and a way to leave it for later.
+export component SetupView inherits Rectangle {
+    background: Theme.background;
+
+    TouchArea {
+        scroll-event => {
+            return accept;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            VerticalLayout {
+                width: min(440px, root.width - 32px);
+                spacing: 14px;
+
+                Text {
+                    text: @tr("Getting Koi's voice ready");
+                    font-size: 22px * Theme.text-scale;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: @tr("The live mode and reading aloud need two models. They are downloaded only once.");
+                    color: Theme.gray;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.outline;
+                    accessible-role: progress-indicator;
+                    accessible-label: @tr("Download progress");
+                    accessible-value: round(Setup.fraction * 100) + "%";
+
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * Setup.fraction;
+                        border-radius: parent.border-radius;
+                        background: Theme.accent;
+                    }
+                }
+
+                if Setup.total != "": Text {
+                    text: @tr("{} % · {} of {} GB", round(Setup.fraction * 100), Setup.downloaded, Setup.total);
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: Setup.error == "" ? Setup.file : Setup.error;
+                    color: Theme.gray;
+                    font-size: 12px * Theme.text-scale;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+
+                    Pill {
+                        text: @tr("Skip for now");
+                        clicked => {
+                            Setup.skip();
+                        }
+                    }
+
+                    if Setup.error != "": Pill {
+                        text: @tr("Try again");
+                        filled: true;
+                        clicked => {
+                            Setup.retry();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

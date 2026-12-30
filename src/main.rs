@@ -36,6 +36,7 @@ mod retry;
 mod ripples;
 mod routines_page;
 mod screen;
+mod setup;
 mod shell;
 mod sidebar;
 mod spotify_panel;
@@ -70,7 +71,6 @@ use koi::style::Mode;
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::user_command;
-use koi::voice_server;
 use ollama_rs::generation::chat::ChatMessage;
 use ollama_rs::generation::images::Image;
 use ripples::Ripples;
@@ -323,9 +323,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         window.set_error_text(message.into());
     }
     let _branch: Timer = show_folder(&window, workspace.clone());
-    if let Err(message) = voice_server::start(&data) {
-        window.set_error_text(message.into());
-    }
+    setup::connect(&window, runtime.handle().clone(), data.clone());
     let conversing: Conversing = Conversing {
         session: session.clone(),
         agent: agent.clone(),

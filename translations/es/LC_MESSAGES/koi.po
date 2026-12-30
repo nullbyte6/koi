@@ -1097,3 +1097,21 @@ msgstr "Conectar"
 
 msgid "Disconnect"
 msgstr "Desconectar"
+
+msgid "Getting Koi's voice ready"
+msgstr "Preparando la voz de Koi"
+
+msgid "The live mode and reading aloud need two models. They are downloaded only once."
+msgstr "El modo live y la lectura en voz alta necesitan dos modelos. Solo se descargan una vez."
+
+msgid "Download progress"
+msgstr "Progreso de la descarga"
+
+msgid "{} % · {} of {} GB"
+msgstr "{} % · {} de {} GB"
+
+msgid "Skip for now"
+msgstr "Omitir por ahora"
+
+msgid "Try again"
+msgstr "Reintentar"
