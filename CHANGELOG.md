@@ -3,6 +3,7 @@
 ## v26.12 - 2026-12-30
 
 - Update the release script from `release.bat` to `release.py`.
+- Add a first live mode, a spoken conversation that is not written in the chat, on the button that recorded voice notes.
 - Update the folder pill to hold the git branch, whose name slides up on hover, in place of the branch pill.
 - Add previews of the attached and pasted pictures, in the prompt box and in the sent message.
 - Update the context pill to show only the percentage.

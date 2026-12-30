@@ -10,7 +10,7 @@ use koi::audio::{Clip, Recorder};
 use slint::{ComponentHandle, Timer, TimerMode, Weak};
 
 use super::{LOUD_LEVEL, Voice, send_note, start_recording};
-use crate::{AppWindow, Preferences, VoiceMode};
+use crate::{AppWindow, LiveState, Preferences, VoiceMode};
 
 /// Ways in which the transcription writes the name.
 const NAMES: [&str; 4] = ["koi", "coi", "coy", "koy"];
@@ -53,6 +53,7 @@ impl Listener {
             self.answer(window, clip, &text);
         }
         let wanted: bool = window.global::<Preferences>().get_listening()
+            && window.get_live() == LiveState::Off
             && window.get_voice_mode() == VoiceMode::Idle
             && window.get_playing_note() < 0;
         if !wanted {

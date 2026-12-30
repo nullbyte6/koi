@@ -18,7 +18,8 @@ use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
 use crate::ripples::Ripples;
 use crate::{
-    AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, MiniWindow, VoiceMode,
+    AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, LiveState, MiniWindow,
+    VoiceMode,
 };
 
 /// Pause between two frames of the animation.
@@ -932,6 +933,14 @@ impl Animation {
             self.reminded = Some(now);
         }
         self.entries = count;
+
+        match window.get_live() {
+            LiveState::Off => {}
+            _ if !window.get_live_error().is_empty() => return Mood::Failing,
+            LiveState::Listening => return Mood::Listening,
+            LiveState::Thinking => return Mood::Thinking,
+            LiveState::Speaking => return Mood::Speaking,
+        }
 
         let voice: VoiceMode = window.get_voice_mode();
         if !window.get_confirmation_action().is_empty()

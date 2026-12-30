@@ -676,3 +676,15 @@ msgstr "Archivos cambiados: {}"
 
 msgid "Attached picture"
 msgstr "Imagen adjunta"
+
+msgid "Start live mode"
+msgstr "Empezar el modo live"
+
+msgid "End live mode"
+msgstr "Salir del modo live"
+
+msgid "Listening…"
+msgstr "Escuchando…"
+
+msgid "Speaking…"
+msgstr "Hablando…"

@@ -87,6 +87,10 @@ pub struct ConfirmationRequest {
     pub answer: oneshot::Sender<bool>,
 }
 
+/// Added to the system instructions of a conversation that is spoken aloud.
+const SPOKEN_INSTRUCTIONS: &str = "\n\nThis is now a spoken conversation: your reply is read \
+    aloud. Answer in short, natural sentences, without Markdown, lists, code or links.";
+
 /// Messages exchanged so far, including the turn in progress.
 pub struct Conversation {
     base: String,
@@ -171,6 +175,21 @@ impl Conversation {
         };
         conversation.write_instructions();
         conversation
+    }
+
+    /// A copy of this conversation to talk aloud in, which leaves the original untouched.
+    pub fn aside(&self) -> Self {
+        let mut history: Vec<ChatMessage> = self.history.clone();
+        if let Some(instructions) = history.first_mut() {
+            instructions.content.push_str(SPOKEN_INSTRUCTIONS);
+        }
+        Self {
+            base: self.base.clone(),
+            style: self.style,
+            instructions: self.instructions.clone(),
+            history,
+            pending_reply: String::new(),
+        }
     }
 
     /// Changes how the replies are worded, from the next one on.

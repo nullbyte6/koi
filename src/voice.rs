@@ -1,5 +1,6 @@
-//! Voice notes and dictation: connects the microphone and Whisper to the window.
+//! Voice notes, dictation and the live mode: connects the microphone and Whisper to the window.
 
+mod live;
 mod wake;
 
 use std::cell::{Cell, RefCell};
@@ -13,7 +14,7 @@ use koi::audio::{Clip, Player, Recorder};
 use koi::transcribe::Transcriber;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
-use crate::{AppWindow, ChatEntry, Conversing, EntryKind, VoiceMode};
+use crate::{AppWindow, ChatEntry, Conversing, EntryKind, LiveState, VoiceMode};
 
 /// Bars of the live meter shown while recording.
 const METER_BARS: usize = 64;
@@ -112,12 +113,13 @@ pub fn connect(window: &AppWindow, conversing: Conversing, transcriber: Arc<Tran
             toggle_playback(&window, &shared, note);
         }
     });
+    live::connect(window, voice.clone());
     wake::watch(window, voice)
 }
 
 /// Opens the microphone and starts drawing the meter.
 fn start_recording(window: &AppWindow, voice: &Rc<Voice>, mode: VoiceMode) {
-    if window.get_voice_mode() != VoiceMode::Idle {
+    if window.get_voice_mode() != VoiceMode::Idle || window.get_live() != LiveState::Off {
         return;
     }
     stop_playback(window, voice);

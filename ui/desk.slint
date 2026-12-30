@@ -335,7 +335,7 @@ export component WidgetView inherits Rectangle {
             zoom: root.zoom;
             label: root.state.busy && !root.recording ? @tr("Stop")
                 : root.state.mode == VoiceMode.dictation ? @tr("Finish dictation")
-                : root.starts-note ? @tr("Record voice note") : @tr("Send");
+                : root.starts-note ? @tr("Start live mode") : @tr("Send");
             clicked => {
                 root.activated(root.widget);
             }

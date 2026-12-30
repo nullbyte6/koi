@@ -7,6 +7,7 @@ import { QuestionCard } from "question.slint";
 import { Working } from "working.slint";
 import { DiffLine, FileChange, FileStatus } from "changes.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
+import { LiveState, LiveView } from "live.slint";
 import { PromptBox, AttachedItem } from "prompt_box.slint";
 import { NowPlaying, Playback, PlayerPanel, PlayerStrip } from "player.slint";
 import { ChatEntry, EntryKind, Message } from "message.slint";
@@ -29,7 +30,7 @@ import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGri
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, MiniWindow, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -96,6 +97,11 @@ export component AppWindow inherits Window {
     callback choose(string);
     callback zoom(int);
     callback record-note();
+    in property <LiveState> live;
+    in property <string> live-error;
+    callback start-live();
+    callback interrupt-live();
+    callback end-live();
     callback dictate();
     callback finish-recording();
     callback cancel-recording();
@@ -191,7 +197,7 @@ export component AppWindow inherits Window {
             } else if (root.busy) {
                 root.stop();
             } else if (prompt-box.text == "" && root.attachments.length == 0) {
-                root.record-note();
+                root.start-live();
             } else {
                 root.submit();
             }
@@ -296,6 +302,14 @@ export component AppWindow inherits Window {
 
         capture-key-pressed(event) => {
             Narrator.announce-key(event.text, event.modifiers.control);
+            if (root.live != LiveState.off) {
+                if (event.text == Key.Escape && root.live == LiveState.listening) {
+                    root.end-live();
+                } else if (event.text == Key.Escape) {
+                    root.interrupt-live();
+                }
+                return accept;
+            }
             if (event.text == Key.Alt && !event.modifiers.control && !root.palette-open
                     && Screen.open < 0) {
                 Desk.start();
@@ -401,6 +415,7 @@ export component AppWindow inherits Window {
         }
 
         main := Rectangle {
+            visible: root.live == LiveState.off;
             x: root.sidebar-on-right ? 0px : sidebar.rail-width;
             y: 0px;
             width: root.content-width;
@@ -791,6 +806,21 @@ export component AppWindow inherits Window {
                 && Desk.dragged != Widget.chat;
         }
 
+        if root.live != LiveState.off: LiveView {
+            x: main.x;
+            y: 0px;
+            width: main.width;
+            height: parent.height;
+            state: root.live;
+            error: root.live-error;
+            interrupt => {
+                root.interrupt-live();
+            }
+            close => {
+                root.end-live();
+            }
+        }
+
         BranchPopup {
             branch: root.branch;
             x: max(8px, min(Desk.branch-x + (Desk.branch-width - self.width) / 2,
@@ -814,7 +844,7 @@ export component AppWindow inherits Window {
             y: 0px;
             width: parent.width;
             height: parent.height;
-            locked: root.busy || root.voice-mode != VoiceMode.idle;
+            locked: root.busy || root.voice-mode != VoiceMode.idle || root.live != LiveState.off;
             closed => {
                 prompt-box.focus-input();
             }
