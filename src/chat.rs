@@ -158,6 +158,14 @@ impl Conversation {
              with a range, which the app turns into sliders that it can animate. Never write one \
              formula for each value: write it once, like this: \
              ```chart\nx: -10..10\na: 0..3\nt: 0..6.28\ny = a*sin(x - t)\n```\n\
+             When the user wants a calculator, a converter, a checklist or values to play with, \
+             write a ```widget code block, which the app draws, one part per line, like this:\n\
+             ```widget\ntitle: Dividir la cuenta\ncuenta: slider 0..200 = 80\n\
+             personas: slider 1..10 = 4\nPor persona = cuenta / personas\n\
+             button: Explícame el cálculo\n```\n\
+             Name each control with one word and use those names in the formulas. A checkbox \
+             is written 'name: check Label' and counts 1 when checked. The button, at most one, \
+             sends you its text with the values of the controls. \
              A picture the user attached is already in front of you: read it and never look \
              for its file. Work out exercises and problems yourself, without searching the \
              web, memory or files unless the user asks for it. \

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Add widgets drawn inside replies, with sliders, checkboxes, computed results and a button
+  that sends the values back.
 - Add searching the settings.
 - Add choosing the conversation model and the agent model in the settings, among the
   installed ones that can use tools.
