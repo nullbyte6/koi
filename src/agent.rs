@@ -163,9 +163,9 @@ impl Agent {
     /// Remembers the files that an action may change, before it runs.
     fn watch(&self, action: &Action) {
         match action {
-            Action::WriteFile { path, .. } | Action::EditFile { path, .. } => {
-                self.journal().watch_file(path)
-            }
+            Action::WriteFile { path, .. }
+            | Action::EditFile { path, .. }
+            | Action::DeleteFile { path } => self.journal().watch_file(path),
             Action::RunCommand { .. } | Action::UndoLastChange => {
                 self.journal().watch_folder(&self.environment.workspace);
             }

@@ -75,6 +75,9 @@ pub enum Action {
         old_text: String,
         new_text: String,
     },
+    DeleteFile {
+        path: PathBuf,
+    },
     RunCommand {
         command: String,
     },
@@ -182,6 +185,9 @@ impl Action {
                 path: path("path")?,
                 old_text: text_argument(arguments, "old_text")?,
                 new_text: text_argument(arguments, "new_text")?,
+            }),
+            "delete_file" => Ok(Self::DeleteFile {
+                path: path("path")?,
             }),
             "run_sql" => Ok(Self::RunSql {
                 script: text_argument(arguments, "sql")?,
@@ -296,6 +302,7 @@ impl Action {
             | Self::RunSql { .. } => Risk::Read,
             Self::WriteFile { .. }
             | Self::EditFile { .. }
+            | Self::DeleteFile { .. }
             | Self::Remember { .. }
             | Self::Forget { .. }
             | Self::CreateReminder { .. }
@@ -352,6 +359,7 @@ impl Action {
                 "Edit {}\n\nReplace:\n{old_text}\n\nWith:\n{new_text}",
                 display_path(path)
             ),
+            Self::DeleteFile { path } => format!("Delete {}", display_path(path)),
             Self::RunCommand { command } => format!("Run in PowerShell\n\n{command}"),
             Self::RunSql { .. } => "Run SQL in a temporary database".to_string(),
             Self::SearchMemory { query } => format!("Search memory: “{query}”"),
@@ -449,6 +457,7 @@ impl Action {
                 old_text,
                 new_text,
             } => edit_file(path, old_text, new_text, environment),
+            Self::DeleteFile { path } => delete_file(path, environment),
             Self::RunCommand { command } => run_command(command, &environment.workspace).await,
             Self::RunSql { script } => sql::run(script).await.map(truncate),
             Self::SearchMemory { query } => search_memory(store, query),
@@ -560,6 +569,12 @@ pub fn definitions() -> Vec<ToolInfo> {
                 ("new_text", "string"),
             ],
             &["path", "old_text", "new_text"],
+        ),
+        definition(
+            "delete_file",
+            "Delete one file of the workspace, not a folder. Use it instead of run_command to delete a file: a copy is kept, so it can be undone. Call it as soon as the user asks, since the app itself asks for approval when needed.",
+            &[("path", "string")],
+            &["path"],
         ),
         definition(
             "run_command",
@@ -945,6 +960,22 @@ fn edit_file(
             "old_text appears {found} times: include more of the lines around it"
         )),
     }
+}
+
+/// Deletes a file after copying it to the backup folder.
+fn delete_file(path: &Path, environment: &Environment) -> Result<String, String> {
+    if !path.is_file() {
+        return Err(format!("{} is not a file", display_path(path)));
+    }
+    let backup: PathBuf = undo::back_up(path, &environment.backups)
+        .map_err(|error: std::io::Error| format!("backup failed, not deleted: {error}"))?;
+    fs::remove_file(path).map_err(|error: std::io::Error| error.to_string())?;
+    let change: Change = Change::FileDeleted {
+        path: path.to_path_buf(),
+        backup,
+    };
+    undo::record(&environment.store, &change)?;
+    Ok(format!("Deleted {}", display_path(path)))
 }
 
 /// Writes a file, keeping a copy of the previous version when there is one.

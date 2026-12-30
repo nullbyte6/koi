@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-30
 
+- Fix Koi reasoning in circles when asked to delete a file, with a tool that deletes it and
+  keeps a copy to undo it.
 - Update the indicator of a reply on its way to leave out the text of the reasoning.
 - Add editing the latest message, which returns to the prompt box with its attachments.
 - Add undoing the deletion of a chat from the history.

@@ -17,6 +17,10 @@ pub enum Change {
         backup: Option<PathBuf>,
         content: String,
     },
+    FileDeleted {
+        path: PathBuf,
+        backup: PathBuf,
+    },
     MemoryAdded {
         id: i64,
     },
@@ -100,6 +104,7 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
             backup,
             content,
         } => revert_file(&path, backup.as_deref(), &content, backups),
+        Change::FileDeleted { path, backup } => restore_file(&path, &backup),
         Change::MemoryAdded { id } => {
             store.delete_memory(id).map_err(database)?;
             Ok(format!("Memory #{id} deleted"))
@@ -152,6 +157,25 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
             Ok(format!("Routine restored: {}", routine.prompt))
         }
     }
+}
+
+/// Puts a deleted file back, unless another one has taken its place.
+fn restore_file(path: &Path, backup: &Path) -> Result<String, String> {
+    let name: String = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    if path.exists() {
+        return Ok(format!(
+            "{name} was not restored: there is a new one in its place"
+        ));
+    }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error: std::io::Error| error.to_string())?;
+    }
+    fs::copy(backup, path).map_err(|error: std::io::Error| error.to_string())?;
+    Ok(format!("Restored {name}"))
 }
 
 /// Restores the previous version of a file, or removes it if it did not exist.
