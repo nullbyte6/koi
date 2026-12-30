@@ -252,7 +252,8 @@ impl Live {
         self.follow(window);
     }
 
-    /// Stops Koi as soon as the user speaks over it.
+    /// Stops Koi as soon as the user speaks over its voice. While it works in silence, noise
+    /// does not stop it.
     fn watch_for_cut_in(&self, window: &AppWindow) {
         let cut_in: bool = self
             .recorder
@@ -260,9 +261,11 @@ impl Live {
             .as_ref()
             .is_some_and(|recorder: &Recorder| {
                 recorder.keep_last(CUT_IN_LEAD);
-                self.echo
-                    .borrow_mut()
-                    .hears_user(recorder.level(), LOUD_LEVEL)
+                self.voice.conversing.speaker.is_playing()
+                    && self
+                        .echo
+                        .borrow_mut()
+                        .hears_user(recorder.level(), LOUD_LEVEL)
             });
         if cut_in {
             self.cut_in(window);
