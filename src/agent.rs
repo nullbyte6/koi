@@ -81,6 +81,14 @@ const MALFORMED_CALL_ERRORS: [&str; 2] = ["XML syntax error", "error parsing too
 const LAST_STEP_NOTE: &str = "[No steps are left and you cannot call tools now. Tell the \
     user, in their language, what you found, what is still missing and how to go on.]";
 
+/// Most pages or passages that may fail to be read while answering a message.
+const MAX_FAILED_READS: usize = 3;
+
+/// What the model is told after that many failed reads.
+const FAILED_READS_NOTE: &str = "[Reading has failed several times and you cannot call tools \
+    now. Tell the user briefly, in their language, what was not found. Do not guess it and \
+    offer at most one way to go on.]";
+
 /// What the model is told when it says nothing after using tools.
 const SILENT_STEP_NOTE: &str = "[You said nothing and you cannot call tools now. Tell the \
     user, in their language, what you did and what you could not do.]";
@@ -371,6 +379,7 @@ impl Agent {
         let mut queried: bool = false;
         let mut acted: bool = false;
         let mut closing_note: &str = LAST_STEP_NOTE;
+        let mut failed_reads: usize = 0;
         for _ in 0..MAX_STEPS {
             let requested: Result<ChatMessage, String> = request_readable_answer(
                 role,
@@ -408,6 +417,10 @@ impl Agent {
                         self.run_calls(answer, on_event).await;
                     acted = true;
                     queried = queried || step.iter().any(is_query_result);
+                    failed_reads += step
+                        .iter()
+                        .filter(|message: &&ChatMessage| is_failed_read(message))
+                        .count();
                     forget_pictures(&mut messages);
                     messages.extend(step.iter().cloned());
                     forget_pictures(&mut step);
@@ -415,6 +428,10 @@ impl Agent {
                     if !shown.is_empty() {
                         on_event(ReplyEvent::Chunk(shown.join("\n\n")));
                         return Ok(());
+                    }
+                    if failed_reads >= MAX_FAILED_READS {
+                        closing_note = FAILED_READS_NOTE;
+                        break;
                     }
                 }
             }
@@ -603,6 +620,14 @@ async fn show_real_result(answer: &str, on_event: &impl Fn(ReplyEvent)) {
 /// Whether the message is the result of a query that worked.
 fn is_query_result(message: &ChatMessage) -> bool {
     message.tool_name.as_deref() == Some("run_sql") && message.content.starts_with('|')
+}
+
+/// Whether the message is the result of a page or passage that could not be read.
+fn is_failed_read(message: &ChatMessage) -> bool {
+    matches!(
+        message.tool_name.as_deref(),
+        Some("read_page" | "read_passage")
+    ) && message.content.starts_with("error:")
 }
 
 /// Result of a call that did not work.

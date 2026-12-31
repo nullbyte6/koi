@@ -26,6 +26,28 @@ const PAGE_TIMEOUT: Duration = Duration::from_secs(20);
 /// Most bytes downloaded from a page.
 const MAX_PAGE_BYTES: usize = 2_000_000;
 
+/// Most bytes downloaded from a page that a passage is copied from, which holds a book.
+const MAX_BOOK_BYTES: usize = 8_000_000;
+
+/// Named entities of punctuation and of Spanish letters, with what they stand for.
+const ENTITIES: [(&str, &str); 15] = [
+    ("&rsquo;", "’"),
+    ("&lsquo;", "‘"),
+    ("&rdquo;", "”"),
+    ("&ldquo;", "“"),
+    ("&mdash;", "—"),
+    ("&ndash;", "–"),
+    ("&hellip;", "…"),
+    ("&aacute;", "á"),
+    ("&eacute;", "é"),
+    ("&iacute;", "í"),
+    ("&oacute;", "ó"),
+    ("&uacute;", "ú"),
+    ("&ntilde;", "ñ"),
+    ("&iquest;", "¿"),
+    ("&iexcl;", "¡"),
+];
+
 /// Most redirects followed to reach a page.
 const MAX_REDIRECTS: usize = 5;
 
@@ -80,6 +102,16 @@ pub async fn search(query: &str) -> Result<String, String> {
 
 /// Downloads a public web page and returns its text without markup.
 pub async fn read(address: &str) -> Result<String, String> {
+    read_up_to(address, MAX_PAGE_BYTES).await
+}
+
+/// Like `read`, but for pages long enough to hold a whole book.
+pub async fn read_book(address: &str) -> Result<String, String> {
+    read_up_to(address, MAX_BOOK_BYTES).await
+}
+
+/// The text of a public web page, reading no further than about `limit` bytes of it.
+async fn read_up_to(address: &str, limit: usize) -> Result<String, String> {
     let network = |error: reqwest::Error| -> String { format!("could not read the page: {error}") };
     let url: Url = public_address(address)?;
     let redirects: Policy = Policy::custom(|attempt: Attempt<'_>| {
@@ -117,7 +149,7 @@ pub async fn read(address: &str) -> Result<String, String> {
     }
 
     let mut bytes: Vec<u8> = Vec::new();
-    while bytes.len() < MAX_PAGE_BYTES {
+    while bytes.len() < limit {
         let Some(chunk) = response.chunk().await.map_err(network)? else {
             break;
         };
@@ -177,19 +209,32 @@ fn is_public(url: &Url) -> bool {
     }
 }
 
+/// Adds text between two tags, where the ends of lines are only spaces unless preformatted.
+fn push_text(kept: &mut String, text: &str, preformatted: bool) {
+    if preformatted {
+        kept.push_str(text);
+    } else {
+        kept.push_str(&text.replace(['\r', '\n'], " "));
+    }
+}
+
 /// The text of a page, one block to a line.
 fn page_text(html: &str) -> String {
     let lowercase: String = html.to_ascii_lowercase();
     let mut kept: String = String::new();
     let mut position: usize = 0;
+    let mut preformatted: bool = false;
     while let Some(found) = lowercase[position..].find('<') {
         let start: usize = position + found;
-        kept.push_str(&html[position..start]);
+        push_text(&mut kept, &html[position..start], preformatted);
         let name: String = lowercase[start + 1..]
             .trim_start_matches('/')
             .chars()
             .take_while(char::is_ascii_alphanumeric)
             .collect();
+        if name == "pre" {
+            preformatted = !lowercase[start..].starts_with("</");
+        }
         let closing: String = format!("</{name}");
         let hidden: bool =
             HIDDEN_ELEMENTS.contains(&name.as_str()) && !lowercase[start..].starts_with("</");
@@ -209,7 +254,7 @@ fn page_text(html: &str) -> String {
             ' '
         });
     }
-    kept.push_str(&html[position..]);
+    push_text(&mut kept, &html[position..], preformatted);
     kept.lines()
         .map(plain_text)
         .filter(|line: &String| !line.is_empty())
@@ -274,7 +319,12 @@ fn plain_text(html: &str) -> String {
             _ => {}
         }
     }
-    let decoded: String = text
+    let named: String = ENTITIES
+        .iter()
+        .fold(text, |text: String, (entity, character): &(&str, &str)| {
+            text.replace(entity, character)
+        });
+    let decoded: String = named
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")

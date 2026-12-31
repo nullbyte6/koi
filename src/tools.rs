@@ -42,6 +42,13 @@ const PASSAGE_PAGE_BYTES: usize = 1_500;
 /// Length from which a line was wrapped to fit a width, rather than ended on purpose.
 const WRAPPED_LINE_CHARS: usize = 55;
 
+/// Length from which a paragraph is prose rather than a heading or an entry of contents.
+const PROSE_BYTES: usize = 300;
+
+/// Paragraphs after an occurrence of the first words of a passage among which prose tells
+/// it apart from an entry of the contents.
+const PARAGRAPHS_TO_PROSE: usize = 3;
+
 /// What the model is told after a passage was put in the chat.
 const PASSAGE_NOTE: &str = "The passage is now in the chat, copied exactly from the source.";
 
@@ -145,7 +152,7 @@ pub enum Action {
     ReadPassage {
         source: Source,
         start: Option<String>,
-        page: usize,
+        page: i64,
     },
     ShowMedia {
         query: String,
@@ -273,9 +280,8 @@ impl Action {
                     .filter(|start: &String| !start.trim().is_empty()),
                 page: integer_argument(arguments, "page")
                     .ok()
-                    .and_then(|page: i64| usize::try_from(page).ok())
-                    .unwrap_or(1)
-                    .max(1),
+                    .filter(|page: &i64| *page != 0)
+                    .unwrap_or(1),
             }),
             "show_media" => Ok(Self::ShowMedia {
                 query: text_argument(arguments, "query")?,
@@ -759,8 +765,8 @@ pub fn definitions() -> Vec<ToolInfo> {
              is the address of a page with the full text, such as a plain text of Project \
              Gutenberg found with web_search, or a file of the workspace. Unless the user names a \
              file, find a book with web_search, not with search_files. start is the first \
-             words of the passage, such as the opening words of a chapter. page counts from 1, \
-             from start onwards.",
+             words of the passage as the source writes them, in its language. page counts from 1, \
+             from start onwards, and -1 is the last one, to read the end of the text.",
             &[
                 ("source", "string"),
                 ("start", "string"),
@@ -941,12 +947,12 @@ fn source_label(source: &Source) -> String {
 }
 
 /// One page of the text of a source, followed by where it comes from.
-async fn read_passage(source: &Source, start: Option<&str>, page: usize) -> Result<String, String> {
+async fn read_passage(source: &Source, start: Option<&str>, page: i64) -> Result<String, String> {
     let text: String = match source {
         Source::File(path) => {
             fs::read_to_string(path).map_err(|error: std::io::Error| error.to_string())?
         }
-        Source::Address(url) => web::read(url).await?,
+        Source::Address(url) => web::read_book(url).await?,
     };
     let passage: String = passage_page(&paragraphs(&text), start, page)?;
     Ok(format!("{passage}\n\n{}", source_label(source)))
@@ -983,18 +989,13 @@ fn join_lines(paragraph: &str) -> String {
     lines.join(if wrapped { " " } else { "\n" })
 }
 
-/// The page number `page`, counted from the words of `start`, made of whole paragraphs.
-fn passage_page(paragraphs: &[String], start: Option<&str>, page: usize) -> Result<String, String> {
+/// The page number `page`, counted from the words of `start` or, if negative, back from
+/// the end, made of whole paragraphs.
+fn passage_page(paragraphs: &[String], start: Option<&str>, page: i64) -> Result<String, String> {
     let text: String = paragraphs.join("\n\n");
     let from: usize = match start {
-        Some(start) => {
-            let words: Vec<&str> = start.split_whitespace().collect();
-            let needle: String = words.join(" ").to_ascii_lowercase();
-            text.replace('\n', " ")
-                .to_ascii_lowercase()
-                .find(&needle)
-                .ok_or_else(|| format!("'{start}' is not in the text of this source"))?
-        }
+        Some(start) => passage_start(&text, start)
+            .ok_or_else(|| format!("'{start}' is not in the text of this source"))?,
         None => 0,
     };
     let mut pages: Vec<String> = vec![String::new()];
@@ -1012,11 +1013,71 @@ fn passage_page(paragraphs: &[String], start: Option<&str>, page: usize) -> Resu
             last.push_str(paragraph);
         }
     }
-    pages
-        .into_iter()
-        .nth(page - 1)
+    let steps: usize = usize::try_from(page.unsigned_abs()).unwrap_or(usize::MAX);
+    let index: Option<usize> = if page < 0 {
+        pages.len().checked_sub(steps)
+    } else {
+        steps.checked_sub(1)
+    };
+    index
+        .and_then(|index: usize| pages.into_iter().nth(index))
         .filter(|found: &String| !found.is_empty())
         .ok_or_else(|| format!("the text has no page {page} from there"))
+}
+
+/// Where the passage that begins with the words of `start` is, preferring the occurrence
+/// followed by prose over one in the contents.
+fn passage_start(text: &str, start: &str) -> Option<usize> {
+    let (folded, positions): (String, Vec<usize>) = folded(text);
+    let needle: String = self::folded(start).0.trim().to_string();
+    if needle.is_empty() {
+        return None;
+    }
+    let found: Vec<usize> = folded
+        .match_indices(&needle)
+        .filter_map(|(byte, _): (usize, &str)| positions.get(byte).copied())
+        .collect();
+    found
+        .iter()
+        .copied()
+        .find(|from: &usize| {
+            text[*from..]
+                .split("\n\n")
+                .take(PARAGRAPHS_TO_PROSE)
+                .any(|paragraph: &str| paragraph.len() >= PROSE_BYTES)
+        })
+        .or_else(|| found.first().copied())
+}
+
+/// The letters and digits of a text in lower case and without accents, with one space
+/// wherever anything else was, and the position in the text of each of its bytes.
+fn folded(text: &str) -> (String, Vec<usize>) {
+    let mut folded: String = String::new();
+    let mut positions: Vec<usize> = Vec::new();
+    for (position, character) in text.char_indices() {
+        let plain: char = if character.is_alphanumeric() {
+            without_accent(character.to_lowercase().next().unwrap_or(character))
+        } else {
+            ' '
+        };
+        if plain != ' ' || !folded.ends_with(' ') {
+            folded.push(plain);
+            positions.resize(folded.len(), position);
+        }
+    }
+    (folded, positions)
+}
+
+/// A lower case letter without the accents of Western European languages.
+fn without_accent(letter: char) -> char {
+    match letter {
+        'á' | 'à' | 'â' | 'ä' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        other => other,
+    }
 }
 
 /// Lists the entries of a folder, marking subfolders with a slash.

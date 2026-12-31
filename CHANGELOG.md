@@ -2,6 +2,10 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix passages of books: words are found whatever their accents and punctuation, the contents
+  are skipped, long pages are read whole, paragraphs of web pages are no longer broken and the
+  end of a text can be asked for.
+- Fix the agent trying again and again to read something that fails.
 - Add the time and buttons to copy your messages and to fork the chat from any message,
   yours or a reply.
 - Fix passages not being copied when the model asks for them under the name of the tool that
