@@ -1379,3 +1379,12 @@ msgstr "下载完成时"
 
 msgid "When disk space runs low"
 msgstr "磁盘空间不足时"
+
+msgid "Unload idle models after"
+msgstr "空闲模型在此时间后卸载"
+
+msgid "Free video memory for games"
+msgstr "为游戏释放显存"
+
+msgid "Unloads the models when a game or another application fills the screen."
+msgstr "当游戏或其他应用占满屏幕时卸载模型。"

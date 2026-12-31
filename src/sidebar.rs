@@ -13,8 +13,8 @@ use koi::models::{self, Models};
 use koi::profile::{self, Profiles};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
-    DENSITY, FACT_SIZE, GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS, Settings, TEXT_SIZE,
-    TOKENS_PER_STEP_UNIT, VOLUME, WIDTH,
+    DENSITY, FACT_SIZE, GAIN, IDLE_MINUTES, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS, Settings,
+    TEXT_SIZE, TOKENS_PER_STEP_UNIT, VOLUME, WIDTH,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -87,6 +87,9 @@ impl Sidebar {
         self.conversing.agent.set_models(settings.models());
         let capacity: u64 = settings.context_within(self.context_limit.get());
         self.conversing.agent.set_context(capacity);
+        self.conversing
+            .agent
+            .set_idle_minutes(u64::from(settings.idle_minutes.unsigned_abs()));
         show_context(window, session.context_tokens, capacity);
     }
 
@@ -115,6 +118,8 @@ impl Sidebar {
         preferences.set_automatic(settings.automatic_permissions);
         preferences.set_welcome_back(settings.welcome_back);
         preferences.set_git_suggestions(settings.git_suggestions);
+        preferences.set_free_for_games(settings.free_for_games);
+        preferences.set_idle_minutes(settings.idle_minutes);
         preferences.set_fish_memory(settings.fish_memory);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
@@ -763,6 +768,10 @@ pub fn connect(
         }
     });
 
+    preferences.on_change_idle_minutes(change_trait(window, &sidebar, IDLE_MINUTES, |settings| {
+        &mut settings.idle_minutes
+    }));
+
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<Sidebar> = sidebar.clone();
     preferences.on_flip(move |switch: Switch, on: bool| {
@@ -780,6 +789,7 @@ pub fn connect(
                 Switch::Automatic => settings.automatic_permissions = on,
                 Switch::WelcomeBack => settings.welcome_back = on,
                 Switch::GitSuggestions => settings.git_suggestions = on,
+                Switch::FreeForGames => settings.free_for_games = on,
                 Switch::FishMemory => settings.fish_memory = on,
                 Switch::KoiBubbles => settings.koi.bubbles = on,
                 Switch::FunFacts => settings.fun_facts = on,
@@ -1106,6 +1116,7 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
         .collect();
     preferences.set_accents(ModelRc::new(VecModel::from(accents)));
     preferences.set_volume_limits(limits(VOLUME));
+    preferences.set_idle_limits(limits(IDLE_MINUTES));
     preferences.set_gain_limits(limits(GAIN));
     preferences.set_koi_trait_limits(limits(TRAIT));
     preferences.set_text_size_limits(limits(TEXT_SIZE));

@@ -12,6 +12,7 @@ use ollama_rs::generation::chat::{
     ChatMessage, ChatMessageResponse, ChatMessageResponseStream, MessageRole,
 };
 use ollama_rs::generation::images::Image;
+use ollama_rs::generation::parameters::{KeepAlive, TimeUnit};
 use ollama_rs::generation::tools::{ToolCall, ToolInfo};
 use ollama_rs::models::ModelOptions;
 use tokio::sync::oneshot;
@@ -27,7 +28,7 @@ use crate::permissions::{Approval, Verdict, evaluate};
 use crate::question::{self, Question};
 use crate::sandbox;
 use crate::server::OllamaServer;
-use crate::settings::DEFAULT_CONTEXT_TOKENS;
+use crate::settings::{DEFAULT_CONTEXT_TOKENS, IDLE_MINUTES};
 use crate::sql;
 use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
@@ -127,6 +128,23 @@ const EMPTY_ANSWER_ERROR: &str = "The model gave no answer. The chat may not fit
 /// What ends a result of a tool that was too long to keep whole.
 const CUT_NOTE: &str = "\n[Cut to fit in the context]";
 
+/// What each request asks Ollama about how to hold the model.
+#[derive(Clone, Copy)]
+struct Load {
+    context: u64,
+    idle_minutes: u64,
+}
+
+impl Load {
+    /// Time the model stays in memory after a request.
+    fn keep_alive(self) -> KeepAlive {
+        KeepAlive::Until {
+            time: self.idle_minutes,
+            unit: TimeUnit::Minutes,
+        }
+    }
+}
+
 /// Keeps one character of a result of a tool for each token of the context window, about a
 /// quarter of it, so that a long page does not push the rest of the chat out.
 fn cut_to_fit(result: &mut String, context: u64) {
@@ -158,6 +176,8 @@ pub struct Agent {
     server: OllamaServer,
     models: RwLock<Models>,
     context: AtomicU64,
+    idle_minutes: AtomicU64,
+    preloading: AtomicBool,
     tainted: AtomicBool,
     automatic: AtomicBool,
     incognito: AtomicBool,
@@ -173,6 +193,8 @@ impl Agent {
             server: OllamaServer::default(),
             models: RwLock::default(),
             context: AtomicU64::new(DEFAULT_CONTEXT_TOKENS),
+            idle_minutes: AtomicU64::new(u64::from(IDLE_MINUTES.default.unsigned_abs())),
+            preloading: AtomicBool::new(true),
             tainted: AtomicBool::new(false),
             automatic: AtomicBool::new(false),
             incognito: AtomicBool::new(false),
@@ -188,6 +210,34 @@ impl Agent {
     /// Changes the context window, in tokens, from the next request on.
     pub fn set_context(&self, tokens: u64) {
         self.context.store(tokens, Ordering::Relaxed);
+    }
+
+    /// Changes how long an unused model stays in memory, from the next request on.
+    pub fn set_idle_minutes(&self, minutes: u64) {
+        self.idle_minutes.store(minutes, Ordering::Relaxed);
+    }
+
+    /// Sets whether [`Agent::load_model`] loads anything.
+    pub fn set_preloading(&self, preloading: bool) {
+        self.preloading.store(preloading, Ordering::Relaxed);
+    }
+
+    /// How the next request holds its model.
+    fn load(&self) -> Load {
+        Load {
+            context: self.context_tokens(),
+            idle_minutes: self.idle_minutes.load(Ordering::Relaxed),
+        }
+    }
+
+    /// Takes both models out of memory. A failure leaves them to expire on their own.
+    pub async fn unload_models(&self) {
+        let models: Models = self.models();
+        for model in [models.conversation, models.agent] {
+            let request: ChatMessageRequest = ChatMessageRequest::new(model, Vec::new())
+                .keep_alive(KeepAlive::UnloadOnCompletion);
+            let _ = Ollama::default().send_chat_messages(request).await;
+        }
     }
 
     /// Context window requested from Ollama, in tokens.
@@ -246,7 +296,7 @@ impl Agent {
     /// Loads the model that will answer first in `mode`, so that the next reply does not
     /// wait for it. A failure is left for that reply to report.
     pub async fn load_model(&self, mode: Mode) {
-        if self.start_server().await.is_err() {
+        if !self.preloading.load(Ordering::Relaxed) || self.start_server().await.is_err() {
             return;
         }
         let models: Models = self.models();
@@ -257,6 +307,7 @@ impl Agent {
         };
         let request: ChatMessageRequest = ChatMessageRequest::new(model, Vec::new())
             .options(ModelOptions::default().num_ctx(self.context_tokens()))
+            .keep_alive(self.load().keep_alive())
             .think(false);
         let _ = Ollama::default().send_chat_messages(request).await;
     }
@@ -367,6 +418,7 @@ impl Agent {
         let request: ChatMessageRequest =
             ChatMessageRequest::new(self.models().conversation, messages)
                 .options(ModelOptions::default().num_ctx(self.context_tokens()))
+                .keep_alive(self.load().keep_alive())
                 .think(false);
         let response: ChatMessageResponse = Ollama::default()
             .send_chat_messages(request)
@@ -438,7 +490,7 @@ impl Agent {
                 role,
                 &models,
                 thinks,
-                self.context_tokens(),
+                self.load(),
                 messages.clone(),
                 calculation,
                 on_event,
@@ -511,7 +563,7 @@ impl Agent {
             Role::Closer,
             &models,
             thinks,
-            self.context_tokens(),
+            self.load(),
             messages,
             calculation,
             on_event,
@@ -807,7 +859,7 @@ async fn request_readable_answer(
     role: Role,
     models: &Models,
     thinks: bool,
-    context: u64,
+    load: Load,
     messages: Vec<ChatMessage>,
     calculation: bool,
     on_event: &impl Fn(ReplyEvent),
@@ -817,7 +869,7 @@ async fn request_readable_answer(
             role,
             models,
             thinks,
-            context,
+            load,
             messages.clone(),
             calculation,
             on_event,
@@ -828,16 +880,7 @@ async fn request_readable_answer(
             answer => return answer,
         }
     }
-    request_answer(
-        role,
-        models,
-        thinks,
-        context,
-        messages,
-        calculation,
-        on_event,
-    )
-    .await
+    request_answer(role, models, thinks, load, messages, calculation, on_event).await
 }
 
 /// Whether the request failed because of a tool call that the server cannot read.
@@ -852,7 +895,7 @@ async fn request_answer(
     role: Role,
     models: &Models,
     thinks: bool,
-    context: u64,
+    load: Load,
     mut messages: Vec<ChatMessage>,
     calculation: bool,
     on_event: &impl Fn(ReplyEvent),
@@ -862,7 +905,7 @@ async fn request_answer(
     {
         instructions.content.push_str(TALKER_INSTRUCTIONS);
     }
-    let mut options: ModelOptions = ModelOptions::default().num_ctx(context);
+    let mut options: ModelOptions = ModelOptions::default().num_ctx(load.context);
     if role.thinks() {
         options = options.num_predict(i32::from(GENERATION_LIMIT));
     }
@@ -876,6 +919,7 @@ async fn request_answer(
         ChatMessageRequest::new(role.model(models).to_string(), messages)
             .options(options)
             .tools(role.tools())
+            .keep_alive(load.keep_alive())
             .think(role.thinks() && thinks);
 
     let response: OllamaResult<ChatMessageResponseStream> =

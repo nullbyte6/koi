@@ -90,6 +90,14 @@ pub const WIDTH: SliderRange = SliderRange {
     default: 100,
 };
 
+/// Time an unused model stays in memory, in minutes.
+pub const IDLE_MINUTES: SliderRange = SliderRange {
+    minimum: 1,
+    maximum: 60,
+    step: 1,
+    default: 5,
+};
+
 /// Keys that open the mini window until the user chooses others.
 pub const DEFAULT_MINI_SHORTCUT: &str = "Ctrl+Shift+K";
 
@@ -238,6 +246,8 @@ pub struct Settings {
     pub conversation_model: String,
     pub agent_model: String,
     pub context_tokens: u64,
+    pub idle_minutes: i32,
+    pub free_for_games: bool,
     pub spotify_client_id: String,
     pub koi: Look,
     pub commands: Vec<UserCommand>,
@@ -287,6 +297,8 @@ impl Default for Settings {
             conversation_model: DEFAULT_CONVERSATION_MODEL.to_string(),
             agent_model: DEFAULT_AGENT_MODEL.to_string(),
             context_tokens: DEFAULT_CONTEXT_TOKENS,
+            idle_minutes: IDLE_MINUTES.default,
+            free_for_games: true,
             spotify_client_id: String::new(),
             koi: Look::default(),
             commands: Vec::new(),
@@ -317,6 +329,7 @@ impl Settings {
             box_width: WIDTH.snap(self.box_width),
             chat_width: WIDTH.snap(self.chat_width),
             koi: self.koi.snapped(),
+            idle_minutes: IDLE_MINUTES.snap(self.idle_minutes),
             context_tokens: self.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..self
         }

@@ -1379,3 +1379,12 @@ msgstr "À l’arrivée d’un téléchargement"
 
 msgid "When disk space runs low"
 msgstr "Quand le disque est presque plein"
+
+msgid "Unload idle models after"
+msgstr "Décharger les modèles inactifs après"
+
+msgid "Free video memory for games"
+msgstr "Libérer la mémoire vidéo pour les jeux"
+
+msgid "Unloads the models when a game or another application fills the screen."
+msgstr "Décharge les modèles quand un jeu ou une autre application occupe tout l’écran."

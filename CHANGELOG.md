@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add settings to free video memory: how long an unused model stays loaded, and unloading
+  the models when a game or another application fills the screen.
 - Add routines that notify when Koi starts, when a download arrives or when the disk runs low
   on space, besides those of a time.
 - Add `Ctrl+Alt+K` to ask about the text selected in any application, and `Ctrl+Alt+S` to ask

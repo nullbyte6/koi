@@ -1379,3 +1379,12 @@ msgstr "ダウンロードが届いたとき"
 
 msgid "When disk space runs low"
 msgstr "ディスクの空きが少ないとき"
+
+msgid "Unload idle models after"
+msgstr "未使用のモデルを解放するまで"
+
+msgid "Free video memory for games"
+msgstr "ゲームのためにビデオメモリを解放"
+
+msgid "Unloads the models when a game or another application fills the screen."
+msgstr "ゲームなどが全画面表示のときにモデルを解放します。"

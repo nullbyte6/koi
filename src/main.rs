@@ -20,6 +20,7 @@ mod folder_picker;
 mod fonts;
 mod fork;
 mod fun_facts;
+mod gaming;
 mod git_helper;
 mod grab;
 mod grip;
@@ -355,6 +356,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     agent.set_automatic(settings.automatic_permissions);
     agent.set_models(settings.models());
     agent.set_context(settings.context_tokens);
+    agent.set_idle_minutes(u64::from(settings.idle_minutes.unsigned_abs()));
     let folder: String = recall::folder_key(&workspace);
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
         conversation,
@@ -464,6 +466,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     player_panel::connect(&window);
     spotify_panel::connect(&window, runtime.handle().clone());
     let _routines: Timer = routines_page::connect(&window, store.clone());
+    let _gaming: Timer = gaming::watch(
+        &window,
+        agent.clone(),
+        settings.clone(),
+        runtime.handle().clone(),
+    );
     let _git: Timer = git_helper::connect(
         &window,
         conversing.clone(),
