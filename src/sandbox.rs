@@ -19,6 +19,14 @@ const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const NOTE: &str = "The user ran it isolated: it has no network and cannot reach anything outside \
     the working folder, so a denied access is not a mistake in the command.";
 
+/// Run before the command. PowerShell cannot walk to the folder it starts in, because its
+/// parents are closed to the sandbox, and would start in the root of the drive instead. A drive
+/// rooted at that folder avoids it.
+const PREPARE: &str = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; \
+    $ProgressPreference='SilentlyContinue'; \
+    $null = New-PSDrive -Name Work -PSProvider FileSystem -Root ([Environment]::CurrentDirectory); \
+    Set-Location Work:\\";
+
 /// Kills the command when the reply that waits for it is stopped.
 struct StopOnDrop(Arc<AtomicBool>);
 
@@ -42,10 +50,7 @@ pub fn shared_folder(workspace: &Path) -> Option<PathBuf> {
 
 /// Runs a command in the sandbox and returns its exit code and output.
 pub async fn run_command(command: &str, workspace: &Path) -> Result<String, String> {
-    let script: String = format!(
-        "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue'; \
-         {command}"
-    );
+    let script: String = format!("{PREPARE}; {command}");
     let folder: Option<PathBuf> = shared_folder(workspace);
     let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let _guard: StopOnDrop = StopOnDrop(stop.clone());
