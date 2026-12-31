@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add reading YouTube videos: a link to one gives its title, channel, description and
+  subtitles.
 - Add a tool that tells the version of Windows, the hardware, the free memory and the space
   of the disks, instead of writing PowerShell commands for it.
 - Fix the conversation model saying it did something it had not: requests about tasks,

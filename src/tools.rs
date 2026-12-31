@@ -553,7 +553,7 @@ impl Action {
             Self::CancelRoutine { id } => cancel_routine(store, *id),
             Self::UndoLastChange => undo::undo_last(store, &environment.backups),
             Self::WebSearch { query } => web::search(query).await.map(truncate),
-            Self::ReadPage { url } => web::read(url).await.map(truncate),
+            Self::ReadPage { url } => read_page(url).await.map(truncate),
             Self::ReadPassage {
                 source,
                 start,
@@ -766,7 +766,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "read_page",
-            "Read the text of a public web page, such as one the user gives or a result of web_search.",
+            "Read the text of a public web page, such as one the user gives or a result of web_search. For a YouTube video it gives its title, description and subtitles.",
             &[("url", "string")],
             &["url"],
         ),
@@ -948,6 +948,14 @@ async fn describe_computer() -> Result<String, String> {
     tokio::task::spawn_blocking(system_info::report)
         .await
         .map_err(|error: tokio::task::JoinError| error.to_string())?
+}
+
+/// The text of a web page, or what a YouTube video says if the address is that of one.
+async fn read_page(url: &str) -> Result<String, String> {
+    match media::video_id(url) {
+        Some(id) => media::read_video(&id).await,
+        None => web::read(url).await,
+    }
 }
 
 /// The file of the workspace or else the web address that a passage is copied from.

@@ -1,5 +1,6 @@
 //! Photos and videos that Koi puts on screen, found on the web through DuckDuckGo, with
-//! Wikimedia Commons as a second source of photos, or taken from the workspace.
+//! Wikimedia Commons as a second source of photos, or taken from the workspace. It also
+//! reads what a YouTube video says, which its web page does not hold as readable text.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,6 +10,8 @@ use image::DynamicImage;
 use reqwest::{Client, RequestBuilder, Response, Url};
 use serde_json::Value;
 use tokio::task::JoinSet;
+
+use crate::web;
 
 /// Page that hands out the token of a search.
 const SEARCH_PAGE: &str = "https://duckduckgo.com/";
@@ -24,6 +27,21 @@ const COMMONS_SEARCH: &str = "https://commons.wikimedia.org/w/api.php";
 
 /// Widest image asked of that library, in pixels.
 const COMMONS_WIDTH: &str = "1280";
+
+/// Address that describes a YouTube video and lists its subtitles.
+const YOUTUBE_PLAYER: &str = "https://www.youtube.com/youtubei/v1/player";
+
+/// Start that the address of the subtitles of a video must have.
+const YOUTUBE_PREFIX: &str = "https://www.youtube.com/";
+
+/// Client that the player is told it is asked by, the one whose subtitle addresses work.
+const YOUTUBE_CLIENT: (&str, &str) = ("ANDROID", "20.10.38");
+
+/// Characters of the identifier of a YouTube video.
+const VIDEO_ID_LENGTH: usize = 11;
+
+/// Languages of the subtitles that are preferred, the first one most.
+const SUBTITLE_LANGUAGES: [&str; 2] = ["es", "en"];
 
 /// Name sent with each request.
 const USER_AGENT: &str = concat!("Koi/", env!("CARGO_PKG_VERSION"));
@@ -163,6 +181,94 @@ pub async fn full_picture(address: &str) -> Result<Picture, String> {
         Err(()) => download(&client()?, address).await?,
     };
     decode(&bytes, FULL_SIDE)
+}
+
+/// The identifier of the YouTube video at an address, if it is the address of one.
+pub fn video_id(address: &str) -> Option<String> {
+    let url: Url = Url::parse(address).ok()?;
+    let host: &str = url.host_str()?;
+    let host: &str = host
+        .strip_prefix("www.")
+        .or_else(|| host.strip_prefix("m."))
+        .unwrap_or(host);
+    let mut segments: std::str::Split<'_, char> = url.path().trim_start_matches('/').split('/');
+    let first: &str = segments.next()?;
+    let id: String = match (host, first) {
+        ("youtu.be", id) => id.to_string(),
+        ("youtube.com", "watch") => url
+            .query_pairs()
+            .find(|(key, _)| key == "v")?
+            .1
+            .into_owned(),
+        ("youtube.com", "shorts" | "live" | "embed") => segments.next()?.to_string(),
+        _ => return None,
+    };
+    let valid: bool = id.len() == VIDEO_ID_LENGTH
+        && id
+            .chars()
+            .all(|next: char| next.is_ascii_alphanumeric() || next == '-' || next == '_');
+    valid.then_some(id)
+}
+
+/// The title, channel, length, description and subtitles of a YouTube video.
+pub async fn read_video(id: &str) -> Result<String, String> {
+    let client: Client = client()?;
+    let (name, version): (&str, &str) = YOUTUBE_CLIENT;
+    let question: Value = serde_json::json!({
+        "context": { "client": { "clientName": name, "clientVersion": version } },
+        "videoId": id,
+    });
+    let body: String = send(
+        client
+            .post(YOUTUBE_PLAYER)
+            .header("Content-Type", "application/json")
+            .body(question.to_string()),
+    )
+    .await?
+    .text()
+    .await
+    .map_err(|error: reqwest::Error| error.to_string())?;
+    let answer: Value =
+        serde_json::from_str(&body).map_err(|error: serde_json::Error| error.to_string())?;
+    let details: &Value = &answer["videoDetails"];
+    let Some(title) = details["title"].as_str() else {
+        return Err("YouTube gave no information about that video".to_string());
+    };
+    let seconds: u64 = details["lengthSeconds"]
+        .as_str()
+        .and_then(|length: &str| length.parse().ok())
+        .unwrap_or_default();
+    let subtitles: String = subtitles(&client, &answer)
+        .await
+        .unwrap_or_else(|| "This video has no subtitles that can be read.".to_string());
+    Ok(format!(
+        "YouTube video: {title}\nChannel: {}\nLength: {}:{:02}\n\nDescription:\n{}\n\n\
+         Subtitles:\n{subtitles}",
+        details["author"].as_str().unwrap_or_default(),
+        seconds / 60,
+        seconds % 60,
+        details["shortDescription"].as_str().unwrap_or_default(),
+    ))
+}
+
+/// What is said in a video, preferring the subtitles written by a person to the automatic
+/// ones and then the preferred languages.
+async fn subtitles(client: &Client, answer: &Value) -> Option<String> {
+    let tracks: &Vec<Value> =
+        answer["captions"]["playerCaptionsTracklistRenderer"]["captionTracks"].as_array()?;
+    let track: &Value = tracks.iter().min_by_key(|track: &&Value| {
+        let automatic: bool = track["kind"].as_str() == Some("asr");
+        let language: usize = SUBTITLE_LANGUAGES
+            .iter()
+            .position(|code: &&str| track["languageCode"].as_str() == Some(*code))
+            .unwrap_or(SUBTITLE_LANGUAGES.len());
+        (automatic, language)
+    })?;
+    let address: &str = track["baseUrl"]
+        .as_str()
+        .filter(|address: &&str| address.starts_with(YOUTUBE_PREFIX))?;
+    let body: String = send(client.get(address)).await.ok()?.text().await.ok()?;
+    Some(web::plain_text(&body)).filter(|text: &String| !text.is_empty())
 }
 
 /// Client that gives up after a while.

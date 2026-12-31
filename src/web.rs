@@ -308,7 +308,7 @@ fn target_address(link: &str) -> String {
 }
 
 /// Removes tags, decodes the common entities and collapses white space.
-fn plain_text(html: &str) -> String {
+pub(crate) fn plain_text(html: &str) -> String {
     let mut text: String = String::new();
     let mut in_tag: bool = false;
     for character in html.chars() {
