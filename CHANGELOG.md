@@ -1,5 +1,9 @@
 # Changelog
 
+## v27.01 - 2027-01-01
+
+- Update the version of Koi to `v27.01`.
+
 ## v26.12 - 2026-12-31
 
 - Update the mini window to drop its small koi, leaving the koi in the main window. Going
