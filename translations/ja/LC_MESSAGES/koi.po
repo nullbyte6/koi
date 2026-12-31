@@ -1339,3 +1339,9 @@ msgstr "このプロファイルは完全に削除されます。"
 
 msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
 msgstr "各プロファイルには、配置、外観、鯉、コマンドが保存されます。読み込むと現在のものと置き換わります。"
+
+msgid "What should I call you?"
+msgstr "何とお呼びすればいいですか？"
+
+msgid "Your name or nickname"
+msgstr "名前またはニックネーム"

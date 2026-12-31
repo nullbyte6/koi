@@ -1339,3 +1339,9 @@ msgstr "此配置方案将被永久删除。"
 
 msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
 msgstr "每个配置方案保存布局、外观、你的锦鲤和命令。加载后会替换当前设置。"
+
+msgid "What should I call you?"
+msgstr "我该怎么称呼你？"
+
+msgid "Your name or nickname"
+msgstr "你的名字或昵称"

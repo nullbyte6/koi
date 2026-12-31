@@ -78,6 +78,7 @@ impl Sidebar {
         session
             .conversation
             .set_instructions(&settings.instructions);
+        session.conversation.set_nickname(&settings.nickname);
         session.mode = settings.mode;
         session.fish_memory = settings.fish_memory;
         self.conversing
@@ -117,6 +118,7 @@ impl Sidebar {
         preferences.set_fish_memory(settings.fish_memory);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
+        preferences.set_nickname(settings.nickname.as_str().into());
         preferences.set_spotify_client_id(settings.spotify_client_id.as_str().into());
         show_commands(&preferences, &settings.commands);
         self.show_fonts(window, settings);
@@ -803,6 +805,15 @@ pub fn connect(
         if let Some(window) = handle.upgrade() {
             shared.change(&window, |settings: &mut Settings| {
                 settings.instructions = instructions.to_string()
+            });
+        }
+    });
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_nickname(move |nickname: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.nickname = nickname.to_string()
             });
         }
     });

@@ -71,6 +71,7 @@ pub fn connect(window: &AppWindow, context: Context) {
     });
     connect_callbacks(window, &flow);
     let setup: Setup<'_> = window.global::<Setup>();
+    setup.set_ask_nickname(flow.context.settings.borrow().nickname.is_empty());
     if first_start {
         setup.set_stage(SetupStage::Welcome);
         setup.set_active(true);

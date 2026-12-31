@@ -1339,3 +1339,9 @@ msgstr "Esto elimina el perfil para siempre."
 
 msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
 msgstr "Cada uno guarda la disposición, el aspecto, tu koi y tus comandos. Al cargar uno se sustituyen los actuales."
+
+msgid "What should I call you?"
+msgstr "¿Cómo quieres que te llame?"
+
+msgid "Your name or nickname"
+msgstr "Tu nombre o mote"

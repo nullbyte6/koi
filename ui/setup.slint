@@ -2,7 +2,9 @@
 //! missing, with a choice of its folders and of the models that answer.
 
 import { Pill } from "context_bar.slint";
+import { Field } from "memories.slint";
 import { Narrator } from "narrator.slint";
+import { Preferences } from "sidebar.slint";
 import { Theme } from "theme.slint";
 import { Toggle } from "toggle.slint";
 
@@ -42,6 +44,7 @@ export global Setup {
     in property <bool> any-chosen;
     in property <bool> ask-ollama;
     in property <bool> ask-voice;
+    in property <bool> ask-nickname;
     in property <string> ollama-folder;
     in property <string> models-folder;
     in property <string> voice-folder;
@@ -244,6 +247,26 @@ component Welcome inherits VerticalLayout {
             clicked => {
                 Setup.begin();
             }
+        }
+    }
+}
+
+/// Asks what Koi should call the user, and keeps the answer as it is written.
+component NicknameQuestion inherits VerticalLayout {
+    spacing: 8px;
+
+    Text {
+        text: @tr("What should I call you?");
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    Field {
+        label: @tr("What should I call you?");
+        placeholder: @tr("Your name or nickname");
+        text <=> Preferences.nickname;
+        changed text => {
+            Preferences.change-nickname(self.text);
         }
     }
 }
@@ -490,6 +513,9 @@ export component SetupView inherits Rectangle {
 
                 if Setup.stage != SetupStage.welcome && Setup.stage != SetupStage.folders
                     && Setup.stage != SetupStage.models: Progress { }
+
+                if Setup.ask-nickname && Setup.stage != SetupStage.folders
+                    && Setup.stage != SetupStage.models: NicknameQuestion { }
 
                 if root.confirming-skip: SkipWarning {
                     keep => {

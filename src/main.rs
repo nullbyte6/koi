@@ -339,6 +339,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut conversation: Conversation = Conversation::new(&workspace, &pinned);
     conversation.set_style(settings.style());
     conversation.set_instructions(&settings.instructions);
+    conversation.set_nickname(&settings.nickname);
     agent.set_automatic(settings.automatic_permissions);
     agent.set_models(settings.models());
     agent.set_context(settings.context_tokens);

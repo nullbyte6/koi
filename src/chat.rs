@@ -28,6 +28,9 @@ const CARRIED_MESSAGE_CHARS: usize = 4_000;
 const SAVED_NOTE: &str = "\n[This message is already saved in memory. Do not call remember; \
     confirm it briefly.]";
 
+/// Longest nickname of the user that the model is told, in characters.
+const NICKNAME_CHARS: usize = 40;
+
 /// How the message of a turn starts, which tells it apart from other messages of the user.
 const TURN_PREFIX: &str = "[Current date and time: ";
 
@@ -189,6 +192,7 @@ pub struct Conversation {
     base: String,
     style: Style,
     instructions: String,
+    nickname: String,
     history: Vec<ChatMessage>,
     pending_reply: String,
 }
@@ -275,6 +279,7 @@ impl Conversation {
             base: instructions,
             style: Style::default(),
             instructions: String::new(),
+            nickname: String::new(),
             history: Vec::new(),
             pending_reply: String::new(),
         };
@@ -298,6 +303,12 @@ impl Conversation {
         self.write_instructions();
     }
 
+    /// Changes what Koi calls the user, from the next reply on.
+    pub fn set_nickname(&mut self, nickname: &str) {
+        self.nickname = nickname.trim().chars().take(NICKNAME_CHARS).collect();
+        self.write_instructions();
+    }
+
     /// Puts the system instructions, with the current style and the wishes of the user,
     /// ahead of the messages.
     fn write_instructions(&mut self) {
@@ -308,6 +319,12 @@ impl Conversation {
                  differs from the style above:\n",
             );
             text.push_str(&self.instructions);
+        }
+        if !self.nickname.is_empty() {
+            text.push_str(&format!(
+                "\n\nThe user wants to be called {}. Use that name whenever you address them.",
+                self.nickname
+            ));
         }
         let message: ChatMessage = ChatMessage::system(text);
         match self.history.first_mut() {

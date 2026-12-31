@@ -190,6 +190,8 @@ export global Preferences {
     in property <bool> starts-with-windows;
     in-out property <string> instructions;
     callback change-instructions(string);
+    in-out property <string> nickname;
+    callback change-nickname(string);
     in-out property <string> spotify-client-id;
     in property <string> spotify-redirect;
     in property <bool> spotify-connected;
@@ -688,6 +690,24 @@ component ReplySettings inherits VerticalLayout {
         selected: Preferences.mode-index;
         chosen(index) => {
             Preferences.choose-mode(index);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("What should I call you?")): VerticalLayout {
+        spacing: 8px;
+
+        Text {
+            text: @tr("What should I call you?");
+            accessible-role: none;
+        }
+
+        Field {
+            label: @tr("What should I call you?");
+            placeholder: @tr("Your name or nickname");
+            text <=> Preferences.nickname;
+            changed text => {
+                Preferences.change-nickname(self.text);
+            }
         }
     }
 
@@ -1367,7 +1387,7 @@ component SettingsPage inherits VerticalLayout {
     spacing: 24px * Theme.density;
 
     property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
-    property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("Your instructions");
+    property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("What should I call you?") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");

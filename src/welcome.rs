@@ -8,7 +8,7 @@ use koi::catch_up;
 use koi::settings::language_at;
 use koi::style::Mode;
 use koi::translation::translate;
-use slint::{ComponentHandle, Timer, TimerMode, Weak};
+use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 
@@ -76,7 +76,12 @@ impl Greeter {
         };
         let language: &str = language_at(window.global::<Preferences>().get_language_index());
         let question: &str = translate(language, "Welcome", "Where did I leave off?");
-        let title: &str = translate(language, "Welcome", "Welcome back");
+        let nickname: SharedString = window.global::<Preferences>().get_nickname();
+        let greeting: &str = translate(language, "Welcome", "Welcome back");
+        let title: String = match nickname.trim() {
+            "" => greeting.to_string(),
+            name => format!("{greeting}, {name}"),
+        };
         let notice: &str = translate(
             language,
             "Welcome",
@@ -99,7 +104,7 @@ impl Greeter {
         );
         self.conversing.reply_to(window, &request, turn);
         lock(&self.conversing.session).mode = previous;
-        if let Err(message) = notify::show(title, notice) {
+        if let Err(message) = notify::show(&title, notice) {
             window.set_error_text(message.into());
         }
     }
