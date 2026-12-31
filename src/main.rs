@@ -34,6 +34,7 @@ mod narrator;
 mod notify;
 mod own_commands;
 mod player_panel;
+mod player_rows;
 mod progress;
 mod rating;
 mod read_aloud;

@@ -26,6 +26,12 @@ pub const TEXT_ROW: u8 = 1;
 /// Last row inside the prompt box, the one below the text.
 pub const LAST_BOX_ROW: u8 = 2;
 
+/// Widgets of the card of the player: the cover, the names and the three buttons.
+pub const PLAYER_WIDGETS: usize = 5;
+
+/// Position of the names among the widgets of the card of the player.
+pub const PLAYER_NAMES: usize = 1;
+
 /// Smallest size of a widget, in percent.
 const MIN_SIZE: u32 = 70;
 
@@ -93,6 +99,17 @@ impl Placement {
         }
     }
 
+    /// A widget of the card of the player, in the first of its rows.
+    fn in_player(zone: u8, order: u8, size: u32) -> Self {
+        Self {
+            size,
+            box_zone: Some(zone),
+            box_order: order,
+            box_row: 0,
+            ..Self::at(1, 1)
+        }
+    }
+
     /// Moves to a cell, keeping it inside the grid.
     pub fn move_to(&mut self, column: u8, row: u8) {
         self.column = column.min(LAST_CELL);
@@ -130,43 +147,6 @@ impl Placement {
     }
 }
 
-/// Lowest center that a piece of the player can take, above the prompt box.
-const PIECE_LOWEST: f32 = 68.0;
-
-/// Height of the center of a piece of the player that was never moved.
-const PIECE_MIDDLE: f32 = 34.0;
-
-/// Where a piece of the player sits in its card and its size in percent. `x` is a fraction
-/// of the width of the card and `y` a height in pixels of an unscaled card.
-#[derive(Serialize, Deserialize, Clone, Copy)]
-pub struct Piece {
-    pub x: f32,
-    pub y: f32,
-    pub size: u32,
-}
-
-impl Piece {
-    /// A piece in the middle of the height of the card.
-    fn at(x: f32, size: u32) -> Self {
-        Self {
-            x,
-            y: PIECE_MIDDLE,
-            size,
-        }
-    }
-
-    /// Moves to a place, keeping its center inside the card.
-    pub fn move_to(&mut self, x: f32, y: f32) {
-        self.x = x.clamp(0.0, 1.0);
-        self.y = y.clamp(0.0, PIECE_LOWEST);
-    }
-
-    /// Enlarges the piece if `direction` is positive and shrinks it if negative.
-    pub fn resize(&mut self, direction: i32) {
-        self.size = resized(self.size, direction);
-    }
-}
-
 /// A size one step larger if `direction` is positive and smaller if negative.
 fn resized(size: u32, direction: i32) -> u32 {
     match direction.signum() {
@@ -194,7 +174,7 @@ pub struct Layout {
     pub context: Placement,
     pub player: Placement,
     pub chat: Placement,
-    pub player_pieces: [Piece; 5],
+    pub player_widgets: [Placement; PLAYER_WIDGETS],
     pub live: Placement,
     pub text_row: u8,
     pub rail: u8,
@@ -218,12 +198,12 @@ impl Default for Layout {
             context: Placement::at(2, 2),
             player: Placement::at(2, 1),
             chat: Placement::at(1, 1),
-            player_pieces: [
-                Piece::at(0.096, DEFAULT_SIZE),
-                Piece::at(0.192, DEFAULT_SIZE),
-                Piece::at(0.671, 85),
-                Piece::at(0.796, DEFAULT_SIZE),
-                Piece::at(0.921, 85),
+            player_widgets: [
+                Placement::in_player(0, 0, DEFAULT_SIZE),
+                Placement::in_player(0, 1, DEFAULT_SIZE),
+                Placement::in_player(2, 0, 90),
+                Placement::in_player(2, 1, DEFAULT_SIZE),
+                Placement::in_player(2, 2, 90),
             ],
             live: Placement::at(1, 2),
             text_row: TEXT_ROW,
@@ -266,9 +246,9 @@ impl Layout {
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
             placement.box_row = placement.box_row.min(LAST_BOX_ROW);
         }
-        for piece in &mut self.player_pieces {
-            piece.move_to(piece.x, piece.y);
-            piece.size = piece.size.clamp(MIN_SIZE, MAX_SIZE);
+        for widget in &mut self.player_widgets {
+            widget.size = widget.size.clamp(MIN_SIZE, MAX_SIZE);
+            widget.box_row = widget.box_row.min(LAST_BOX_ROW);
         }
         self.text_row = self.text_row.min(LAST_BOX_ROW);
         self.rail = self.rail.min(LAST_EDGE);

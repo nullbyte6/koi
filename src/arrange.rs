@@ -6,13 +6,14 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use koi::layout::{LAST_ZONE, Layout, Piece, Placement};
+use koi::layout::{LAST_ZONE, Layout, PLAYER_WIDGETS, Placement};
 use koi::settings::Settings;
 use koi::user_command::UserCommand;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
 use crate::box_rows::{self, Entry, Rows};
-use crate::{AppWindow, BoxItem, BoxText, Desk, PiecePlace, Placed, Widget};
+use crate::player_rows;
+use crate::{AppWindow, BoxItem, BoxText, Desk, Placed, Widget};
 
 /// Index of the middle cell, the one inside the prompt box.
 const INSIDE: usize = 4;
@@ -35,8 +36,9 @@ struct Hold {
 }
 
 /// The stored layout, the settings, which hold where the buttons of the commands are, and
-/// what the rows of the prompt box are drawn from: the measured widths of the widgets, the
-/// widget held over them and the list the window shows, kept so that widgets slide.
+/// what the rows of the prompt box and of the player are drawn from: the measured widths of
+/// the widgets, the widget held over them and the lists the window shows, kept so that
+/// widgets slide.
 #[derive(Clone)]
 struct Arrangement {
     layout: Rc<RefCell<Layout>>,
@@ -44,6 +46,8 @@ struct Arrangement {
     widths: Rc<RefCell<HashMap<Key, f32>>>,
     hold: Rc<RefCell<Option<Hold>>>,
     items: Rc<VecModel<BoxItem>>,
+    player_hold: Rc<RefCell<Option<player_rows::Hold>>>,
+    player_items: Rc<VecModel<BoxItem>>,
     cells: [Rc<VecModel<Placed>>; 9],
     pending: Rc<Timer>,
 }
@@ -58,6 +62,50 @@ impl Arrangement {
             &self.cells,
         );
         self.arrange_box(window);
+        self.arrange_player(window);
+    }
+
+    /// Places the widgets inside the card of the player.
+    fn arrange_player(&self, window: &AppWindow) {
+        let layout: Ref<'_, Layout> = self.layout.borrow();
+        let card_zoom: f32 = zoom(layout.player);
+        let desk: Desk<'_> = window.global::<Desk>();
+        let plan: player_rows::Plan = player_rows::plan(
+            &layout.player_widgets,
+            card_zoom,
+            *self.player_hold.borrow(),
+            desk.get_arranging(),
+        );
+        for (index, &widget) in layout.player_widgets.iter().enumerate() {
+            let mut item: BoxItem = self.player_items.row_data(index).unwrap_or_default();
+            item.placed.zoom = player_rows::zoom(widget, card_zoom);
+            item.width = player_rows::width(index, widget, card_zoom);
+            let spot: Option<usize> = plan.indices.iter().position(|&other| other == index);
+            if let Some(spot) = spot.map(|found: usize| plan.rows.spots[found]) {
+                item.anchor = spot.anchor;
+                item.offset = spot.offset;
+                item.y = spot.y;
+                item.height = spot.height;
+                item.line = spot.line;
+            }
+            if self.player_items.row_data(index).as_ref() != Some(&item) {
+                self.player_items.set_row_data(index, item);
+            }
+        }
+        let rows: Rows = plan.rows;
+        desk.set_player_text(BoxText {
+            left: rows.text.left,
+            right: rows.text.right,
+            y: rows.text.y,
+            height: rows.text.height,
+            line: rows.text.line,
+        });
+        desk.set_player_text_row(plan.names_row.into());
+        desk.set_player_rows_height(rows.height);
+        desk.set_player_lines(rows.lines);
+        desk.set_player_min_width(rows.min_width);
+        desk.set_player_middle_row(rows.edges[0]);
+        desk.set_player_last_row(rows.edges[1]);
     }
 
     /// Places the widgets inside the prompt box, leaving the ones around it as they are.
@@ -225,6 +273,8 @@ pub fn connect(
         widths: Rc::default(),
         hold: Rc::default(),
         items: Rc::default(),
+        player_hold: Rc::default(),
+        player_items: Rc::new(VecModel::from(vec![BoxItem::default(); PLAYER_WIDGETS])),
         cells: Default::default(),
         pending: Rc::default(),
     };
@@ -239,10 +289,13 @@ pub fn connect(
     window
         .global::<Desk>()
         .set_items(ModelRc::from(arrangement.items.clone()));
+    window
+        .global::<Desk>()
+        .set_player_items(ModelRc::from(arrangement.player_items.clone()));
     arrangement.show(window);
     connect_rows(window, &arrangement);
     connect_changes(window, &arrangement);
-    connect_pieces(window, arrangement.clone());
+    connect_player(window, &arrangement);
     connect_commands(window, &arrangement);
     connect_reload(window, &arrangement, path.clone());
 
@@ -391,8 +444,10 @@ fn connect_rows(window: &AppWindow, arrangement: &Arrangement) {
     let refreshed: Arrangement = arrangement.clone();
     window.global::<Desk>().on_refresh(move || {
         refreshed.hold.take();
+        refreshed.player_hold.take();
         if let Some(window) = window_handle.upgrade() {
             refreshed.arrange_box_soon(&window);
+            refreshed.arrange_player(&window);
         }
     });
 
@@ -445,43 +500,65 @@ fn connect_commands(window: &AppWindow, arrangement: &Arrangement) {
     });
 }
 
-/// Moves and resizes the pieces of the player.
-fn connect_pieces(window: &AppWindow, arrangement: Arrangement) {
+/// Moves and resizes the widgets of the player.
+fn connect_player(window: &AppWindow, arrangement: &Arrangement) {
     let window_handle: Weak<AppWindow> = window.as_weak();
-    let moved: Arrangement = arrangement.clone();
+    let hovered: Arrangement = arrangement.clone();
     window
         .global::<Desk>()
-        .on_move_piece(move |index: i32, x: f32, y: f32| {
-            change_piece(&window_handle, &moved, index, |piece: &mut Piece| {
-                piece.move_to(x, y)
-            });
+        .on_hover_piece(move |index: i32, row: i32, x: f32, width: f32| {
+            if let Some(window) = window_handle.upgrade() {
+                hovered
+                    .player_hold
+                    .replace(player_hold(index, row, x, width));
+                hovered.arrange_player(&window);
+            }
         });
 
     let window_handle: Weak<AppWindow> = window.as_weak();
+    let dropped: Arrangement = arrangement.clone();
+    window
+        .global::<Desk>()
+        .on_place_piece(move |index: i32, row: i32, x: f32, width: f32| {
+            let Some(window) = window_handle.upgrade() else {
+                return;
+            };
+            dropped.player_hold.take();
+            if let Some(hold) = player_hold(index, row, x, width) {
+                let mut layout: RefMut<'_, Layout> = dropped.layout.borrow_mut();
+                let card_zoom: f32 = zoom(layout.player);
+                player_rows::drop_widget(&mut layout.player_widgets, card_zoom, hold);
+            }
+            dropped.show(&window);
+        });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let resized: Arrangement = arrangement.clone();
     window
         .global::<Desk>()
         .on_resize_piece(move |index: i32, direction: i32| {
-            change_piece(&window_handle, &arrangement, index, |piece: &mut Piece| {
-                piece.resize(direction)
-            });
+            let Some(window) = window_handle.upgrade() else {
+                return;
+            };
+            let index: usize = usize::try_from(index).unwrap_or(0);
+            if let Some(widget) = resized.layout.borrow_mut().player_widgets.get_mut(index) {
+                widget.resize(direction);
+            }
+            resized.show(&window);
         });
 }
 
-/// Applies a change to one piece of the player and shows the layout.
-fn change_piece(
-    window: &Weak<AppWindow>,
-    arrangement: &Arrangement,
-    index: i32,
-    change: impl FnOnce(&mut Piece),
-) {
-    let Some(window) = window.upgrade() else {
-        return;
-    };
-    let index: usize = usize::try_from(index).unwrap_or(0);
-    if let Some(piece) = arrangement.layout.borrow_mut().player_pieces.get_mut(index) {
-        change(piece);
-    }
-    arrangement.show(&window);
+/// The held widget of the player, if `index` is one of them.
+fn player_hold(index: i32, row: i32, x: f32, width: f32) -> Option<player_rows::Hold> {
+    let index: usize = usize::try_from(index)
+        .ok()
+        .filter(|&index: &usize| index < PLAYER_WIDGETS)?;
+    Some(player_rows::Hold {
+        index,
+        row: u8::try_from(row).unwrap_or(0),
+        x,
+        width,
+    })
 }
 
 /// The placement of a widget, in the layout or, for a button, in its command.
@@ -616,7 +693,7 @@ fn plan(
 
 /// Renumbers the entries of each zone with the odd numbers, which leaves the even ones free
 /// for a widget dropped between two of them.
-fn rank(entries: &mut [Entry]) {
+pub fn rank(entries: &mut [Entry]) {
     let mut sorted: Vec<usize> = (0..entries.len()).collect();
     sorted.sort_by_key(|&index: &usize| {
         let entry: Entry = entries[index];
@@ -680,16 +757,6 @@ fn show(
     });
     desk.set_live_column(layout.live.column.into());
     desk.set_live_row(layout.live.row.into());
-    let pieces: Vec<PiecePlace> = layout
-        .player_pieces
-        .iter()
-        .map(|piece: &Piece| PiecePlace {
-            x: piece.x,
-            y: piece.y,
-            zoom: piece.size as f32 / 100.0,
-        })
-        .collect();
-    desk.set_player_pieces(ModelRc::new(VecModel::from(pieces)));
     for (model, placed) in shown.iter().zip(cells) {
         if !model.iter().eq(placed.iter().cloned()) {
             model.set_vec(placed);

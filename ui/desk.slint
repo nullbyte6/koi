@@ -56,6 +56,7 @@ export struct BoxItem {
     height: float,
     line: int,
     follows: bool,
+    width: float,
 }
 
 /// Where the text goes in the rows of the prompt box: between the widths taken at its left
@@ -79,14 +80,6 @@ export struct WidgetState {
     branch: string,
     context-used: float,
     context-low: bool,
-}
-
-/// Where a piece of the player sits in its card and how large it is: `x` is a fraction of
-/// the width, `y` a height in pixels of an unscaled card.
-export struct PiecePlace {
-    x: float,
-    y: float,
-    zoom: float,
 }
 
 /// Placement of the widgets and the drag in progress.
@@ -118,7 +111,15 @@ export global Desk {
     in-out property <float> held-width;
     in property <[[Placed]]> cells;
     in property <Placed> player;
-    in property <[PiecePlace]> player-pieces;
+    in property <[BoxItem]> player-items;
+    in property <BoxText> player-text;
+    in property <int> player-text-row;
+    in property <float> player-rows-height;
+    in property <int> player-lines: 1;
+    in property <float> player-min-width;
+    in property <float> player-middle-row;
+    in property <float> player-last-row;
+    in-out property <int> player-held: -1;
     in property <Placed> live;
     in property <int> live-column: 1;
     in property <int> live-row: 2;
@@ -133,7 +134,8 @@ export global Desk {
     callback refresh();
     callback toggle(Widget);
     callback resize(Widget, int);
-    callback move-piece(int, float, float);
+    callback hover-piece(int, int, float, float);
+    callback place-piece(int, int, float, float);
     callback resize-piece(int, int);
     callback keep();
     callback run-command(int);
@@ -151,6 +153,7 @@ export global Desk {
         if (self.arranging) {
             self.arranging = false;
             self.dragging = false;
+            self.player-held = -1;
             self.keep();
             self.refresh();
         }
@@ -585,7 +588,7 @@ export component WidgetGroup inherits HorizontalLayout {
 }
 
 /// Dashed line, horizontal unless said otherwise.
-component DashedLine inherits Rectangle {
+export component DashedLine inherits Rectangle {
     in property <bool> vertical;
 
     for index in floor((root.vertical ? root.height : root.width) / 12px): Rectangle {

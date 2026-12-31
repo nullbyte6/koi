@@ -414,7 +414,7 @@ export component AppWindow inherits Window {
     property <bool> player-shown: Playback.track.title != ""
         && (Desk.player.enabled || Desk.arranging);
     property <float> player-rise: root.player-shown ? 1 : 0;
-    property <length> player-room: 68px * Desk.player.zoom * root.player-rise;
+    property <length> player-room: card.shown-height * root.player-rise;
 
     animate player-rise {
         duration: 350ms;
@@ -804,7 +804,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 x: composer.x + prompt-box.x + (prompt-box.width - self.width) / 2;
                 y: composer.y + prompt-box.y - card.shown-height;
-                width: prompt-box.width * 0.8;
+                width: max(prompt-box.width * 0.8, card.content-min-width);
                 height: card.height;
                 clip: true;
                 visible: root.player-rise > 0 && root.composer-shown;

@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the player to arrange its cover, names and buttons like the prompt box does, in rows of
+  three zones: while `Alt` is held they dance, slide to make room for the dragged one, and the
+  card grows or shrinks with its rows. Places chosen before in the player go back to the default.
 - Fix the label of the switch that offers to commit, which also showed the one of Fish memory.
 - Add settings to free video memory: how long an unused model stays loaded, and unloading
   the models when a game or another application fills the screen.

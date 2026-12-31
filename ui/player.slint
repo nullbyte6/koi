@@ -1,8 +1,9 @@
 //! Player of the song that Spotify is playing: a card that comes up from behind the prompt
-//! box, whose cover, names and buttons can be moved and resized while arranging.
+//! box, whose cover, names and buttons can be moved among its rows and resized while
+//! arranging.
 
 import { Icon, IconButton, Gesture } from "icons.slint";
-import { Desk, Widget } from "desk.slint";
+import { DashedLine, Desk, Widget } from "desk.slint";
 import { Theme } from "theme.slint";
 
 /// The track of the player. Without a title nothing is playing.
@@ -77,40 +78,85 @@ component SkipButton inherits IconButton {
     }
 }
 
-/// One piece of the card, placed by the layout. While arranging it is dragged, and resized
-/// with the wheel. `from-left` places its left edge instead of its center.
-component Piece inherits Rectangle {
+/// One widget of the card, which slides to its place in the rows. While arranging it
+/// dances, is dragged, and is resized with the wheel. With `stretches` it takes the width
+/// between `offset` and `trim`.
+component Slot inherits Rectangle {
     in property <int> index;
-    in property <length> card-width;
-    in property <float> card-zoom;
-    in property <bool> from-left;
+    in property <length> span;
+    in property <length> gap;
+    in property <length> origin-x;
+    in property <length> origin-y;
+    in property <bool> stretches;
+    in property <float> target-anchor: Desk.player-items[root.index].anchor;
+    in property <length> target-offset: Desk.player-items[root.index].offset * 1px;
+    in property <length> target-trim;
+    in property <length> target-top: Desk.player-items[root.index].y * 1px
+        + Desk.player-items[root.index].line * root.gap;
+    in property <float> sway: 1.6;
 
-    property <length> moved-x;
-    property <length> moved-y;
-    property <length> anchor-x: Desk.player-pieces[root.index].x * root.card-width
-        + root.moved-x;
-    property <length> center-y: Desk.player-pieces[root.index].y * 1px * root.card-zoom
-        + root.moved-y;
+    out property <float> zoom: Desk.player-items[root.index].placed.zoom;
+    property <bool> held: Desk.player-held == root.index;
+    property <float> grip: root.held ? 1 : 0;
+    property <float> anchor: root.target-anchor;
+    property <length> offset: root.target-offset;
+    property <length> trim: root.target-trim;
+    property <length> top: root.target-top;
+    property <length> home-x: root.anchor * root.span + root.offset;
 
-    x: root.anchor-x - (root.from-left ? 0px : self.width / 2);
-    y: root.center-y - self.height / 2;
+    callback dragged();
+    callback dropped();
 
-    @children
+    x: root.home-x
+        + (clamp(Desk.pointer-x - root.origin-x - self.width / 2, 0px, root.span - self.width)
+            - root.home-x) * root.grip;
+    y: root.top
+        + (Desk.pointer-y - root.origin-y - self.height / 2 - root.top) * root.grip;
+    width: root.stretches ? max(80px, root.span - root.offset - root.trim)
+        : Desk.player-items[root.index].width * 1px;
+    height: Desk.player-items[root.index].height * 1px;
+
+    animate grip {
+        duration: root.held ? 0ms : 320ms;
+        easing: ease-out;
+    }
+
+    animate anchor, offset, trim, top {
+        duration: 320ms;
+        easing: cubic-bezier(0.3, 1.15, 0.4, 1);
+    }
+
+    animate zoom {
+        duration: 200ms;
+        easing: ease-out;
+    }
+
+    Rectangle {
+        transform-rotation: Desk.arranging
+            ? sin(animation-tick() / 560ms * 360deg) * root.sway * 1deg : 0deg;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+
+        @children
+    }
 
     if Desk.arranging: TouchArea {
         mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
         moved => {
-            root.moved-x += self.mouse-x - self.pressed-x;
-            root.moved-y += self.mouse-y - self.pressed-y;
+            Desk.pointer-x = self.absolute-position.x + self.mouse-x;
+            Desk.pointer-y = self.absolute-position.y + self.mouse-y;
+            if (root.held || abs(self.mouse-x - self.pressed-x) > 4px
+                    || abs(self.mouse-y - self.pressed-y) > 4px) {
+                Desk.player-held = root.index;
+                root.dragged();
+            }
         }
         pointer-event(event) => {
-            if (event.kind == PointerEventKind.up) {
-                Desk.move-piece(root.index, root.anchor-x / root.card-width,
-                    root.center-y / (1px * root.card-zoom));
-            }
-            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
-                root.moved-x = 0px;
-                root.moved-y = 0px;
+            if (event.kind == PointerEventKind.up && root.held) {
+                Desk.player-held = -1;
+                root.dropped();
+            } else if (event.kind == PointerEventKind.cancel) {
+                Desk.player-held = -1;
+                Desk.refresh();
             }
         }
         scroll-event(event) => {
@@ -119,33 +165,47 @@ component Piece inherits Rectangle {
             }
             accept
         }
-
-        Rectangle {
-            border-width: 1px;
-            border-color: Theme.accent;
-            border-radius: 8px * Theme.roundness;
-        }
     }
 }
 
-/// The card with the cover, the names, the progress and the buttons. Its lowest part,
-/// below `shown-height`, is meant to stay behind the prompt box.
+/// The card with the cover, the names, the progress and the buttons, in three rows of
+/// three zones that grow and shrink with what they hold. What is below `shown-height` is
+/// meant to stay behind the prompt box.
 export component PlayerCard inherits Rectangle {
     property <float> zoom: Desk.player.zoom;
-    property <float> cover-zoom: root.zoom * Desk.player-pieces[0].zoom;
-    property <float> info-zoom: root.zoom * Desk.player-pieces[1].zoom;
-    property <length> info-left: Desk.player-pieces[1].x * root.width;
-    property <length> info-room: Desk.player-pieces[2].x * root.width - root.info-left
-        - 29px * root.zoom;
+    property <length> gap: 8px * root.zoom * Theme.density;
+    property <length> drag-x: Desk.pointer-x - area.absolute-position.x;
+    property <length> drag-y: Desk.pointer-y - root.absolute-position.y;
+    property <length> above-edge: root.gap + Desk.player-middle-row * 1px + root.gap / 2;
+    property <length> below-edge: root.gap + Desk.player-last-row * 1px + 1.5 * root.gap;
+    property <int> target-row: root.drag-y < root.above-edge ? 0
+        : root.drag-y > root.below-edge ? 2 : 1;
 
-    out property <length> shown-height: 68px * root.zoom;
+    out property <length> shown-height: Desk.player-rows-height * 1px
+        + (Desk.player-lines + 1) * root.gap;
+    out property <length> content-min-width: Desk.player-min-width * 1px + 4 * root.gap;
 
-    height: 84px * root.zoom;
+    height: root.shown-height + 16px * root.zoom;
     background: Theme.surface;
     border-radius: 14px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.border;
     opacity: Desk.player.enabled ? 1 : 0.35;
+
+    animate shown-height {
+        duration: 320ms;
+        easing: cubic-bezier(0.3, 0.9, 0.3, 1);
+    }
+
+    /// Makes room for the held widget where the pointer has it.
+    function hover() {
+        Desk.hover-piece(Desk.player-held, root.target-row, root.drag-x / 1px, area.width / 1px);
+    }
+
+    /// Leaves the widget at `index` where the pointer has it.
+    function place(index: int) {
+        Desk.place-piece(index, root.target-row, root.drag-x / 1px, area.width / 1px);
+    }
 
     TouchArea {
         clicked => {
@@ -164,129 +224,212 @@ export component PlayerCard inherits Rectangle {
         }
     }
 
-    Piece {
-        index: 0;
-        card-width: root.width;
-        card-zoom: root.zoom;
-        width: 52px * root.cover-zoom;
-        height: self.width;
+    if Desk.arranging && Desk.player-held >= 0: Rectangle {
+        property <int> zones: Desk.player-held == 1 ? 1
+            : root.target-row == Desk.player-text-row ? 2 : 3;
+        property <int> target-zone: max(0, min(self.zones - 1,
+            floor(root.drag-x / (area.width / self.zones))));
+        property <length> row-top: root.target-row == 0 ? 0px
+            : root.target-row == 1 ? root.above-edge : root.below-edge;
+        property <length> row-bottom: root.target-row == 0 ? root.above-edge
+            : root.target-row == 1 ? root.below-edge : root.shown-height;
 
-        Rectangle {
-            border-radius: 8px * Theme.roundness;
-            clip: true;
-            background: Theme.background;
+        x: self.target-zone * root.width / self.zones;
+        y: self.row-top;
+        width: root.width / self.zones;
+        height: self.row-bottom - self.row-top;
+        background: Theme.accent.with-alpha(0.12);
 
-            if Playback.track.cover.width == 0: Icon {
-                width: 22px * root.cover-zoom;
-                height: self.width;
-                commands: "M 9 18 L 9 5 L 19 3 L 19 16 M 9 18 C 9 22 3 22 3 18 C 3 15 9 15 9 18 M 19 16 C 19 20 13 20 13 16 C 13 13 19 13 19 16";
-                color: Theme.gray;
-                stroke-width: 1.5px;
-            }
-
-            Image {
-                width: parent.width;
-                height: parent.height;
-                source: Playback.track.cover;
-                image-fit: cover;
-            }
+        animate x, y, width, height {
+            duration: 200ms;
+            easing: ease-out;
         }
     }
 
-    Piece {
-        index: 1;
-        card-width: root.width;
-        card-zoom: root.zoom;
-        from-left: true;
-        width: max(80px, min(root.width - root.info-left - 8px,
-            root.info-room > 0px ? root.info-room : 170px));
-        height: 48px * root.info-zoom;
+    if Desk.arranging: Rectangle {
+        for index in 2: DashedLine {
+            x: (index + 1) * root.width / 3;
+            y: 0px;
+            width: 1px;
+            height: root.shown-height;
+            vertical: true;
+        }
 
-        VerticalLayout {
-            alignment: center;
+        for edge in [root.above-edge, root.below-edge]: DashedLine {
+            x: 0px;
+            y: edge;
+            width: root.width;
+            height: 1px;
+        }
+    }
 
-            Text {
-                text: Playback.track.title;
-                font-size: 13px * root.info-zoom * Theme.text-scale;
-                font-weight: 600;
-                overflow: elide;
+    area := Rectangle {
+        x: root.gap;
+        y: root.gap;
+        width: root.width - 2 * root.gap;
+        height: root.shown-height - 2 * root.gap;
+
+        names := Slot {
+            index: 1;
+            span: area.width;
+            gap: root.gap;
+            origin-x: area.absolute-position.x;
+            origin-y: area.absolute-position.y;
+            stretches: true;
+            sway: 0.4;
+            target-anchor: 0;
+            target-offset: Desk.player-text.left > 0 ? Desk.player-text.left * 1px + root.gap : 0px;
+            target-trim: Desk.player-text.right > 0 ? Desk.player-text.right * 1px + root.gap : 0px;
+            target-top: Desk.player-text.y * 1px + Desk.player-text.line * root.gap;
+            height: Desk.player-text.height * 1px;
+            dragged => {
+                root.hover();
+            }
+            dropped => {
+                root.place(self.index);
             }
 
-            Text {
-                text: Playback.track.artist == "" ? Playback.track.source
-                    : Playback.track.artist + " · " + Playback.track.source;
-                color: Theme.gray;
-                font-size: 12px * root.info-zoom * Theme.text-scale;
-                overflow: elide;
+            VerticalLayout {
+                alignment: center;
+
+                Text {
+                    text: Playback.track.title;
+                    font-size: 13px * names.zoom * Theme.text-scale;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: Playback.track.artist == "" ? Playback.track.source
+                        : Playback.track.artist + " · " + Playback.track.source;
+                    color: Theme.gray;
+                    font-size: 12px * names.zoom * Theme.text-scale;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    height: 12px * names.zoom;
+                    visible: Playback.track.length != "";
+                    accessible-role: slider;
+                    accessible-label: @tr("Position in the track");
+                    accessible-value: Playback.track.position;
+
+                    Rectangle {
+                        height: 4px * names.zoom;
+                        border-radius: self.height / 2;
+                        background: Theme.foreground.with-alpha(0.12);
+
+                        Rectangle {
+                            x: 0px;
+                            width: parent.width * clamp(Playback.track.progress, 0, 1);
+                            border-radius: parent.border-radius;
+                            background: Theme.accent;
+                        }
+                    }
+
+                    TouchArea {
+                        enabled: Playback.track.can-seek;
+                        mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
+                        clicked => {
+                            Playback.seek(self.mouse-x / self.width);
+                        }
+                    }
+                }
+            }
+        }
+
+        artwork := Slot {
+            index: 0;
+            span: area.width;
+            gap: root.gap;
+            origin-x: area.absolute-position.x;
+            origin-y: area.absolute-position.y;
+            dragged => {
+                root.hover();
+            }
+            dropped => {
+                root.place(self.index);
             }
 
             Rectangle {
-                height: 12px * root.info-zoom;
-                visible: Playback.track.length != "";
-                accessible-role: slider;
-                accessible-label: @tr("Position in the track");
-                accessible-value: Playback.track.position;
+                width: 52px * artwork.zoom;
+                height: self.width;
+                border-radius: 8px * Theme.roundness;
+                clip: true;
+                background: Theme.background;
 
-                Rectangle {
-                    height: 4px * root.info-zoom;
-                    border-radius: self.height / 2;
-                    background: Theme.foreground.with-alpha(0.12);
-
-                    Rectangle {
-                        x: 0px;
-                        width: parent.width * clamp(Playback.track.progress, 0, 1);
-                        border-radius: parent.border-radius;
-                        background: Theme.accent;
-                    }
+                if Playback.track.cover.width == 0: Icon {
+                    width: 22px * artwork.zoom;
+                    height: self.width;
+                    commands: "M 9 18 L 9 5 L 19 3 L 19 16 M 9 18 C 9 22 3 22 3 18 C 3 15 9 15 9 18 M 19 16 C 19 20 13 20 13 16 C 13 13 19 13 19 16";
+                    color: Theme.gray;
+                    stroke-width: 1.5px;
                 }
 
-                TouchArea {
-                    enabled: Playback.track.can-seek;
-                    mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
-                    clicked => {
-                        Playback.seek(self.mouse-x / self.width);
-                    }
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: Playback.track.cover;
+                    image-fit: cover;
                 }
             }
         }
-    }
 
-    Piece {
-        index: 2;
-        card-width: root.width;
-        card-zoom: root.zoom;
-        width: previous.width;
-        height: previous.height;
+        previous := Slot {
+            index: 2;
+            span: area.width;
+            gap: root.gap;
+            origin-x: area.absolute-position.x;
+            origin-y: area.absolute-position.y;
+            dragged => {
+                root.hover();
+            }
+            dropped => {
+                root.place(self.index);
+            }
 
-        previous := SkipButton {
-            zoom: root.zoom * Desk.player-pieces[2].zoom * 30 / 34;
-            usable: Playback.track.can-previous;
+            SkipButton {
+                zoom: previous.zoom * 30 / 34;
+                usable: Playback.track.can-previous;
+            }
         }
-    }
 
-    Piece {
-        index: 3;
-        card-width: root.width;
-        card-zoom: root.zoom;
-        width: play.width;
-        height: play.height;
+        play := Slot {
+            index: 3;
+            span: area.width;
+            gap: root.gap;
+            origin-x: area.absolute-position.x;
+            origin-y: area.absolute-position.y;
+            dragged => {
+                root.hover();
+            }
+            dropped => {
+                root.place(self.index);
+            }
 
-        play := PlayButton {
-            zoom: root.zoom * Desk.player-pieces[3].zoom * 38 / 34;
+            PlayButton {
+                zoom: play.zoom * 38 / 34;
+            }
         }
-    }
 
-    Piece {
-        index: 4;
-        card-width: root.width;
-        card-zoom: root.zoom;
-        width: next.width;
-        height: next.height;
+        next := Slot {
+            index: 4;
+            span: area.width;
+            gap: root.gap;
+            origin-x: area.absolute-position.x;
+            origin-y: area.absolute-position.y;
+            dragged => {
+                root.hover();
+            }
+            dropped => {
+                root.place(self.index);
+            }
 
-        next := SkipButton {
-            zoom: root.zoom * Desk.player-pieces[4].zoom * 30 / 34;
-            forward: true;
-            usable: Playback.track.can-next;
+            SkipButton {
+                zoom: next.zoom * 30 / 34;
+                forward: true;
+                usable: Playback.track.can-next;
+            }
         }
     }
 }
