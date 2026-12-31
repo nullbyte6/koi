@@ -30,6 +30,7 @@ pub mod models;
 pub mod music;
 pub mod permissions;
 pub mod player;
+pub mod profile;
 pub mod question;
 pub mod recall;
 pub mod routine;

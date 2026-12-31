@@ -298,21 +298,25 @@ impl Settings {
         let stored: Option<Self> = fs::read_to_string(path)
             .ok()
             .and_then(|text: String| serde_json::from_str(&text).ok());
-        let settings: Self = stored.unwrap_or_default();
+        stored.unwrap_or_default().kept_valid()
+    }
+
+    /// The same preferences with every number within bounds.
+    pub fn kept_valid(self) -> Self {
         Self {
-            zoom: settings.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
-            volume: VOLUME.snap(settings.volume),
-            gain: GAIN.snap(settings.gain),
-            text_size: TEXT_SIZE.snap(settings.text_size),
-            code_size: CODE_SIZE.snap(settings.code_size),
-            fact_size: FACT_SIZE.snap(settings.fact_size),
-            roundness: ROUNDNESS.snap(settings.roundness),
-            density: DENSITY.snap(settings.density),
-            box_width: WIDTH.snap(settings.box_width),
-            chat_width: WIDTH.snap(settings.chat_width),
-            koi: settings.koi.snapped(),
-            context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
-            ..settings
+            zoom: self.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            volume: VOLUME.snap(self.volume),
+            gain: GAIN.snap(self.gain),
+            text_size: TEXT_SIZE.snap(self.text_size),
+            code_size: CODE_SIZE.snap(self.code_size),
+            fact_size: FACT_SIZE.snap(self.fact_size),
+            roundness: ROUNDNESS.snap(self.roundness),
+            density: DENSITY.snap(self.density),
+            box_width: WIDTH.snap(self.box_width),
+            chat_width: WIDTH.snap(self.chat_width),
+            koi: self.koi.snapped(),
+            context_tokens: self.context_tokens.max(MIN_CONTEXT_TOKENS),
+            ..self
         }
     }
 
