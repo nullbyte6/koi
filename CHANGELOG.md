@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix the live mode and dictation taking minutes to answer: Whisper was being compiled without
+  optimizations.
 - Update the replies to appear once they are complete, growing into place, instead of being
   written on screen as they arrive.
 - Fix a reply showing up and vanishing at once when Koi dropped it to ask for it again.
