@@ -8,9 +8,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
 use tokio::runtime::Handle;
 
 use crate::{AboutKoi, AppWindow, Fact};
-
-/// Model that speaks the replies.
-const VOICE_MODEL: &str = "Fun-CosyVoice3-0.5B";
+use koi::voice_setup;
 
 /// Version of Koi as `vyy.MM`, the year and month of the release.
 fn version() -> String {
@@ -78,7 +76,7 @@ pub fn connect(
         fact(AGENT_FACT, &models.agent),
         fact(CONTEXT_FACT, &format!("{context_tokens} tokens")),
         fact("Speech to text", &format!("Whisper ({whisper})")),
-        fact("Voice model", VOICE_MODEL),
+        fact("Voice model", voice_setup::engine().model_name()),
         fact("Data folder", &data.display().to_string()),
         fact("Working folder", &workspace.display().to_string()),
     ];

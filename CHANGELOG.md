@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add speaking on any computer: CosyVoice also runs on NVIDIA RTX cards, and Kokoro speaks on
+  the processor of the others, which download about 350 MB instead of the CosyVoice model.
 - Fix `koi.exe` being built for the processor of the machine that compiled it, which closed it
   on processors without AVX-512. Whisper is now built for AVX2.
 - Add the logo for a moment when Koi opens, fading into the application.

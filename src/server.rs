@@ -104,6 +104,15 @@ pub async fn install(installer: &Path, folder: &Path, models: &Path) -> Result<(
     }
 }
 
+/// `PATH` of this process followed by the one of the user, which also holds what was
+/// installed while Koi runs.
+pub fn search_path() -> std::ffi::OsString {
+    let mut path: std::ffi::OsString = std::env::var_os("PATH").unwrap_or_default();
+    path.push(";");
+    path.push(user_variable("Path").unwrap_or_default());
+    path
+}
+
 /// Path of the installed executable: in its usual place or in a folder of `PATH`, also
 /// the one of the user, which an installation made while Koi runs has already changed.
 fn executable() -> PathBuf {

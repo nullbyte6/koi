@@ -22,7 +22,8 @@ run it on Windows 11. That is all: on its first start it installs Ollama, the mo
 choose and the voice, in the folders you pick. It takes many gigabytes, and an interrupted
 download continues on the next start.
 
-Speaking aloud currently needs an AMD RX 9070 XT. Everything else, dictation included, does not.
+Koi speaks aloud with CosyVoice on an NVIDIA RTX card or an AMD RX 9070 XT, and with the much
+smaller Kokoro, on the processor, on any other computer.
 
 ## What it does
 

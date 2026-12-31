@@ -8,6 +8,7 @@ use tokio::fs::{self, File, OpenOptions};
 use tokio::io::AsyncWriteExt;
 
 use crate::voice_server;
+use crate::voice_setup::{self, Engine};
 
 /// Longest wait for the server to answer or to send the next part of a file.
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
@@ -21,6 +22,16 @@ const WHISPER_SOURCE: &str =
 
 /// Revision of the CosyVoice repository that the speaking model is taken from.
 const SPEECH_SOURCE: &str = "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18";
+
+/// Release that the Kokoro model is taken from.
+const KOKORO_SOURCE: &str =
+    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0";
+
+/// Files of the Kokoro model, with their sizes in bytes.
+const KOKORO_FILES: [(&str, u64); 2] = [
+    ("kokoro-v1.0.onnx", 325_532_387),
+    ("voices-v1.0.bin", 28_214_398),
+];
 
 /// File of the Whisper model, inside the models folder.
 const WHISPER_FILE: &str = "ggml-small.bin";
@@ -95,8 +106,8 @@ pub struct Progress<'a> {
     pub total: u64,
 }
 
-/// The model files that are not in the data folder. The speaking model is left out when
-/// the user keeps it somewhere else.
+/// The model files that are not in the data folder, with the speaking model of the engine
+/// of this computer. CosyVoice is left out when the user keeps it somewhere else.
 pub fn missing(data: &Path) -> Vec<ModelFile> {
     let models: PathBuf = data.join("models");
     let whisper: ModelFile = ModelFile {
@@ -105,20 +116,27 @@ pub fn missing(data: &Path) -> Vec<ModelFile> {
         size: WHISPER_SIZE,
     };
     let mut files: Vec<ModelFile> = vec![whisper];
-    if std::env::var_os(voice_server::MODEL_VARIABLE).is_none() {
+    if voice_setup::engine() == Engine::Kokoro {
+        let folder: PathBuf = models.join(voice_server::KOKORO_FOLDER);
+        files.extend(speech_files(KOKORO_SOURCE, &folder, &KOKORO_FILES));
+    } else if std::env::var_os(voice_server::MODEL_VARIABLE).is_none() {
         let folder: PathBuf = models.join(voice_server::MODEL_FOLDER);
-        files.extend(
-            SPEECH_FILES
-                .iter()
-                .map(|(name, size): &(&str, u64)| ModelFile {
-                    url: format!("{SPEECH_SOURCE}/{name}"),
-                    path: folder.join(name),
-                    size: *size,
-                }),
-        );
+        files.extend(speech_files(SPEECH_SOURCE, &folder, &SPEECH_FILES));
     }
     files.retain(|file: &ModelFile| !file.path.is_file());
     files
+}
+
+/// The files of a speaking model, downloaded from `source` into `folder`.
+fn speech_files(source: &str, folder: &Path, files: &[(&str, u64)]) -> Vec<ModelFile> {
+    files
+        .iter()
+        .map(|(name, size): &(&str, u64)| ModelFile {
+            url: format!("{source}/{name}"),
+            path: folder.join(name),
+            size: *size,
+        })
+        .collect()
 }
 
 /// Downloads `files` one after another, continuing those left half done, and reports

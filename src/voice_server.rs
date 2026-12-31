@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+use crate::server;
 use crate::speech::PORT;
+use crate::voice_setup::{self, Engine};
 
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -20,6 +22,9 @@ pub const MODEL_VARIABLE: &str = "KOI_VOICE_MODEL";
 
 /// Folder of the speech model inside the models folder.
 pub const MODEL_FOLDER: &str = "Fun-CosyVoice3-0.5B";
+
+/// Folder of the Kokoro model inside the models folder.
+pub const KOKORO_FOLDER: &str = "Kokoro";
 
 /// Launches the server unless it is already running. It loads in the background and
 /// stays up after Koi closes, so that the next start can speak at once.
@@ -45,7 +50,11 @@ pub fn start(data: &Path) -> Result<(), String> {
         .stdout(log)
         .stderr(errors)
         .creation_flags(CREATE_NO_WINDOW);
-    if std::env::var_os(MODEL_VARIABLE).is_none() {
+    command.env("PATH", server::search_path());
+    if voice_setup::engine() == Engine::Kokoro && voice_setup::ready(data) {
+        command.env("KOI_VOICE_ENGINE", "kokoro");
+        command.env(MODEL_VARIABLE, data.join("models").join(KOKORO_FOLDER));
+    } else if std::env::var_os(MODEL_VARIABLE).is_none() {
         command.env(MODEL_VARIABLE, data.join("models").join(MODEL_FOLDER));
     }
     command.spawn().map(drop).map_err(describe)

@@ -386,15 +386,14 @@ async fn install_ollama(handle: &Weak<AppWindow>, folders: &Chosen) -> Result<()
     Ok(())
 }
 
-/// Downloads the models of the voice that are not there yet and installs its environment
-/// where the graphics card can run it.
+/// Downloads the models of the voice that are not there yet and installs its environment.
 async fn install_voice(handle: &Weak<AppWindow>, data: &Path, folder: &Path) -> Result<(), String> {
     let files: Vec<ModelFile> = model_download::missing(data);
     if !files.is_empty() {
         show_stage(handle, SetupStage::Voice);
         download(handle, &files).await?;
     }
-    if voice_setup::ready(data) || !voice_setup::supported().await {
+    if voice_setup::ready(data) {
         return Ok(());
     }
     show_stage(handle, SetupStage::Environment);

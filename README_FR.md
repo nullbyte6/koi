@@ -26,8 +26,8 @@ Windows 11. C'est tout : au premier démarrage, il installe Ollama, les modèles
 choisissez et la voix, dans les dossiers de votre choix. Cela occupe de nombreux gigaoctets, et un
 téléchargement interrompu reprend au démarrage suivant.
 
-Pour que Koi parle à voix haute, il faut pour l'instant une AMD RX 9070 XT. Tout le reste, dictée
-comprise, fonctionne sans elle.
+Koi parle à voix haute avec CosyVoice sur une carte NVIDIA RTX ou une AMD RX 9070 XT, et avec
+Kokoro, bien plus petit et sur le processeur, sur tout autre ordinateur.
 
 ## Ce qu'il fait
 
