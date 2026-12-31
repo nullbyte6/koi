@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Add `F11` to switch the window to full screen and back.
 - Add **Allow isolated** to the approval of a command, which runs it in the sandbox of Pangolin:
   without network and with access to the working folder only.
 - Add speaking on any computer: CosyVoice also runs on NVIDIA RTX cards, and Kokoro speaks on
