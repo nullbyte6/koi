@@ -1,5 +1,6 @@
 //! Screen of the first start, which installs what is missing: Ollama, the models that
-//! answer and the models of the voice. Each step is left out when it is already done.
+//! answer and what the voice needs. It asks where to put the large parts, and each step is
+//! left out when it is already done.
 
 use std::cell::RefCell;
 use std::future::Future;
@@ -12,7 +13,9 @@ use koi::agent::Agent;
 use koi::model_download::{self, ModelFile, Progress};
 use koi::models::{self, Models};
 use koi::settings::Settings;
-use koi::{server, voice_server};
+use koi::{server, voice_server, voice_setup};
+use rfd::{AsyncFileDialog, FileHandle};
+use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
@@ -36,6 +39,13 @@ pub struct Context {
     pub settings_path: PathBuf,
 }
 
+/// Folders that the user chose for what is about to be installed.
+struct Chosen {
+    ollama: PathBuf,
+    models: PathBuf,
+    voice: PathBuf,
+}
+
 /// The setup and the step that is running in the background.
 struct Flow {
     context: Context,
@@ -54,7 +64,7 @@ enum Outcome {
 pub fn connect(window: &AppWindow, context: Context) {
     let has_ollama: bool = server::available();
     let first_start: bool = !has_ollama || !context.settings_path.is_file();
-    let incomplete: bool = first_start || !model_download::missing(&context.data).is_empty();
+    let incomplete: bool = !model_download::missing(&context.data).is_empty();
     let flow: Rc<Flow> = Rc::new(Flow {
         context,
         task: RefCell::new(None),
@@ -66,7 +76,7 @@ pub fn connect(window: &AppWindow, context: Context) {
         setup.set_active(true);
     } else {
         setup.set_active(incomplete);
-        prepare(window, &flow);
+        start(window, &flow);
     }
 }
 
@@ -77,7 +87,22 @@ fn connect_callbacks(window: &AppWindow, flow: &Rc<Flow>) {
     let shared: Rc<Flow> = flow.clone();
     setup.on_begin(move || {
         if let Some(window) = handle.upgrade() {
+            start(&window, &shared);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Flow> = flow.clone();
+    setup.on_confirm_folders(move || {
+        if let Some(window) = handle.upgrade() {
             prepare(&window, &shared);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    setup.on_choose_folder(move |which: i32| {
+        if let Some(window) = handle.upgrade() {
+            choose_folder(&window, which);
         }
     });
 
@@ -138,6 +163,60 @@ fn play_warning_sound() {
     let _ = unsafe { MessageBeep(MB_ICONWARNING) };
 }
 
+/// Asks for folders if something large is about to be installed and has no place yet, and
+/// otherwise goes on with the installation.
+fn start(window: &AppWindow, flow: &Rc<Flow>) {
+    let data: &Path = &flow.context.data;
+    let ask_ollama: bool = !server::available();
+    let ask_voice: bool = !model_download::missing(data).is_empty()
+        && ["models", "venv"]
+            .iter()
+            .any(|name: &&str| !data.join(name).exists());
+    let setup: Setup<'_> = window.global::<Setup>();
+    setup.set_ask_ollama(ask_ollama);
+    setup.set_ask_voice(ask_voice);
+    if ask_ollama || ask_voice {
+        setup.set_stage(SetupStage::Folders);
+        setup.set_active(true);
+    } else {
+        prepare(window, flow);
+    }
+}
+
+/// Opens the dialog that chooses one of the folders: Ollama, its models or the voice.
+/// Koi takes a folder of its own inside the chosen one.
+fn choose_folder(window: &AppWindow, which: i32) {
+    let dialog =
+        window
+            .window()
+            .with_winit_window(|parent: &slint::winit_030::winit::window::Window| {
+                Box::pin(AsyncFileDialog::new().set_parent(parent).pick_folder())
+                    as std::pin::Pin<Box<dyn Future<Output = Option<FileHandle>>>>
+            });
+    let Some(dialog) = dialog else {
+        return;
+    };
+    let handle: Weak<AppWindow> = window.as_weak();
+    let spawned: Result<slint::JoinHandle<()>, slint::EventLoopError> =
+        slint::spawn_local(async move {
+            let (Some(picked), Some(window)) = (dialog.await, handle.upgrade()) else {
+                return;
+            };
+            let setup: Setup<'_> = window.global::<Setup>();
+            let inside = |name: &str| -> SharedString {
+                picked.path().join(name).display().to_string().into()
+            };
+            match which {
+                0 => setup.set_ollama_folder(inside("Ollama")),
+                1 => setup.set_models_folder(inside("Ollama models")),
+                _ => setup.set_voice_folder(inside("Koi voice")),
+            }
+        });
+    if let Err(error) = spawned {
+        window.set_error_text(format!("Could not open the folder dialog: {error}").into());
+    }
+}
+
 /// Installs Ollama if it is missing, asks for the models if those in use are missing and
 /// otherwise downloads the voice.
 fn prepare(window: &AppWindow, flow: &Rc<Flow>) {
@@ -145,17 +224,26 @@ fn prepare(window: &AppWindow, flow: &Rc<Flow>) {
     let data: PathBuf = flow.context.data.clone();
     let agent: Arc<Agent> = flow.context.agent.clone();
     let chosen: Models = flow.context.settings.borrow().models();
-    window.global::<Setup>().set_stage(SetupStage::Checking);
+    let setup: Setup<'_> = window.global::<Setup>();
+    let folders: Chosen = Chosen {
+        ollama: PathBuf::from(setup.get_ollama_folder().as_str()),
+        models: PathBuf::from(setup.get_models_folder().as_str()),
+        voice: PathBuf::from(setup.get_voice_folder().as_str()),
+    };
+    setup.set_stage(SetupStage::Checking);
     run(window, flow, async move {
+        if !folders.voice.as_os_str().is_empty() {
+            voice_setup::keep_in(&data, &folders.voice)?;
+        }
         if !server::available() {
-            install_ollama(&handle, &data).await?;
+            install_ollama(&handle, &folders).await?;
         }
         agent.start_server().await?;
         let installed: Vec<String> = models::installed().await?;
         if !installed.contains(&chosen.conversation) || !installed.contains(&chosen.agent) {
             return Ok(Outcome::ChooseModels(installed));
         }
-        download_voice(&handle, &data).await?;
+        install_voice(&handle, &data, &folders.voice).await?;
         Ok(Outcome::Done)
     });
 }
@@ -187,6 +275,7 @@ fn download_models(window: &AppWindow, flow: &Rc<Flow>) {
 
     let handle: Weak<AppWindow> = window.as_weak();
     let data: PathBuf = flow.context.data.clone();
+    let voice: PathBuf = PathBuf::from(window.global::<Setup>().get_voice_folder().as_str());
     run(window, flow, async move {
         show_stage(&handle, SetupStage::Pulling);
         let mut progress: Reporter = Reporter::new(handle.clone());
@@ -199,7 +288,7 @@ fn download_models(window: &AppWindow, flow: &Rc<Flow>) {
                 .global::<Setup>()
                 .invoke_use_models(conversation, agent);
         });
-        download_voice(&handle, &data).await?;
+        install_voice(&handle, &data, &voice).await?;
         Ok(Outcome::Done)
     });
 }
@@ -283,26 +372,34 @@ fn finish(window: &AppWindow, context: &Context) {
 }
 
 /// Downloads the installer of Ollama and runs it.
-async fn install_ollama(handle: &Weak<AppWindow>, data: &Path) -> Result<(), String> {
+async fn install_ollama(handle: &Weak<AppWindow>, folders: &Chosen) -> Result<(), String> {
     show_stage(handle, SetupStage::Ollama);
-    let installer: ModelFile = model_download::ollama_installer(data).await?;
+    let installer: ModelFile = model_download::ollama_installer(&folders.ollama).await?;
     if !installer.path().is_file() {
         download(handle, std::slice::from_ref(&installer)).await?;
     }
     show_stage(handle, SetupStage::Installing);
-    server::install(installer.path()).await?;
+    server::install(installer.path(), &folders.ollama, &folders.models).await?;
     let _ = tokio::fs::remove_file(installer.path()).await;
     Ok(())
 }
 
-/// Downloads the models of the voice that are not there yet.
-async fn download_voice(handle: &Weak<AppWindow>, data: &Path) -> Result<(), String> {
+/// Downloads the models of the voice that are not there yet and installs its environment
+/// where the graphics card can run it.
+async fn install_voice(handle: &Weak<AppWindow>, data: &Path, folder: &Path) -> Result<(), String> {
     let files: Vec<ModelFile> = model_download::missing(data);
-    if files.is_empty() {
+    if !files.is_empty() {
+        show_stage(handle, SetupStage::Voice);
+        download(handle, &files).await?;
+    }
+    if voice_setup::ready(data) || !voice_setup::supported().await {
         return Ok(());
     }
-    show_stage(handle, SetupStage::Voice);
-    download(handle, &files).await
+    show_stage(handle, SetupStage::Environment);
+    let python_folder: Option<PathBuf> =
+        (!folder.as_os_str().is_empty()).then(|| folder.join("Python"));
+    let mut reporter: Reporter = Reporter::new(handle.clone());
+    voice_setup::install(data, python_folder, |line: &str| reporter.line(line)).await
 }
 
 /// Downloads the files and shows how far it has got.
@@ -322,6 +419,7 @@ fn show_stage(handle: &Weak<AppWindow>, stage: SetupStage) {
         setup.set_fraction(0.0);
         setup.set_total("".into());
         setup.set_stage(stage);
+        setup.set_active(true);
     });
 }
 
@@ -356,6 +454,23 @@ impl Reporter {
             setup.set_fraction((downloaded as f64 / total.max(1) as f64) as f32);
             setup.set_downloaded(gigabytes(downloaded).into());
             setup.set_total(gigabytes(total).into());
+        });
+    }
+}
+
+impl Reporter {
+    /// Shows a line that an installation printed, unless one was shown a moment ago.
+    fn line(&mut self, line: &str) {
+        let due: bool = self
+            .updated
+            .is_none_or(|updated: Instant| updated.elapsed() >= UPDATE_INTERVAL);
+        if !due {
+            return;
+        }
+        self.updated = Some(Instant::now());
+        let line: String = line.to_string();
+        let _ = self.handle.upgrade_in_event_loop(move |window: AppWindow| {
+            window.global::<Setup>().set_file(line.into());
         });
     }
 }

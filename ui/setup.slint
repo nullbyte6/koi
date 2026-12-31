@@ -1,5 +1,5 @@
 //! Screen of the first start: a welcome with the logo, then the installation of what is
-//! missing, with a choice of the models that answer.
+//! missing, with a choice of its folders and of the models that answer.
 
 import { Pill } from "context_bar.slint";
 import { Narrator } from "narrator.slint";
@@ -9,12 +9,14 @@ import { Toggle } from "toggle.slint";
 /// Step of the first start that is on screen.
 export enum SetupStage {
     welcome,
+    folders,
     checking,
     ollama,
     installing,
     models,
     pulling,
     voice,
+    environment,
 }
 
 /// Model offered to the user, with its download size in gigabytes.
@@ -37,10 +39,17 @@ export global Setup {
     in property <string> error;
     in property <[ModelChoice]> choices;
     in property <bool> any-chosen;
+    in property <bool> ask-ollama;
+    in property <bool> ask-voice;
+    in property <string> ollama-folder;
+    in property <string> models-folder;
+    in property <string> voice-folder;
 
     callback begin();
     callback choose(int, bool);
     callback confirm();
+    callback choose-folder(int);
+    callback confirm-folders();
     callback use-models(string, string);
     callback warn();
     callback skip();
@@ -181,6 +190,96 @@ component Welcome inherits VerticalLayout {
     }
 }
 
+/// A folder to choose, with its current choice and the button that opens the dialog.
+component FolderRow inherits VerticalLayout {
+    in property <string> label;
+    in property <string> folder;
+    in property <int> which;
+
+    spacing: 4px;
+
+    Text {
+        text: root.label;
+        font-weight: 600;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.folder == "" ? @tr("No folder chosen") : root.folder;
+            color: Theme.gray;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Pill {
+            text: @tr("Choose folder");
+            clicked => {
+                Setup.choose-folder(root.which);
+            }
+        }
+    }
+}
+
+/// Where the large parts go, asked before installing them.
+component FolderList inherits VerticalLayout {
+    property <bool> complete: (!Setup.ask-ollama
+        || (Setup.ollama-folder != "" && Setup.models-folder != ""))
+        && (!Setup.ask-voice || Setup.voice-folder != "");
+
+    spacing: 12px;
+
+    Text {
+        text: @tr("Where should everything go?");
+        font-size: 22px * Theme.text-scale;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: @tr("These take many gigabytes, so pick a disk with room. Koi makes its own folder inside the one you choose.");
+        color: Theme.gray;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    if Setup.ask-ollama: FolderRow {
+        label: @tr("Ollama");
+        folder: Setup.ollama-folder;
+        which: 0;
+    }
+
+    if Setup.ask-ollama: FolderRow {
+        label: @tr("Ollama models");
+        folder: Setup.models-folder;
+        which: 1;
+    }
+
+    if Setup.ask-voice: FolderRow {
+        label: @tr("Koi's voice");
+        folder: Setup.voice-folder;
+        which: 2;
+    }
+
+    HorizontalLayout {
+        alignment: center;
+
+        Pill {
+            text: @tr("Continue");
+            filled: root.complete;
+            clicked => {
+                if (root.complete) {
+                    Setup.confirm-folders();
+                }
+            }
+        }
+    }
+}
+
 /// The models on offer, each one with its size, and the button that downloads them.
 component ModelList inherits VerticalLayout {
     spacing: 8px;
@@ -238,7 +337,7 @@ component ModelList inherits VerticalLayout {
 /// What is being downloaded or installed and how far it has got.
 component Progress inherits VerticalLayout {
     property <bool> measured: Setup.stage != SetupStage.checking
-        && Setup.stage != SetupStage.installing;
+        && Setup.stage != SetupStage.installing && Setup.stage != SetupStage.environment;
 
     spacing: 14px;
 
@@ -247,6 +346,7 @@ component Progress inherits VerticalLayout {
             : Setup.stage == SetupStage.ollama ? @tr("Downloading Ollama")
             : Setup.stage == SetupStage.installing ? @tr("Installing Ollama")
             : Setup.stage == SetupStage.pulling ? @tr("Downloading your models")
+            : Setup.stage == SetupStage.environment ? @tr("Installing Koi's voice")
             : @tr("Getting Koi's voice ready");
         font-size: 22px * Theme.text-scale;
         horizontal-alignment: center;
@@ -258,6 +358,7 @@ component Progress inherits VerticalLayout {
             : Setup.stage == SetupStage.ollama || Setup.stage == SetupStage.installing
             ? @tr("Ollama runs the models on your computer.")
             : Setup.stage == SetupStage.pulling ? @tr("This can take a while. They are downloaded only once.")
+            : Setup.stage == SetupStage.environment ? @tr("Python and the libraries of the voice. This can take a while.")
             : @tr("The live mode and reading aloud need two models. They are downloaded only once.");
         color: Theme.gray;
         horizontal-alignment: center;
@@ -291,7 +392,7 @@ component Progress inherits VerticalLayout {
         horizontal-alignment: center;
     }
 
-    if Setup.error != "" || root.measured: Text {
+    if Setup.error != "" || Setup.file != "": Text {
         text: Setup.error == "" ? Setup.file : Setup.error;
         color: Theme.gray;
         font-size: 12px * Theme.text-scale;
@@ -325,9 +426,12 @@ export component SetupView inherits Rectangle {
 
                 if Setup.stage == SetupStage.welcome: Welcome { }
 
+                if Setup.stage == SetupStage.folders: FolderList { }
+
                 if Setup.stage == SetupStage.models: ModelList { }
 
-                if Setup.stage != SetupStage.welcome && Setup.stage != SetupStage.models: Progress { }
+                if Setup.stage != SetupStage.welcome && Setup.stage != SetupStage.folders
+                    && Setup.stage != SetupStage.models: Progress { }
 
                 if root.confirming-skip: SkipWarning {
                     keep => {

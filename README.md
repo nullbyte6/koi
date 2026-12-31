@@ -103,6 +103,14 @@ Everything Koi keeps is in `%USERPROFILE%\.koi`, and the danger zone of the side
 
 ## Getting started
 
+### Using Koi
+
+A built `koi.exe` needs Windows 11 and the
+[Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). On its
+first start it installs the rest, as described under [Voice](#voice-optional).
+
+### Building it
+
 You need Windows 11, [Ollama](https://ollama.com/download), [Rust](https://rustup.rs), the
 Visual Studio C++ Build Tools, [CMake](https://cmake.org/download/) and
 [LLVM](https://releases.llvm.org) (set `LIBCLANG_PATH` to the folder with `libclang`).
@@ -131,15 +139,16 @@ To install it and open any folder with `koi .`, run `python release.py`.
 ### Voice (optional)
 
 On its first start, Koi welcomes you and installs what is missing: Ollama, the models you choose
-(`qwen3.5:4b` and `qwen3.5:9b` unless you pick others) and the two speech models, which go into
-`%USERPROFILE%\.koi\models`. The speech models are Whisper `small` for listening (dictation and live mode) and
+(`qwen3.5:4b` and `qwen3.5:9b` unless you pick others), the two speech models and the Python
+environment of the voice. It asks where to put Ollama, its models and the voice, so that none of
+them has to be on `C:`; what stays in `%USERPROFILE%\.koi` then links there. The speech models are Whisper `small` for listening (dictation and live mode) and
 Fun-CosyVoice3-0.5B for speaking, about 5.9 GB together. You can skip the installation for now; while something
 is missing, the next start offers it again and continues where it stopped. If you keep the
 speaking model somewhere else, set `KOI_VOICE_MODEL` to its folder and it is not downloaded.
 
 - **Listening** needs nothing else.
-- **Speaking** also needs a Python 3.12 environment. `develop.py` prepares it, or run these from
-  the repository:
+- **Speaking** also needs a Python 3.12 environment. Koi and `develop.py` prepare it on an AMD
+  RX 9070 XT, or run these from the repository:
 
   ```powershell
   py -3.12 -m venv "$env:USERPROFILE\.koi\venv"

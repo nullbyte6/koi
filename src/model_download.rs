@@ -58,9 +58,9 @@ impl ModelFile {
     }
 }
 
-/// The installer of Ollama. Its size is asked to the server and is part of its name, so
+/// The installer of Ollama, to be downloaded into `folder`. Its size is asked to the server and is part of its name, so
 /// that a half done download is only continued with the same installer.
-pub async fn ollama_installer(data: &Path) -> Result<ModelFile, String> {
+pub async fn ollama_installer(folder: &Path) -> Result<ModelFile, String> {
     let response: Response = client()?
         .head(OLLAMA_INSTALLER)
         .send()
@@ -74,9 +74,7 @@ pub async fn ollama_installer(data: &Path) -> Result<ModelFile, String> {
         .ok_or("the size of the Ollama installer is unknown")?;
     Ok(ModelFile {
         url: OLLAMA_INSTALLER.to_string(),
-        path: data
-            .join("downloads")
-            .join(format!("OllamaSetup-{size}.exe")),
+        path: folder.join(format!("OllamaSetup-{size}.exe")),
         size,
     })
 }

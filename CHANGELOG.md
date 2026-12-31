@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add to the first start a choice of folders for Ollama, its models and the voice, and the
+  installation of the voice environment on the graphics card it is built for.
 - Add the installation of Python, the environment of the voice and the voice folder, which now
   travels inside the executable.
 - Add a first start screen with the logo that installs Ollama if it is missing, lets you choose

@@ -1191,6 +1191,33 @@ msgstr "Preparando Koi"
 msgid "Looking at what is already installed."
 msgstr "Comprobando lo que ya está instalado."
 
+msgid "No folder chosen"
+msgstr "Sin carpeta elegida"
+
+msgid "Choose folder"
+msgstr "Elegir carpeta"
+
+msgid "Where should everything go?"
+msgstr "¿Dónde guardamos todo?"
+
+msgid "These take many gigabytes, so pick a disk with room. Koi makes its own folder inside the one you choose."
+msgstr "Ocupan muchos gigabytes, así que elige un disco con espacio. Koi crea su propia carpeta dentro de la que elijas."
+
+msgid "Ollama"
+msgstr "Ollama"
+
+msgid "Ollama models"
+msgstr "Modelos de Ollama"
+
+msgid "Koi's voice"
+msgstr "Voz de Koi"
+
+msgid "Installing Koi's voice"
+msgstr "Instalando la voz de Koi"
+
+msgid "Python and the libraries of the voice. This can take a while."
+msgstr "Python y las bibliotecas de la voz. Puede tardar un rato."
+
 msgid "Go back"
 msgstr "Volver"
 
