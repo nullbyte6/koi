@@ -6,40 +6,108 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use koi::layout::{BOX_COLUMNS, Layout, Piece, Placement, TEXT_ROW};
-use slint::{ComponentHandle, ModelRc, VecModel, Weak};
+use koi::settings::Settings;
+use koi::user_command::UserCommand;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{AppWindow, Desk, PiecePlace, Placed, Widget};
 
 /// Index of the middle cell, the one inside the prompt box.
 const INSIDE: usize = 4;
 
-/// Shows the stored layout, applies the changes made to it and saves it when the
-/// arranging ends.
-pub fn connect(window: &AppWindow, path: PathBuf) {
-    let layout: Rc<RefCell<Layout>> = Rc::new(RefCell::new(Layout::load(&path)));
-    show(window, &layout.borrow());
+/// The stored layout and the settings, which hold where the buttons of the commands are.
+#[derive(Clone)]
+struct Arrangement {
+    layout: Rc<RefCell<Layout>>,
+    settings: Rc<RefCell<Settings>>,
+}
+
+impl Arrangement {
+    /// Places the widgets on the window.
+    fn show(&self, window: &AppWindow) {
+        show(
+            window,
+            &self.layout.borrow(),
+            &self.settings.borrow().commands,
+        );
+    }
+
+    /// Applies a change to the placement of a widget and shows the result. `command` is
+    /// the position of the command of a button.
+    fn change(
+        &self,
+        window: &AppWindow,
+        widget: Widget,
+        command: i32,
+        apply: impl FnOnce(&mut Placement),
+    ) {
+        {
+            let mut layout: RefMut<'_, Layout> = self.layout.borrow_mut();
+            let mut settings: RefMut<'_, Settings> = self.settings.borrow_mut();
+            if let Some(chosen) = placement(&mut layout, &mut settings.commands, widget, command) {
+                apply(chosen);
+            }
+        }
+        self.show(window);
+    }
+}
+
+/// Shows the stored layout, applies the changes made to it and saves it, with the settings,
+/// when the arranging ends.
+pub fn connect(
+    window: &AppWindow,
+    path: PathBuf,
+    settings: Rc<RefCell<Settings>>,
+    settings_path: PathBuf,
+) {
+    let arrangement: Arrangement = Arrangement {
+        layout: Rc::new(RefCell::new(Layout::load(&path))),
+        settings,
+    };
+    arrangement.show(window);
+    connect_changes(window, &arrangement);
+    connect_pieces(window, arrangement.clone());
+    connect_commands(window, &arrangement);
 
     let window_handle: Weak<AppWindow> = window.as_weak();
-    let placed: Rc<RefCell<Layout>> = layout.clone();
+    window.global::<Desk>().on_keep(move || {
+        let Some(window) = window_handle.upgrade() else {
+            return;
+        };
+        let saved: std::io::Result<()> = arrangement
+            .layout
+            .borrow()
+            .save(&path)
+            .and_then(|()| arrangement.settings.borrow().save(&settings_path));
+        if let Err(error) = saved {
+            window.set_error_text(format!("Could not save the layout: {error}").into());
+        }
+    });
+}
+
+/// Moves, switches and resizes the widgets.
+fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let placed: Arrangement = arrangement.clone();
     window.global::<Desk>().on_place(
         move |widget: Widget, column: i32, row: i32, box_column: i32, box_row: i32| {
             let Some(window) = window_handle.upgrade() else {
                 return;
             };
-            let mut layout: RefMut<'_, Layout> = placed.borrow_mut();
             let column: u8 = u8::try_from(column).unwrap_or(0);
             let row: u8 = u8::try_from(row).unwrap_or(0);
             let box_column: u8 = u8::try_from(box_column).unwrap_or(0);
             let box_row: u8 = u8::try_from(box_row).unwrap_or(TEXT_ROW);
-            let moved: &mut Placement = placement(&mut layout, widget);
-            moved.move_to(column, row);
-            moved.move_within_box(box_column, box_row);
-            show(&window, &layout);
+            let command: i32 = window.global::<Desk>().get_held().command;
+            placed.change(&window, widget, command, |moved: &mut Placement| {
+                moved.move_to(column, row);
+                moved.move_within_box(box_column, box_row);
+            });
         },
     );
 
     let window_handle: Weak<AppWindow> = window.as_weak();
-    let toggled: Rc<RefCell<Layout>> = layout.clone();
+    let toggled: Arrangement = arrangement.clone();
     window.global::<Desk>().on_toggle(move |widget: Widget| {
         let Some(window) = window_handle.upgrade() else {
             return;
@@ -50,14 +118,14 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
         ) {
             return;
         }
-        let mut layout: RefMut<'_, Layout> = toggled.borrow_mut();
-        let chosen: &mut Placement = placement(&mut layout, widget);
-        chosen.enabled = !chosen.enabled;
-        show(&window, &layout);
+        let command: i32 = window.global::<Desk>().get_held().command;
+        toggled.change(&window, widget, command, |chosen: &mut Placement| {
+            chosen.enabled = !chosen.enabled
+        });
     });
 
     let window_handle: Weak<AppWindow> = window.as_weak();
-    let resized: Rc<RefCell<Layout>> = layout.clone();
+    let resized: Arrangement = arrangement.clone();
     window
         .global::<Desk>()
         .on_resize(move |widget: Widget, direction: i32| {
@@ -67,28 +135,35 @@ pub fn connect(window: &AppWindow, path: PathBuf) {
             if widget == Widget::Chat {
                 return;
             }
-            let mut layout: RefMut<'_, Layout> = resized.borrow_mut();
-            placement(&mut layout, widget).resize(direction);
-            show(&window, &layout);
+            let command: i32 = window.global::<Desk>().get_held().command;
+            resized.change(&window, widget, command, |chosen: &mut Placement| {
+                chosen.resize(direction)
+            });
         });
+}
 
-    connect_pieces(window, layout.clone());
+/// Runs the commands of the pressed buttons and shows them again when they change.
+fn connect_commands(window: &AppWindow, arrangement: &Arrangement) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window.global::<Desk>().on_run_command(move |command: i32| {
+        if let Some(window) = window_handle.upgrade() {
+            window.invoke_run_command(command);
+        }
+    });
 
     let window_handle: Weak<AppWindow> = window.as_weak();
-    window.global::<Desk>().on_keep(move || {
-        let Some(window) = window_handle.upgrade() else {
-            return;
-        };
-        if let Err(error) = layout.borrow().save(&path) {
-            window.set_error_text(format!("Could not save the layout: {error}").into());
+    let shown: Arrangement = arrangement.clone();
+    window.on_show_widgets(move || {
+        if let Some(window) = window_handle.upgrade() {
+            shown.show(&window);
         }
     });
 }
 
 /// Moves and resizes the pieces of the player.
-fn connect_pieces(window: &AppWindow, layout: Rc<RefCell<Layout>>) {
+fn connect_pieces(window: &AppWindow, arrangement: Arrangement) {
     let window_handle: Weak<AppWindow> = window.as_weak();
-    let moved: Rc<RefCell<Layout>> = layout.clone();
+    let moved: Arrangement = arrangement.clone();
     window
         .global::<Desk>()
         .on_move_piece(move |index: i32, x: f32, y: f32| {
@@ -101,7 +176,7 @@ fn connect_pieces(window: &AppWindow, layout: Rc<RefCell<Layout>>) {
     window
         .global::<Desk>()
         .on_resize_piece(move |index: i32, direction: i32| {
-            change_piece(&window_handle, &layout, index, |piece: &mut Piece| {
+            change_piece(&window_handle, &arrangement, index, |piece: &mut Piece| {
                 piece.resize(direction)
             });
         });
@@ -110,24 +185,28 @@ fn connect_pieces(window: &AppWindow, layout: Rc<RefCell<Layout>>) {
 /// Applies a change to one piece of the player and shows the layout.
 fn change_piece(
     window: &Weak<AppWindow>,
-    layout: &RefCell<Layout>,
+    arrangement: &Arrangement,
     index: i32,
     change: impl FnOnce(&mut Piece),
 ) {
     let Some(window) = window.upgrade() else {
         return;
     };
-    let mut layout: RefMut<'_, Layout> = layout.borrow_mut();
     let index: usize = usize::try_from(index).unwrap_or(0);
-    if let Some(piece) = layout.player_pieces.get_mut(index) {
+    if let Some(piece) = arrangement.layout.borrow_mut().player_pieces.get_mut(index) {
         change(piece);
     }
-    show(&window, &layout);
+    arrangement.show(&window);
 }
 
-/// The placement of a widget in the layout.
-fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
-    match widget {
+/// The placement of a widget, in the layout or, for a button, in its command.
+fn placement<'a>(
+    layout: &'a mut Layout,
+    commands: &'a mut [UserCommand],
+    widget: Widget,
+    command: i32,
+) -> Option<&'a mut Placement> {
+    let chosen: &mut Placement = match widget {
         Widget::Prompt => &mut layout.prompt,
         Widget::Attach => &mut layout.attach,
         Widget::Permissions => &mut layout.permissions,
@@ -138,7 +217,45 @@ fn placement(layout: &mut Layout, widget: Widget) -> &mut Placement {
         Widget::Player => &mut layout.player,
         Widget::Chat => &mut layout.chat,
         Widget::Live => &mut layout.live,
-    }
+        Widget::Command => &mut commands.get_mut(usize::try_from(command).ok()?)?.placement,
+    };
+    Some(chosen)
+}
+
+/// The widgets that can be in or around the prompt box: those of Koi and the buttons of
+/// the commands of the user, each with what it is shown with.
+fn movable(layout: &Layout, commands: &[UserCommand]) -> Vec<(Placement, Placed)> {
+    let own: [(Widget, Placement); 6] = [
+        (Widget::Attach, layout.attach),
+        (Widget::Permissions, layout.permissions),
+        (Widget::Dictate, layout.dictate),
+        (Widget::Send, layout.send),
+        (Widget::Folder, layout.folder),
+        (Widget::Context, layout.context),
+    ];
+    let buttons = commands
+        .iter()
+        .enumerate()
+        .filter(|(_, command): &(usize, &UserCommand)| command.button && command.is_ready())
+        .map(|(index, command): (usize, &UserCommand)| {
+            let placed: Placed = Placed {
+                widget: Widget::Command,
+                command: i32::try_from(index).unwrap_or(0),
+                label: SharedString::from(command.name.trim()),
+                ..Default::default()
+            };
+            (command.placement, placed)
+        });
+    own.into_iter()
+        .map(|(widget, placement): (Widget, Placement)| {
+            let placed: Placed = Placed {
+                widget,
+                ..Default::default()
+            };
+            (placement, placed)
+        })
+        .chain(buttons)
+        .collect()
 }
 
 /// Column inside the prompt box. A widget never moved within it takes the first one if it
@@ -210,18 +327,10 @@ fn box_sides(widgets: &[Boxed], row: u8) -> ModelRc<ModelRc<Placed>> {
 /// Places the widgets of the window as the layout says. Inside the prompt box they follow
 /// the order of their columns, above, beside or below the text, and they all scale with
 /// the box.
-fn show(window: &AppWindow, layout: &Layout) {
-    let widgets: [(Widget, Placement); 6] = [
-        (Widget::Attach, layout.attach),
-        (Widget::Permissions, layout.permissions),
-        (Widget::Dictate, layout.dictate),
-        (Widget::Send, layout.send),
-        (Widget::Folder, layout.folder),
-        (Widget::Context, layout.context),
-    ];
+fn show(window: &AppWindow, layout: &Layout, commands: &[UserCommand]) {
     let mut inside: Vec<Boxed> = Vec::new();
     let mut cells: [Vec<Placed>; 9] = Default::default();
-    for (widget, placement) in widgets {
+    for (placement, widget) in movable(layout, commands) {
         let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
         let box_zoom: f32 = if cell == INSIDE {
             zoom(layout.prompt)
@@ -229,13 +338,13 @@ fn show(window: &AppWindow, layout: &Layout) {
             1.0
         };
         let placed: Placed = Placed {
-            widget,
             enabled: placement.enabled,
             zoom: zoom(placement) * box_zoom,
+            ..widget
         };
         if cell == INSIDE {
             inside.push(Boxed {
-                column: box_column(widget, placement),
+                column: box_column(placed.widget, placement),
                 row: placement.box_row,
                 placed,
             });
@@ -260,11 +369,13 @@ fn show(window: &AppWindow, layout: &Layout) {
         widget: Widget::Player,
         enabled: layout.player.enabled,
         zoom: zoom(layout.player),
+        ..Default::default()
     });
     desk.set_live(Placed {
         widget: Widget::Live,
         enabled: true,
         zoom: zoom(layout.live),
+        ..Default::default()
     });
     desk.set_live_column(layout.live.column.into());
     desk.set_live_row(layout.live.row.into());

@@ -351,7 +351,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     chats::connect(&window, conversing.clone(), workspace.clone());
     narrator::connect(&window, settings.clone(), conversing.speaker.clone());
     screen::connect(&window, runtime.handle().clone(), data.clone());
-    arrange::connect(&window, data.join("json").join("layout.json"));
+    arrange::connect(
+        &window,
+        data.join("json").join("layout.json"),
+        settings.clone(),
+        settings_path.clone(),
+    );
     let data_folder: PathBuf = data.clone();
     let project_file: PathBuf = data.join("json").join(catch_up::PROJECT_FILE);
     let folders: Folders = Folders {

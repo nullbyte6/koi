@@ -1175,3 +1175,6 @@ msgstr "Ancho de la caja"
 
 msgid "Conversation width"
 msgstr "Ancho de la conversación"
+
+msgid "Button in the prompt box"
+msgstr "Botón en la caja de texto"

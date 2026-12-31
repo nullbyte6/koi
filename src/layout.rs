@@ -54,6 +54,17 @@ fn default_box_row() -> u8 {
     TEXT_ROW
 }
 
+impl Default for Placement {
+    /// Inside the prompt box, at the left of the row below the text.
+    fn default() -> Self {
+        Self {
+            box_column: Some(0),
+            box_row: LAST_BOX_ROW,
+            ..Self::at(1, 1)
+        }
+    }
+}
+
 impl Placement {
     /// A shown widget in the given cell.
     fn at(column: u8, row: u8) -> Self {

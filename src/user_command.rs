@@ -3,18 +3,22 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::layout::Placement;
+
 /// Most commands that have a keyboard shortcut, `Ctrl` and their position.
 pub const SHORTCUTS: usize = 9;
 
 /// Place in an action where what follows the name goes.
 const PLACEHOLDER: &str = "{}";
 
-/// A command of the user.
+/// A command of the user. With `button` it is also a pill of the window, at `placement`.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UserCommand {
     pub name: String,
     pub action: String,
+    pub button: bool,
+    pub placement: Placement,
 }
 
 impl UserCommand {

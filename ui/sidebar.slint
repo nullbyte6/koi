@@ -48,6 +48,7 @@ export enum Switch {
 export struct OwnCommand {
     name: string,
     action: string,
+    button: bool,
 }
 
 /// Values shown by the settings and the changes that the user asks for.
@@ -172,6 +173,7 @@ export global Preferences {
     callback remove-command(int);
     callback change-command-name(int, string);
     callback change-command-action(int, string);
+    callback show-command-button(int, bool);
     callback change-koi-size(int);
     callback change-koi-speed(int);
     callback change-koi-girth(int);
@@ -1106,6 +1108,14 @@ component CommandSettings inherits VerticalLayout {
             }
         }
 
+        Toggle {
+            label: @tr("Button in the prompt box");
+            checked: command.button;
+            toggled(on) => {
+                Preferences.show-command-button(index, on);
+            }
+        }
+
         HorizontalLayout {
             alignment: end;
 
@@ -1168,7 +1178,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
     property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
-    property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
+    property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does") + "|" + @tr("Button in the prompt box");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
 
     init => {

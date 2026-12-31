@@ -25,13 +25,17 @@ export enum Widget {
     player,
     chat,
     live,
+    command,
 }
 
-/// A widget placed in a cell, which may be switched off.
+/// A widget placed in a cell, which may be switched off. A button of a command of the
+/// user also has the position of the command and its name.
 export struct Placed {
     widget: Widget,
     enabled: bool,
     zoom: float,
+    command: int,
+    label: string,
 }
 
 /// What the widgets show.
@@ -87,6 +91,7 @@ export global Desk {
     callback move-piece(int, float, float);
     callback resize-piece(int, int);
     callback keep();
+    callback run-command(int);
 
     /// Starts arranging.
     public function start() {
@@ -122,6 +127,7 @@ export component DragHandle inherits TouchArea {
 
     scroll-event(event) => {
         if (event.delta-y != 0px && !self.pressed) {
+            Desk.held = self.placed;
             Desk.resize(self.widget, event.delta-y > 0px ? 1 : -1);
         }
         accept
@@ -132,6 +138,7 @@ export component DragHandle inherits TouchArea {
             Desk.dragging = false;
             Desk.releases += 1;
         } else if (event.kind == PointerEventKind.up) {
+            Desk.held = self.placed;
             Desk.toggle(self.widget);
         } else if (event.kind == PointerEventKind.cancel) {
             Desk.dragging = false;
@@ -299,7 +306,8 @@ export component WidgetView inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: self.preferred-width;
         height: self.preferred-height;
-        opacity: !root.ghost && Desk.dragging && Desk.dragged == root.widget ? 0
+        opacity: !root.ghost && Desk.dragging && Desk.dragged == root.widget
+                && (root.widget != Widget.command || Desk.held.command == root.placed.command) ? 0
             : root.placed.enabled ? 1 : 0.35;
 
         if root.shown && root.idle && root.widget == Widget.attach: IconButton {
@@ -422,6 +430,14 @@ export component WidgetView inherits Rectangle {
                     color: Theme.gray;
                     commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
                 }
+            }
+        }
+
+        if root.shown && root.widget == Widget.command: Pill {
+            zoom: root.zoom;
+            text: root.placed.label;
+            clicked => {
+                Desk.run-command(root.placed.command);
             }
         }
 

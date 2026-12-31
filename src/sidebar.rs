@@ -253,6 +253,7 @@ impl Sidebar {
         });
         display::apply_zoom(window.window(), self.settings.borrow().zoom);
         window.invoke_apply_shortcut(self.settings.borrow().mini_shortcut.as_str().into());
+        window.invoke_show_widgets();
         Ok(())
     }
 
@@ -874,6 +875,7 @@ fn show_commands(preferences: &Preferences<'_>, commands: &[UserCommand]) {
         .map(|command: &UserCommand| OwnCommand {
             name: command.name.as_str().into(),
             action: command.action.as_str().into(),
+            button: command.button,
         })
         .collect();
     preferences.set_commands(ModelRc::new(VecModel::from(rows)));
@@ -903,6 +905,7 @@ fn connect_commands(window: &AppWindow, sidebar: &Rc<Sidebar>) {
                     settings.commands.remove(index);
                 }
             });
+            window.invoke_show_widgets();
         }
     });
 
@@ -911,6 +914,23 @@ fn connect_commands(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     preferences.on_change_command_action(change_command(window, sidebar, |command| {
         &mut command.action
     }));
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_show_command_button(move |index: i32, on: bool| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                if let Some(command) = usize::try_from(index)
+                    .ok()
+                    .and_then(|index: usize| settings.commands.get_mut(index))
+                {
+                    command.button = on;
+                    command.placement.enabled = true;
+                }
+            });
+            window.invoke_show_widgets();
+        }
+    });
 }
 
 /// Handler of a field that saves what is written into a part of a command.
@@ -931,6 +951,7 @@ fn change_command(
                     *field(command) = text.to_string();
                 }
             });
+            window.invoke_show_widgets();
         }
     }
 }
