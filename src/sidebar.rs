@@ -417,7 +417,9 @@ fn show_model_choices(preferences: &Preferences<'_>, settings: &Settings) {
     preferences.set_agent_model_index(agent);
 }
 
-/// Asks Ollama for its models when the settings show, and keeps the chosen ones marked.
+/// Asks Ollama for its models at startup and when the settings are created, and keeps the
+/// chosen ones marked. The first request is made here because the settings are created with
+/// the window, before anything answers them.
 fn connect_models(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
 
@@ -453,6 +455,7 @@ fn connect_models(window: &AppWindow, sidebar: &Rc<Sidebar>) {
             show_model_choices(&window.global::<Preferences>(), &shared.settings.borrow());
         }
     });
+    preferences.invoke_refresh_models();
 
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<Sidebar> = sidebar.clone();
