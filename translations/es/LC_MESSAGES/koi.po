@@ -1190,3 +1190,6 @@ msgstr "Bifurcar desde aquí"
 
 msgid "Copy message"
 msgstr "Copiar mensaje"
+
+msgid "Export training examples"
+msgstr "Exportar ejemplos de entrenamiento"

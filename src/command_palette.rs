@@ -12,11 +12,12 @@ use koi::store::Store;
 use koi::translation::translate;
 use koi::undo;
 use koi::user_command::{SHORTCUTS, UserCommand};
+use ollama_rs::generation::chat::ChatMessage;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::{
-    AppWindow, CommandMatch, Commands, Conversing, EntryKind, Preferences, Switch, VoiceMode,
-    own_commands, push_entry, shell,
+    AppWindow, CommandMatch, Commands, Conversing, EntryKind, Preferences, Switch, VoiceMode, lock,
+    own_commands, push_entry, shell, training_export,
 };
 
 /// Command whose shortcut is the one chosen in the settings.
@@ -79,6 +80,7 @@ const COMMANDS: &[Command] = &[
     command("Dictate", |window, _| window.invoke_dictate()),
     command("Start live mode", |window, _| window.invoke_start_live()),
     command("Undo the last change", undo_last),
+    command("Export training examples", export_examples),
     shortcut("History", "Ctrl + H", |window, _| {
         window.invoke_open_section(5)
     }),
@@ -213,6 +215,24 @@ fn undo_last(window: &AppWindow, context: &Context) {
     match undo::undo_last(&context.store, &context.data.join("backups")) {
         Ok(summary) => push_entry(window, EntryKind::Tool, summary.into()),
         Err(error) => window.set_error_text(format!("Could not undo: {error}").into()),
+    }
+}
+
+/// Writes the saved chats as training examples, with the instructions the model gets now.
+fn export_examples(window: &AppWindow, context: &Context) {
+    let instructions: String = lock(&context.conversing.session)
+        .conversation
+        .messages()
+        .first()
+        .map(|message: &ChatMessage| message.content.clone())
+        .unwrap_or_default();
+    let folder: PathBuf = context.data.join("training");
+    match training_export::export(&context.store, &folder, &instructions) {
+        Ok(summary) => {
+            push_entry(window, EntryKind::Tool, summary.into());
+            open_folder(window, &folder);
+        }
+        Err(error) => window.set_error_text(format!("Could not export: {error}").into()),
     }
 }
 

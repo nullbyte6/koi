@@ -31,7 +31,7 @@ use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
 
 /// Tool that only the small model has, to pass a demanding request to the large one.
-const HAND_OVER_TOOL: &str = "use_agent_mode";
+pub const HAND_OVER_TOOL: &str = "use_agent_mode";
 
 /// When the small model must pass a request on.
 const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
@@ -699,6 +699,11 @@ impl Role {
             }
         }
     }
+}
+
+/// The tools that the conversation model is offered when it may hand a request over.
+pub fn router_tools() -> Vec<ToolInfo> {
+    Role::Router.tools()
 }
 
 /// Sends a request again while the model writes a tool call that cannot be read, which

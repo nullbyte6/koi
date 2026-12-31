@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Add a command to export the saved chats as examples to train the conversation model.
 - Add an animation on opening a saved chat: its messages come up from the bottom while the
   prompt box goes down.
 - Fix passages of books: words are found whatever their accents and punctuation, the contents
