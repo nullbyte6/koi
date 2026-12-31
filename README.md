@@ -61,6 +61,8 @@ erases them.
 | Keys | Action |
 | --- | --- |
 | `Ctrl` + `Shift` + `K` | Mini window, from anywhere (can be changed in the settings) |
+| `Ctrl` + `Alt` + `K` | Ask about the text selected in any app |
+| `Ctrl` + `Alt` + `S` | Ask about a part of the screen |
 | `Ctrl` + `K` | Command palette |
 | `Ctrl` + `N` | New chat |
 | `Ctrl` + `H` | History |

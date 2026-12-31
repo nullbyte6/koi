@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add `Ctrl+Alt+K` to ask about the text selected in any application, and `Ctrl+Alt+S` to ask
+  about a part of the screen, both in the mini window.
 - Add tools to read and write the clipboard, change the volume and the dark mode of Windows,
   open the settings of Do Not Disturb, and list and close programs.
 - Add reading PDF and Word (`.docx`) documents, both attached to a message and from the working

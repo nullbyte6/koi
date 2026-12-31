@@ -126,6 +126,9 @@ export component AppWindow inherits Window {
     callback copy-chat();
     callback read-aloud(int);
     callback toggle-mini();
+    callback show-mini();
+    callback grab-selection();
+    callback grab-screen();
     callback step-aside(bool);
     callback relabel-tray();
     out property <[string]> fun-facts: [

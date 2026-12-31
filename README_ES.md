@@ -64,6 +64,8 @@ lateral los borra.
 | Teclas | Acción |
 | --- | --- |
 | `Ctrl` + `Shift` + `K` | Mini ventana, desde cualquier sitio (se cambia en los ajustes) |
+| `Ctrl` + `Alt` + `K` | Preguntar por el texto seleccionado en cualquier aplicación |
+| `Ctrl` + `Alt` + `S` | Preguntar por una parte de la pantalla |
 | `Ctrl` + `K` | Paleta de comandos |
 | `Ctrl` + `N` | Nuevo chat |
 | `Ctrl` + `H` | Historial |

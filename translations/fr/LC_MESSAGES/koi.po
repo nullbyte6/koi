@@ -1351,3 +1351,19 @@ msgstr "Votre koi grandit avec vos discussions enregistrées : {} sur 200."
 
 msgid "Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower."
 msgstr "Votre koi a atteint sa taille maximale avec {} discussions enregistrées. Supprimez les anciennes, sinon Koi ralentira."
+
+msgctxt "Command"
+msgid "Ask about a part of the screen"
+msgstr "Poser une question sur une partie de l’écran"
+
+msgctxt "Grab"
+msgid "Explain this"
+msgstr "Explique-moi ceci"
+
+msgctxt "Grab"
+msgid "Summarize this"
+msgstr "Résume-moi ceci"
+
+msgctxt "Grab"
+msgid "Translate this into my language"
+msgstr "Traduis ceci dans ma langue"

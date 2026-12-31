@@ -149,7 +149,7 @@ fn paste(window: &AppWindow, conversing: &Conversing) -> bool {
 }
 
 /// The attachment of a picture copied without a file.
-fn pasted(picture: ImageData<'_>) -> Result<Attachment, String> {
+pub fn pasted(picture: ImageData<'_>) -> Result<Attachment, String> {
     let width: u32 =
         u32::try_from(picture.width).map_err(|error: TryFromIntError| error.to_string())?;
     let height: u32 =

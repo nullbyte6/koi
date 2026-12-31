@@ -369,7 +369,14 @@ fn follow_windows(mini: &Mini) {
         });
 }
 
-/// The shortcut for the whole of Windows that opens the mini window. It works while this
+/// Keys that bring the selected text to the mini window.
+const SELECTION_SHORTCUT: &str = "Ctrl+Alt+K";
+
+/// Keys that bring a part of the screen to the mini window.
+const SCREEN_SHORTCUT: &str = "Ctrl+Alt+S";
+
+/// The shortcuts for the whole of Windows: the chosen one, which opens the mini window, and
+/// the fixed ones that bring the selection or a part of the screen. They work while this
 /// lives.
 struct Shortcut {
     manager: GlobalHotKeyManager,
@@ -380,11 +387,20 @@ impl Shortcut {
     /// Prepares the shortcut of a window, with no keys yet.
     fn new(window: &AppWindow) -> Result<Self, global_hotkey::Error> {
         let manager: GlobalHotKeyManager = GlobalHotKeyManager::new()?;
+        let selection: Option<u32> = register_fixed(window, &manager, SELECTION_SHORTCUT);
+        let screen: Option<u32> = register_fixed(window, &manager, SCREEN_SHORTCUT);
         let handle: Weak<AppWindow> = window.as_weak();
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
             if event.state == HotKeyState::Pressed {
-                let _ =
-                    handle.upgrade_in_event_loop(|window: AppWindow| window.invoke_toggle_mini());
+                let _ = handle.upgrade_in_event_loop(move |window: AppWindow| {
+                    if Some(event.id) == selection {
+                        window.invoke_grab_selection();
+                    } else if Some(event.id) == screen {
+                        window.invoke_grab_screen();
+                    } else {
+                        window.invoke_toggle_mini();
+                    }
+                });
             }
         }));
         Ok(Self {
@@ -429,6 +445,25 @@ impl Shortcut {
             None => Ok(()),
         }
     }
+}
+
+/// Registers one of the fixed shortcuts and returns its identifier, reporting in the window
+/// if another program has it.
+fn register_fixed(window: &AppWindow, manager: &GlobalHotKeyManager, keys: &str) -> Option<u32> {
+    let registered: Result<u32, String> = keys
+        .parse()
+        .map_err(|error: global_hotkey::hotkey::HotKeyParseError| error.to_string())
+        .and_then(|hotkey: HotKey| {
+            manager
+                .register(hotkey)
+                .map(|()| hotkey.id())
+                .map_err(|error: global_hotkey::Error| error.to_string())
+        });
+    registered
+        .inspect_err(|error: &String| {
+            window.set_error_text(format!("Could not use {keys}: {error}").into());
+        })
+        .ok()
 }
 
 /// Toggles the mini window when the keyboard hook hears its shortcut, keeps the one that it
@@ -500,6 +535,9 @@ pub fn connect(
 
     let shared: Rc<Mini> = mini.clone();
     window.on_toggle_mini(move || shared.toggle());
+
+    let shared: Rc<Mini> = mini.clone();
+    window.on_show_mini(move || shared.show());
 
     window.on_step_aside(move |aside: bool| mini.step_aside(aside));
 

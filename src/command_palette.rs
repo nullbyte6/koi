@@ -77,6 +77,9 @@ const COMMANDS: &[Command] = &[
     command("Copy the chat", |window, _| window.invoke_copy_chat()),
     command("Where did I leave off?", catch_up),
     command("Attach files", |window, _| window.invoke_attach()),
+    command("Ask about a part of the screen", |window, _| {
+        window.invoke_grab_screen()
+    }),
     command("Dictate", |window, _| window.invoke_dictate()),
     command("Start live mode", |window, _| window.invoke_start_live()),
     command("Undo the last change", undo_last),

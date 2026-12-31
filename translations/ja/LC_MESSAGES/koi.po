@@ -1351,3 +1351,19 @@ msgstr "保存したチャットが増えるほど鯉は育ちます: 200 件中
 
 msgid "Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower."
 msgstr "保存したチャットが {} 件になり、鯉は最大まで育ちました。古いものを削除しないと Koi が遅くなります。"
+
+msgctxt "Command"
+msgid "Ask about a part of the screen"
+msgstr "画面の一部について質問する"
+
+msgctxt "Grab"
+msgid "Explain this"
+msgstr "これを説明して"
+
+msgctxt "Grab"
+msgid "Summarize this"
+msgstr "これを要約して"
+
+msgctxt "Grab"
+msgid "Translate this into my language"
+msgstr "これを私の言語に翻訳して"

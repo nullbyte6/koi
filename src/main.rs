@@ -21,6 +21,7 @@ mod fonts;
 mod fork;
 mod fun_facts;
 mod git_helper;
+mod grab;
 mod grip;
 mod instance;
 mod key_hook;
@@ -489,6 +490,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     summarize::connect(&window, conversing.clone());
     rating::connect(&window, conversing.clone());
     copy_chat::connect(&window);
+    grab::connect(&window, conversing.clone());
     let _reading: Timer = read_aloud::connect(&window, conversing.speaker.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();

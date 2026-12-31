@@ -70,6 +70,8 @@ de la barre latérale les efface.
 | Touches | Action |
 | --- | --- |
 | `Ctrl` + `Shift` + `K` | Mini-fenêtre, depuis n'importe où (modifiable dans les réglages) |
+| `Ctrl` + `Alt` + `K` | Interroger sur le texte sélectionné dans une application |
+| `Ctrl` + `Alt` + `S` | Interroger sur une partie de l’écran |
 | `Ctrl` + `K` | Palette de commandes |
 | `Ctrl` + `N` | Nouvelle discussion |
 | `Ctrl` + `H` | Historique |

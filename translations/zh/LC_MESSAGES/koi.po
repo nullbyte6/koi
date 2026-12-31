@@ -1351,3 +1351,19 @@ msgstr "你的锦鲤会随着保存的对话长大：{} / 200。"
 
 msgid "Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower."
 msgstr "保存了 {} 个对话，你的锦鲤已长到最大。请删除旧对话，否则 Koi 会变慢。"
+
+msgctxt "Command"
+msgid "Ask about a part of the screen"
+msgstr "询问屏幕的一部分"
+
+msgctxt "Grab"
+msgid "Explain this"
+msgstr "解释一下这个"
+
+msgctxt "Grab"
+msgid "Summarize this"
+msgstr "总结一下这个"
+
+msgctxt "Grab"
+msgid "Translate this into my language"
+msgstr "把这个翻译成我的语言"
