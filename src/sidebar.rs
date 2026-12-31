@@ -13,7 +13,7 @@ use koi::models::{self, Models};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
     DENSITY, FACT_SIZE, GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS, Settings, TEXT_SIZE,
-    TOKENS_PER_STEP_UNIT, VOLUME,
+    TOKENS_PER_STEP_UNIT, VOLUME, WIDTH,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -276,6 +276,8 @@ fn show_shape(window: &AppWindow, settings: &Settings) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
     preferences.set_roundness(settings.roundness);
     preferences.set_density(settings.density);
+    preferences.set_box_width(settings.box_width);
+    preferences.set_chat_width(settings.chat_width);
     let theme: Theme<'_> = window.global::<Theme>();
     theme.set_roundness(settings.roundness as f32 / 100.0);
     theme.set_density(settings.density as f32 / 100.0);
@@ -319,6 +321,12 @@ fn connect_input_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     }));
     preferences.on_change_density(change_trait(window, sidebar, DENSITY, |settings| {
         &mut settings.density
+    }));
+    preferences.on_change_box_width(change_trait(window, sidebar, WIDTH, |settings| {
+        &mut settings.box_width
+    }));
+    preferences.on_change_chat_width(change_trait(window, sidebar, WIDTH, |settings| {
+        &mut settings.chat_width
     }));
 
     let handle: Weak<AppWindow> = window.as_weak();
@@ -987,6 +995,7 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
     preferences.set_fact_size_limits(limits(FACT_SIZE));
     preferences.set_roundness_limits(limits(ROUNDNESS));
     preferences.set_density_limits(limits(DENSITY));
+    preferences.set_width_limits(limits(WIDTH));
 }
 
 /// Name shown for a voice file, such as `Voice 01` for `voice-01.wav`.

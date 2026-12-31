@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Add choosing the width of the prompt box and of the conversation in the settings.
 - Add taking over shortcuts of Windows with the mini window one, such as Win + X or Win + C,
   while keeping the ones that switch windows, lock or edit text.
 - Add choosing in the settings the shortcut of the mini window, sending with Ctrl + Enter and

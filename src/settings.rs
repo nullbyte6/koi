@@ -82,6 +82,14 @@ pub const DENSITY: SliderRange = SliderRange {
     default: 100,
 };
 
+/// Width of the prompt box or of the conversation, in percent.
+pub const WIDTH: SliderRange = SliderRange {
+    minimum: 60,
+    maximum: 200,
+    step: 10,
+    default: 100,
+};
+
 /// Keys that open the mini window until the user chooses others.
 pub const DEFAULT_MINI_SHORTCUT: &str = "Ctrl+Shift+K";
 
@@ -188,6 +196,8 @@ pub struct Settings {
     pub fun_facts: bool,
     pub roundness: i32,
     pub density: i32,
+    pub box_width: i32,
+    pub chat_width: i32,
     pub placeholder: String,
     pub ctrl_enter_sends: bool,
     pub mini_shortcut: String,
@@ -232,6 +242,8 @@ impl Default for Settings {
             fun_facts: true,
             roundness: ROUNDNESS.default,
             density: DENSITY.default,
+            box_width: WIDTH.default,
+            chat_width: WIDTH.default,
             placeholder: String::new(),
             ctrl_enter_sends: false,
             mini_shortcut: DEFAULT_MINI_SHORTCUT.to_string(),
@@ -276,6 +288,8 @@ impl Settings {
             fact_size: FACT_SIZE.snap(settings.fact_size),
             roundness: ROUNDNESS.snap(settings.roundness),
             density: DENSITY.snap(settings.density),
+            box_width: WIDTH.snap(settings.box_width),
+            chat_width: WIDTH.snap(settings.chat_width),
             koi: settings.koi.snapped(),
             context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..settings

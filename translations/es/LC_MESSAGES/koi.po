@@ -1169,3 +1169,9 @@ msgstr "Espaciado"
 
 msgid "Fun facts"
 msgstr "Curiosidades"
+
+msgid "Prompt box width"
+msgstr "Ancho de la caja"
+
+msgid "Conversation width"
+msgstr "Ancho de la conversación"

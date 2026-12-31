@@ -329,7 +329,9 @@ export component AppWindow inherits Window {
     }
 
     property <length> margins: Screen.items.length > 0 ? 2 * root.card-width + 64px : 32px;
-    property <length> column-width: min(prompt-box.width, root.content-width - root.margins);
+    property <length> column-width: min(
+        root.prompt-width * Desk.prompt-zoom * Preferences.chat-width / 100,
+        root.content-width - root.margins);
     property <int> chat-column: Screen.items.length > 0 ? 1 : Desk.chat-column;
     property <length> chat-x: root.chat-held ? Desk.pointer-x - main.x - root.column-width / 2
         : root.chat-column == 0 ? 16px
@@ -790,7 +792,8 @@ export component AppWindow inherits Window {
                 prompt-box := PromptBox {
                     row: 1;
                     col: 1;
-                    width: min(max(root.prompt-width * Desk.prompt-zoom, self.content-min-width),
+                    width: min(max(root.prompt-width * Desk.prompt-zoom * Preferences.box-width / 100,
+                            self.content-min-width),
                         root.content-width - 32px - left-widgets.preferred-width - right-widgets.preferred-width);
                     max-text-height: 200px;
                     state: root.widget-state;

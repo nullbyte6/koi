@@ -76,6 +76,11 @@ export global Preferences {
     in property <SliderLimits> density-limits;
     in-out property <int> roundness: 100;
     in-out property <int> density: 100;
+    in property <SliderLimits> width-limits;
+    in-out property <int> box-width: 100;
+    in-out property <int> chat-width: 100;
+    callback change-box-width(int);
+    callback change-chat-width(int);
     in property <bool> show-fun-facts: true;
     in property <bool> ctrl-enter-sends;
     in-out property <string> placeholder;
@@ -819,6 +824,26 @@ component AppearanceSettings inherits VerticalLayout {
         }
     }
 
+    if Preferences.shows(root.title + "|" + @tr("Prompt box width")): LabeledSlider {
+        label: @tr("Prompt box width");
+        unit: "%";
+        limits: Preferences.width-limits;
+        value <=> Preferences.box-width;
+        edited(value) => {
+            Preferences.change-box-width(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Conversation width")): LabeledSlider {
+        label: @tr("Conversation width");
+        unit: "%";
+        limits: Preferences.width-limits;
+        value <=> Preferences.chat-width;
+        edited(value) => {
+            Preferences.change-chat-width(value);
+        }
+    }
+
     if Preferences.shows(root.title + "|" + @tr("Fun facts")): Toggle {
         label: @tr("Fun facts");
         checked: Preferences.show-fun-facts;
@@ -1141,7 +1166,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
-    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
