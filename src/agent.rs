@@ -36,7 +36,7 @@ const HAND_OVER_TOOL: &str = "use_agent_mode";
 /// When the small model must pass a request on.
 const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, without \
     answering, only when the user asks to act on their files, run a command, save or recall \
-    a memory, a reminder, a task or a routine, to know where they left off, to be shown something or to see photos or \
+    a memory, a reminder, a task or a routine, to know where they left off, to read or quote a passage of a book or text, to be shown something or to see photos or \
     videos, to play, pause or close a video, to play music, to look something up on the web or know current \
     events, to look at their screen or something on it, to open a program, folder or \
     file, or when the \
@@ -400,13 +400,18 @@ impl Agent {
                     return Err("that needs the agent mode, in the settings".to_string());
                 }
                 Role::Agent | Role::Closer => {
-                    let mut step: Vec<ChatMessage> = self.run_calls(answer, on_event).await;
+                    let (mut step, shown): (Vec<ChatMessage>, Vec<String>) =
+                        self.run_calls(answer, on_event).await;
                     acted = true;
                     queried = queried || step.iter().any(is_query_result);
                     forget_pictures(&mut messages);
                     messages.extend(step.iter().cloned());
                     forget_pictures(&mut step);
                     on_event(ReplyEvent::Step(step));
+                    if !shown.is_empty() {
+                        on_event(ReplyEvent::Chunk(shown.join("\n\n")));
+                        return Ok(());
+                    }
                 }
             }
         }
@@ -427,14 +432,16 @@ impl Agent {
         Ok(())
     }
 
-    /// Runs the calls of an answer and returns it followed by their results.
+    /// Runs the calls of an answer and returns it followed by their results, along with
+    /// what they put in the chat as the reply.
     async fn run_calls(
         &self,
         answer: ChatMessage,
         on_event: &impl Fn(ReplyEvent),
-    ) -> Vec<ChatMessage> {
+    ) -> (Vec<ChatMessage>, Vec<String>) {
         let calls: Vec<ToolCall> = answer.tool_calls.clone();
         let mut step: Vec<ChatMessage> = vec![answer];
+        let mut shown: Vec<String> = Vec::new();
         for call in calls {
             let outcome: Outcome = self.run_tool(&call, on_event).await;
             let mut message: ChatMessage =
@@ -443,8 +450,9 @@ impl Agent {
             message.tool_call_id = call.id;
             cut_to_fit(&mut message.content, self.context_tokens());
             step.push(message);
+            shown.extend(outcome.shown);
         }
-        step
+        (step, shown)
     }
 
     /// Validates, authorizes, records and runs one call, returning the result for the model.
@@ -522,6 +530,7 @@ impl Agent {
         Outcome {
             text,
             picture: None,
+            shown: None,
         }
     }
 
@@ -597,6 +606,7 @@ fn failure(error: String) -> Outcome {
     Outcome {
         text: format!("error: {error}"),
         picture: None,
+        shown: None,
     }
 }
 

@@ -36,6 +36,15 @@ const MAX_SEARCHED_FILE_BYTES: u64 = 1_000_000;
 /// Most matches returned by a search.
 const MAX_SEARCH_MATCHES: usize = 50;
 
+/// Length from which a page of a passage ends with the paragraph in progress, in bytes.
+const PASSAGE_PAGE_BYTES: usize = 1_500;
+
+/// Length from which a line was wrapped to fit a width, rather than ended on purpose.
+const WRAPPED_LINE_CHARS: usize = 55;
+
+/// What the model is told after a passage was put in the chat.
+const PASSAGE_NOTE: &str = "The passage is now in the chat, copied exactly from the source.";
+
 /// Longest time a command may run.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -51,6 +60,12 @@ pub struct Environment {
     pub backups: PathBuf,
     pub apps_cache: PathBuf,
     pub store: Arc<Store>,
+}
+
+/// Where a passage is copied from.
+pub enum Source {
+    File(PathBuf),
+    Address(String),
 }
 
 /// A validated tool call, with its paths already resolved inside the workspace.
@@ -127,6 +142,11 @@ pub enum Action {
     ReadPage {
         url: String,
     },
+    ReadPassage {
+        source: Source,
+        start: Option<String>,
+        page: usize,
+    },
     ShowMedia {
         query: String,
     },
@@ -152,10 +172,11 @@ pub enum Action {
     },
 }
 
-/// What a call gives back to the model.
+/// What a call gives back to the model, and what it puts in the chat as the reply.
 pub struct Outcome {
     pub text: String,
     pub picture: Option<Image>,
+    pub shown: Option<String>,
 }
 
 /// What can be asked of the video on screen.
@@ -245,6 +266,17 @@ impl Action {
             "read_page" => Ok(Self::ReadPage {
                 url: web::public_address(&text_argument(arguments, "url")?)?.to_string(),
             }),
+            "read_passage" => Ok(Self::ReadPassage {
+                source: passage_source(&text_argument(arguments, "source")?, environment)?,
+                start: text_argument(arguments, "start")
+                    .ok()
+                    .filter(|start: &String| !start.trim().is_empty()),
+                page: integer_argument(arguments, "page")
+                    .ok()
+                    .and_then(|page: i64| usize::try_from(page).ok())
+                    .unwrap_or(1)
+                    .max(1),
+            }),
             "show_media" => Ok(Self::ShowMedia {
                 query: text_argument(arguments, "query")?,
             }),
@@ -308,7 +340,11 @@ impl Action {
             | Self::ControlVideo { .. }
             | Self::DiskUsage { .. }
             | Self::CatchUp { .. }
-            | Self::RunSql { .. } => Risk::Read,
+            | Self::RunSql { .. }
+            | Self::ReadPassage {
+                source: Source::File(_),
+                ..
+            } => Risk::Read,
             Self::WriteFile { .. }
             | Self::EditFile { .. }
             | Self::DeleteFile { .. }
@@ -321,9 +357,13 @@ impl Action {
             | Self::DeleteTask { .. }
             | Self::CancelRoutine { .. }
             | Self::UndoLastChange => Risk::Write,
-            Self::RunCommand { .. } | Self::CreateRoutine { .. } | Self::ReadPage { .. } => {
-                Risk::Execute
-            }
+            Self::RunCommand { .. }
+            | Self::CreateRoutine { .. }
+            | Self::ReadPage { .. }
+            | Self::ReadPassage {
+                source: Source::Address(_),
+                ..
+            } => Risk::Execute,
             Self::WebSearch { .. } | Self::ShowMedia { .. } | Self::PlayMusic { .. } => {
                 Risk::Network
             }
@@ -345,6 +385,7 @@ impl Action {
                 | Self::RunCommand { .. }
                 | Self::WebSearch { .. }
                 | Self::ReadPage { .. }
+                | Self::ReadPassage { .. }
                 | Self::ShowMedia { .. }
                 | Self::ShowFiles { .. }
                 | Self::LookAtScreen
@@ -415,6 +456,9 @@ impl Action {
             Self::UndoLastChange => "Undo the last change".to_string(),
             Self::WebSearch { query } => format!("Search the web (DuckDuckGo): “{query}”"),
             Self::ReadPage { url } => format!("Read the web page\n\n{url}"),
+            Self::ReadPassage { source, page, .. } => {
+                format!("Copy page {page} of a passage\n\n{}", source_label(source))
+            }
             Self::ShowMedia { query } => {
                 format!("Search photos and videos (DuckDuckGo, Wikimedia Commons): “{query}”")
             }
@@ -447,8 +491,16 @@ impl Action {
             Self::LookAtScreen => Some(capture::main_screen()?),
             _ => None,
         };
-        let text: String = self.run(environment, show).await?;
-        Ok(Outcome { text, picture })
+        let mut text: String = self.run(environment, show).await?;
+        let mut shown: Option<String> = None;
+        if matches!(self, Self::ReadPassage { .. }) {
+            shown = Some(std::mem::replace(&mut text, PASSAGE_NOTE.to_string()));
+        }
+        Ok(Outcome {
+            text,
+            picture,
+            shown,
+        })
     }
 
     /// Does what the call asks for and returns the text that describes the result.
@@ -490,6 +542,11 @@ impl Action {
             Self::UndoLastChange => undo::undo_last(store, &environment.backups),
             Self::WebSearch { query } => web::search(query).await.map(truncate),
             Self::ReadPage { url } => web::read(url).await.map(truncate),
+            Self::ReadPassage {
+                source,
+                start,
+                page,
+            } => read_passage(source, start.as_deref(), *page).await,
             Self::ShowMedia { query } => Ok(put_on_screen(media::search(query).await?, show)),
             Self::ShowFiles { path } => Ok(put_on_screen(media::files(path)?, show)),
             Self::ControlVideo { command } => {
@@ -696,6 +753,21 @@ pub fn definitions() -> Vec<ToolInfo> {
             &["url"],
         ),
         definition(
+            "read_passage",
+            "Put a page or passage of a book or long text in the chat, copied exactly. Always \
+             use it when the user asks to read or quote one, never write it from memory. source \
+             is the address of a page with the full text, such as a plain text of Project \
+             Gutenberg found with web_search, or a file of the workspace. start is the first \
+             words of the passage, such as the opening words of a chapter. page counts from 1, \
+             from start onwards.",
+            &[
+                ("source", "string"),
+                ("start", "string"),
+                ("page", "integer"),
+            ],
+            &["source"],
+        ),
+        definition(
             "show_media",
             "Put photos and videos about a subject on the user's screen. Use it when they want \
              to see something or when pictures would answer better than words. Always call it when \
@@ -849,6 +921,101 @@ async fn measure_disk(folder: PathBuf) -> Result<String, String> {
     tokio::task::spawn_blocking(move || disk::report(Path::new(&display_path(&folder))))
         .await
         .map_err(|error: tokio::task::JoinError| error.to_string())?
+}
+
+/// The file of the workspace or else the web address that a passage is copied from.
+fn passage_source(given: &str, environment: &Environment) -> Result<Source, String> {
+    match resolve_in_workspace(&environment.workspace, given) {
+        Ok(path) if path.is_file() => Ok(Source::File(path)),
+        _ => Ok(Source::Address(web::public_address(given)?.to_string())),
+    }
+}
+
+/// The file or address of a source, as the user reads it.
+fn source_label(source: &Source) -> String {
+    match source {
+        Source::File(path) => display_path(path),
+        Source::Address(url) => url.clone(),
+    }
+}
+
+/// One page of the text of a source, followed by where it comes from.
+async fn read_passage(source: &Source, start: Option<&str>, page: usize) -> Result<String, String> {
+    let text: String = match source {
+        Source::File(path) => {
+            fs::read_to_string(path).map_err(|error: std::io::Error| error.to_string())?
+        }
+        Source::Address(url) => web::read(url).await?,
+    };
+    let passage: String = passage_page(&paragraphs(&text), start, page)?;
+    Ok(format!("{passage}\n\n{}", source_label(source)))
+}
+
+/// The paragraphs of a text, without the notices around a book of Project Gutenberg. Lines
+/// wrapped to fit a width are joined and those of verse are kept.
+fn paragraphs(text: &str) -> Vec<String> {
+    let plain: String = text.replace("\r\n", "\n");
+    let book: &str = plain
+        .split_once("*** START OF")
+        .and_then(|(_, after): (&str, &str)| after.split_once('\n'))
+        .map_or(plain.as_str(), |(_, book): (&str, &str)| book);
+    let book: &str = book.split("*** END OF").next().unwrap_or(book);
+    let separator: &str = if book.contains("\n\n") { "\n\n" } else { "\n" };
+    book.split(separator)
+        .map(join_lines)
+        .filter(|paragraph: &String| !paragraph.is_empty())
+        .collect()
+}
+
+/// One paragraph with its lines joined if they were wrapped.
+fn join_lines(paragraph: &str) -> String {
+    let lines: Vec<&str> = paragraph
+        .lines()
+        .map(str::trim)
+        .filter(|line: &&str| !line.is_empty())
+        .collect();
+    let wrapped: bool = lines
+        .iter()
+        .rev()
+        .skip(1)
+        .all(|line: &&str| line.chars().count() >= WRAPPED_LINE_CHARS);
+    lines.join(if wrapped { " " } else { "\n" })
+}
+
+/// The page number `page`, counted from the words of `start`, made of whole paragraphs.
+fn passage_page(paragraphs: &[String], start: Option<&str>, page: usize) -> Result<String, String> {
+    let text: String = paragraphs.join("\n\n");
+    let from: usize = match start {
+        Some(start) => {
+            let words: Vec<&str> = start.split_whitespace().collect();
+            let needle: String = words.join(" ").to_ascii_lowercase();
+            text.replace('\n', " ")
+                .to_ascii_lowercase()
+                .find(&needle)
+                .ok_or_else(|| format!("'{start}' is not in the text of this source"))?
+        }
+        None => 0,
+    };
+    let mut pages: Vec<String> = vec![String::new()];
+    for paragraph in text[from..].split("\n\n") {
+        if pages
+            .last()
+            .is_some_and(|last: &String| last.len() >= PASSAGE_PAGE_BYTES)
+        {
+            pages.push(String::new());
+        }
+        if let Some(last) = pages.last_mut() {
+            if !last.is_empty() {
+                last.push_str("\n\n");
+            }
+            last.push_str(paragraph);
+        }
+    }
+    pages
+        .into_iter()
+        .nth(page - 1)
+        .filter(|found: &String| !found.is_empty())
+        .ok_or_else(|| format!("the text has no page {page} from there"))
 }
 
 /// Lists the entries of a folder, marking subfolders with a slash.

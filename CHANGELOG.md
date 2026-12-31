@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add copying a page or passage of a book or long text straight into the chat, exactly as in
+  the source and without the model writing it again.
 - Add turning your own commands into buttons of the prompt box, moved and resized like the
   others while Alt is held.
 - Add choosing the width of the prompt box and of the conversation in the settings.
