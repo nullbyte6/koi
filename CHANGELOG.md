@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix the conversation model saying it did something it had not: requests about tasks,
+  reminders, routines and links go to the agent, and a reply that claims an action is redone
+  by it.
 - Fix training examples that repeated the messages copied by a fork or showed the output of
   a command as a reply.
 - Add a command to export the saved chats as examples to train the conversation model.

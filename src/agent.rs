@@ -17,6 +17,7 @@ use ollama_rs::models::ModelOptions;
 use tokio::sync::oneshot;
 use tokio_stream::StreamExt;
 
+use crate::action_claims;
 use crate::audit::AuditLog;
 use crate::changes::{FileChange, Journal};
 use crate::chat::{self, ConfirmationRequest, QuestionRequest, ReplyEvent};
@@ -362,8 +363,9 @@ impl Agent {
 
     /// Alternates model requests and tool calls until the model stops calling tools.
     ///
-    /// In the automatic mode the small model answers until it reaches for a tool. That
-    /// answer is then dropped, without running anything, and the large model takes over.
+    /// In the automatic mode the small model answers until it reaches for a tool or claims
+    /// to have done something. That answer is then dropped, without running anything, and
+    /// the large model takes over.
     /// If the turn ran no query, the SQL written in the final answer is run for the user.
     async fn run_steps(
         &self,
@@ -398,7 +400,9 @@ impl Agent {
                 }
                 requested => requested?,
             };
-            if answer.tool_calls.is_empty() {
+            let invented: bool =
+                matches!(role, Role::Router) && action_claims::claims_action(&answer.content);
+            if answer.tool_calls.is_empty() && !invented {
                 if !queried {
                     show_real_result(&answer.content, on_event).await;
                 }

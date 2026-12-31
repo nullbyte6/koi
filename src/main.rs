@@ -60,6 +60,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use grip::Grip;
+use koi::action_claims::asks_for_action;
 use koi::agent::Agent;
 use koi::attachments::{self, Attachment, Content};
 use koi::audit::AuditLog;
@@ -217,7 +218,8 @@ impl Conversing {
             message.content.push_str(chat::SPOKEN_NOTE);
         }
         let calculation: bool = chat::holds_calculation(&messages);
-        if mode == Mode::Automatic && calculation {
+        let action: bool = asks_for_action(&attachments::without_contents(prompt));
+        if mode == Mode::Automatic && (calculation || action) {
             mode = Mode::Agent;
         }
         let events_window: Weak<AppWindow> = window.as_weak();
