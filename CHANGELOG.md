@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix long command output losing its end, where errors are: the middle is cut instead.
+- Update commands to run for up to 10 minutes instead of 1, enough to build a project.
 - Fix only the beginning of long files being read: they are now read in parts, from any line.
 - Update searching files to give every matching line instead of the first one of each file,
   skipping the `target` and `node_modules` folders.

@@ -62,8 +62,9 @@ const PARAGRAPHS_TO_PROSE: usize = 3;
 /// What the model is told after a passage was put in the chat.
 const PASSAGE_NOTE: &str = "The passage is now in the chat, copied exactly from the source.";
 
-/// Longest time a command may run.
-const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
+/// Longest time a command may run, which leaves room to build a project or install its
+/// packages.
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
 /// Windows process creation flag that prevents a console window from appearing.
 pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -949,6 +950,18 @@ fn truncate(mut text: String) -> String {
     text
 }
 
+/// Cuts the middle of the long output of a command and says so. The end is where errors and
+/// summaries are, so it keeps more of it than of the beginning.
+fn keep_ends(text: String) -> String {
+    if text.len() <= MAX_OUTPUT_BYTES {
+        return text;
+    }
+    let head_bytes: usize = MAX_OUTPUT_BYTES / 4;
+    let head: usize = text.floor_char_boundary(head_bytes);
+    let tail: usize = text.ceil_char_boundary(text.len() - (MAX_OUTPUT_BYTES - head_bytes));
+    format!("{}\n[output cut here]\n{}", &text[..head], &text[tail..])
+}
+
 /// Measures a folder away from the threads that answer, as it can take a while.
 async fn measure_disk(folder: PathBuf) -> Result<String, String> {
     tokio::task::spawn_blocking(move || disk::report(Path::new(&display_path(&folder))))
@@ -1555,7 +1568,7 @@ pub async fn run_command(command: &str, workspace: &Path) -> Result<String, Stri
         .map_err(|error: std::io::Error| error.to_string())?;
     guard.process_id = None;
 
-    Ok(truncate(format!(
+    Ok(keep_ends(format!(
         "{}\n{}{}",
         output.status,
         String::from_utf8_lossy(&output.stdout),
