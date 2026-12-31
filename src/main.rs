@@ -337,7 +337,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         window.set_error_text(message.into());
     }
     let _branch: Timer = show_folder(&window, workspace.clone());
-    setup::connect(&window, runtime.handle().clone(), data.clone());
     let conversing: Conversing = Conversing {
         session: session.clone(),
         agent: agent.clone(),
@@ -368,6 +367,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         settings.clone(),
         settings_path.clone(),
     );
+    let setup_context: setup::Context = setup::Context {
+        runtime: runtime.handle().clone(),
+        data: data.clone(),
+        agent: agent.clone(),
+        settings: settings.clone(),
+        settings_path: settings_path.clone(),
+    };
     let data_folder: PathBuf = data.clone();
     let project_file: PathBuf = data.join("json").join(catch_up::PROJECT_FILE);
     let folders: Folders = Folders {
@@ -381,6 +387,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         folders,
         conversing.clone(),
     );
+    setup::connect(&window, setup_context);
     show_app_icon(&window);
     fun_facts::connect(&window, data_folder.join("facts.txt"));
     if let Err(error) = notify::register(&data_folder) {

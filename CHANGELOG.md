@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-31
 
+- Add a first start screen with the logo that installs Ollama if it is missing, lets you choose
+  the models to download, with `qwen3.5:4b` and `qwen3.5:9b` already chosen, and downloads the
+  voice models.
 - Add the download and silent installation of Ollama, and a catalog of models with tools that
   Koi can pull through it.
 - Add the same movements to the sidebar, the text buttons, pills, checkboxes and dropdowns.

@@ -130,9 +130,10 @@ To install it and open any folder with `koi .`, run `python release.py`.
 
 ### Voice (optional)
 
-On its first start, Koi downloads the two speech models into `%USERPROFILE%\.koi\models` and
-shows the progress: Whisper `small` for listening (dictation and live mode) and
-Fun-CosyVoice3-0.5B for speaking, about 5.9 GB together. You can skip it for now; while a model
+On its first start, Koi welcomes you and installs what is missing: Ollama, the models you choose
+(`qwen3.5:4b` and `qwen3.5:9b` unless you pick others) and the two speech models, which go into
+`%USERPROFILE%\.koi\models`. The speech models are Whisper `small` for listening (dictation and live mode) and
+Fun-CosyVoice3-0.5B for speaking, about 5.9 GB together. You can skip the installation for now; while something
 is missing, the next start offers it again and continues where it stopped. If you keep the
 speaking model somewhere else, set `KOI_VOICE_MODEL` to its folder and it is not downloaded.
 

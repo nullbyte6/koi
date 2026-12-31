@@ -1,24 +1,53 @@
-//! Screen of the first start, which shows the download of the speech models.
+//! Screen of the first start: a welcome with the logo, then the installation of what is
+//! missing, with a choice of the models that answer.
 
 import { Pill } from "context_bar.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
+import { Toggle } from "toggle.slint";
 
-/// State of the download. The screen shows while it is `active`.
+/// Step of the first start that is on screen.
+export enum SetupStage {
+    welcome,
+    checking,
+    ollama,
+    installing,
+    models,
+    pulling,
+    voice,
+}
+
+/// Model offered to the user, with its download size in gigabytes.
+export struct ModelChoice {
+    name: string,
+    size: string,
+    recommended: bool,
+    installed: bool,
+    chosen: bool,
+}
+
+/// State of the first start. The screen shows while it is `active`.
 export global Setup {
     in property <bool> active;
+    in property <SetupStage> stage;
     in property <string> file;
     in property <float> fraction;
     in property <string> downloaded;
     in property <string> total;
     in property <string> error;
+    in property <[ModelChoice]> choices;
+    in property <bool> any-chosen;
 
-    callback retry();
+    callback begin();
+    callback choose(int, bool);
+    callback confirm();
+    callback use-models(string, string);
     callback warn();
     callback skip();
+    callback finish();
 }
 
-/// Card that asks to confirm leaving the download for later.
+/// Card that asks to confirm leaving the installation for later.
 component SkipWarning inherits Rectangle {
     callback keep();
     callback skip();
@@ -40,7 +69,7 @@ component SkipWarning inherits Rectangle {
         spacing: 10px;
 
         title := Text {
-            text: @tr("Skip the download?");
+            text: @tr("Skip the installation?");
             font-size: 15px * Theme.text-scale;
             font-weight: 600;
             horizontal-alignment: center;
@@ -48,7 +77,7 @@ component SkipWarning inherits Rectangle {
         }
 
         detail := Text {
-            text: @tr("Without these models, the live mode, dictation and reading aloud will not work. Koi will offer the download again on its next start.");
+            text: @tr("Without what is missing, parts of Koi will not work. Koi will offer the installation again on its next start.");
             color: Theme.gray;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -66,7 +95,7 @@ component SkipWarning inherits Rectangle {
             }
 
             Pill {
-                text: Setup.error == "" ? @tr("Keep downloading") : @tr("Go back");
+                text: @tr("Go back");
                 filled: true;
                 clicked => {
                     root.keep();
@@ -76,7 +105,203 @@ component SkipWarning inherits Rectangle {
     }
 }
 
-/// Covers the window with the progress of the download and a way to leave it for later.
+/// The logo and the name of Koi, which come in one after the other.
+component Welcome inherits VerticalLayout {
+    property <float> logo;
+    property <float> words;
+
+    spacing: 14px;
+
+    animate logo {
+        duration: 900ms;
+        easing: ease-out-back;
+    }
+
+    animate words {
+        duration: 700ms;
+        delay: 500ms;
+        easing: ease-out;
+    }
+
+    init => {
+        Narrator.announce(@tr("Welcome to Koi"));
+    }
+
+    Timer {
+        interval: 50ms;
+        running: root.logo == 0;
+        triggered => {
+            root.logo = 1;
+            root.words = 1;
+        }
+    }
+
+    Rectangle {
+        height: 160px;
+
+        Image {
+            width: 160px * (0.6 + 0.4 * root.logo);
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            source: @image-url("../assets/icon.svg");
+            colorize: Theme.accent;
+            opacity: min(1, root.logo);
+            accessible-role: none;
+        }
+    }
+
+    Text {
+        text: "Koi";
+        font-size: 40px * Theme.text-scale;
+        font-weight: 700;
+        horizontal-alignment: center;
+        opacity: root.words;
+    }
+
+    Text {
+        text: @tr("A desktop assistant that runs on your own computer.");
+        color: Theme.gray;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        opacity: root.words;
+    }
+
+    HorizontalLayout {
+        alignment: center;
+
+        Pill {
+            text: @tr("Get started");
+            filled: true;
+            opacity: root.words;
+            clicked => {
+                Setup.begin();
+            }
+        }
+    }
+}
+
+/// The models on offer, each one with its size, and the button that downloads them.
+component ModelList inherits VerticalLayout {
+    spacing: 8px;
+
+    Text {
+        text: @tr("Choose your models");
+        font-size: 22px * Theme.text-scale;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: @tr("The smallest one you pick chats; the largest one reasons and uses the tools.");
+        color: Theme.gray;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    for choice[index] in Setup.choices: HorizontalLayout {
+        spacing: 8px;
+
+        Toggle {
+            horizontal-stretch: 1;
+            label: choice.name;
+            checked: choice.chosen;
+            toggled(checked) => {
+                Setup.choose(index, checked);
+            }
+        }
+
+        Text {
+            text: choice.installed ? @tr("Installed")
+                : choice.recommended ? @tr("Recommended · {} GB", choice.size)
+                : @tr("{} GB", choice.size);
+            color: Theme.gray;
+            vertical-alignment: center;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+
+        Pill {
+            text: @tr("Continue");
+            filled: Setup.any-chosen;
+            clicked => {
+                if (Setup.any-chosen) {
+                    Setup.confirm();
+                }
+            }
+        }
+    }
+}
+
+/// What is being downloaded or installed and how far it has got.
+component Progress inherits VerticalLayout {
+    property <bool> measured: Setup.stage != SetupStage.checking
+        && Setup.stage != SetupStage.installing;
+
+    spacing: 14px;
+
+    Text {
+        text: Setup.stage == SetupStage.checking ? @tr("Getting Koi ready")
+            : Setup.stage == SetupStage.ollama ? @tr("Downloading Ollama")
+            : Setup.stage == SetupStage.installing ? @tr("Installing Ollama")
+            : Setup.stage == SetupStage.pulling ? @tr("Downloading your models")
+            : @tr("Getting Koi's voice ready");
+        font-size: 22px * Theme.text-scale;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: Setup.stage == SetupStage.checking ? @tr("Looking at what is already installed.")
+            : Setup.stage == SetupStage.ollama || Setup.stage == SetupStage.installing
+            ? @tr("Ollama runs the models on your computer.")
+            : Setup.stage == SetupStage.pulling ? @tr("This can take a while. They are downloaded only once.")
+            : @tr("The live mode and reading aloud need two models. They are downloaded only once.");
+        color: Theme.gray;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    Rectangle {
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.outline;
+        clip: true;
+        accessible-role: progress-indicator;
+        accessible-label: @tr("Download progress");
+        accessible-value: round(Setup.fraction * 100) + "%";
+
+        Rectangle {
+            x: root.measured ? 0px
+                : (parent.width - self.width) * (1 - cos(animation-tick() / 1.6s * 360deg)) / 2;
+            width: parent.width * (root.measured ? Setup.fraction : 0.3);
+            border-radius: parent.border-radius;
+            background: Theme.accent;
+
+            animate width {
+                duration: 200ms;
+            }
+        }
+    }
+
+    if root.measured && Setup.total != "": Text {
+        text: @tr("{} % · {} of {} GB", round(Setup.fraction * 100), Setup.downloaded, Setup.total);
+        horizontal-alignment: center;
+    }
+
+    if Setup.error != "" || root.measured: Text {
+        text: Setup.error == "" ? Setup.file : Setup.error;
+        color: Theme.gray;
+        font-size: 12px * Theme.text-scale;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+/// Covers the window with the current step of the first start and, after the welcome, a
+/// way to leave it for later.
 export component SetupView inherits Rectangle {
     property <bool> confirming-skip;
 
@@ -98,63 +323,27 @@ export component SetupView inherits Rectangle {
                 width: min(440px, root.width - 32px);
                 spacing: 14px;
 
-                Text {
-                    text: @tr("Getting Koi's voice ready");
-                    font-size: 22px * Theme.text-scale;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
+                if Setup.stage == SetupStage.welcome: Welcome { }
 
-                Text {
-                    text: @tr("The live mode and reading aloud need two models. They are downloaded only once.");
-                    color: Theme.gray;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
+                if Setup.stage == SetupStage.models: ModelList { }
 
-                Rectangle {
-                    height: 8px;
-                    border-radius: 4px;
-                    background: Theme.outline;
-                    accessible-role: progress-indicator;
-                    accessible-label: @tr("Download progress");
-                    accessible-value: round(Setup.fraction * 100) + "%";
-
-                    Rectangle {
-                        x: 0px;
-                        width: parent.width * Setup.fraction;
-                        border-radius: parent.border-radius;
-                        background: Theme.accent;
-                    }
-                }
-
-                if Setup.total != "": Text {
-                    text: @tr("{} % · {} of {} GB", round(Setup.fraction * 100), Setup.downloaded, Setup.total);
-                    horizontal-alignment: center;
-                }
-
-                Text {
-                    text: Setup.error == "" ? Setup.file : Setup.error;
-                    color: Theme.gray;
-                    font-size: 12px * Theme.text-scale;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
+                if Setup.stage != SetupStage.welcome && Setup.stage != SetupStage.models: Progress { }
 
                 if root.confirming-skip: SkipWarning {
                     keep => {
                         root.confirming-skip = false;
                     }
                     skip => {
+                        root.confirming-skip = false;
                         Setup.skip();
                     }
                 }
 
-                if !root.confirming-skip: HorizontalLayout {
+                if !root.confirming-skip && Setup.stage != SetupStage.welcome: HorizontalLayout {
                     alignment: center;
                     spacing: 8px;
 
-                    Pill {
+                    if Setup.stage != SetupStage.installing: Pill {
                         text: @tr("Skip for now");
                         clicked => {
                             root.confirming-skip = true;
@@ -166,7 +355,7 @@ export component SetupView inherits Rectangle {
                         text: @tr("Try again");
                         filled: true;
                         clicked => {
-                            Setup.retry();
+                            Setup.begin();
                         }
                     }
                 }

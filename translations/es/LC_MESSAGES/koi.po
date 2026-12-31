@@ -1134,17 +1134,62 @@ msgstr "{} % · {} de {} GB"
 msgid "Skip for now"
 msgstr "Omitir por ahora"
 
-msgid "Skip the download?"
-msgstr "¿Omitir la descarga?"
-
-msgid "Without these models, the live mode, dictation and reading aloud will not work. Koi will offer the download again on its next start."
-msgstr "Sin estos modelos no funcionarán el modo en vivo, el dictado ni la lectura en voz alta. Koi volverá a ofrecer la descarga en el próximo arranque."
-
 msgid "Skip anyway"
 msgstr "Omitir igualmente"
 
-msgid "Keep downloading"
-msgstr "Seguir descargando"
+msgid "Skip the installation?"
+msgstr "¿Omitir la instalación?"
+
+msgid "Without what is missing, parts of Koi will not work. Koi will offer the installation again on its next start."
+msgstr "Sin lo que falta, partes de Koi no funcionarán. Koi volverá a ofrecer la instalación en el próximo arranque."
+
+msgid "Welcome to Koi"
+msgstr "Te damos la bienvenida a Koi"
+
+msgid "A desktop assistant that runs on your own computer."
+msgstr "Un asistente de escritorio que funciona en tu propio ordenador."
+
+msgid "Get started"
+msgstr "Empezar"
+
+msgid "Choose your models"
+msgstr "Elige tus modelos"
+
+msgid "The smallest one you pick chats; the largest one reasons and uses the tools."
+msgstr "El más pequeño que elijas conversa; el más grande razona y usa las herramientas."
+
+msgid "Installed"
+msgstr "Instalado"
+
+msgid "Recommended · {} GB"
+msgstr "Recomendado · {} GB"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "Continue"
+msgstr "Continuar"
+
+msgid "Downloading Ollama"
+msgstr "Descargando Ollama"
+
+msgid "Installing Ollama"
+msgstr "Instalando Ollama"
+
+msgid "Downloading your models"
+msgstr "Descargando tus modelos"
+
+msgid "Ollama runs the models on your computer."
+msgstr "Ollama ejecuta los modelos en tu ordenador."
+
+msgid "This can take a while. They are downloaded only once."
+msgstr "Puede tardar un rato. Solo se descargan una vez."
+
+msgid "Getting Koi ready"
+msgstr "Preparando Koi"
+
+msgid "Looking at what is already installed."
+msgstr "Comprobando lo que ya está instalado."
 
 msgid "Go back"
 msgstr "Volver"
