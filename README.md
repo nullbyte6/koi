@@ -74,7 +74,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
   command palette and on `Ctrl + 1` to `Ctrl + 9`.
 - **Your replies:** personality, tone, length and your own instructions.
 - **Your window:** accent color, water ripples, zoom, and widgets you can move and resize while
-  holding `Alt`.
+  holding `Alt`. The sidebar docks to any edge, and the theme and history buttons can leave it.
 - **English or Spanish,** with high contrast and a narrator. The settings can be searched.
 
 ### Always at hand

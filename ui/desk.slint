@@ -28,6 +28,9 @@ export enum Widget {
     chat,
     live,
     command,
+    rail,
+    theme,
+    history,
 }
 
 /// A widget placed in a cell, which may be switched off. A button of a command of the
@@ -99,6 +102,11 @@ export global Desk {
     in property <int> row: 2;
     in property <int> chat-column: 1;
     in property <float> prompt-zoom: 1;
+    in property <int> rail-side;
+    in property <int> theme-column: 2;
+    in property <int> theme-row;
+    in property <int> history-column: 1;
+    in property <int> history-row: 1;
     in property <[BoxItem]> items;
     in property <BoxText> text;
     in property <int> text-row: 1;
@@ -155,14 +163,14 @@ export component DragHandle inherits TouchArea {
     mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
 
     moved => {
+        Desk.pointer-x = self.absolute-position.x + self.mouse-x;
+        Desk.pointer-y = self.absolute-position.y + self.mouse-y;
         if (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px) {
             Desk.dragged = self.widget;
             Desk.held = self.placed;
             Desk.held-width = self.width / 1px;
             Desk.dragging = true;
         }
-        Desk.pointer-x = self.absolute-position.x + self.mouse-x;
-        Desk.pointer-y = self.absolute-position.y + self.mouse-y;
     }
 
     scroll-event(event) => {
@@ -337,6 +345,11 @@ export component WidgetView inherits Rectangle {
     property <bool> starts-live: !root.state.busy && !root.recording && !root.state.has-message;
 
     callback activated(Widget);
+
+    animate zoom {
+        duration: 200ms;
+        easing: ease-out;
+    }
 
     width: content.preferred-width > 0px ? content.preferred-width + 6px * root.zoom : 0px;
     min-height: content.preferred-height;
@@ -521,6 +534,26 @@ export component WidgetView inherits Rectangle {
     }
 }
 
+/// A widget around the prompt box, which fades in when it arrives at its cell.
+component ArrivingWidget inherits WidgetView {
+    property <bool> arrived;
+
+    opacity: self.arrived ? 1 : 0;
+
+    animate opacity {
+        duration: 260ms;
+        easing: ease-out;
+    }
+
+    Timer {
+        interval: 16ms;
+        running: !root.arrived;
+        triggered => {
+            root.arrived = true;
+        }
+    }
+}
+
 /// Widgets placed in the same cell, side by side.
 export component WidgetGroup inherits HorizontalLayout {
     in property <[Placed]> items;
@@ -528,7 +561,7 @@ export component WidgetGroup inherits HorizontalLayout {
 
     callback activated(Widget);
 
-    for placed in root.items: WidgetView {
+    for placed in root.items: ArrivingWidget {
         placed: placed;
         state: root.state;
         activated(widget) => {
@@ -566,6 +599,11 @@ export component LayoutGrid inherits Rectangle {
         width: root.width / 3;
         height: root.whole-column ? root.height : root.height / 3;
         background: Theme.accent.with-alpha(0.12);
+
+        animate x, y, width, height {
+            duration: 200ms;
+            easing: ease-out;
+        }
     }
 
     for index in 2: DashedLine {
@@ -630,6 +668,11 @@ export component WidgetGrid inherits Rectangle {
         height: root.inside ? root.row-bottom - root.row-top
             : root.target-row == 1 ? root.box-height : root.reach;
         background: Theme.accent.with-alpha(0.12);
+
+        animate x, y, width, height {
+            duration: 200ms;
+            easing: ease-out;
+        }
     }
 
     for index in 2: DashedLine {

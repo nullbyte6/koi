@@ -44,6 +44,7 @@ struct Arrangement {
     widths: Rc<RefCell<HashMap<Key, f32>>>,
     hold: Rc<RefCell<Option<Hold>>>,
     items: Rc<VecModel<BoxItem>>,
+    cells: [Rc<VecModel<Placed>>; 9],
     pending: Rc<Timer>,
 }
 
@@ -54,6 +55,7 @@ impl Arrangement {
             window,
             &self.layout.borrow(),
             &self.settings.borrow().commands,
+            &self.cells,
         );
         self.arrange_box(window);
     }
@@ -223,8 +225,17 @@ pub fn connect(
         widths: Rc::default(),
         hold: Rc::default(),
         items: Rc::default(),
+        cells: Default::default(),
         pending: Rc::default(),
     };
+    let cells: Vec<ModelRc<Placed>> = arrangement
+        .cells
+        .iter()
+        .map(|cell: &Rc<VecModel<Placed>>| ModelRc::from(cell.clone()))
+        .collect();
+    window
+        .global::<Desk>()
+        .set_cells(ModelRc::new(VecModel::from(cells)));
     window
         .global::<Desk>()
         .set_items(ModelRc::from(arrangement.items.clone()));
@@ -266,7 +277,14 @@ fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
             let column: u8 = u8::try_from(column).unwrap_or(0);
             let row: u8 = u8::try_from(row).unwrap_or(0);
             let inside: bool = usize::from(row) * 3 + usize::from(column) == INSIDE;
-            if widget == Widget::Text {
+            if widget == Widget::Rail {
+                placed.layout.borrow_mut().rail = column;
+                placed.show(&window);
+            } else if matches!(widget, Widget::Theme | Widget::History) {
+                placed.change(&window, widget, command, |moved: &mut Placement| {
+                    moved.move_to(column, row)
+                });
+            } else if widget == Widget::Text {
                 placed.arrange_box(&window);
             } else if inside && !matches!(widget, Widget::Prompt | Widget::Chat | Widget::Live) {
                 let hold: Hold = Hold {
@@ -296,7 +314,14 @@ fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
         };
         if matches!(
             widget,
-            Widget::Prompt | Widget::Text | Widget::Send | Widget::Chat | Widget::Live
+            Widget::Prompt
+                | Widget::Text
+                | Widget::Send
+                | Widget::Chat
+                | Widget::Live
+                | Widget::Rail
+                | Widget::Theme
+                | Widget::History
         ) {
             return;
         }
@@ -314,7 +339,10 @@ fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
             let Some(window) = window_handle.upgrade() else {
                 return;
             };
-            if widget == Widget::Chat {
+            if matches!(
+                widget,
+                Widget::Chat | Widget::Rail | Widget::Theme | Widget::History
+            ) {
                 return;
             }
             let widget: Widget = if widget == Widget::Text {
@@ -452,7 +480,9 @@ fn placement<'a>(
 ) -> Option<&'a mut Placement> {
     let chosen: &mut Placement = match widget {
         Widget::Prompt => &mut layout.prompt,
-        Widget::Text => return None,
+        Widget::Text | Widget::Rail => return None,
+        Widget::Theme => &mut layout.theme,
+        Widget::History => &mut layout.history,
         Widget::Attach => &mut layout.attach,
         Widget::Permissions => &mut layout.permissions,
         Widget::Incognito => &mut layout.incognito,
@@ -594,7 +624,12 @@ fn rank(entries: &mut [Entry]) {
 
 /// Places the widgets around the prompt box, and the other movable things of the window, as
 /// the layout says.
-fn show(window: &AppWindow, layout: &Layout, commands: &[UserCommand]) {
+fn show(
+    window: &AppWindow,
+    layout: &Layout,
+    commands: &[UserCommand],
+    shown: &[Rc<VecModel<Placed>>; 9],
+) {
     let mut cells: [Vec<Placed>; 9] = Default::default();
     for (placement, widget) in movable(layout, commands) {
         if is_inside(placement) {
@@ -613,6 +648,11 @@ fn show(window: &AppWindow, layout: &Layout, commands: &[UserCommand]) {
     desk.set_row(layout.prompt.row.into());
     desk.set_chat_column(layout.chat.column.into());
     desk.set_prompt_zoom(zoom(layout.prompt));
+    desk.set_rail_side(layout.rail.into());
+    desk.set_theme_column(layout.theme.column.into());
+    desk.set_theme_row(layout.theme.row.into());
+    desk.set_history_column(layout.history.column.into());
+    desk.set_history_row(layout.history.row.into());
     desk.set_player(Placed {
         widget: Widget::Player,
         enabled: layout.player.enabled,
@@ -637,16 +677,14 @@ fn show(window: &AppWindow, layout: &Layout, commands: &[UserCommand]) {
         })
         .collect();
     desk.set_player_pieces(ModelRc::new(VecModel::from(pieces)));
-    let cells: Vec<ModelRc<Placed>> = cells.into_iter().map(model).collect();
-    desk.set_cells(ModelRc::new(VecModel::from(cells)));
+    for (model, placed) in shown.iter().zip(cells) {
+        if !model.iter().eq(placed.iter().cloned()) {
+            model.set_vec(placed);
+        }
+    }
 }
 
 /// Factor by which the size of a placement scales its widget.
 fn zoom(placement: Placement) -> f32 {
     placement.size as f32 / 100.0
-}
-
-/// A list the window can show.
-fn model(widgets: Vec<Placed>) -> ModelRc<Placed> {
-    ModelRc::new(VecModel::from(widgets))
 }

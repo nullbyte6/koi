@@ -17,6 +17,9 @@ pub const ZONES: u8 = 3;
 /// Last zone of a row inside the prompt box.
 pub const LAST_ZONE: u8 = ZONES - 1;
 
+/// Last edge of the window the sidebar can sit on: left, right, top and bottom.
+const LAST_EDGE: u8 = 3;
+
 /// Row inside the prompt box that holds the text of an untouched layout.
 pub const TEXT_ROW: u8 = 1;
 
@@ -176,7 +179,8 @@ fn resized(size: u32, direction: i32) -> u32 {
 /// Placement of every widget. The cells of the prompt box, the messages and the
 /// button of the live mode are ones of the whole window, of which the messages only use the
 /// column; the cell of any other widget is relative to the prompt box, the middle one being
-/// inside it.
+/// inside it. The buttons of the theme and the history take a cell of the window too, the
+/// middle one being inside the sidebar, whose edge is `rail`.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Layout {
@@ -193,6 +197,9 @@ pub struct Layout {
     pub player_pieces: [Piece; 5],
     pub live: Placement,
     pub text_row: u8,
+    pub rail: u8,
+    pub theme: Placement,
+    pub history: Placement,
 }
 
 impl Default for Layout {
@@ -220,6 +227,9 @@ impl Default for Layout {
             ],
             live: Placement::at(1, 2),
             text_row: TEXT_ROW,
+            rail: 0,
+            theme: Placement::at(2, 0),
+            history: Placement::at(1, 1),
         }
     }
 }
@@ -249,6 +259,8 @@ impl Layout {
             &mut self.player,
             &mut self.chat,
             &mut self.live,
+            &mut self.theme,
+            &mut self.history,
         ] {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
@@ -259,6 +271,7 @@ impl Layout {
             piece.size = piece.size.clamp(MIN_SIZE, MAX_SIZE);
         }
         self.text_row = self.text_row.min(LAST_BOX_ROW);
+        self.rail = self.rail.min(LAST_EDGE);
         self.prompt.enabled = true;
         self.send.enabled = true;
         self.live.enabled = true;

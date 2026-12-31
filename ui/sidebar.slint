@@ -11,6 +11,7 @@ import { LabeledSlider, SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
 import { Toggle } from "toggle.slint";
 import { Narrator } from "narrator.slint";
+import { Desk, DragHandle, Widget } from "desk.slint";
 import { SearchField } from "search.slint";
 import { Chats, HistoryPage } from "history.slint";
 import { Routines, RoutinesPage } from "routines.slint";
@@ -233,6 +234,8 @@ component SectionRow inherits Rectangle {
     in property <bool> selected;
     in property <float> label-opacity;
     in property <bool> emphasized;
+    in property <bool> filled;
+    in property <bool> floating;
 
     property <brush> ink: !root.emphasized ? Theme.foreground
         : root.label-opacity > 0.5 ? Theme.accent-foreground : Theme.accent;
@@ -244,8 +247,12 @@ component SectionRow inherits Rectangle {
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
     background: touch.has-hover && !root.emphasized
-        ? Theme.foreground.with-alpha(0.1) : transparent;
+        ? Theme.foreground.with-alpha(0.1) : root.floating ? Theme.surface : transparent;
     clip: true;
+
+    animate background {
+        duration: 200ms;
+    }
 
     accessible-role: button;
     accessible-label: root.label;
@@ -265,6 +272,7 @@ component SectionRow inherits Rectangle {
         y: (parent.height - self.height) / 2;
         commands: root.icon;
         color: root.ink;
+        fill: root.filled ? root.ink : transparent;
         stroke-width: 1.5px;
     }
 
@@ -1308,9 +1316,10 @@ component DangerPage inherits VerticalLayout {
     }
 }
 
-/// Rail with the menu button and the sections, and the panel of the chosen section.
+/// Rail with the menu button and the sections, docked to an edge of the window, and the
+/// panel of the chosen section, which comes out from where its button is. The buttons of
+/// the theme and the history sit in the rail or in a cell of the room it leaves.
 export component Sidebar inherits Rectangle {
-    in property <bool> on-right;
     in property <bool> locked;
     in property <bool> has-chat;
 
@@ -1320,19 +1329,144 @@ export component Sidebar inherits Rectangle {
     callback new-chat();
     callback copy-chat();
 
-    out property <length> rail-width: 58px;
-    out property <length> covered-width: root.width-shown - root.rail-width
-        + root.panel-width * root.reveal;
+    property <int> side: Desk.rail-side;
+    property <bool> flat: root.side >= 2;
+    property <float> to-left: root.side == 0 ? 1 : 0;
+    property <float> to-right: root.side == 1 ? 1 : 0;
+    property <float> to-top: root.side == 2 ? 1 : 0;
+    property <float> to-bottom: root.side == 3 ? 1 : 0;
+    property <float> lying: root.to-top + root.to-bottom;
+
+    out property <length> thickness: 58px;
+    out property <length> main-x: root.thickness * root.to-left;
+    out property <length> main-y: root.thickness * root.to-top;
+    out property <length> main-width: root.width
+        - root.thickness * (root.to-left + root.to-right);
+    out property <length> main-height: root.height - root.thickness * root.lying;
+    out property <length> covered-left: (root.side == 0 ? root.width-shown - root.thickness : 0px)
+        + (root.panel-edge == 0 ? (root.button-room + root.panel-width) * root.reveal : 0px);
+    out property <length> covered-right: (root.side == 1 ? root.width-shown - root.thickness : 0px)
+        + (root.panel-edge == 1 ? (root.button-room + root.panel-width) * root.reveal : 0px);
 
     property <bool> expanded;
     property <bool> panel-open;
     property <Section> section;
     property <HomeTab> home-tab: HomeTab.memories;
-    property <length> width-shown: root.expanded ? 190px : root.rail-width;
+    property <length> width-shown: root.expanded && !root.flat ? 190px : root.thickness;
     property <float> label-opacity: root.expanded ? 1 : 0;
     property <float> reveal: root.panel-open ? 1 : 0;
-    property <length> panel-width: 360px;
     property <float> rail-fill: root.reveal > 0 ? 1 : root.label-opacity;
+
+    property <length> item-width: (root.width-shown - 16px) * (1 - root.lying)
+        + max(42px, min(42px + 90px * root.label-opacity, (root.width - 62px) / 8 - 4px))
+            * root.lying;
+    property <length> item-height: 34px * Theme.density;
+    property <bool> history-docked: Desk.history-column == 1 && Desk.history-row == 1;
+    property <bool> theme-docked: Desk.theme-column == 1 && Desk.theme-row == 1;
+    property <bool> history-held: Desk.dragging && Desk.dragged == Widget.history;
+    property <bool> theme-held: Desk.dragging && Desk.dragged == Widget.theme;
+    property <bool> from-button: root.section == Section.history && !root.history-docked;
+    property <int> button-edge: Desk.history-column == 0 ? 0
+        : Desk.history-column == 2 ? 1
+        : Desk.history-row == 0 ? 2 : 3;
+    property <int> panel-edge: root.from-button ? root.button-edge : root.side;
+    property <bool> switching;
+    property <Section> next-section;
+    property <bool> arranging: Desk.arranging;
+
+    property <float> history-across: Desk.history-column / 2;
+    property <float> history-down: Desk.history-row / 2;
+    property <float> history-inside: root.history-docked ? 1 : 0;
+    property <float> history-grip: root.history-held ? 1 : 0;
+    property <float> history-aside: !root.history-docked
+        && Desk.history-column == Desk.theme-column && Desk.history-row == Desk.theme-row
+        ? (Desk.history-column == 2 ? -1 : 1) : 0;
+    property <float> theme-across: Desk.theme-column / 2;
+    property <float> theme-down: Desk.theme-row / 2;
+    property <float> theme-inside: root.theme-docked ? 1 : 0;
+    property <float> theme-grip: root.theme-held ? 1 : 0;
+    property <float> theme-slot: root.history-docked ? 1 : 0;
+    property <float> copy-slot: (root.history-docked ? 1 : 0) + (root.theme-docked ? 1 : 0);
+    property <bool> panel-flat: root.panel-edge >= 2;
+    property <length> button-room: root.from-button ? 62px : 0px;
+    property <length> panel-offset: root.button-room + (root.panel-edge != root.side ? 0px
+        : root.flat ? root.thickness : root.width-shown);
+    property <length> panel-width: 360px;
+    property <length> panel-height: root.panel-flat
+        ? root.height - root.panel-offset - 12px : root.main-height;
+    property <length> opener-center: root.from-button ? history-row.x + history-row.width / 2
+        : root.section == Section.history
+        ? root.width - 8px - (root.item-width + 4px) / 2
+        : root.start-x(root.section == Section.settings ? 1 : root.section == Section.home ? 2
+            : root.section == Section.danger-zone ? 3 : 4) + root.item-width / 2;
+
+    /// Left edge of an item of a horizontal rail, counting from its menu button.
+    pure function start-x(index: int) -> length {
+        return 54px + index * (root.item-width + 4px);
+    }
+
+    /// Left edge, within the rail, of an item of its far end, the last one being 0.
+    pure function end-x(slot: float) -> length {
+        return root.width - 8px - (slot + 1) * (root.item-width + 4px);
+    }
+
+    /// Top of an item of the far end of a vertical rail.
+    pure function end-y(slot: float) -> length {
+        return root.height - root.item-height - 12px - slot * 38px;
+    }
+
+    /// Left edge of a button of the given width out of the rail, `across` the room the rail
+    /// leaves, from 0 at its left to 1 at its right.
+    pure function cell-x(across: float, size: length) -> length {
+        return root.main-x + 12px + (root.main-width - size - 24px) * across;
+    }
+
+    /// Top of a button out of the rail, `down` the room the rail leaves.
+    pure function cell-y(down: float) -> length {
+        return root.main-y + 12px + (root.main-height - root.item-height - 24px) * down;
+    }
+
+    /// The value the fraction `amount` of the way from `from` to `to`.
+    pure function between(from: length, to: length, amount: float) -> length {
+        return from + (to - from) * amount;
+    }
+
+    animate to-left, to-right, to-top, to-bottom {
+        duration: 350ms;
+        easing: ease-in-out;
+    }
+
+    animate history-across, history-down, history-inside, history-aside, theme-across,
+        theme-down, theme-inside, theme-slot, copy-slot {
+        duration: 320ms;
+        easing: cubic-bezier(0.3, 1.15, 0.4, 1);
+    }
+
+    animate history-grip {
+        duration: root.history-held ? 0ms : 320ms;
+        easing: ease-out;
+    }
+
+    animate theme-grip {
+        duration: root.theme-held ? 0ms : 320ms;
+        easing: ease-out;
+    }
+
+    changed arranging => {
+        if (self.arranging) {
+            root.switching = false;
+            root.panel-open = false;
+        }
+    }
+
+    Timer {
+        interval: 260ms;
+        running: root.switching;
+        triggered => {
+            root.switching = false;
+            root.show-section(root.next-section);
+        }
+    }
 
     /// Expands the rail or collapses it, as its menu button does.
     public function toggle-rail() {
@@ -1386,37 +1520,58 @@ export component Sidebar inherits Rectangle {
         }
     }
 
+    function show-section(chosen: Section) {
+        root.section = chosen;
+        root.panel-open = true;
+        if (chosen == Section.home) {
+            root.refresh-home();
+        }
+        if (chosen == Section.history) {
+            Chats.refresh();
+        }
+        if (chosen == Section.about) {
+            AboutKoi.refresh();
+        }
+    }
+
     function toggle-section(chosen: Section) {
         if (root.panel-open && root.section == chosen) {
             root.panel-open = false;
             root.closed();
+        } else if (root.panel-open && root.panel-edge
+                != (chosen == Section.history && !root.history-docked
+                    ? root.button-edge : root.side)) {
+            root.next-section = chosen;
+            root.switching = true;
+            root.panel-open = false;
         } else {
-            root.section = chosen;
-            root.panel-open = true;
-            if (chosen == Section.home) {
-                root.refresh-home();
-            }
-            if (chosen == Section.history) {
-                Chats.refresh();
-            }
-            if (chosen == Section.about) {
-                AboutKoi.refresh();
-            }
+            root.show-section(chosen);
         }
     }
 
     Rectangle {
-        x: root.on-right
-            ? root.width - root.width-shown - self.width * root.reveal
-            : root.width-shown + self.width * (root.reveal - 1);
+        x: root.panel-flat
+            ? max(8px, min(root.opener-center - self.width / 2, root.width - self.width - 8px))
+            : root.panel-edge == 0
+            ? root.panel-offset + self.width * (root.reveal - 1)
+            : root.width - root.panel-offset - self.width * root.reveal;
+        y: !root.panel-flat ? root.main-y
+            : root.panel-edge == 2 ? root.panel-offset - 12px * (1 - root.reveal)
+            : root.height - root.panel-offset - self.height + 12px * (1 - root.reveal);
         width: root.panel-width;
+        height: root.panel-height;
         visible: root.reveal > 0;
+        opacity: root.panel-flat ? root.reveal : 1;
         background: Theme.surface;
+        border-width: root.panel-flat ? 1px : 0px;
+        border-color: Theme.border;
+        border-radius: root.panel-flat ? 14px * Theme.roundness : 0px;
+        clip: true;
 
         TouchArea { }
 
-        Rectangle {
-            x: root.on-right ? 0px : parent.width - 1px;
+        if !root.panel-flat: Rectangle {
+            x: root.panel-edge == 1 ? 0px : parent.width - 1px;
             width: 1px;
             background: Theme.border;
         }
@@ -1513,22 +1668,31 @@ export component Sidebar inherits Rectangle {
     }
 
     rail := Rectangle {
-        x: root.on-right ? root.width - self.width : 0px;
-        width: root.width-shown;
+        x: (root.width - self.width) * root.to-right;
+        y: (root.height - self.height) * root.to-bottom;
+        width: root.between(root.width-shown, root.width, root.lying);
+        height: root.between(root.height, root.thickness, root.lying);
         background: Theme.surface.with-alpha(root.rail-fill);
 
         TouchArea { }
 
         Rectangle {
-            x: root.on-right ? 0px : parent.width - 1px;
+            x: (parent.width - 1px) * (1 - root.to-right);
             width: 1px;
             background: Theme.border;
-            opacity: root.rail-fill;
+            opacity: root.rail-fill * (1 - root.lying);
+        }
+
+        Rectangle {
+            y: (parent.height - 1px) * (1 - root.to-bottom);
+            height: 1px;
+            background: Theme.border;
+            opacity: root.rail-fill * root.lying;
         }
 
         IconButton {
-            x: root.on-right ? parent.width - self.width - 12px : 12px;
-            y: 12px;
+            x: root.between(12px, parent.width - self.width - 12px, root.to-right);
+            y: root.between(12px, (parent.height - self.height) / 2, root.lying);
             label: root.expanded ? @tr("Collapse the sidebar") : @tr("Expand the sidebar");
             clicked => {
                 root.toggle-rail();
@@ -1542,9 +1706,9 @@ export component Sidebar inherits Rectangle {
         }
 
         SectionRow {
-            x: 8px;
-            y: 62px;
-            width: parent.width - 16px;
+            x: root.between(8px, root.start-x(0), root.lying);
+            y: root.between(62px + 0 * 38px, (parent.height - self.height) / 2, root.lying);
+            width: root.item-width;
             label: @tr("New Chat");
             icon: "M 12 5 L 12 19 M 5 12 L 19 12";
             label-opacity: root.label-opacity;
@@ -1556,9 +1720,9 @@ export component Sidebar inherits Rectangle {
         }
 
         SectionRow {
-            x: 8px;
-            y: 100px;
-            width: parent.width - 16px;
+            x: root.between(8px, root.start-x(1), root.lying);
+            y: root.between(62px + 1 * 38px, (parent.height - self.height) / 2, root.lying);
+            width: root.item-width;
             label: @tr("Settings");
             icon: "M 19.3 10.2 L 21.9 10.6 L 21.9 13.4 L 19.3 13.8 L 18.4 15.9 L 20.0 18.0 L 18.0 20.0 L 15.9 18.4 L 13.8 19.3 L 13.4 21.9 L 10.6 21.9 L 10.2 19.3 L 8.1 18.4 L 6.0 20.0 L 4.0 18.0 L 5.6 15.9 L 4.7 13.8 L 2.1 13.4 L 2.1 10.6 L 4.7 10.2 L 5.6 8.1 L 4.0 6.0 L 6.0 4.0 L 8.1 5.6 L 10.2 4.7 L 10.6 2.1 L 13.4 2.1 L 13.8 4.7 L 15.9 5.6 L 18.0 4.0 L 20.0 6.0 L 18.4 8.1 Z M 15 12 A 3 3 0 1 1 9 12 A 3 3 0 1 1 15 12 Z";
             label-opacity: root.label-opacity;
@@ -1569,9 +1733,9 @@ export component Sidebar inherits Rectangle {
         }
 
         SectionRow {
-            x: 8px;
-            y: 138px;
-            width: parent.width - 16px;
+            x: root.between(8px, root.start-x(2), root.lying);
+            y: root.between(62px + 2 * 38px, (parent.height - self.height) / 2, root.lying);
+            width: root.item-width;
             label: @tr("Home");
             icon: "M 3 11 L 12 3 L 21 11 M 5 9.5 L 5 21 L 19 21 L 19 9.5 M 10 21 L 10 15 L 14 15 L 14 21";
             label-opacity: root.label-opacity;
@@ -1582,9 +1746,9 @@ export component Sidebar inherits Rectangle {
         }
 
         SectionRow {
-            x: 8px;
-            y: 176px;
-            width: parent.width - 16px;
+            x: root.between(8px, root.start-x(3), root.lying);
+            y: root.between(62px + 3 * 38px, (parent.height - self.height) / 2, root.lying);
+            width: root.item-width;
             label: @tr("Danger zone");
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
             label-opacity: root.label-opacity;
@@ -1595,9 +1759,9 @@ export component Sidebar inherits Rectangle {
         }
 
         SectionRow {
-            x: 8px;
-            y: 214px;
-            width: parent.width - 16px;
+            x: root.between(8px, root.start-x(4), root.lying);
+            y: root.between(62px + 4 * 38px, (parent.height - self.height) / 2, root.lying);
+            width: root.item-width;
             label: @tr("About");
             icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12 8";
             label-opacity: root.label-opacity;
@@ -1608,9 +1772,10 @@ export component Sidebar inherits Rectangle {
         }
 
         if root.has-chat: SectionRow {
-            x: 8px;
-            y: parent.height - self.height - 50px;
-            width: parent.width - 16px;
+            x: root.between(8px, root.end-x(root.copy-slot), root.lying);
+            y: root.between(root.end-y(root.copy-slot), (parent.height - self.height) / 2,
+                root.lying);
+            width: root.item-width;
             label: root.chat-copied ? @tr("Copied") : @tr("Copy chat");
             icon: root.chat-copied ? "M 5 13 L 10 18 L 19 7"
                 : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
@@ -1621,17 +1786,63 @@ export component Sidebar inherits Rectangle {
             }
         }
 
-        SectionRow {
-            x: 8px;
-            y: parent.height - self.height - 12px;
-            width: parent.width - 16px;
-            label: @tr("History");
-            icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 7 L 12 12 L 15.5 14";
-            label-opacity: root.label-opacity;
-            selected: root.panel-open && root.section == Section.history;
-            clicked => {
-                root.toggle-section(Section.history);
-            }
+        if Desk.arranging: DragHandle {
+            widget: Widget.rail;
+        }
+    }
+
+    history-row := SectionRow {
+        property <length> out-x: root.cell-x(root.history-across, self.width)
+            + 46px * root.history-aside;
+        property <length> in-x: root.between(rail.x + 8px, root.end-x(0), root.lying);
+        property <length> home-x: root.between(self.out-x, self.in-x, root.history-inside);
+        property <length> in-y: root.between(root.end-y(0),
+            rail.y + (root.thickness - self.height) / 2, root.lying);
+        property <length> home-y: root.between(root.cell-y(root.history-down), self.in-y,
+            root.history-inside);
+
+        x: root.between(self.home-x, Desk.pointer-x - self.width / 2, root.history-grip);
+        y: root.between(self.home-y, Desk.pointer-y - self.height / 2, root.history-grip);
+        width: root.between(42px, root.item-width, root.history-inside);
+        label: @tr("History");
+        icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 7 L 12 12 L 15.5 14";
+        label-opacity: root.label-opacity * root.history-inside;
+        floating: !root.history-docked;
+        selected: root.panel-open && root.section == Section.history;
+        clicked => {
+            root.toggle-section(Section.history);
+        }
+
+        if Desk.arranging: DragHandle {
+            widget: Widget.history;
+        }
+    }
+
+    SectionRow {
+        property <length> in-x: root.between(rail.x + 8px, root.end-x(root.theme-slot),
+            root.lying);
+        property <length> home-x: root.between(root.cell-x(root.theme-across, self.width),
+            self.in-x, root.theme-inside);
+        property <length> in-y: root.between(root.end-y(root.theme-slot),
+            rail.y + (root.thickness - self.height) / 2, root.lying);
+        property <length> home-y: root.between(root.cell-y(root.theme-down), self.in-y,
+            root.theme-inside);
+
+        x: root.between(self.home-x, Desk.pointer-x - self.width / 2, root.theme-grip);
+        y: root.between(self.home-y, Desk.pointer-y - self.height / 2, root.theme-grip);
+        width: root.between(42px, root.item-width, root.theme-inside);
+        label: root.theme-docked ? @tr("Theme")
+            : Theme.dark ? @tr("Switch to light mode") : @tr("Switch to dark mode");
+        icon: "M 21 12.8 A 9 9 0 1 1 11.2 3 A 7 7 0 0 0 21 12.8 Z";
+        filled: Theme.dark;
+        label-opacity: root.label-opacity * root.theme-inside;
+        floating: !root.theme-docked;
+        clicked => {
+            Preferences.choose-appearance(Theme.dark ? 1 : 2);
+        }
+
+        if Desk.arranging: DragHandle {
+            widget: Widget.theme;
         }
     }
 }

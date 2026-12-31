@@ -163,10 +163,9 @@ export component AppWindow inherits Window {
     property <bool> chat-empty: root.entries.length == 0;
     property <float> fact-presence: root.chat-empty ? 1 : 0;
     property <bool> palette-open;
-    property <bool> sidebar-on-right;
     property <bool> sidebar-chord;
     property <bool> sidebar-chord-used;
-    property <length> content-width: root.width - sidebar.rail-width;
+    property <length> content-width: sidebar.main-width;
     property <bool> context-low: root.context-used >= 0.8;
 
     property <int> releases: Desk.releases;
@@ -183,15 +182,29 @@ export component AppWindow inherits Window {
         : root.drag-y > prompt-box.below-edge ? 2 : 1;
     property <int> window-column: max(0, min(2,
         floor((Desk.pointer-x - main.x) / (main.width / 3))));
-    property <int> window-row: max(0, min(2, floor(Desk.pointer-y / (main.height / 3))));
+    property <int> window-row: max(0, min(2,
+        floor((Desk.pointer-y - main.y) / (main.height / 3))));
+    property <float> from-left: Desk.pointer-x / root.width;
+    property <float> from-top: Desk.pointer-y / root.height;
+    property <int> rail-target: min(root.from-left, 1 - root.from-left)
+            < min(root.from-top, 1 - root.from-top)
+        ? (root.from-left < 0.5 ? 0 : 1) : (root.from-top < 0.5 ? 2 : 3);
+    property <bool> button-dragged: Desk.dragged == Widget.theme || Desk.dragged == Widget.history;
+    property <bool> button-held: Desk.dragging && root.button-dragged;
+    property <bool> rail-held: Desk.dragging && Desk.dragged == Widget.rail;
+    property <bool> over-rail: Desk.pointer-x < main.x || Desk.pointer-x > main.x + main.width
+        || Desk.pointer-y < main.y || Desk.pointer-y > main.y + main.height;
     property <bool> chat-held: Desk.dragging && Desk.dragged == Widget.chat;
     property <bool> live-held: Desk.dragging && Desk.dragged == Widget.live;
     property <float> immersion: root.live != LiveState.off ? 1 : 0;
-    property <int> target-column: Desk.dragged == Widget.prompt || Desk.dragged == Widget.chat
+    property <int> target-column: Desk.dragged == Widget.rail ? root.rail-target
+        : root.button-dragged && root.over-rail ? 1
+        : root.button-dragged || Desk.dragged == Widget.prompt || Desk.dragged == Widget.chat
             || Desk.dragged == Widget.live
         ? root.window-column
         : root.widget-column;
-    property <int> target-row: Desk.dragged == Widget.prompt || Desk.dragged == Widget.live
+    property <int> target-row: root.button-dragged && root.over-rail ? 1
+        : root.button-dragged || Desk.dragged == Widget.prompt || Desk.dragged == Widget.live
         ? root.window-row
         : root.widget-row;
     property <bool> box-held: Desk.dragging && Desk.dragged == Widget.prompt;
@@ -206,6 +219,23 @@ export component AppWindow inherits Window {
         context-used: root.context-used,
         context-low: root.context-low,
     };
+
+    property <float> box-zoom: Desk.prompt-zoom;
+
+    animate box-zoom {
+        duration: 250ms;
+        easing: ease-out;
+    }
+
+    animate chat-place {
+        duration: 320ms;
+        easing: cubic-bezier(0.3, 1.15, 0.4, 1);
+    }
+
+    animate chat-grip {
+        duration: root.chat-held ? 0ms : 320ms;
+        easing: ease-out;
+    }
 
     animate fact-presence {
         duration: 450ms;
@@ -272,7 +302,7 @@ export component AppWindow inherits Window {
     /// Makes room in the prompt box for the widget held over it.
     function hover() {
         if (Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
-                && Desk.dragged != Widget.live) {
+                && Desk.dragged != Widget.live && !root.button-held && !root.rail-held) {
             Desk.hover(root.widget-row == 1 && root.widget-column == 1, root.box-row,
                 (root.drag-x - prompt-box.rows-inset) / 1px,
                 (prompt-box.width - 2 * prompt-box.rows-inset) / 1px);
@@ -381,10 +411,11 @@ export component AppWindow inherits Window {
         root.prompt-width * Desk.prompt-zoom * Preferences.chat-width / 100,
         root.content-width - root.margins);
     property <int> chat-column: Screen.items.length > 0 ? 1 : Desk.chat-column;
-    property <length> chat-x: root.chat-held ? Desk.pointer-x - main.x - root.column-width / 2
-        : root.chat-column == 0 ? 16px
-        : root.chat-column == 1 ? (main.width - root.column-width) / 2
-        : main.width - root.column-width - 16px;
+    property <float> chat-place: root.chat-column / 2;
+    property <float> chat-grip: root.chat-held ? 1 : 0;
+    property <length> chat-rest: 16px + (main.width - root.column-width - 32px) * root.chat-place;
+    property <length> chat-x: root.chat-rest
+        + (Desk.pointer-x - main.x - root.column-width / 2 - root.chat-rest) * root.chat-grip;
     property <length> chat-offset: max(0px, min(area.width - root.column-width, root.chat-x - area.x));
 
     out property <length> video-x: viewer.absolute-position.x + viewer.frame-x;
@@ -552,23 +583,24 @@ export component AppWindow inherits Window {
         }
 
         main := Rectangle {
-            x: root.sidebar-on-right ? 0px : sidebar.rail-width;
-            y: 0px;
-            width: root.content-width;
-            height: parent.height;
+            x: sidebar.main-x;
+            y: sidebar.main-y;
+            width: sidebar.main-width;
+            height: sidebar.main-height;
 
             area := Rectangle {
-                property <length> under-player: Desk.row != 0 && notices.height == 0px
-                    && root.composer-shown ? (12px + prompt-box.y) * root.player-rise : 0px;
+                property <length> under-player: notices.height == 0px && root.composer-shown
+                    ? (12px + prompt-box.y) * root.player-rise * (1 - composer.upper) : 0px;
+                property <length> below-notices: notices.y + notices.height
+                    + (notices.height > 0px ? 12px : 0px);
+                property <length> above-notices: notices.y - (notices.height > 0px ? 12px : 0px)
+                    - 16px + self.under-player;
 
                 x: 16px;
-                y: Desk.row == 0
-                    ? notices.y + notices.height + (notices.height > 0px ? 12px : 0px)
-                    : 16px;
+                y: 16px + (self.below-notices - 16px) * composer.upper;
                 width: parent.width - 32px;
-                height: max(0px, Desk.row == 0
-                    ? parent.height - 16px - self.y
-                    : notices.y - (notices.height > 0px ? 12px : 0px) - self.y + self.under-player);
+                height: max(0px, (parent.height - 16px - self.y) * composer.upper
+                    + self.above-notices * (1 - composer.upper));
                 clip: true;
 
                 conversation := ScrollView {
@@ -671,8 +703,8 @@ export component AppWindow inherits Window {
 
             notices := VerticalLayout {
                 x: 16px;
-                y: Desk.row == 0 ? composer.home-y + composer.height + 12px
-                    : composer.home-y - self.height - 12px;
+                y: composer.home-y - self.height - 12px
+                    + (composer.height + self.height + 24px) * composer.upper;
                 width: parent.width - 32px;
                 height: self.preferred-height;
                 spacing: 12px;
@@ -775,25 +807,45 @@ export component AppWindow inherits Window {
             }
 
             composer := GridLayout {
-                property <length> rest-x: Desk.column == 0 ? 16px
-                    : Desk.column == 1 ? (parent.width - self.width) / 2
-                    : parent.width - self.width - 16px;
-                property <length> rest-y: Desk.row == 0 ? (Desk.column == 2 ? 58px : 16px)
-                    : Desk.row == 1 ? (parent.height - self.height) / 2
-                    : parent.height - self.height - 16px;
+                property <float> across: Desk.column / 2;
+                property <float> down: Desk.row / 2;
+                property <float> upper: Desk.row == 0 ? 1 : 0;
+                property <float> grip: root.box-held ? 1 : 0;
+                property <bool> corner-taken: (Desk.theme-column == 2 && Desk.theme-row == 0)
+                    || (Desk.history-column == 2 && Desk.history-row == 0);
+                property <float> clear-corner: Desk.column == 2 && self.corner-taken ? 1 : 0;
+                property <length> rest-x: 16px + (parent.width - self.width - 32px) * self.across;
+                property <length> top: 16px + 42px * self.clear-corner;
+                property <length> middle: (parent.height - self.height) / 2;
+                property <length> rest-y: self.down < 0.5
+                    ? self.top + (self.middle - self.top) * self.down * 2
+                    : self.middle + (parent.height - self.height - 16px - self.middle)
+                        * (self.down * 2 - 1);
                 property <float> centering: root.entries.length == 0 && !Desk.arranging ? 1 : 0;
                 property <length> home-x: self.rest-x
                     + ((parent.width - self.width) / 2 - self.rest-x) * self.centering;
                 property <length> home-y: self.rest-y
                     + ((parent.height - self.height) / 2 - self.rest-y) * self.centering;
 
-                x: root.box-held ? Desk.pointer-x - main.x - self.width / 2 : self.home-x;
-                y: (root.box-held ? Desk.pointer-y - self.height / 2 : self.home-y)
+                x: self.home-x
+                    + (Desk.pointer-x - main.x - self.width / 2 - self.home-x) * self.grip;
+                y: self.home-y
+                    + (Desk.pointer-y - main.y - self.height / 2 - self.home-y) * self.grip
                     + root.immersion * 24px;
                 opacity: 1 - root.immersion;
                 visible: root.composer-shown;
                 width: self.preferred-width;
                 height: self.preferred-height;
+
+                animate across, down, upper, clear-corner {
+                    duration: 320ms;
+                    easing: cubic-bezier(0.3, 1.15, 0.4, 1);
+                }
+
+                animate grip {
+                    duration: root.box-held ? 0ms : 320ms;
+                    easing: ease-out;
+                }
 
                 animate centering {
                     duration: 450ms;
@@ -848,7 +900,7 @@ export component AppWindow inherits Window {
                 prompt-box := PromptBox {
                     row: 1;
                     col: 1;
-                    width: min(max(root.prompt-width * Desk.prompt-zoom * Preferences.box-width / 100,
+                    width: min(max(root.prompt-width * root.box-zoom * Preferences.box-width / 100,
                             self.content-min-width),
                         root.content-width - 32px - left-widgets.preferred-width - right-widgets.preferred-width);
                     max-text-height: 200px;
@@ -921,33 +973,17 @@ export component AppWindow inherits Window {
 
         CardColumns {
             x: main.x;
-            y: 42px;
+            y: main.y + 42px;
             width: root.content-width;
-            height: area.y + area.height - area.under-player - self.y;
+            height: area.y + area.height - area.under-player - 42px;
             card-width: root.card-width;
         }
 
-        IconButton {
-            x: main.x + main.width - self.width - 12px;
-            y: 12px;
-            label: Theme.dark ? @tr("Switch to light mode") : @tr("Switch to dark mode");
-            clicked => {
-                Preferences.choose-appearance(Theme.dark ? 1 : 2);
-            }
-
-            Icon {
-                commands: "M 21 12.8 A 9 9 0 1 1 11.2 3 A 7 7 0 0 0 21 12.8 Z";
-                color: Theme.foreground;
-                fill: Theme.dark ? Theme.foreground : transparent;
-                stroke-width: 1.5px;
-            }
-        }
-
         viewer := Viewer {
-            x: main.x + (root.sidebar-on-right ? 0px : sidebar.covered-width);
-            y: 0px;
-            width: root.content-width - sidebar.covered-width;
-            height: parent.height;
+            x: main.x + sidebar.covered-left;
+            y: main.y;
+            width: root.content-width - sidebar.covered-left - sidebar.covered-right;
+            height: main.height;
             visible: Screen.open >= 0 && root.confirmation-action == ""
                 && root.question-options.length == 0 && Git.offer == GitOffer.none;
         }
@@ -956,9 +992,9 @@ export component AppWindow inherits Window {
             visible: root.immersion > 0;
             shown: root.immersion;
             x: main.x;
-            y: 0px;
+            y: main.y;
             width: main.width;
-            height: parent.height;
+            height: main.height;
             state: root.live;
             hearing: root.live-hearing;
             error: root.live-error;
@@ -973,13 +1009,13 @@ export component AppWindow inherits Window {
 
         if Desk.arranging: LayoutGrid {
             x: main.x;
-            y: 0px;
+            y: main.y;
             width: main.width;
-            height: parent.height;
+            height: main.height;
             target-column: root.window-column;
             target-row: root.window-row;
             highlighted: Desk.dragged == Widget.prompt || Desk.dragged == Widget.chat
-                || Desk.dragged == Widget.live;
+                || Desk.dragged == Widget.live || (root.button-held && !root.over-rail);
             whole-column: root.chat-held;
         }
 
@@ -999,7 +1035,7 @@ export component AppWindow inherits Window {
             below-edge: prompt-box.below-edge;
             pointer: root.drag-x;
             highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
-                && Desk.dragged != Widget.live;
+                && Desk.dragged != Widget.live && !root.button-held && !root.rail-held;
         }
 
         BranchPopup {
@@ -1010,7 +1046,8 @@ export component AppWindow inherits Window {
         }
 
         if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.text
-                && Desk.dragged != Widget.chat && Desk.dragged != Widget.live: WidgetView {
+                && Desk.dragged != Widget.chat && Desk.dragged != Widget.live
+                && !root.button-held && !root.rail-held: WidgetView {
             ghost: true;
             placed: Desk.held;
             state: root.widget-state;
@@ -1019,8 +1056,20 @@ export component AppWindow inherits Window {
             height: self.min-height;
         }
 
+        if root.rail-held: Rectangle {
+            x: root.rail-target == 1 ? parent.width - self.width : 0px;
+            y: root.rail-target == 3 ? parent.height - self.height : 0px;
+            width: root.rail-target < 2 ? sidebar.thickness : parent.width;
+            height: root.rail-target < 2 ? parent.height : sidebar.thickness;
+            background: Theme.accent.with-alpha(0.25);
+
+            animate x, y, width, height {
+                duration: 200ms;
+                easing: ease-out;
+            }
+        }
+
         sidebar := Sidebar {
-            on-right: root.sidebar-on-right;
             x: 0px;
             y: 0px;
             width: parent.width;
