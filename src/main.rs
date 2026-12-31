@@ -24,6 +24,7 @@ mod instance;
 mod key_hook;
 mod memories;
 mod memory_request;
+mod mention_box;
 mod mini;
 mod narrator;
 mod notify;
@@ -410,6 +411,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
+    mention_box::connect(&window, &workspace);
     connect_send(
         &window,
         conversing.clone(),
@@ -656,7 +658,9 @@ fn connect_send(
             }
             prompt = action.into();
         }
-        let attached: Vec<Attachment> = std::mem::take(&mut lock(&conversing.session).attachments);
+        let mut attached: Vec<Attachment> =
+            std::mem::take(&mut lock(&conversing.session).attachments);
+        mention_box::attach(&prompt, &workspace, &mut attached);
         if prompt.is_empty() && attached.is_empty() {
             return;
         }

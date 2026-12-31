@@ -1225,7 +1225,7 @@ pub(crate) fn is_hidden(entry: &fs::DirEntry) -> bool {
 }
 
 /// Whether the entry is a folder that a build or a package manager fills.
-fn is_generated(entry: &fs::DirEntry) -> bool {
+pub(crate) fn is_generated(entry: &fs::DirEntry) -> bool {
     GENERATED_FOLDERS
         .iter()
         .any(|folder: &&str| entry.file_name() == *folder)

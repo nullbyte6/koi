@@ -1,0 +1,52 @@
+//! Files suggested in the prompt box while a mention with `@` is typed.
+
+import { Theme } from "theme.slint";
+
+/// Suggested files, and what the prompt box asks about them.
+export global Mentions {
+    in-out property <[string]> matches;
+
+    callback search(string);
+    callback complete(string, string) -> string;
+}
+
+/// One row for each suggested file, with the selected one highlighted.
+export component MentionList inherits VerticalLayout {
+    in property <float> zoom;
+    in property <int> selected;
+
+    callback picked(string);
+
+    padding: 8px * root.zoom * Theme.density;
+    padding-bottom: 0px;
+
+    for file[index] in Mentions.matches: Rectangle {
+        height: 26px * root.zoom * Theme.text-scale;
+        border-radius: 8px * root.zoom * Theme.roundness;
+        background: index == root.selected || touch.has-hover
+            ? Theme.accent.with-alpha(0.18) : transparent;
+        accessible-role: button;
+        accessible-label: file;
+        accessible-action-default => {
+            root.picked(file);
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.picked(file);
+            }
+        }
+
+        Text {
+            x: 8px * root.zoom;
+            width: parent.width - 16px * root.zoom;
+            height: parent.height;
+            text: file;
+            color: Theme.foreground;
+            font-size: 13px * root.zoom * Theme.text-scale;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

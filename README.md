@@ -43,6 +43,7 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 - **Readable replies:** formatted text, highlighted code, maths formulas, tables, flowcharts
   and charts drawn in place, with buttons to copy code and tables.
 - **Attachments:** drop text files and pictures on the window, or paste them with `Ctrl + V`.
+  Type `@` and part of a name to mention any file of the working folder.
 - **Questions with buttons:** when there are a few ways to go on, pick one with a click.
 - **Second tries:** edit your latest message, retry the reply, rate it or have it read aloud.
 - **History:** every chat is kept and can be searched by what was said in it. A deleted chat

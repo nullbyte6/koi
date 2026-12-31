@@ -1,5 +1,6 @@
 //! Prompt field that grows with its text and holds the widgets placed inside it.
 
+import { MentionList, Mentions } from "mentions.slint";
 import { Theme } from "theme.slint";
 import { IconButton, Icon } from "icons.slint";
 import { Pill } from "context_bar.slint";
@@ -133,6 +134,8 @@ export component PromptBox inherits Rectangle {
     property <VoiceMode> mode: root.state.mode;
     property <bool> recording: root.mode == VoiceMode.dictation;
 
+    property <int> mention;
+
     callback activated(Widget);
     callback remove-attachment(int);
     callback send();
@@ -140,6 +143,19 @@ export component PromptBox inherits Rectangle {
 
     public function focus-input() {
         input.focus();
+    }
+
+    /// Writes the suggested file in place of the mention being typed.
+    function pick(file: string) {
+        input.text = Mentions.complete(input.text, file);
+        input.set-selection-offsets(1000000, 1000000);
+        Mentions.matches = [];
+        input.focus();
+    }
+
+    changed text => {
+        root.mention = 0;
+        Mentions.search(root.text);
     }
 
     height: column.preferred-height;
@@ -196,6 +212,14 @@ export component PromptBox inherits Rectangle {
                         }
                     }
                 }
+            }
+        }
+
+        if Mentions.matches.length > 0: MentionList {
+            zoom: root.zoom;
+            selected: root.mention;
+            picked(file) => {
+                root.pick(file);
             }
         }
 
@@ -271,6 +295,25 @@ export component PromptBox inherits Rectangle {
                             vertical-alignment: center;
 
                             key-pressed(event) => {
+                                if (Mentions.matches.length > 0) {
+                                    if (event.text == Key.DownArrow) {
+                                        root.mention = Math.mod(root.mention + 1, Mentions.matches.length);
+                                        return accept;
+                                    }
+                                    if (event.text == Key.UpArrow) {
+                                        root.mention = Math.mod(root.mention + Mentions.matches.length - 1,
+                                            Mentions.matches.length);
+                                        return accept;
+                                    }
+                                    if (event.text == Key.Tab || event.text == Key.Return) {
+                                        root.pick(Mentions.matches[root.mention]);
+                                        return accept;
+                                    }
+                                    if (event.text == Key.Escape) {
+                                        Mentions.matches = [];
+                                        return accept;
+                                    }
+                                }
                                 if (event.text == Key.Return && (root.ctrl-sends
                                         ? event.modifiers.control : !event.modifiers.shift)) {
                                     root.send();

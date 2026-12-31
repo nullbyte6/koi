@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add mentioning files with `@` in the prompt box: any file of the working folder is suggested
+  as its name is typed, and those mentioned are attached to the message.
 - Fix the agent giving up halfway through a task when the model says nothing after a tool: it
   is asked once to go on with its tools still at hand.
 - Fix long command output losing its end, where errors are: the middle is cut instead.
