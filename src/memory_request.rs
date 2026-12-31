@@ -26,7 +26,7 @@ const LASTING: &str = "that |always ";
 /// notified are left to the model.
 pub fn asks_to_remember(message: &str) -> bool {
     let text: String = normalized(message);
-    if text.ends_with('?')
+    if text.ends_with(['?', '？'])
         || variants("Detection", NOTIFICATIONS)
             .iter()
             .any(|part: &&str| text.contains(part))
@@ -39,7 +39,10 @@ pub fn asks_to_remember(message: &str) -> bool {
         .any(|opening: &&str| {
             request
                 .strip_prefix(opening)
-                .and_then(|rest: &str| rest.strip_prefix(' '))
+                .and_then(|rest: &str| {
+                    rest.strip_prefix(' ')
+                        .or_else(|| written_without_spaces(opening).then_some(rest))
+                })
                 .is_some_and(|rest: &str| {
                     let lasting: bool = variants("Detection", ALWAYS)
                         .iter()
@@ -52,12 +55,17 @@ pub fn asks_to_remember(message: &str) -> bool {
         })
 }
 
+/// Whether the words are in Japanese or Chinese, which put no spaces between them.
+fn written_without_spaces(words: &str) -> bool {
+    words.chars().any(|letter: char| letter >= '\u{3040}')
+}
+
 /// The message in lowercase, with single spaces and without commas, colons or the marks
 /// that open a sentence in Spanish.
 fn normalized(message: &str) -> String {
     message
         .to_lowercase()
-        .replace([',', ':', '¡', '¿'], " ")
+        .replace([',', ':', '¡', '¿', '，', '：', '、'], " ")
         .split_whitespace()
         .collect::<Vec<&str>>()
         .join(" ")

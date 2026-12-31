@@ -32,7 +32,7 @@ pub fn asks_for_options(message: &str) -> bool {
 pub fn written_in(reply: &str, asked: bool) -> Vec<String> {
     let choosing: bool = reply.lines().any(|line: &str| {
         let line: String = line.to_lowercase();
-        line.contains('?')
+        line.contains(['?', '？'])
             && variants("Detection", CHOOSING)
                 .iter()
                 .any(|word: &&str| line.contains(word))

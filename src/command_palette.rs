@@ -157,6 +157,15 @@ const COMMANDS: &[Command] = &[
     command("Language: Spanish", |window, _| {
         window.global::<Preferences>().invoke_choose_language(1)
     }),
+    command("Language: French", |window, _| {
+        window.global::<Preferences>().invoke_choose_language(2)
+    }),
+    command("Language: Japanese", |window, _| {
+        window.global::<Preferences>().invoke_choose_language(3)
+    }),
+    command("Language: Simplified Chinese", |window, _| {
+        window.global::<Preferences>().invoke_choose_language(4)
+    }),
     command("Accent: Windows", |window, _| choose_accent(window, -1)),
     command("Accent: teal", |window, _| choose_accent(window, 0)),
     command("Accent: green", |window, _| choose_accent(window, 1)),

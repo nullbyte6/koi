@@ -1,0 +1,1296 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "About"
+msgstr "このアプリについて"
+
+msgid "Accent color"
+msgstr "アクセントカラー"
+
+msgid "Accessibility"
+msgstr "アクセシビリティ"
+
+msgid "Add memory"
+msgstr "記憶を追加"
+
+msgid "Allow"
+msgstr "許可"
+
+msgid "Always keep in mind"
+msgstr "常に覚えておく"
+
+msgid "Always kept in mind"
+msgstr "常に覚えています"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Cancel recording"
+msgstr "録音をキャンセル"
+
+msgid "Collapse the sidebar"
+msgstr "サイドバーを閉じる"
+
+msgid "Command"
+msgstr "コマンド"
+
+msgid "Confirm"
+msgstr "確認"
+
+msgid "Context window"
+msgstr "コンテキストウィンドウ"
+
+msgid "Custom color"
+msgstr "カスタムカラー"
+
+msgid "Danger zone"
+msgstr "危険な操作"
+
+msgid "Data folder"
+msgstr "データフォルダー"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete everything"
+msgstr "すべて削除"
+
+msgid "Delete logs"
+msgstr "ログを削除"
+
+msgid "Delete memories"
+msgstr "記憶を削除"
+
+msgid "Deny"
+msgstr "拒否"
+
+msgid "Dictate"
+msgstr "音声入力"
+
+msgid "Hue"
+msgstr "色相"
+
+msgid "Palette color {}, row {}"
+msgstr "パレットの色 {}、{} 行目"
+
+msgid "Saturation and brightness"
+msgstr "彩度と明るさ"
+
+msgid "Working folder"
+msgstr "作業フォルダー"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "Empties the record of tool calls and the log of the voice."
+msgstr "ツールの実行記録と音声のログを消去します。"
+
+msgid "Expand the sidebar"
+msgstr "サイドバーを開く"
+
+msgid "Finish dictation"
+msgstr "音声入力を終了"
+
+msgid "Forgets everything Koi remembers about you and deletes the chat history. The logs may still quote it."
+msgstr "Koiがあなたについて覚えていることをすべて忘れ、チャット履歴を削除します。ログには内容が残る場合があります。"
+
+msgid "Gain"
+msgstr "ゲイン"
+
+msgid "Graphics"
+msgstr "グラフィックス"
+
+msgid "High contrast"
+msgstr "ハイコントラスト"
+
+msgid "Installed RAM"
+msgstr "搭載メモリ"
+
+msgid "Koi asks for permission"
+msgstr "Koiが許可を求めています"
+
+msgid "Koi remembers nothing yet"
+msgstr "Koiはまだ何も覚えていません"
+
+msgid "Koi version"
+msgstr "Koiのバージョン"
+
+msgid "General"
+msgstr "一般"
+
+msgid "Replies"
+msgstr "返答"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Koi are carp that farmers in Japan began breeding for their colors two centuries ago."
+msgstr "錦鯉は、二百年ほど前に日本の農家が色を楽しむために育て始めた鯉です。"
+
+msgid "Nishikigoi, the Japanese name of ornamental koi, means brocaded carp."
+msgstr "錦鯉という名前は、錦のように美しい鯉という意味です。"
+
+msgid "Koi can learn to recognize who feeds them and to eat from their hand."
+msgstr "鯉はえさをくれる人を覚え、手から食べるようになることがあります。"
+
+msgid "Koi have no teeth in their mouth: they grind their food with teeth in their throat."
+msgstr "鯉の口には歯がなく、喉の奥の歯で食べ物をすりつぶします。"
+
+msgid "The barbels of a koi let it taste what it touches."
+msgstr "鯉はひげで、触れたものの味を感じます。"
+
+msgid "An octopus has three hearts."
+msgstr "タコには心臓が三つあります。"
+
+msgid "A day on Venus lasts longer than its year."
+msgstr "金星の一日は、金星の一年より長いです。"
+
+msgid "Bananas are berries, but strawberries are not."
+msgstr "バナナはベリーの仲間ですが、イチゴは違います。"
+
+msgid "Wombats leave droppings shaped like cubes."
+msgstr "ウォンバットのふんは立方体です。"
+
+msgid "The Eiffel Tower grows some centimeters on hot days."
+msgstr "エッフェル塔は暑い日には数センチ伸びます。"
+
+msgid "In 1947 a moth found inside the Harvard Mark II computer was taped into its logbook."
+msgstr "1947年、コンピューターHarvard Mark IIの中で見つかった蛾が、作業日誌に貼り付けられました。"
+
+msgid "Sharks are older than trees."
+msgstr "サメは木よりも古くから存在しています。"
+
+msgid "Font"
+msgstr "フォント"
+
+msgid "Text size"
+msgstr "文字サイズ"
+
+msgid "Code font"
+msgstr "コードのフォント"
+
+msgid "Code size"
+msgstr "コードの文字サイズ"
+
+msgid "Fun fact font"
+msgstr "豆知識のフォント"
+
+msgid "Fun fact size"
+msgstr "豆知識の文字サイズ"
+
+msgid "Put .ttf or .otf files in the fonts folder to choose them here."
+msgstr "ここで選ぶには、.ttf または .otf ファイルをフォントフォルダーに入れてください。"
+
+msgid "Open the fonts folder"
+msgstr "フォントフォルダーを開く"
+
+msgid "Theme"
+msgstr "テーマ"
+
+msgid "Automatic (with Windows)"
+msgstr "自動（Windowsに合わせる）"
+
+msgid "Light"
+msgstr "ライト"
+
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "Switch to light mode"
+msgstr "ライトモードに切り替え"
+
+msgid "Switch to dark mode"
+msgstr "ダークモードに切り替え"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "License"
+msgstr "ライセンス"
+
+msgid "Memories"
+msgstr "記憶"
+
+msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "記憶、リマインダー、タスク、ルーティン、ログ、ファイルのバックアップ、設定、チャット履歴が対象です。あなたのファイルとインストール済みのモデルは残ります。"
+
+msgid "Memory"
+msgstr "記憶"
+
+msgid "Narrator"
+msgstr "ナレーター"
+
+msgid "New memory"
+msgstr "新しい記憶"
+
+msgid "No matching command"
+msgstr "一致するコマンドがありません"
+
+msgid "Ollama model"
+msgstr "Ollamaのモデル"
+
+msgid "Operating system"
+msgstr "オペレーティングシステム"
+
+msgid "Processor"
+msgstr "プロセッサー"
+
+msgid "Reading the system details…"
+msgstr "システム情報を読み込んでいます…"
+
+msgid "Reminder"
+msgstr "リマインダー"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Something to remember"
+msgstr "覚えておくこと"
+
+msgid "Speech to text"
+msgstr "音声認識"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop and listen when I say Koi"
+msgstr "「Koi」と言ったら止まって聞く"
+
+msgid "System details"
+msgstr "システム情報"
+
+msgid "The voice is not installed"
+msgstr "音声はインストールされていません"
+
+msgid "Transcribing…"
+msgstr "文字起こし中…"
+
+msgid "Type a command, or > to run PowerShell"
+msgstr "コマンドを入力（> でPowerShellを実行）"
+
+msgid "Use the Windows accent"
+msgstr "Windowsのアクセントカラーを使う"
+
+msgid "Voice"
+msgstr "声"
+
+msgid "Voice model"
+msgstr "音声モデル"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "Wait for Koi to finish"
+msgstr "Koiが終わるまでお待ちください"
+
+msgid "Write a message"
+msgstr "メッセージを入力"
+
+msgid "New Chat"
+msgstr "新しいチャット"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "History"
+msgstr "履歴"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Yesterday"
+msgstr "昨日"
+
+msgid "No chats yet"
+msgstr "チャットはまだありません"
+
+msgid "Delete chat"
+msgstr "チャットを削除"
+
+msgid "Search settings"
+msgstr "設定を検索"
+
+msgid "No settings found"
+msgstr "該当する設定がありません"
+
+msgid "Conversation model"
+msgstr "会話モデル"
+
+msgid "Agent model"
+msgstr "エージェントモデル"
+
+msgid "Deleted: {}"
+msgstr "削除しました：{}"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Personality"
+msgstr "性格"
+
+msgid "Balanced"
+msgstr "バランス"
+
+msgid "Curious"
+msgstr "好奇心旺盛"
+
+msgid "Playful"
+msgstr "遊び心"
+
+msgid "Patient"
+msgstr "気長"
+
+msgid "Candid"
+msgstr "率直"
+
+msgid "Tone"
+msgstr "口調"
+
+msgid "Natural"
+msgstr "自然"
+
+msgid "Warm"
+msgstr "温かい"
+
+msgid "Casual"
+msgstr "カジュアル"
+
+msgid "Formal"
+msgstr "フォーマル"
+
+msgid "Direct"
+msgstr "ストレート"
+
+msgid "Response length"
+msgstr "返答の長さ"
+
+msgid "Short"
+msgstr "短め"
+
+msgid "Medium"
+msgstr "普通"
+
+msgid "Long"
+msgstr "長め"
+
+msgid "Mode"
+msgstr "モード"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Conversation"
+msgstr "会話"
+
+msgid "Agent"
+msgstr "エージェント"
+
+msgid "Put away the pictures"
+msgstr "画像をしまう"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Permissions"
+msgstr "権限"
+
+msgid "Act without asking"
+msgstr "確認せずに実行する"
+
+msgid "Attach files"
+msgstr "ファイルを添付"
+
+msgid "Folder: {}"
+msgstr "フォルダー：{}"
+
+msgid "Branch: {}"
+msgstr "ブランチ：{}"
+
+msgid "{}%"
+msgstr "{}%"
+
+msgid "{}% context"
+msgstr "コンテキスト {}%"
+
+msgid "This chat is running out of context. So that I don't forget things, let me summarize it, or let's continue in another one."
+msgstr "このチャットはコンテキストが残りわずかです。忘れないように要約するか、別のチャットで続けましょう。"
+
+msgid "Summarize"
+msgstr "要約する"
+
+msgid "Fork chat"
+msgstr "チャットを分岐"
+
+msgid "New chat"
+msgstr "新しいチャット"
+
+msgid "Remove {}"
+msgstr "{} を外す"
+
+msgid "Water ripples"
+msgstr "水の波紋"
+
+msgid "Copy code"
+msgstr "コードをコピー"
+
+msgid "Copy table"
+msgstr "表をコピー"
+
+msgid "Real result of the query"
+msgstr "クエリの実際の結果"
+
+msgid "Copy reply"
+msgstr "返答をコピー"
+
+msgid "Copy chat"
+msgstr "チャットをコピー"
+
+msgid "You"
+msgstr "あなた"
+
+msgid "Stop reading"
+msgstr "読み上げを停止"
+
+msgid "Read aloud"
+msgstr "読み上げる"
+
+msgid "Like"
+msgstr "いいね"
+
+msgid "Dislike"
+msgstr "よくないね"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "Edit message"
+msgstr "メッセージを編集"
+
+msgid "Copied"
+msgstr "コピーしました"
+
+msgid "Or write your own answer"
+msgstr "または自分で回答を入力"
+
+msgid "Your instructions"
+msgstr "あなたからの指示"
+
+msgid "How Koi should treat you"
+msgstr "Koiにどう接してほしいか"
+
+msgid "Search chats"
+msgstr "チャットを検索"
+
+msgid "Clear search"
+msgstr "検索をクリア"
+
+msgid "No chats found"
+msgstr "チャットが見つかりません"
+
+msgid "Start with Windows"
+msgstr "Windowsの起動時に開始"
+
+msgid "Tell me where I left off"
+msgstr "どこまで進んだか教える"
+
+msgid "Routines"
+msgstr "ルーティン"
+
+msgid "Enabled"
+msgstr "有効"
+
+msgid "Run now"
+msgstr "今すぐ実行"
+
+msgid "What to do"
+msgstr "実行する内容"
+
+msgid "Summarize my pending reminders"
+msgstr "未完了のリマインダーをまとめて"
+
+msgid "Time (HH:MM)"
+msgstr "時刻（HH:MM）"
+
+msgid "Add routine"
+msgstr "ルーティンを追加"
+
+msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
+msgstr "ルーティンはKoiの起動中に実行されます。終了中に逃したものは次の起動時に実行されます。"
+
+msgid "No routines yet"
+msgstr "ルーティンはまだありません"
+
+msgctxt "Mon"
+msgid "M"
+msgstr "月"
+
+msgctxt "Tue"
+msgid "T"
+msgstr "火"
+
+msgctxt "Wed"
+msgid "W"
+msgstr "水"
+
+msgctxt "Thu"
+msgid "T"
+msgstr "木"
+
+msgctxt "Fri"
+msgid "F"
+msgstr "金"
+
+msgctxt "Sat"
+msgid "S"
+msgstr "土"
+
+msgctxt "Sun"
+msgid "S"
+msgstr "日"
+
+msgid "Thinking…"
+msgstr "考えています…"
+
+msgid "Move the window"
+msgstr "ウィンドウを移動"
+
+msgid "Open the whole window"
+msgstr "ウィンドウ全体を開く"
+
+msgid "Open Koi"
+msgstr "Koiを開く"
+
+msgid "Mini window"
+msgstr "ミニウィンドウ"
+
+msgid "Quit Koi"
+msgstr "Koiを終了"
+
+msgid "Tasks"
+msgstr "タスク"
+
+msgid "Task"
+msgstr "タスク"
+
+msgid "New task"
+msgstr "新しいタスク"
+
+msgid "Something to do"
+msgstr "やること"
+
+msgid "Due date (optional)"
+msgstr "期限（任意）"
+
+msgid "YYYY-MM-DD HH:MM (optional)"
+msgstr "YYYY-MM-DD HH:MM（任意）"
+
+msgid "Add task"
+msgstr "タスクを追加"
+
+msgid "No tasks yet"
+msgstr "タスクはまだありません"
+
+msgid "Accept"
+msgstr "OK"
+
+msgid "Snooze"
+msgstr "スヌーズ"
+
+msgid "Delay"
+msgstr "延期"
+
+msgid "Done"
+msgstr "完了"
+
+msgid "1 hour"
+msgstr "1時間"
+
+msgid "6 hours"
+msgstr "6時間"
+
+msgid "1 day"
+msgstr "1日"
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Pause"
+msgstr "一時停止"
+
+msgid "Next track"
+msgstr "次の曲"
+
+msgid "Previous track"
+msgstr "前の曲"
+
+msgid "Position in the track"
+msgstr "再生位置"
+
+msgid "{0} · {1}: {2} commits to push"
+msgstr "{0} · {1}：プッシュ待ちのコミット {2} 件"
+
+msgid "{0} · {1}: {2} files to commit"
+msgstr "{0} · {1}：コミット待ちのファイル {2} 件"
+
+msgid "Commit message"
+msgstr "コミットメッセージ"
+
+msgid "Working…"
+msgstr "処理中…"
+
+msgid "Not now"
+msgstr "今はしない"
+
+msgid "Open in Oxide"
+msgstr "Oxideで開く"
+
+msgid "Commit"
+msgstr "コミット"
+
+msgid "Commit and push"
+msgstr "コミットしてプッシュ"
+
+msgid "Push"
+msgstr "プッシュ"
+
+msgid "Offer to commit my work"
+msgstr "作業のコミットを提案する"
+
+msgid "Your koi"
+msgstr "あなたの鯉"
+
+msgid "Spots"
+msgstr "模様"
+
+msgid "Swimming"
+msgstr "泳ぎ方"
+
+msgid "Where it swims"
+msgstr "泳ぐ場所"
+
+msgid "Underneath"
+msgstr "下"
+
+msgid "On top"
+msgstr "上"
+
+msgid "Dynamic"
+msgstr "ダイナミック"
+
+msgid "Wherever it likes"
+msgstr "自由に"
+
+msgid "In circles"
+msgstr "円を描いて"
+
+msgid "Along the edges"
+msgstr "端に沿って"
+
+msgid "After the mouse"
+msgstr "マウスを追いかけて"
+
+msgid "Size"
+msgstr "大きさ"
+
+msgid "Speed"
+msgstr "速さ"
+
+msgid "Speech bubbles"
+msgstr "吹き出し"
+
+msgid "Its phrases"
+msgstr "セリフ"
+
+msgid "Its phrases, separated by |"
+msgstr "セリフ（| で区切る）"
+
+msgid "Chubbiness"
+msgstr "ふっくら度"
+
+msgid "Fins"
+msgstr "ひれ"
+
+msgid "Tail"
+msgstr "尾びれ"
+
+msgid "Whiskers"
+msgstr "ひげ"
+
+msgid "Eyes"
+msgstr "目"
+
+msgid "Your commands"
+msgstr "あなたのコマンド"
+
+msgid "Call them with /name, the command palette or Ctrl + 1 to 9. Start with > to run PowerShell."
+msgstr "/名前、コマンドパレット、または Ctrl + 1～9 で呼び出せます。> で始めるとPowerShellを実行します。"
+
+msgid "Name of the command"
+msgstr "コマンドの名前"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "What the command does"
+msgstr "コマンドの内容"
+
+msgid "A message, or > and a command"
+msgstr "メッセージ、または > とコマンド"
+
+msgid "Add command"
+msgstr "コマンドを追加"
+
+msgid "Animate"
+msgstr "アニメーション"
+
+msgid "took {}"
+msgstr "所要時間 {}"
+
+msgid "Writing"
+msgstr "入力中"
+
+msgid "Thinking"
+msgstr "思考中"
+
+msgid "Working"
+msgstr "作業中"
+
+msgid "Created"
+msgstr "作成"
+
+msgid "Edited"
+msgstr "編集"
+
+msgid "Deleted"
+msgstr "削除"
+
+msgid "Changed files: {}"
+msgstr "変更されたファイル：{}"
+
+msgid "Attached picture"
+msgstr "添付画像"
+
+msgid "Start live mode"
+msgstr "ライブモードを開始"
+
+msgid "End live mode"
+msgstr "ライブモードを終了"
+
+msgctxt "Command"
+msgid "New chat"
+msgstr "新しいチャット"
+
+msgctxt "Command"
+msgid "Mini window"
+msgstr "ミニウィンドウ"
+
+msgctxt "Command"
+msgid "Stop the reply"
+msgstr "返答を停止"
+
+msgctxt "Command"
+msgid "Continue in another chat"
+msgstr "別のチャットで続ける"
+
+msgctxt "Command"
+msgid "Copy the chat"
+msgstr "チャットをコピー"
+
+msgctxt "Command"
+msgid "Where did I leave off?"
+msgstr "どこまで進んだ？"
+
+msgctxt "Command"
+msgid "Attach files"
+msgstr "ファイルを添付"
+
+msgctxt "Command"
+msgid "Dictate"
+msgstr "音声入力"
+
+msgctxt "Command"
+msgid "Start live mode"
+msgstr "ライブモードを開始"
+
+msgctxt "Command"
+msgid "Undo the last change"
+msgstr "最後の変更を元に戻す"
+
+msgctxt "Command"
+msgid "History"
+msgstr "履歴"
+
+msgctxt "Command"
+msgid "Settings"
+msgstr "設定"
+
+msgctxt "Command"
+msgid "Memories"
+msgstr "記憶"
+
+msgctxt "Command"
+msgid "Tasks"
+msgstr "タスク"
+
+msgctxt "Command"
+msgid "Routines"
+msgstr "ルーティン"
+
+msgctxt "Command"
+msgid "Danger zone"
+msgstr "危険な操作"
+
+msgctxt "Command"
+msgid "About Koi"
+msgstr "Koiについて"
+
+msgctxt "Command"
+msgid "Expand or collapse the sidebar"
+msgstr "サイドバーを開く／閉じる"
+
+msgctxt "Command"
+msgid "Hide or show the conversation"
+msgstr "会話を隠す／表示する"
+
+msgctxt "Command"
+msgid "Zoom in"
+msgstr "拡大"
+
+msgctxt "Command"
+msgid "Zoom out"
+msgstr "縮小"
+
+msgctxt "Command"
+msgid "Reset the zoom"
+msgstr "ズームをリセット"
+
+msgctxt "Command"
+msgid "Ask before acting, or act without asking"
+msgstr "実行前に確認する／確認せずに実行する"
+
+msgctxt "Command"
+msgid "Water ripples on or off"
+msgstr "水の波紋のオン／オフ"
+
+msgctxt "Command"
+msgid "Tell me where I left off when I return, on or off"
+msgstr "戻ったときに進み具合を教える（オン／オフ）"
+
+msgctxt "Command"
+msgid "High contrast on or off"
+msgstr "ハイコントラストのオン／オフ"
+
+msgctxt "Command"
+msgid "Narrator on or off"
+msgstr "ナレーターのオン／オフ"
+
+msgctxt "Command"
+msgid "Listen for the name of Koi, on or off"
+msgstr "「Koi」の呼びかけを聞く（オン／オフ）"
+
+msgctxt "Command"
+msgid "Mode: automatic"
+msgstr "モード：自動"
+
+msgctxt "Command"
+msgid "Mode: conversation"
+msgstr "モード：会話"
+
+msgctxt "Command"
+msgid "Mode: agent"
+msgstr "モード：エージェント"
+
+msgctxt "Command"
+msgid "Language: English"
+msgstr "言語：英語"
+
+msgctxt "Command"
+msgid "Language: Spanish"
+msgstr "言語：スペイン語"
+
+msgctxt "Command"
+msgid "Accent: Windows"
+msgstr "アクセント：Windowsの色"
+
+msgctxt "Command"
+msgid "Accent: teal"
+msgstr "アクセント：青緑"
+
+msgctxt "Command"
+msgid "Accent: green"
+msgstr "アクセント：緑"
+
+msgctxt "Command"
+msgid "Accent: blue"
+msgstr "アクセント：青"
+
+msgctxt "Command"
+msgid "Accent: purple"
+msgstr "アクセント：紫"
+
+msgctxt "Command"
+msgid "Accent: gold"
+msgstr "アクセント：金"
+
+msgctxt "Command"
+msgid "Accent: orange"
+msgstr "アクセント：オレンジ"
+
+msgctxt "Command"
+msgid "Accent: pink"
+msgstr "アクセント：ピンク"
+
+msgctxt "Command"
+msgid "Accent: custom"
+msgstr "アクセント：カスタム"
+
+msgctxt "Command"
+msgid "Open the working folder"
+msgstr "作業フォルダーを開く"
+
+msgctxt "Command"
+msgid "Change the working folder"
+msgstr "作業フォルダーを変更"
+
+msgctxt "Command"
+msgid "Commit or push with git"
+msgstr "gitでコミットまたはプッシュ"
+
+msgctxt "Command"
+msgid "Open the data folder"
+msgstr "データフォルダーを開く"
+
+msgctxt "Command"
+msgid "Quit Koi"
+msgstr "Koiを終了"
+
+msgctxt "Welcome"
+msgid "Where did I leave off?"
+msgstr "どこまで進んだ？"
+
+msgctxt "Command"
+msgid "Write a PowerShell command"
+msgstr "PowerShellコマンドを入力"
+
+msgctxt "Command"
+msgid "Run: {}"
+msgstr "実行：{}"
+
+msgctxt "Welcome"
+msgid "Welcome back"
+msgstr "おかえりなさい"
+
+msgctxt "Welcome"
+msgid "Koi is telling you where you left off."
+msgstr "Koiが前回の続きをお伝えします。"
+
+msgctxt "Koi"
+msgid "Hmm…"
+msgstr "うーん…"
+
+msgctxt "Koi"
+msgid "Your turn"
+msgstr "あなたの番です"
+
+msgctxt "Koi"
+msgid "Oops…"
+msgstr "おっと…"
+
+msgctxt "Koi"
+msgid "Hey!"
+msgstr "ねえ！"
+
+msgctxt "Koi"
+msgid "I'm listening"
+msgstr "聞いています"
+
+msgctxt "Koi"
+msgid "Blub.|Nice water today.|I'm here if you need me.|Had some water today?"
+msgstr "ぷくぷく。|今日はいい水だね。|必要ならここにいるよ。|今日はお水を飲んだ？"
+
+msgid "English"
+msgstr "英語"
+
+msgid "Spanish"
+msgstr "スペイン語"
+
+msgctxt "Detection"
+msgid "solve|calculate|prove that|probability|equation|square root"
+msgstr "解いて|計算して|証明して|確率|方程式|平方根"
+
+msgctxt "Detection"
+msgid "how much|how many|what is|what's"
+msgstr "いくら|いくつ|どのくらい|は何"
+
+msgctxt "Detection"
+msgid "ask me|give me options|give me some options"
+msgstr "私に聞いて|選択肢を出して|選択肢をください"
+
+msgctxt "Detection"
+msgid "which|prefer|pick|choose"
+msgstr "どれ|どちら|選んで|好み"
+
+msgctxt "Detection"
+msgid "hey |koi |please "
+msgstr "ねえ|すみません|koi、"
+
+msgctxt "Detection"
+msgid "remember|always remember|don't forget|do not forget"
+msgstr "覚えて|忘れないで|記憶して"
+
+msgctxt "Detection"
+msgid "remind|notify"
+msgstr "リマインド|知らせて|通知して"
+
+msgctxt "Detection"
+msgid " at | in "
+msgstr "に|で"
+
+msgctxt "Detection"
+msgid "that |always "
+msgstr "いつも|常に"
+
+msgctxt "Detection"
+msgid "always"
+msgstr "いつも|常に"
+
+msgctxt "Keyword"
+msgid "type"
+msgstr "種類"
+
+msgctxt "Keyword"
+msgid "title"
+msgstr "タイトル"
+
+msgctxt "Keyword"
+msgid "labels"
+msgstr "ラベル"
+
+msgctxt "Keyword"
+msgid "bar|bars"
+msgstr "棒|棒グラフ"
+
+msgctxt "Keyword"
+msgid "line|lines|function"
+msgstr "線|折れ線|関数"
+
+msgctxt "Keyword"
+msgid "button"
+msgstr "ボタン"
+
+msgctxt "Keyword"
+msgid "check"
+msgstr "チェック"
+
+msgctxt "Keyword"
+msgid "checked"
+msgstr "チェック済み"
+
+msgid "Context size"
+msgstr "コンテキストサイズ"
+
+msgid "How many tokens of the chat the models read. More takes more video memory."
+msgstr "モデルが読むチャットのトークン数です。多いほどビデオメモリを使います。"
+
+msgid "Create an app at developer.spotify.com/dashboard with the Web API and this redirect address, then paste its Client ID. Playing needs Spotify Premium."
+msgstr "developer.spotify.com/dashboard で Web API とこのリダイレクトアドレスを指定してアプリを作成し、その Client ID を貼り付けてください。再生には Spotify Premium が必要です。"
+
+msgid "Redirect address"
+msgstr "リダイレクトアドレス"
+
+msgid "Waiting for you to sign in on the browser"
+msgstr "ブラウザーでのサインインを待っています"
+
+msgid "Connected to Spotify"
+msgstr "Spotifyに接続しました"
+
+msgid "Connect"
+msgstr "接続"
+
+msgid "Disconnect"
+msgstr "接続を解除"
+
+msgid "Getting Koi's voice ready"
+msgstr "Koiの声を準備しています"
+
+msgid "The live mode and reading aloud need two models. They are downloaded only once."
+msgstr "ライブモードと読み上げには二つのモデルが必要です。ダウンロードは一度だけです。"
+
+msgid "Download progress"
+msgstr "ダウンロードの進み具合"
+
+msgid "{} % · {} of {} GB"
+msgstr "{}% · {} / {} GB"
+
+msgid "Skip for now"
+msgstr "今はスキップ"
+
+msgid "Skip anyway"
+msgstr "このままスキップ"
+
+msgid "Skip the installation?"
+msgstr "インストールをスキップしますか？"
+
+msgid "Without what is missing, parts of Koi will not work. Koi will offer the installation again on its next start."
+msgstr "不足しているものがないと、Koiの一部の機能は動きません。次の起動時にもう一度インストールを案内します。"
+
+msgid "Welcome to Koi"
+msgstr "Koiへようこそ"
+
+msgid "A desktop assistant that runs on your own computer."
+msgstr "あなたのパソコンで動くデスクトップアシスタントです。"
+
+msgid "Get started"
+msgstr "始める"
+
+msgid "Choose your models"
+msgstr "モデルを選ぶ"
+
+msgid "The smallest one you pick chats; the largest one reasons and uses the tools."
+msgstr "選んだ中で一番小さいモデルが会話し、一番大きいモデルが考えてツールを使います。"
+
+msgid "Installed"
+msgstr "インストール済み"
+
+msgid "Recommended · {} GB"
+msgstr "おすすめ · {} GB"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "Continue"
+msgstr "続ける"
+
+msgid "Downloading Ollama"
+msgstr "Ollamaをダウンロードしています"
+
+msgid "Installing Ollama"
+msgstr "Ollamaをインストールしています"
+
+msgid "Downloading your models"
+msgstr "モデルをダウンロードしています"
+
+msgid "Ollama runs the models on your computer."
+msgstr "Ollamaはあなたのパソコンでモデルを動かします。"
+
+msgid "This can take a while. They are downloaded only once."
+msgstr "時間がかかることがあります。ダウンロードは一度だけです。"
+
+msgid "Getting Koi ready"
+msgstr "Koiを準備しています"
+
+msgid "Looking at what is already installed."
+msgstr "インストール済みのものを確認しています。"
+
+msgid "No folder chosen"
+msgstr "フォルダーが選ばれていません"
+
+msgid "Choose folder"
+msgstr "フォルダーを選ぶ"
+
+msgid "Where should everything go?"
+msgstr "どこに保存しますか？"
+
+msgid "These take many gigabytes, so pick a disk with room. Koi makes its own folder inside the one you choose."
+msgstr "何ギガバイトも使うので、空きのあるディスクを選んでください。選んだフォルダーの中にKoi専用のフォルダーを作ります。"
+
+msgid "Ollama"
+msgstr "Ollama"
+
+msgid "Ollama models"
+msgstr "Ollamaのモデル"
+
+msgid "Koi's voice"
+msgstr "Koiの声"
+
+msgid "Installing Koi's voice"
+msgstr "Koiの声をインストールしています"
+
+msgid "Python and the libraries of the voice. This can take a while."
+msgstr "Pythonと音声用ライブラリです。時間がかかることがあります。"
+
+msgid "Go back"
+msgstr "戻る"
+
+msgid "Try again"
+msgstr "もう一度試す"
+
+msgid "Mini window shortcut"
+msgstr "ミニウィンドウのショートカット"
+
+msgid "Press the keys"
+msgstr "キーを押してください"
+
+msgid "Send with Ctrl + Enter"
+msgstr "Ctrl + Enter で送信"
+
+msgid "Text of the empty prompt box"
+msgstr "空の入力欄に表示する文"
+
+msgid "Corner roundness"
+msgstr "角の丸み"
+
+msgid "Spacing"
+msgstr "余白"
+
+msgid "Fun facts"
+msgstr "豆知識"
+
+msgid "Prompt box width"
+msgstr "入力欄の幅"
+
+msgid "Conversation width"
+msgstr "会話の幅"
+
+msgid "Button in the prompt box"
+msgstr "入力欄のボタン"
+
+msgid "{} steps"
+msgstr "{} ステップ"
+
+msgid "{} steps done"
+msgstr "{} ステップ完了"
+
+msgid "Fork from here"
+msgstr "ここから分岐"
+
+msgid "Copy message"
+msgstr "メッセージをコピー"
+
+msgid "Export training examples"
+msgstr "学習用の例を書き出す"
+
+msgctxt "Detection"
+msgid "task|reminder|routine|remind me|http://|https://|www."
+msgstr "タスク|リマインダー|ルーティン|思い出させて|http://|https://|www."
+
+msgctxt "Detection"
+msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
+msgstr "作成しました|作成します|保存しました|削除しました|予定しました|追加しました|開きました"
+
+msgid "Incognito chat"
+msgstr "シークレットチャット"
+
+msgid "Machine translation: it may have mistakes."
+msgstr "機械翻訳のため、誤りがある場合があります。"
+
+msgctxt "Command"
+msgid "Language: French"
+msgstr "言語：フランス語"
+
+msgctxt "Command"
+msgid "Language: Japanese"
+msgstr "言語：日本語"
+
+msgctxt "Command"
+msgid "Language: Simplified Chinese"
+msgstr "言語：簡体字中国語"

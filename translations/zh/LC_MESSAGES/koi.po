@@ -1,0 +1,1296 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "About"
+msgstr "关于"
+
+msgid "Accent color"
+msgstr "强调色"
+
+msgid "Accessibility"
+msgstr "辅助功能"
+
+msgid "Add memory"
+msgstr "添加记忆"
+
+msgid "Allow"
+msgstr "允许"
+
+msgid "Always keep in mind"
+msgstr "始终记住"
+
+msgid "Always kept in mind"
+msgstr "始终记着"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Cancel recording"
+msgstr "取消录音"
+
+msgid "Collapse the sidebar"
+msgstr "收起侧边栏"
+
+msgid "Command"
+msgstr "命令"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Context window"
+msgstr "上下文窗口"
+
+msgid "Custom color"
+msgstr "自定义颜色"
+
+msgid "Danger zone"
+msgstr "危险区域"
+
+msgid "Data folder"
+msgstr "数据文件夹"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete everything"
+msgstr "全部删除"
+
+msgid "Delete logs"
+msgstr "删除日志"
+
+msgid "Delete memories"
+msgstr "删除记忆"
+
+msgid "Deny"
+msgstr "拒绝"
+
+msgid "Dictate"
+msgstr "听写"
+
+msgid "Hue"
+msgstr "色相"
+
+msgid "Palette color {}, row {}"
+msgstr "调色板颜色 {}，第 {} 行"
+
+msgid "Saturation and brightness"
+msgstr "饱和度和亮度"
+
+msgid "Working folder"
+msgstr "工作文件夹"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Empties the record of tool calls and the log of the voice."
+msgstr "清空工具调用记录和语音日志。"
+
+msgid "Expand the sidebar"
+msgstr "展开侧边栏"
+
+msgid "Finish dictation"
+msgstr "结束听写"
+
+msgid "Forgets everything Koi remembers about you and deletes the chat history. The logs may still quote it."
+msgstr "忘记 Koi 记住的关于你的一切，并删除聊天记录。日志中可能仍会引用这些内容。"
+
+msgid "Gain"
+msgstr "增益"
+
+msgid "Graphics"
+msgstr "显卡"
+
+msgid "High contrast"
+msgstr "高对比度"
+
+msgid "Installed RAM"
+msgstr "已装内存"
+
+msgid "Koi asks for permission"
+msgstr "Koi 请求许可"
+
+msgid "Koi remembers nothing yet"
+msgstr "Koi 还什么都没记住"
+
+msgid "Koi version"
+msgstr "Koi 版本"
+
+msgid "General"
+msgstr "常规"
+
+msgid "Replies"
+msgstr "回复"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Koi are carp that farmers in Japan began breeding for their colors two centuries ago."
+msgstr "锦鲤是两百年前日本农民为了欣赏颜色而开始培育的鲤鱼。"
+
+msgid "Nishikigoi, the Japanese name of ornamental koi, means brocaded carp."
+msgstr "观赏锦鲤的日语名称 Nishikigoi 意为“织锦鲤鱼”。"
+
+msgid "Koi can learn to recognize who feeds them and to eat from their hand."
+msgstr "锦鲤能学会认出喂它的人，并从那人手中进食。"
+
+msgid "Koi have no teeth in their mouth: they grind their food with teeth in their throat."
+msgstr "锦鲤嘴里没有牙齿，它们用喉咙里的牙齿磨碎食物。"
+
+msgid "The barbels of a koi let it taste what it touches."
+msgstr "锦鲤的触须让它能尝到碰到的东西。"
+
+msgid "An octopus has three hearts."
+msgstr "章鱼有三颗心脏。"
+
+msgid "A day on Venus lasts longer than its year."
+msgstr "金星上的一天比它的一年还长。"
+
+msgid "Bananas are berries, but strawberries are not."
+msgstr "香蕉是浆果，草莓却不是。"
+
+msgid "Wombats leave droppings shaped like cubes."
+msgstr "袋熊的粪便是立方体形状的。"
+
+msgid "The Eiffel Tower grows some centimeters on hot days."
+msgstr "天热时，埃菲尔铁塔会长高几厘米。"
+
+msgid "In 1947 a moth found inside the Harvard Mark II computer was taped into its logbook."
+msgstr "1947 年，人们把在 Harvard Mark II 计算机里发现的一只飞蛾贴进了工作日志。"
+
+msgid "Sharks are older than trees."
+msgstr "鲨鱼的历史比树还久远。"
+
+msgid "Font"
+msgstr "字体"
+
+msgid "Text size"
+msgstr "文字大小"
+
+msgid "Code font"
+msgstr "代码字体"
+
+msgid "Code size"
+msgstr "代码字号"
+
+msgid "Fun fact font"
+msgstr "趣闻字体"
+
+msgid "Fun fact size"
+msgstr "趣闻字号"
+
+msgid "Put .ttf or .otf files in the fonts folder to choose them here."
+msgstr "将 .ttf 或 .otf 文件放入字体文件夹，即可在此选择。"
+
+msgid "Open the fonts folder"
+msgstr "打开字体文件夹"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Automatic (with Windows)"
+msgstr "自动（跟随 Windows）"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Switch to light mode"
+msgstr "切换到浅色模式"
+
+msgid "Switch to dark mode"
+msgstr "切换到深色模式"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "License"
+msgstr "许可证"
+
+msgid "Memories"
+msgstr "记忆"
+
+msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "记忆、提醒、任务、例行事项、日志、文件备份、设置和聊天记录。你的文件和已安装的模型会保留。"
+
+msgid "Memory"
+msgstr "记忆"
+
+msgid "Narrator"
+msgstr "讲述人"
+
+msgid "New memory"
+msgstr "新记忆"
+
+msgid "No matching command"
+msgstr "没有匹配的命令"
+
+msgid "Ollama model"
+msgstr "Ollama 模型"
+
+msgid "Operating system"
+msgstr "操作系统"
+
+msgid "Processor"
+msgstr "处理器"
+
+msgid "Reading the system details…"
+msgstr "正在读取系统信息…"
+
+msgid "Reminder"
+msgstr "提醒"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Something to remember"
+msgstr "需要记住的事"
+
+msgid "Speech to text"
+msgstr "语音转文字"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop and listen when I say Koi"
+msgstr "我说“Koi”时停下来听"
+
+msgid "System details"
+msgstr "系统信息"
+
+msgid "The voice is not installed"
+msgstr "尚未安装语音"
+
+msgid "Transcribing…"
+msgstr "正在转写…"
+
+msgid "Type a command, or > to run PowerShell"
+msgstr "输入命令，或用 > 运行 PowerShell"
+
+msgid "Use the Windows accent"
+msgstr "使用 Windows 强调色"
+
+msgid "Voice"
+msgstr "嗓音"
+
+msgid "Voice model"
+msgstr "语音模型"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "Wait for Koi to finish"
+msgstr "请等 Koi 完成"
+
+msgid "Write a message"
+msgstr "输入消息"
+
+msgid "New Chat"
+msgstr "新聊天"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Yesterday"
+msgstr "昨天"
+
+msgid "No chats yet"
+msgstr "还没有聊天"
+
+msgid "Delete chat"
+msgstr "删除聊天"
+
+msgid "Search settings"
+msgstr "搜索设置"
+
+msgid "No settings found"
+msgstr "未找到设置"
+
+msgid "Conversation model"
+msgstr "对话模型"
+
+msgid "Agent model"
+msgstr "代理模型"
+
+msgid "Deleted: {}"
+msgstr "已删除：{}"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Personality"
+msgstr "性格"
+
+msgid "Balanced"
+msgstr "均衡"
+
+msgid "Curious"
+msgstr "好奇"
+
+msgid "Playful"
+msgstr "顽皮"
+
+msgid "Patient"
+msgstr "耐心"
+
+msgid "Candid"
+msgstr "坦率"
+
+msgid "Tone"
+msgstr "语气"
+
+msgid "Natural"
+msgstr "自然"
+
+msgid "Warm"
+msgstr "温暖"
+
+msgid "Casual"
+msgstr "随意"
+
+msgid "Formal"
+msgstr "正式"
+
+msgid "Direct"
+msgstr "直接"
+
+msgid "Response length"
+msgstr "回复长度"
+
+msgid "Short"
+msgstr "简短"
+
+msgid "Medium"
+msgstr "适中"
+
+msgid "Long"
+msgstr "详细"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Conversation"
+msgstr "对话"
+
+msgid "Agent"
+msgstr "代理"
+
+msgid "Put away the pictures"
+msgstr "收起图片"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Permissions"
+msgstr "权限"
+
+msgid "Act without asking"
+msgstr "无需询问直接执行"
+
+msgid "Attach files"
+msgstr "添加文件"
+
+msgid "Folder: {}"
+msgstr "文件夹：{}"
+
+msgid "Branch: {}"
+msgstr "分支：{}"
+
+msgid "{}%"
+msgstr "{}%"
+
+msgid "{}% context"
+msgstr "上下文 {}%"
+
+msgid "This chat is running out of context. So that I don't forget things, let me summarize it, or let's continue in another one."
+msgstr "这个聊天的上下文快用完了。为了不忘记内容，可以让我总结一下，或者换一个聊天继续。"
+
+msgid "Summarize"
+msgstr "总结"
+
+msgid "Fork chat"
+msgstr "分叉聊天"
+
+msgid "New chat"
+msgstr "新聊天"
+
+msgid "Remove {}"
+msgstr "移除 {}"
+
+msgid "Water ripples"
+msgstr "水波纹"
+
+msgid "Copy code"
+msgstr "复制代码"
+
+msgid "Copy table"
+msgstr "复制表格"
+
+msgid "Real result of the query"
+msgstr "查询的真实结果"
+
+msgid "Copy reply"
+msgstr "复制回复"
+
+msgid "Copy chat"
+msgstr "复制聊天"
+
+msgid "You"
+msgstr "你"
+
+msgid "Stop reading"
+msgstr "停止朗读"
+
+msgid "Read aloud"
+msgstr "朗读"
+
+msgid "Like"
+msgstr "喜欢"
+
+msgid "Dislike"
+msgstr "不喜欢"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Edit message"
+msgstr "编辑消息"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Or write your own answer"
+msgstr "或者自己写回答"
+
+msgid "Your instructions"
+msgstr "你的指示"
+
+msgid "How Koi should treat you"
+msgstr "Koi 应该如何对待你"
+
+msgid "Search chats"
+msgstr "搜索聊天"
+
+msgid "Clear search"
+msgstr "清除搜索"
+
+msgid "No chats found"
+msgstr "未找到聊天"
+
+msgid "Start with Windows"
+msgstr "随 Windows 启动"
+
+msgid "Tell me where I left off"
+msgstr "告诉我上次做到哪了"
+
+msgid "Routines"
+msgstr "例行事项"
+
+msgid "Enabled"
+msgstr "已启用"
+
+msgid "Run now"
+msgstr "立即运行"
+
+msgid "What to do"
+msgstr "要做什么"
+
+msgid "Summarize my pending reminders"
+msgstr "总结我的待处理提醒"
+
+msgid "Time (HH:MM)"
+msgstr "时间（HH:MM）"
+
+msgid "Add routine"
+msgstr "添加例行事项"
+
+msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
+msgstr "例行事项在 Koi 打开时运行。关闭期间错过的会在下次启动时运行。"
+
+msgid "No routines yet"
+msgstr "还没有例行事项"
+
+msgctxt "Mon"
+msgid "M"
+msgstr "一"
+
+msgctxt "Tue"
+msgid "T"
+msgstr "二"
+
+msgctxt "Wed"
+msgid "W"
+msgstr "三"
+
+msgctxt "Thu"
+msgid "T"
+msgstr "四"
+
+msgctxt "Fri"
+msgid "F"
+msgstr "五"
+
+msgctxt "Sat"
+msgid "S"
+msgstr "六"
+
+msgctxt "Sun"
+msgid "S"
+msgstr "日"
+
+msgid "Thinking…"
+msgstr "思考中…"
+
+msgid "Move the window"
+msgstr "移动窗口"
+
+msgid "Open the whole window"
+msgstr "打开完整窗口"
+
+msgid "Open Koi"
+msgstr "打开 Koi"
+
+msgid "Mini window"
+msgstr "迷你窗口"
+
+msgid "Quit Koi"
+msgstr "退出 Koi"
+
+msgid "Tasks"
+msgstr "任务"
+
+msgid "Task"
+msgstr "任务"
+
+msgid "New task"
+msgstr "新任务"
+
+msgid "Something to do"
+msgstr "要做的事"
+
+msgid "Due date (optional)"
+msgstr "截止日期（可选）"
+
+msgid "YYYY-MM-DD HH:MM (optional)"
+msgstr "YYYY-MM-DD HH:MM（可选）"
+
+msgid "Add task"
+msgstr "添加任务"
+
+msgid "No tasks yet"
+msgstr "还没有任务"
+
+msgid "Accept"
+msgstr "确定"
+
+msgid "Snooze"
+msgstr "稍后提醒"
+
+msgid "Delay"
+msgstr "推迟"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "1 hour"
+msgstr "1 小时"
+
+msgid "6 hours"
+msgstr "6 小时"
+
+msgid "1 day"
+msgstr "1 天"
+
+msgid "Play"
+msgstr "播放"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Next track"
+msgstr "下一曲"
+
+msgid "Previous track"
+msgstr "上一曲"
+
+msgid "Position in the track"
+msgstr "播放位置"
+
+msgid "{0} · {1}: {2} commits to push"
+msgstr "{0} · {1}：{2} 个提交待推送"
+
+msgid "{0} · {1}: {2} files to commit"
+msgstr "{0} · {1}：{2} 个文件待提交"
+
+msgid "Commit message"
+msgstr "提交说明"
+
+msgid "Working…"
+msgstr "处理中…"
+
+msgid "Not now"
+msgstr "暂时不要"
+
+msgid "Open in Oxide"
+msgstr "在 Oxide 中打开"
+
+msgid "Commit"
+msgstr "提交"
+
+msgid "Commit and push"
+msgstr "提交并推送"
+
+msgid "Push"
+msgstr "推送"
+
+msgid "Offer to commit my work"
+msgstr "主动提议提交我的工作"
+
+msgid "Your koi"
+msgstr "你的锦鲤"
+
+msgid "Spots"
+msgstr "斑纹"
+
+msgid "Swimming"
+msgstr "游动方式"
+
+msgid "Where it swims"
+msgstr "游动位置"
+
+msgid "Underneath"
+msgstr "下层"
+
+msgid "On top"
+msgstr "上层"
+
+msgid "Dynamic"
+msgstr "动态"
+
+msgid "Wherever it likes"
+msgstr "随意游"
+
+msgid "In circles"
+msgstr "绕圈"
+
+msgid "Along the edges"
+msgstr "沿边缘"
+
+msgid "After the mouse"
+msgstr "跟随鼠标"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Speech bubbles"
+msgstr "对话气泡"
+
+msgid "Its phrases"
+msgstr "它的话"
+
+msgid "Its phrases, separated by |"
+msgstr "它的话，用 | 分隔"
+
+msgid "Chubbiness"
+msgstr "圆润度"
+
+msgid "Fins"
+msgstr "鱼鳍"
+
+msgid "Tail"
+msgstr "尾巴"
+
+msgid "Whiskers"
+msgstr "触须"
+
+msgid "Eyes"
+msgstr "眼睛"
+
+msgid "Your commands"
+msgstr "你的命令"
+
+msgid "Call them with /name, the command palette or Ctrl + 1 to 9. Start with > to run PowerShell."
+msgstr "用 /名称、命令面板或 Ctrl + 1 到 9 调用。以 > 开头可运行 PowerShell。"
+
+msgid "Name of the command"
+msgstr "命令名称"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "What the command does"
+msgstr "命令的作用"
+
+msgid "A message, or > and a command"
+msgstr "一条消息，或 > 加一条命令"
+
+msgid "Add command"
+msgstr "添加命令"
+
+msgid "Animate"
+msgstr "播放动画"
+
+msgid "took {}"
+msgstr "用时 {}"
+
+msgid "Writing"
+msgstr "正在撰写"
+
+msgid "Thinking"
+msgstr "正在思考"
+
+msgid "Working"
+msgstr "正在处理"
+
+msgid "Created"
+msgstr "已创建"
+
+msgid "Edited"
+msgstr "已编辑"
+
+msgid "Deleted"
+msgstr "已删除"
+
+msgid "Changed files: {}"
+msgstr "已更改的文件：{}"
+
+msgid "Attached picture"
+msgstr "附加的图片"
+
+msgid "Start live mode"
+msgstr "开始实时模式"
+
+msgid "End live mode"
+msgstr "结束实时模式"
+
+msgctxt "Command"
+msgid "New chat"
+msgstr "新聊天"
+
+msgctxt "Command"
+msgid "Mini window"
+msgstr "迷你窗口"
+
+msgctxt "Command"
+msgid "Stop the reply"
+msgstr "停止回复"
+
+msgctxt "Command"
+msgid "Continue in another chat"
+msgstr "在另一个聊天中继续"
+
+msgctxt "Command"
+msgid "Copy the chat"
+msgstr "复制聊天"
+
+msgctxt "Command"
+msgid "Where did I leave off?"
+msgstr "我上次做到哪了？"
+
+msgctxt "Command"
+msgid "Attach files"
+msgstr "添加文件"
+
+msgctxt "Command"
+msgid "Dictate"
+msgstr "听写"
+
+msgctxt "Command"
+msgid "Start live mode"
+msgstr "开始实时模式"
+
+msgctxt "Command"
+msgid "Undo the last change"
+msgstr "撤销上一次更改"
+
+msgctxt "Command"
+msgid "History"
+msgstr "历史记录"
+
+msgctxt "Command"
+msgid "Settings"
+msgstr "设置"
+
+msgctxt "Command"
+msgid "Memories"
+msgstr "记忆"
+
+msgctxt "Command"
+msgid "Tasks"
+msgstr "任务"
+
+msgctxt "Command"
+msgid "Routines"
+msgstr "例行事项"
+
+msgctxt "Command"
+msgid "Danger zone"
+msgstr "危险区域"
+
+msgctxt "Command"
+msgid "About Koi"
+msgstr "关于 Koi"
+
+msgctxt "Command"
+msgid "Expand or collapse the sidebar"
+msgstr "展开或收起侧边栏"
+
+msgctxt "Command"
+msgid "Hide or show the conversation"
+msgstr "隐藏或显示对话"
+
+msgctxt "Command"
+msgid "Zoom in"
+msgstr "放大"
+
+msgctxt "Command"
+msgid "Zoom out"
+msgstr "缩小"
+
+msgctxt "Command"
+msgid "Reset the zoom"
+msgstr "重置缩放"
+
+msgctxt "Command"
+msgid "Ask before acting, or act without asking"
+msgstr "执行前询问，或直接执行"
+
+msgctxt "Command"
+msgid "Water ripples on or off"
+msgstr "开启或关闭水波纹"
+
+msgctxt "Command"
+msgid "Tell me where I left off when I return, on or off"
+msgstr "回来时告诉我上次做到哪（开或关）"
+
+msgctxt "Command"
+msgid "High contrast on or off"
+msgstr "开启或关闭高对比度"
+
+msgctxt "Command"
+msgid "Narrator on or off"
+msgstr "开启或关闭讲述人"
+
+msgctxt "Command"
+msgid "Listen for the name of Koi, on or off"
+msgstr "开启或关闭呼叫 Koi 的名字"
+
+msgctxt "Command"
+msgid "Mode: automatic"
+msgstr "模式：自动"
+
+msgctxt "Command"
+msgid "Mode: conversation"
+msgstr "模式：对话"
+
+msgctxt "Command"
+msgid "Mode: agent"
+msgstr "模式：代理"
+
+msgctxt "Command"
+msgid "Language: English"
+msgstr "语言：英语"
+
+msgctxt "Command"
+msgid "Language: Spanish"
+msgstr "语言：西班牙语"
+
+msgctxt "Command"
+msgid "Accent: Windows"
+msgstr "强调色：Windows"
+
+msgctxt "Command"
+msgid "Accent: teal"
+msgstr "强调色：青绿"
+
+msgctxt "Command"
+msgid "Accent: green"
+msgstr "强调色：绿色"
+
+msgctxt "Command"
+msgid "Accent: blue"
+msgstr "强调色：蓝色"
+
+msgctxt "Command"
+msgid "Accent: purple"
+msgstr "强调色：紫色"
+
+msgctxt "Command"
+msgid "Accent: gold"
+msgstr "强调色：金色"
+
+msgctxt "Command"
+msgid "Accent: orange"
+msgstr "强调色：橙色"
+
+msgctxt "Command"
+msgid "Accent: pink"
+msgstr "强调色：粉色"
+
+msgctxt "Command"
+msgid "Accent: custom"
+msgstr "强调色：自定义"
+
+msgctxt "Command"
+msgid "Open the working folder"
+msgstr "打开工作文件夹"
+
+msgctxt "Command"
+msgid "Change the working folder"
+msgstr "更换工作文件夹"
+
+msgctxt "Command"
+msgid "Commit or push with git"
+msgstr "用 git 提交或推送"
+
+msgctxt "Command"
+msgid "Open the data folder"
+msgstr "打开数据文件夹"
+
+msgctxt "Command"
+msgid "Quit Koi"
+msgstr "退出 Koi"
+
+msgctxt "Welcome"
+msgid "Where did I leave off?"
+msgstr "我上次做到哪了？"
+
+msgctxt "Command"
+msgid "Write a PowerShell command"
+msgstr "编写 PowerShell 命令"
+
+msgctxt "Command"
+msgid "Run: {}"
+msgstr "运行：{}"
+
+msgctxt "Welcome"
+msgid "Welcome back"
+msgstr "欢迎回来"
+
+msgctxt "Welcome"
+msgid "Koi is telling you where you left off."
+msgstr "Koi 正在告诉你上次做到哪了。"
+
+msgctxt "Koi"
+msgid "Hmm…"
+msgstr "嗯…"
+
+msgctxt "Koi"
+msgid "Your turn"
+msgstr "到你了"
+
+msgctxt "Koi"
+msgid "Oops…"
+msgstr "哎呀…"
+
+msgctxt "Koi"
+msgid "Hey!"
+msgstr "嘿！"
+
+msgctxt "Koi"
+msgid "I'm listening"
+msgstr "我在听"
+
+msgctxt "Koi"
+msgid "Blub.|Nice water today.|I'm here if you need me.|Had some water today?"
+msgstr "咕噜。|今天的水真好。|需要我的话，我在这儿。|你今天喝水了吗？"
+
+msgid "English"
+msgstr "英语"
+
+msgid "Spanish"
+msgstr "西班牙语"
+
+msgctxt "Detection"
+msgid "solve|calculate|prove that|probability|equation|square root"
+msgstr "求解|计算|证明|概率|方程|平方根"
+
+msgctxt "Detection"
+msgid "how much|how many|what is|what's"
+msgstr "多少|是什么|几个"
+
+msgctxt "Detection"
+msgid "ask me|give me options|give me some options"
+msgstr "问我|给我选项|给我几个选项"
+
+msgctxt "Detection"
+msgid "which|prefer|pick|choose"
+msgstr "哪个|哪一个|选择|喜欢"
+
+msgctxt "Detection"
+msgid "hey |koi |please "
+msgstr "嘿|请|koi"
+
+msgctxt "Detection"
+msgid "remember|always remember|don't forget|do not forget"
+msgstr "记住|别忘了|不要忘记"
+
+msgctxt "Detection"
+msgid "remind|notify"
+msgstr "提醒|通知"
+
+msgctxt "Detection"
+msgid " at | in "
+msgstr "在|于"
+
+msgctxt "Detection"
+msgid "that |always "
+msgstr "以后|总是"
+
+msgctxt "Detection"
+msgid "always"
+msgstr "总是|永远"
+
+msgctxt "Keyword"
+msgid "type"
+msgstr "类型"
+
+msgctxt "Keyword"
+msgid "title"
+msgstr "标题"
+
+msgctxt "Keyword"
+msgid "labels"
+msgstr "标签"
+
+msgctxt "Keyword"
+msgid "bar|bars"
+msgstr "柱|柱状图"
+
+msgctxt "Keyword"
+msgid "line|lines|function"
+msgstr "线|折线|函数"
+
+msgctxt "Keyword"
+msgid "button"
+msgstr "按钮"
+
+msgctxt "Keyword"
+msgid "check"
+msgstr "复选框"
+
+msgctxt "Keyword"
+msgid "checked"
+msgstr "已勾选"
+
+msgid "Context size"
+msgstr "上下文大小"
+
+msgid "How many tokens of the chat the models read. More takes more video memory."
+msgstr "模型读取的聊天令牌数量。数值越大，占用的显存越多。"
+
+msgid "Create an app at developer.spotify.com/dashboard with the Web API and this redirect address, then paste its Client ID. Playing needs Spotify Premium."
+msgstr "在 developer.spotify.com/dashboard 上使用 Web API 和此重定向地址创建应用，然后粘贴它的 Client ID。播放需要 Spotify Premium。"
+
+msgid "Redirect address"
+msgstr "重定向地址"
+
+msgid "Waiting for you to sign in on the browser"
+msgstr "正在等待你在浏览器中登录"
+
+msgid "Connected to Spotify"
+msgstr "已连接到 Spotify"
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Disconnect"
+msgstr "断开连接"
+
+msgid "Getting Koi's voice ready"
+msgstr "正在准备 Koi 的语音"
+
+msgid "The live mode and reading aloud need two models. They are downloaded only once."
+msgstr "实时模式和朗读需要两个模型，只需下载一次。"
+
+msgid "Download progress"
+msgstr "下载进度"
+
+msgid "{} % · {} of {} GB"
+msgstr "{}% · {} / {} GB"
+
+msgid "Skip for now"
+msgstr "暂时跳过"
+
+msgid "Skip anyway"
+msgstr "仍然跳过"
+
+msgid "Skip the installation?"
+msgstr "跳过安装？"
+
+msgid "Without what is missing, parts of Koi will not work. Koi will offer the installation again on its next start."
+msgstr "缺少这些内容，Koi 的部分功能将无法使用。下次启动时 Koi 会再次提供安装。"
+
+msgid "Welcome to Koi"
+msgstr "欢迎使用 Koi"
+
+msgid "A desktop assistant that runs on your own computer."
+msgstr "一款运行在你自己电脑上的桌面助手。"
+
+msgid "Get started"
+msgstr "开始使用"
+
+msgid "Choose your models"
+msgstr "选择你的模型"
+
+msgid "The smallest one you pick chats; the largest one reasons and uses the tools."
+msgstr "所选模型中最小的负责聊天，最大的负责推理和使用工具。"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "Recommended · {} GB"
+msgstr "推荐 · {} GB"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Downloading Ollama"
+msgstr "正在下载 Ollama"
+
+msgid "Installing Ollama"
+msgstr "正在安装 Ollama"
+
+msgid "Downloading your models"
+msgstr "正在下载你的模型"
+
+msgid "Ollama runs the models on your computer."
+msgstr "Ollama 在你的电脑上运行模型。"
+
+msgid "This can take a while. They are downloaded only once."
+msgstr "可能需要一些时间，只需下载一次。"
+
+msgid "Getting Koi ready"
+msgstr "正在准备 Koi"
+
+msgid "Looking at what is already installed."
+msgstr "正在检查已安装的内容。"
+
+msgid "No folder chosen"
+msgstr "尚未选择文件夹"
+
+msgid "Choose folder"
+msgstr "选择文件夹"
+
+msgid "Where should everything go?"
+msgstr "要把内容放在哪里？"
+
+msgid "These take many gigabytes, so pick a disk with room. Koi makes its own folder inside the one you choose."
+msgstr "这些内容会占用许多 GB，请选择空间充足的磁盘。Koi 会在你选的文件夹内创建自己的文件夹。"
+
+msgid "Ollama"
+msgstr "Ollama"
+
+msgid "Ollama models"
+msgstr "Ollama 模型"
+
+msgid "Koi's voice"
+msgstr "Koi 的语音"
+
+msgid "Installing Koi's voice"
+msgstr "正在安装 Koi 的语音"
+
+msgid "Python and the libraries of the voice. This can take a while."
+msgstr "Python 和语音所需的库，可能需要一些时间。"
+
+msgid "Go back"
+msgstr "返回"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Mini window shortcut"
+msgstr "迷你窗口快捷键"
+
+msgid "Press the keys"
+msgstr "请按下按键"
+
+msgid "Send with Ctrl + Enter"
+msgstr "用 Ctrl + Enter 发送"
+
+msgid "Text of the empty prompt box"
+msgstr "空输入框的提示文字"
+
+msgid "Corner roundness"
+msgstr "圆角程度"
+
+msgid "Spacing"
+msgstr "间距"
+
+msgid "Fun facts"
+msgstr "趣闻"
+
+msgid "Prompt box width"
+msgstr "输入框宽度"
+
+msgid "Conversation width"
+msgstr "对话宽度"
+
+msgid "Button in the prompt box"
+msgstr "输入框中的按钮"
+
+msgid "{} steps"
+msgstr "{} 个步骤"
+
+msgid "{} steps done"
+msgstr "已完成 {} 个步骤"
+
+msgid "Fork from here"
+msgstr "从这里分叉"
+
+msgid "Copy message"
+msgstr "复制消息"
+
+msgid "Export training examples"
+msgstr "导出训练样本"
+
+msgctxt "Detection"
+msgid "task|reminder|routine|remind me|http://|https://|www."
+msgstr "任务|提醒|例行|提醒我|http://|https://|www."
+
+msgctxt "Detection"
+msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
+msgstr "已创建|我会创建|已保存|我保存了|已删除|已安排|已添加|已打开"
+
+msgid "Incognito chat"
+msgstr "无痕聊天"
+
+msgid "Machine translation: it may have mistakes."
+msgstr "机器翻译，可能存在错误。"
+
+msgctxt "Command"
+msgid "Language: French"
+msgstr "语言：法语"
+
+msgctxt "Command"
+msgid "Language: Japanese"
+msgstr "语言：日语"
+
+msgctxt "Command"
+msgid "Language: Simplified Chinese"
+msgstr "语言：简体中文"

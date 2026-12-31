@@ -1279,3 +1279,18 @@ msgstr "he creado|voy a crear|tarea creada|recordatorio creado|rutina creada|est
 
 msgid "Incognito chat"
 msgstr "Chat de incógnito"
+
+msgid "Machine translation: it may have mistakes."
+msgstr "Traducción automática: puede tener errores."
+
+msgctxt "Command"
+msgid "Language: French"
+msgstr "Idioma: francés"
+
+msgctxt "Command"
+msgid "Language: Japanese"
+msgstr "Idioma: japonés"
+
+msgctxt "Command"
+msgid "Language: Simplified Chinese"
+msgstr "Idioma: chino simplificado"

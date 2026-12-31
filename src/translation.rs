@@ -8,7 +8,12 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 /// Catalog of each translated language, by its code.
-const CATALOGS: [(&str, &str); 1] = [("es", include_str!("../translations/es/LC_MESSAGES/koi.po"))];
+const CATALOGS: [(&str, &str); 4] = [
+    ("es", include_str!("../translations/es/LC_MESSAGES/koi.po")),
+    ("fr", include_str!("../translations/fr/LC_MESSAGES/koi.po")),
+    ("ja", include_str!("../translations/ja/LC_MESSAGES/koi.po")),
+    ("zh", include_str!("../translations/zh/LC_MESSAGES/koi.po")),
+];
 
 /// Translations of a catalog, by context and English text.
 type Entries = HashMap<(String, String), String>;

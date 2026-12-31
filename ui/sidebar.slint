@@ -484,11 +484,15 @@ component GeneralSettings inherits VerticalLayout {
 
     if Preferences.shows(root.title + "|" + @tr("Language")): NamedDropdown {
         label: @tr("Language");
-        options: [@tr("English"), @tr("Spanish")];
+        options: [@tr("English"), @tr("Spanish"), "Français", "日本語", "简体中文"];
         selected: Preferences.language-index;
         chosen(index) => {
             Preferences.choose-language(index);
         }
+    }
+
+    if Preferences.language-index > 1 && Preferences.shows(root.title + "|" + @tr("Language")): Caption {
+        text: @tr("Machine translation: it may have mistakes.");
     }
 
     if Preferences.shows(root.title + "|" + @tr("Conversation model")): NamedDropdown {

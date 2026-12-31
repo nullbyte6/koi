@@ -147,7 +147,7 @@ pub const ACCENTS: [Accent; 7] = [
 pub const CUSTOM_ACCENT: &str = "Custom";
 
 /// Codes of the languages of the interface, in the order they are offered.
-pub const LANGUAGES: [&str; 2] = ["en", "es"];
+pub const LANGUAGES: [&str; 5] = ["en", "es", "fr", "ja", "zh"];
 
 /// Code of the language at `index` among the offered ones, or of the first if there is none.
 pub fn language_at(index: i32) -> &'static str {

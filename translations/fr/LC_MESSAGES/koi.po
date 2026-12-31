@@ -1,0 +1,1296 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Accent color"
+msgstr "Couleur d'accentuation"
+
+msgid "Accessibility"
+msgstr "Accessibilité"
+
+msgid "Add memory"
+msgstr "Ajouter un souvenir"
+
+msgid "Allow"
+msgstr "Autoriser"
+
+msgid "Always keep in mind"
+msgstr "Toujours garder à l'esprit"
+
+msgid "Always kept in mind"
+msgstr "Toujours gardé à l'esprit"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Cancel recording"
+msgstr "Annuler l'enregistrement"
+
+msgid "Collapse the sidebar"
+msgstr "Réduire la barre latérale"
+
+msgid "Command"
+msgstr "Commande"
+
+msgid "Confirm"
+msgstr "Confirmer"
+
+msgid "Context window"
+msgstr "Fenêtre de contexte"
+
+msgid "Custom color"
+msgstr "Couleur personnalisée"
+
+msgid "Danger zone"
+msgstr "Zone de danger"
+
+msgid "Data folder"
+msgstr "Dossier des données"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete everything"
+msgstr "Tout supprimer"
+
+msgid "Delete logs"
+msgstr "Supprimer les journaux"
+
+msgid "Delete memories"
+msgstr "Supprimer les souvenirs"
+
+msgid "Deny"
+msgstr "Refuser"
+
+msgid "Dictate"
+msgstr "Dicter"
+
+msgid "Hue"
+msgstr "Teinte"
+
+msgid "Palette color {}, row {}"
+msgstr "Couleur {} de la palette, ligne {}"
+
+msgid "Saturation and brightness"
+msgstr "Saturation et luminosité"
+
+msgid "Working folder"
+msgstr "Dossier de travail"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Empties the record of tool calls and the log of the voice."
+msgstr "Vide l'historique des outils et le journal de la voix."
+
+msgid "Expand the sidebar"
+msgstr "Déplier la barre latérale"
+
+msgid "Finish dictation"
+msgstr "Terminer la dictée"
+
+msgid "Forgets everything Koi remembers about you and deletes the chat history. The logs may still quote it."
+msgstr "Oublie tout ce que Koi sait de vous et supprime l'historique des discussions. Les journaux peuvent encore le citer."
+
+msgid "Gain"
+msgstr "Gain"
+
+msgid "Graphics"
+msgstr "Carte graphique"
+
+msgid "High contrast"
+msgstr "Contraste élevé"
+
+msgid "Installed RAM"
+msgstr "RAM installée"
+
+msgid "Koi asks for permission"
+msgstr "Koi demande l'autorisation"
+
+msgid "Koi remembers nothing yet"
+msgstr "Koi ne se souvient encore de rien"
+
+msgid "Koi version"
+msgstr "Version de Koi"
+
+msgid "General"
+msgstr "Général"
+
+msgid "Replies"
+msgstr "Réponses"
+
+msgid "Appearance"
+msgstr "Apparence"
+
+msgid "Koi are carp that farmers in Japan began breeding for their colors two centuries ago."
+msgstr "Les koï sont des carpes que des paysans japonais ont commencé à élever pour leurs couleurs il y a deux siècles."
+
+msgid "Nishikigoi, the Japanese name of ornamental koi, means brocaded carp."
+msgstr "Nishikigoi, le nom japonais des koï d'ornement, signifie carpe brocart."
+
+msgid "Koi can learn to recognize who feeds them and to eat from their hand."
+msgstr "Les koï peuvent apprendre à reconnaître qui les nourrit et à manger dans sa main."
+
+msgid "Koi have no teeth in their mouth: they grind their food with teeth in their throat."
+msgstr "Les koï n'ont pas de dents dans la bouche : ils broient leur nourriture avec des dents situées dans la gorge."
+
+msgid "The barbels of a koi let it taste what it touches."
+msgstr "Les barbillons d'un koï lui permettent de goûter ce qu'il touche."
+
+msgid "An octopus has three hearts."
+msgstr "Une pieuvre a trois cœurs."
+
+msgid "A day on Venus lasts longer than its year."
+msgstr "Un jour sur Vénus dure plus longtemps que son année."
+
+msgid "Bananas are berries, but strawberries are not."
+msgstr "Les bananes sont des baies, mais pas les fraises."
+
+msgid "Wombats leave droppings shaped like cubes."
+msgstr "Les wombats font des crottes en forme de cube."
+
+msgid "The Eiffel Tower grows some centimeters on hot days."
+msgstr "La tour Eiffel grandit de quelques centimètres les jours de chaleur."
+
+msgid "In 1947 a moth found inside the Harvard Mark II computer was taped into its logbook."
+msgstr "En 1947, un papillon de nuit trouvé dans l'ordinateur Harvard Mark II a été collé dans son journal de bord."
+
+msgid "Sharks are older than trees."
+msgstr "Les requins sont plus anciens que les arbres."
+
+msgid "Font"
+msgstr "Police"
+
+msgid "Text size"
+msgstr "Taille du texte"
+
+msgid "Code font"
+msgstr "Police du code"
+
+msgid "Code size"
+msgstr "Taille du code"
+
+msgid "Fun fact font"
+msgstr "Police des anecdotes"
+
+msgid "Fun fact size"
+msgstr "Taille des anecdotes"
+
+msgid "Put .ttf or .otf files in the fonts folder to choose them here."
+msgstr "Placez des fichiers .ttf ou .otf dans le dossier des polices pour les choisir ici."
+
+msgid "Open the fonts folder"
+msgstr "Ouvrir le dossier des polices"
+
+msgid "Theme"
+msgstr "Thème"
+
+msgid "Automatic (with Windows)"
+msgstr "Automatique (selon Windows)"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Switch to light mode"
+msgstr "Passer au mode clair"
+
+msgid "Switch to dark mode"
+msgstr "Passer au mode sombre"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "License"
+msgstr "Licence"
+
+msgid "Memories"
+msgstr "Souvenirs"
+
+msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "Souvenirs, rappels, tâches, routines, journaux, copies de fichiers, réglages et historique des discussions. Vos fichiers et les modèles installés sont conservés."
+
+msgid "Memory"
+msgstr "Souvenir"
+
+msgid "Narrator"
+msgstr "Narrateur"
+
+msgid "New memory"
+msgstr "Nouveau souvenir"
+
+msgid "No matching command"
+msgstr "Aucune commande correspondante"
+
+msgid "Ollama model"
+msgstr "Modèle Ollama"
+
+msgid "Operating system"
+msgstr "Système d'exploitation"
+
+msgid "Processor"
+msgstr "Processeur"
+
+msgid "Reading the system details…"
+msgstr "Lecture des détails du système…"
+
+msgid "Reminder"
+msgstr "Rappel"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "Settings"
+msgstr "Réglages"
+
+msgid "Something to remember"
+msgstr "Quelque chose à retenir"
+
+msgid "Speech to text"
+msgstr "Reconnaissance vocale"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Stop and listen when I say Koi"
+msgstr "S'arrêter et écouter quand je dis Koi"
+
+msgid "System details"
+msgstr "Détails du système"
+
+msgid "The voice is not installed"
+msgstr "La voix n'est pas installée"
+
+msgid "Transcribing…"
+msgstr "Transcription…"
+
+msgid "Type a command, or > to run PowerShell"
+msgstr "Saisissez une commande, ou > pour lancer PowerShell"
+
+msgid "Use the Windows accent"
+msgstr "Utiliser la couleur de Windows"
+
+msgid "Voice"
+msgstr "Voix"
+
+msgid "Voice model"
+msgstr "Modèle de voix"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Wait for Koi to finish"
+msgstr "Attendez que Koi ait terminé"
+
+msgid "Write a message"
+msgstr "Écrivez un message"
+
+msgid "New Chat"
+msgstr "Nouvelle discussion"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid "History"
+msgstr "Historique"
+
+msgid "Today"
+msgstr "Aujourd'hui"
+
+msgid "Yesterday"
+msgstr "Hier"
+
+msgid "No chats yet"
+msgstr "Aucune discussion pour l'instant"
+
+msgid "Delete chat"
+msgstr "Supprimer la discussion"
+
+msgid "Search settings"
+msgstr "Chercher un réglage"
+
+msgid "No settings found"
+msgstr "Aucun réglage trouvé"
+
+msgid "Conversation model"
+msgstr "Modèle de conversation"
+
+msgid "Agent model"
+msgstr "Modèle agent"
+
+msgid "Deleted: {}"
+msgstr "Supprimé : {}"
+
+msgid "Undo"
+msgstr "Annuler"
+
+msgid "Personality"
+msgstr "Personnalité"
+
+msgid "Balanced"
+msgstr "Équilibrée"
+
+msgid "Curious"
+msgstr "Curieuse"
+
+msgid "Playful"
+msgstr "Joueuse"
+
+msgid "Patient"
+msgstr "Patiente"
+
+msgid "Candid"
+msgstr "Franche"
+
+msgid "Tone"
+msgstr "Ton"
+
+msgid "Natural"
+msgstr "Naturel"
+
+msgid "Warm"
+msgstr "Chaleureux"
+
+msgid "Casual"
+msgstr "Décontracté"
+
+msgid "Formal"
+msgstr "Formel"
+
+msgid "Direct"
+msgstr "Direct"
+
+msgid "Response length"
+msgstr "Longueur des réponses"
+
+msgid "Short"
+msgstr "Courte"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "Long"
+msgstr "Longue"
+
+msgid "Mode"
+msgstr "Mode"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Conversation"
+msgstr "Conversation"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Put away the pictures"
+msgstr "Ranger les images"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Permissions"
+msgstr "Autorisations"
+
+msgid "Act without asking"
+msgstr "Agir sans demander"
+
+msgid "Attach files"
+msgstr "Joindre des fichiers"
+
+msgid "Folder: {}"
+msgstr "Dossier : {}"
+
+msgid "Branch: {}"
+msgstr "Branche : {}"
+
+msgid "{}%"
+msgstr "{} %"
+
+msgid "{}% context"
+msgstr "{} % de contexte"
+
+msgid "This chat is running out of context. So that I don't forget things, let me summarize it, or let's continue in another one."
+msgstr "Cette discussion arrive à court de contexte. Pour ne rien oublier, je peux la résumer, ou continuons dans une autre."
+
+msgid "Summarize"
+msgstr "Résumer"
+
+msgid "Fork chat"
+msgstr "Dupliquer la discussion"
+
+msgid "New chat"
+msgstr "Nouvelle discussion"
+
+msgid "Remove {}"
+msgstr "Retirer {}"
+
+msgid "Water ripples"
+msgstr "Ondulations de l'eau"
+
+msgid "Copy code"
+msgstr "Copier le code"
+
+msgid "Copy table"
+msgstr "Copier le tableau"
+
+msgid "Real result of the query"
+msgstr "Résultat réel de la requête"
+
+msgid "Copy reply"
+msgstr "Copier la réponse"
+
+msgid "Copy chat"
+msgstr "Copier la discussion"
+
+msgid "You"
+msgstr "Vous"
+
+msgid "Stop reading"
+msgstr "Arrêter la lecture"
+
+msgid "Read aloud"
+msgstr "Lire à voix haute"
+
+msgid "Like"
+msgstr "J'aime"
+
+msgid "Dislike"
+msgstr "Je n'aime pas"
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Edit message"
+msgstr "Modifier le message"
+
+msgid "Copied"
+msgstr "Copié"
+
+msgid "Or write your own answer"
+msgstr "Ou écrivez votre réponse"
+
+msgid "Your instructions"
+msgstr "Vos instructions"
+
+msgid "How Koi should treat you"
+msgstr "Comment Koi doit vous traiter"
+
+msgid "Search chats"
+msgstr "Chercher des discussions"
+
+msgid "Clear search"
+msgstr "Effacer la recherche"
+
+msgid "No chats found"
+msgstr "Aucune discussion trouvée"
+
+msgid "Start with Windows"
+msgstr "Lancer au démarrage de Windows"
+
+msgid "Tell me where I left off"
+msgstr "Me dire où j'en étais"
+
+msgid "Routines"
+msgstr "Routines"
+
+msgid "Enabled"
+msgstr "Activée"
+
+msgid "Run now"
+msgstr "Lancer maintenant"
+
+msgid "What to do"
+msgstr "Ce qu'il faut faire"
+
+msgid "Summarize my pending reminders"
+msgstr "Résume mes rappels en attente"
+
+msgid "Time (HH:MM)"
+msgstr "Heure (HH:MM)"
+
+msgid "Add routine"
+msgstr "Ajouter une routine"
+
+msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
+msgstr "Les routines s'exécutent quand Koi est ouvert. Celle manquée pendant qu'il était fermé s'exécute au prochain démarrage."
+
+msgid "No routines yet"
+msgstr "Aucune routine pour l'instant"
+
+msgctxt "Mon"
+msgid "M"
+msgstr "L"
+
+msgctxt "Tue"
+msgid "T"
+msgstr "M"
+
+msgctxt "Wed"
+msgid "W"
+msgstr "M"
+
+msgctxt "Thu"
+msgid "T"
+msgstr "J"
+
+msgctxt "Fri"
+msgid "F"
+msgstr "V"
+
+msgctxt "Sat"
+msgid "S"
+msgstr "S"
+
+msgctxt "Sun"
+msgid "S"
+msgstr "D"
+
+msgid "Thinking…"
+msgstr "Réflexion…"
+
+msgid "Move the window"
+msgstr "Déplacer la fenêtre"
+
+msgid "Open the whole window"
+msgstr "Ouvrir la fenêtre complète"
+
+msgid "Open Koi"
+msgstr "Ouvrir Koi"
+
+msgid "Mini window"
+msgstr "Mini-fenêtre"
+
+msgid "Quit Koi"
+msgstr "Quitter Koi"
+
+msgid "Tasks"
+msgstr "Tâches"
+
+msgid "Task"
+msgstr "Tâche"
+
+msgid "New task"
+msgstr "Nouvelle tâche"
+
+msgid "Something to do"
+msgstr "Quelque chose à faire"
+
+msgid "Due date (optional)"
+msgstr "Échéance (facultative)"
+
+msgid "YYYY-MM-DD HH:MM (optional)"
+msgstr "AAAA-MM-JJ HH:MM (facultatif)"
+
+msgid "Add task"
+msgstr "Ajouter la tâche"
+
+msgid "No tasks yet"
+msgstr "Aucune tâche pour l'instant"
+
+msgid "Accept"
+msgstr "Accepter"
+
+msgid "Snooze"
+msgstr "Répéter plus tard"
+
+msgid "Delay"
+msgstr "Reporter"
+
+msgid "Done"
+msgstr "Terminé"
+
+msgid "1 hour"
+msgstr "1 heure"
+
+msgid "6 hours"
+msgstr "6 heures"
+
+msgid "1 day"
+msgstr "1 jour"
+
+msgid "Play"
+msgstr "Lecture"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Next track"
+msgstr "Piste suivante"
+
+msgid "Previous track"
+msgstr "Piste précédente"
+
+msgid "Position in the track"
+msgstr "Position dans la piste"
+
+msgid "{0} · {1}: {2} commits to push"
+msgstr "{0} · {1} : {2} commits à envoyer"
+
+msgid "{0} · {1}: {2} files to commit"
+msgstr "{0} · {1} : {2} fichiers à valider"
+
+msgid "Commit message"
+msgstr "Message du commit"
+
+msgid "Working…"
+msgstr "En cours…"
+
+msgid "Not now"
+msgstr "Pas maintenant"
+
+msgid "Open in Oxide"
+msgstr "Ouvrir dans Oxide"
+
+msgid "Commit"
+msgstr "Commit"
+
+msgid "Commit and push"
+msgstr "Commit et push"
+
+msgid "Push"
+msgstr "Push"
+
+msgid "Offer to commit my work"
+msgstr "Proposer de valider mon travail"
+
+msgid "Your koi"
+msgstr "Votre koï"
+
+msgid "Spots"
+msgstr "Taches"
+
+msgid "Swimming"
+msgstr "Nage"
+
+msgid "Where it swims"
+msgstr "Où il nage"
+
+msgid "Underneath"
+msgstr "En dessous"
+
+msgid "On top"
+msgstr "Au-dessus"
+
+msgid "Dynamic"
+msgstr "Dynamique"
+
+msgid "Wherever it likes"
+msgstr "Où il veut"
+
+msgid "In circles"
+msgstr "En cercles"
+
+msgid "Along the edges"
+msgstr "Le long des bords"
+
+msgid "After the mouse"
+msgstr "Derrière la souris"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Speed"
+msgstr "Vitesse"
+
+msgid "Speech bubbles"
+msgstr "Bulles"
+
+msgid "Its phrases"
+msgstr "Ses phrases"
+
+msgid "Its phrases, separated by |"
+msgstr "Ses phrases, séparées par |"
+
+msgid "Chubbiness"
+msgstr "Rondeur"
+
+msgid "Fins"
+msgstr "Nageoires"
+
+msgid "Tail"
+msgstr "Queue"
+
+msgid "Whiskers"
+msgstr "Barbillons"
+
+msgid "Eyes"
+msgstr "Yeux"
+
+msgid "Your commands"
+msgstr "Vos commandes"
+
+msgid "Call them with /name, the command palette or Ctrl + 1 to 9. Start with > to run PowerShell."
+msgstr "Appelez-les avec /nom, la palette de commandes ou Ctrl + 1 à 9. Commencez par > pour lancer PowerShell."
+
+msgid "Name of the command"
+msgstr "Nom de la commande"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "What the command does"
+msgstr "Ce que fait la commande"
+
+msgid "A message, or > and a command"
+msgstr "Un message, ou > et une commande"
+
+msgid "Add command"
+msgstr "Ajouter la commande"
+
+msgid "Animate"
+msgstr "Animer"
+
+msgid "took {}"
+msgstr "a pris {}"
+
+msgid "Writing"
+msgstr "Rédaction"
+
+msgid "Thinking"
+msgstr "Réflexion"
+
+msgid "Working"
+msgstr "Travail"
+
+msgid "Created"
+msgstr "Créé"
+
+msgid "Edited"
+msgstr "Modifié"
+
+msgid "Deleted"
+msgstr "Supprimé"
+
+msgid "Changed files: {}"
+msgstr "Fichiers modifiés : {}"
+
+msgid "Attached picture"
+msgstr "Image jointe"
+
+msgid "Start live mode"
+msgstr "Démarrer le mode direct"
+
+msgid "End live mode"
+msgstr "Quitter le mode direct"
+
+msgctxt "Command"
+msgid "New chat"
+msgstr "Nouvelle discussion"
+
+msgctxt "Command"
+msgid "Mini window"
+msgstr "Mini-fenêtre"
+
+msgctxt "Command"
+msgid "Stop the reply"
+msgstr "Arrêter la réponse"
+
+msgctxt "Command"
+msgid "Continue in another chat"
+msgstr "Continuer dans une autre discussion"
+
+msgctxt "Command"
+msgid "Copy the chat"
+msgstr "Copier la discussion"
+
+msgctxt "Command"
+msgid "Where did I leave off?"
+msgstr "Où en étais-je ?"
+
+msgctxt "Command"
+msgid "Attach files"
+msgstr "Joindre des fichiers"
+
+msgctxt "Command"
+msgid "Dictate"
+msgstr "Dicter"
+
+msgctxt "Command"
+msgid "Start live mode"
+msgstr "Démarrer le mode direct"
+
+msgctxt "Command"
+msgid "Undo the last change"
+msgstr "Annuler la dernière modification"
+
+msgctxt "Command"
+msgid "History"
+msgstr "Historique"
+
+msgctxt "Command"
+msgid "Settings"
+msgstr "Réglages"
+
+msgctxt "Command"
+msgid "Memories"
+msgstr "Souvenirs"
+
+msgctxt "Command"
+msgid "Tasks"
+msgstr "Tâches"
+
+msgctxt "Command"
+msgid "Routines"
+msgstr "Routines"
+
+msgctxt "Command"
+msgid "Danger zone"
+msgstr "Zone de danger"
+
+msgctxt "Command"
+msgid "About Koi"
+msgstr "À propos de Koi"
+
+msgctxt "Command"
+msgid "Expand or collapse the sidebar"
+msgstr "Déplier ou réduire la barre latérale"
+
+msgctxt "Command"
+msgid "Hide or show the conversation"
+msgstr "Masquer ou afficher la conversation"
+
+msgctxt "Command"
+msgid "Zoom in"
+msgstr "Zoom avant"
+
+msgctxt "Command"
+msgid "Zoom out"
+msgstr "Zoom arrière"
+
+msgctxt "Command"
+msgid "Reset the zoom"
+msgstr "Réinitialiser le zoom"
+
+msgctxt "Command"
+msgid "Ask before acting, or act without asking"
+msgstr "Demander avant d'agir, ou agir sans demander"
+
+msgctxt "Command"
+msgid "Water ripples on or off"
+msgstr "Activer ou désactiver les ondulations"
+
+msgctxt "Command"
+msgid "Tell me where I left off when I return, on or off"
+msgstr "Me dire où j'en étais à mon retour, oui ou non"
+
+msgctxt "Command"
+msgid "High contrast on or off"
+msgstr "Activer ou désactiver le contraste élevé"
+
+msgctxt "Command"
+msgid "Narrator on or off"
+msgstr "Activer ou désactiver le narrateur"
+
+msgctxt "Command"
+msgid "Listen for the name of Koi, on or off"
+msgstr "Écouter le nom de Koi, oui ou non"
+
+msgctxt "Command"
+msgid "Mode: automatic"
+msgstr "Mode : automatique"
+
+msgctxt "Command"
+msgid "Mode: conversation"
+msgstr "Mode : conversation"
+
+msgctxt "Command"
+msgid "Mode: agent"
+msgstr "Mode : agent"
+
+msgctxt "Command"
+msgid "Language: English"
+msgstr "Langue : anglais"
+
+msgctxt "Command"
+msgid "Language: Spanish"
+msgstr "Langue : espagnol"
+
+msgctxt "Command"
+msgid "Accent: Windows"
+msgstr "Couleur : celle de Windows"
+
+msgctxt "Command"
+msgid "Accent: teal"
+msgstr "Couleur : bleu canard"
+
+msgctxt "Command"
+msgid "Accent: green"
+msgstr "Couleur : vert"
+
+msgctxt "Command"
+msgid "Accent: blue"
+msgstr "Couleur : bleu"
+
+msgctxt "Command"
+msgid "Accent: purple"
+msgstr "Couleur : violet"
+
+msgctxt "Command"
+msgid "Accent: gold"
+msgstr "Couleur : doré"
+
+msgctxt "Command"
+msgid "Accent: orange"
+msgstr "Couleur : orange"
+
+msgctxt "Command"
+msgid "Accent: pink"
+msgstr "Couleur : rose"
+
+msgctxt "Command"
+msgid "Accent: custom"
+msgstr "Couleur : personnalisée"
+
+msgctxt "Command"
+msgid "Open the working folder"
+msgstr "Ouvrir le dossier de travail"
+
+msgctxt "Command"
+msgid "Change the working folder"
+msgstr "Changer le dossier de travail"
+
+msgctxt "Command"
+msgid "Commit or push with git"
+msgstr "Faire un commit ou un push avec git"
+
+msgctxt "Command"
+msgid "Open the data folder"
+msgstr "Ouvrir le dossier des données"
+
+msgctxt "Command"
+msgid "Quit Koi"
+msgstr "Quitter Koi"
+
+msgctxt "Welcome"
+msgid "Where did I leave off?"
+msgstr "Où en étais-je ?"
+
+msgctxt "Command"
+msgid "Write a PowerShell command"
+msgstr "Écrire une commande PowerShell"
+
+msgctxt "Command"
+msgid "Run: {}"
+msgstr "Exécuter : {}"
+
+msgctxt "Welcome"
+msgid "Welcome back"
+msgstr "Bon retour"
+
+msgctxt "Welcome"
+msgid "Koi is telling you where you left off."
+msgstr "Koi vous dit où vous en étiez."
+
+msgctxt "Koi"
+msgid "Hmm…"
+msgstr "Hmm…"
+
+msgctxt "Koi"
+msgid "Your turn"
+msgstr "À vous"
+
+msgctxt "Koi"
+msgid "Oops…"
+msgstr "Oups…"
+
+msgctxt "Koi"
+msgid "Hey!"
+msgstr "Hé !"
+
+msgctxt "Koi"
+msgid "I'm listening"
+msgstr "Je vous écoute"
+
+msgctxt "Koi"
+msgid "Blub.|Nice water today.|I'm here if you need me.|Had some water today?"
+msgstr "Blub.|L'eau est bonne aujourd'hui.|Je suis là si vous avez besoin.|Avez-vous bu de l'eau aujourd'hui ?"
+
+msgid "English"
+msgstr "Anglais"
+
+msgid "Spanish"
+msgstr "Espagnol"
+
+msgctxt "Detection"
+msgid "solve|calculate|prove that|probability|equation|square root"
+msgstr "résous|resous|calcule|démontre|demontre|probabilité|probabilite|équation|equation|racine carrée|racine carree"
+
+msgctxt "Detection"
+msgid "how much|how many|what is|what's"
+msgstr "combien|quel est|quelle est"
+
+msgctxt "Detection"
+msgid "ask me|give me options|give me some options"
+msgstr "demande-moi|donne-moi des options|donne-moi quelques options|propose-moi"
+
+msgctxt "Detection"
+msgid "which|prefer|pick|choose"
+msgstr "quel|lequel|laquelle|préfère|choisis"
+
+msgctxt "Detection"
+msgid "hey |koi |please "
+msgstr "salut |dis |s'il te plaît |s'il te plait |stp"
+
+msgctxt "Detection"
+msgid "remember|always remember|don't forget|do not forget"
+msgstr "souviens-toi|rappelle-toi|retiens|n'oublie pas"
+
+msgctxt "Detection"
+msgid "remind|notify"
+msgstr "rappelle-moi|préviens|notifie"
+
+msgctxt "Detection"
+msgid " at | in "
+msgstr " à | dans"
+
+msgctxt "Detection"
+msgid "that |always "
+msgstr "que |toujours"
+
+msgctxt "Detection"
+msgid "always"
+msgstr "toujours"
+
+msgctxt "Keyword"
+msgid "type"
+msgstr "type"
+
+msgctxt "Keyword"
+msgid "title"
+msgstr "titre"
+
+msgctxt "Keyword"
+msgid "labels"
+msgstr "étiquettes|etiquettes"
+
+msgctxt "Keyword"
+msgid "bar|bars"
+msgstr "barres"
+
+msgctxt "Keyword"
+msgid "line|lines|function"
+msgstr "ligne|lignes|fonction"
+
+msgctxt "Keyword"
+msgid "button"
+msgstr "bouton"
+
+msgctxt "Keyword"
+msgid "check"
+msgstr "case"
+
+msgctxt "Keyword"
+msgid "checked"
+msgstr "cochée|coché"
+
+msgid "Context size"
+msgstr "Taille du contexte"
+
+msgid "How many tokens of the chat the models read. More takes more video memory."
+msgstr "Nombre de jetons de la discussion que lisent les modèles. Plus il y en a, plus il faut de mémoire vidéo."
+
+msgid "Create an app at developer.spotify.com/dashboard with the Web API and this redirect address, then paste its Client ID. Playing needs Spotify Premium."
+msgstr "Créez une application sur developer.spotify.com/dashboard avec la Web API et cette adresse de redirection, puis collez son Client ID. La lecture nécessite Spotify Premium."
+
+msgid "Redirect address"
+msgstr "Adresse de redirection"
+
+msgid "Waiting for you to sign in on the browser"
+msgstr "En attente de votre connexion dans le navigateur"
+
+msgid "Connected to Spotify"
+msgstr "Connecté à Spotify"
+
+msgid "Connect"
+msgstr "Connecter"
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid "Getting Koi's voice ready"
+msgstr "Préparation de la voix de Koi"
+
+msgid "The live mode and reading aloud need two models. They are downloaded only once."
+msgstr "Le mode direct et la lecture à voix haute ont besoin de deux modèles. Ils ne sont téléchargés qu'une fois."
+
+msgid "Download progress"
+msgstr "Progression du téléchargement"
+
+msgid "{} % · {} of {} GB"
+msgstr "{} % · {} sur {} Go"
+
+msgid "Skip for now"
+msgstr "Ignorer pour l'instant"
+
+msgid "Skip anyway"
+msgstr "Ignorer quand même"
+
+msgid "Skip the installation?"
+msgstr "Ignorer l'installation ?"
+
+msgid "Without what is missing, parts of Koi will not work. Koi will offer the installation again on its next start."
+msgstr "Sans ce qui manque, certaines parties de Koi ne fonctionneront pas. Koi proposera de nouveau l'installation au prochain démarrage."
+
+msgid "Welcome to Koi"
+msgstr "Bienvenue dans Koi"
+
+msgid "A desktop assistant that runs on your own computer."
+msgstr "Un assistant de bureau qui fonctionne sur votre propre ordinateur."
+
+msgid "Get started"
+msgstr "Commencer"
+
+msgid "Choose your models"
+msgstr "Choisissez vos modèles"
+
+msgid "The smallest one you pick chats; the largest one reasons and uses the tools."
+msgstr "Le plus petit choisi discute ; le plus grand raisonne et utilise les outils."
+
+msgid "Installed"
+msgstr "Installé"
+
+msgid "Recommended · {} GB"
+msgstr "Recommandé · {} Go"
+
+msgid "{} GB"
+msgstr "{} Go"
+
+msgid "Continue"
+msgstr "Continuer"
+
+msgid "Downloading Ollama"
+msgstr "Téléchargement d'Ollama"
+
+msgid "Installing Ollama"
+msgstr "Installation d'Ollama"
+
+msgid "Downloading your models"
+msgstr "Téléchargement de vos modèles"
+
+msgid "Ollama runs the models on your computer."
+msgstr "Ollama exécute les modèles sur votre ordinateur."
+
+msgid "This can take a while. They are downloaded only once."
+msgstr "Cela peut prendre un moment. Ils ne sont téléchargés qu'une fois."
+
+msgid "Getting Koi ready"
+msgstr "Préparation de Koi"
+
+msgid "Looking at what is already installed."
+msgstr "Vérification de ce qui est déjà installé."
+
+msgid "No folder chosen"
+msgstr "Aucun dossier choisi"
+
+msgid "Choose folder"
+msgstr "Choisir un dossier"
+
+msgid "Where should everything go?"
+msgstr "Où faut-il tout ranger ?"
+
+msgid "These take many gigabytes, so pick a disk with room. Koi makes its own folder inside the one you choose."
+msgstr "Cela occupe de nombreux gigaoctets, choisissez un disque avec de la place. Koi crée son propre dossier dans celui que vous choisissez."
+
+msgid "Ollama"
+msgstr "Ollama"
+
+msgid "Ollama models"
+msgstr "Modèles d'Ollama"
+
+msgid "Koi's voice"
+msgstr "Voix de Koi"
+
+msgid "Installing Koi's voice"
+msgstr "Installation de la voix de Koi"
+
+msgid "Python and the libraries of the voice. This can take a while."
+msgstr "Python et les bibliothèques de la voix. Cela peut prendre un moment."
+
+msgid "Go back"
+msgstr "Retour"
+
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "Mini window shortcut"
+msgstr "Raccourci de la mini-fenêtre"
+
+msgid "Press the keys"
+msgstr "Appuyez sur les touches"
+
+msgid "Send with Ctrl + Enter"
+msgstr "Envoyer avec Ctrl + Entrée"
+
+msgid "Text of the empty prompt box"
+msgstr "Texte de la zone de saisie vide"
+
+msgid "Corner roundness"
+msgstr "Arrondi des coins"
+
+msgid "Spacing"
+msgstr "Espacement"
+
+msgid "Fun facts"
+msgstr "Anecdotes"
+
+msgid "Prompt box width"
+msgstr "Largeur de la zone de saisie"
+
+msgid "Conversation width"
+msgstr "Largeur de la conversation"
+
+msgid "Button in the prompt box"
+msgstr "Bouton de la zone de saisie"
+
+msgid "{} steps"
+msgstr "{} étapes"
+
+msgid "{} steps done"
+msgstr "{} étapes terminées"
+
+msgid "Fork from here"
+msgstr "Dupliquer à partir d'ici"
+
+msgid "Copy message"
+msgstr "Copier le message"
+
+msgid "Export training examples"
+msgstr "Exporter des exemples d'entraînement"
+
+msgctxt "Detection"
+msgid "task|reminder|routine|remind me|http://|https://|www."
+msgstr "tâche|tache|rappel|routine|rappelle-moi|http://|https://|www."
+
+msgctxt "Detection"
+msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
+msgstr "j'ai créé|j'ai cree|je vais créer|tâche créée|rappel créé|j'ai enregistré|j'ai supprimé|j'ai programmé|j'ai ajouté|j'ai ouvert"
+
+msgid "Incognito chat"
+msgstr "Discussion privée"
+
+msgid "Machine translation: it may have mistakes."
+msgstr "Traduction automatique : elle peut contenir des erreurs."
+
+msgctxt "Command"
+msgid "Language: French"
+msgstr "Langue : français"
+
+msgctxt "Command"
+msgid "Language: Japanese"
+msgstr "Langue : japonais"
+
+msgctxt "Command"
+msgid "Language: Simplified Chinese"
+msgstr "Langue : chinois simplifié"
