@@ -1,4 +1,5 @@
-"""Koi voice server: speaks the sentences received over a local socket with Fun-CosyVoice3.
+"""Koi voice server: speaks the sentences received over a local socket with Fun-CosyVoice3,
+or with Kokoro when KOI_VOICE_ENGINE says so.
 
 Every line sent to the server is a JSON object. {"type": "speak", "text": "..."} queues a
 sentence, optionally with the "voice" file that says it and the "level" that scales its
@@ -23,19 +24,25 @@ import sys
 import threading
 from functools import partial
 from pathlib import Path
+from typing import Iterator
 
 os.environ.setdefault("MIOPEN_FIND_MODE", "FAST")
 
 import numpy as np
 import sounddevice as sd
-import torch
+
+USES_KOKORO: bool = os.environ.get("KOI_VOICE_ENGINE") == "kokoro"
 
 VOICE_DIRECTORY: Path = Path(__file__).resolve().parent
 sys.path.insert(0, str(VOICE_DIRECTORY))
 sys.path.insert(0, str(VOICE_DIRECTORY / "third_party" / "Matcha-TTS"))
 
-from cosyvoice.cli.cosyvoice import AutoModel
-from cosyvoice.utils.frontend_utils import contains_chinese, split_paragraph
+if USES_KOKORO:
+    from kokoro_engine import SAMPLE_RATE, KokoroEngine
+else:
+    import torch
+    from cosyvoice.cli.cosyvoice import AutoModel
+    from cosyvoice.utils.frontend_utils import contains_chinese, split_paragraph
 
 from naturalness import Naturalizer, voice_actions
 from prosody import ProsodyTracker, is_serious
@@ -87,7 +94,7 @@ def release_memory() -> None:
     The working set of the process leaves RAM and returns page by page when it is used.
     """
     gc.collect()
-    if torch.cuda.is_available():
+    if not USES_KOKORO and torch.cuda.is_available():
         torch.cuda.empty_cache()
     kernel: ctypes.WinDLL = ctypes.WinDLL("kernel32")
     kernel.GetCurrentProcess.restype = ctypes.c_void_p
@@ -110,13 +117,7 @@ class Voice:
     """Synthesizes queued sentences in one thread and plays them in another."""
 
     def __init__(self) -> None:
-        self.model: AutoModel = AutoModel(
-            model_dir=str(MODEL_PATH), fp16=True, text_frontend=False)
-        self.sample_rate: int = self.model.sample_rate
-        self.instructed_languages: dict[str, str] = {}
-        self._tune()
-        self._load_speaker(DEFAULT_VOICE)
-        self._warm_up()
+        self._load_model()
         self.reply: Reply = Reply()
         self.lock: threading.Lock = threading.Lock()
         self.listeners: set[socket.socket] = set()
@@ -127,6 +128,16 @@ class Voice:
         self.audio: queue.Queue[tuple[Reply, np.ndarray | None]] = queue.Queue(maxsize=4)
         threading.Thread(target=self._synthesis_loop, daemon=True).start()
         threading.Thread(target=self._playback_loop, daemon=True).start()
+
+    def _load_model(self) -> None:
+        """Load the model and prepare it to speak."""
+        self.model: AutoModel = AutoModel(
+            model_dir=str(MODEL_PATH), fp16=True, text_frontend=False)
+        self.sample_rate: int = self.model.sample_rate
+        self.instructed_languages: dict[str, str] = {}
+        self._tune()
+        self._load_speaker(DEFAULT_VOICE)
+        self._warm_up()
 
     def speak(self, text: str, voice: str, level: float) -> None:
         """Queue one sentence of the current reply."""
@@ -257,6 +268,13 @@ class Voice:
             silence: np.ndarray = np.zeros(
                 int(self.sample_rate * pause * prosody.pause_scale), dtype=np.float32)
             self._queue_audio(reply, silence)
+        for samples in self._chunks(reply, text, voice):
+            if reply.cancelled.is_set():
+                return
+            self._queue_audio(reply, samples * prosody.gain)
+
+    def _chunks(self, reply: Reply, text: str, voice: str) -> Iterator[np.ndarray]:
+        """Yield the audio of `text` as the model produces it."""
         tokenize = partial(self.model.frontend.tokenizer.encode,
                            allowed_special=self.model.frontend.allowed_special)
         language: str = "zh" if contains_chinese(text) or KANA.search(text) else "en"
@@ -268,10 +286,8 @@ class Voice:
             for chunk in self.model.inference_zero_shot(
                     phrase, "", "", zero_shot_spk_id=speaker,
                     stream=True, speed=1.0, text_frontend=False):
-                if reply.cancelled.is_set():
-                    return
                 samples: np.ndarray = chunk["tts_speech"].detach().cpu().numpy()
-                self._queue_audio(reply, samples.astype(np.float32).reshape(-1) * prosody.gain)
+                yield samples.astype(np.float32).reshape(-1)
 
     def _queue_audio(self, reply: Reply, samples: np.ndarray | None) -> None:
         """Wait for room in the playback queue, giving up if the reply is stopped."""
@@ -319,6 +335,22 @@ class Voice:
                 stream.write(play_level(samples[start:start + frame], self.level))
 
 
+class KokoroVoice(Voice):
+    """The same queues and playback, speaking with Kokoro."""
+
+    def _load_model(self) -> None:
+        """Load Kokoro and synthesize an unheard sentence so that the first one is quick."""
+        self.engine: KokoroEngine = KokoroEngine(MODEL_PATH)
+        self.sample_rate: int = SAMPLE_RATE
+        self.engine.speak(WARMUP_SENTENCES[0], "en", DEFAULT_VOICE)
+
+    def _chunks(self, reply: Reply, text: str, voice: str) -> Iterator[np.ndarray]:
+        """Yield the audio of `text` in one piece."""
+        samples: np.ndarray | None = self.engine.speak(text, reply.numbers.code, voice)
+        if samples is not None:
+            yield samples
+
+
 def handle_client(voice: Voice, client: socket.socket) -> None:
     """Obey the commands of one client, dropping it at its first malformed line.
 
@@ -351,14 +383,17 @@ def handle_client(voice: Voice, client: socket.socket) -> None:
 def main() -> None:
     """Load the model once and serve clients until interrupted."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
-    if shutil.which("ffmpeg") is None:
-        raise SystemExit("ffmpeg was not found in PATH")
-    torch.backends.cudnn.enabled = False
-    torch.backends.cuda.enable_flash_sdp(False)
-    torch.backends.cuda.enable_mem_efficient_sdp(False)
+    if not USES_KOKORO:
+        if shutil.which("ffmpeg") is None:
+            raise SystemExit("ffmpeg was not found in PATH")
+        torch.backends.cudnn.enabled = False
+        torch.backends.cuda.enable_flash_sdp(False)
+        torch.backends.cuda.enable_mem_efficient_sdp(False)
     with socket.create_server((HOST, PORT)) as server:
-        voice: Voice = Voice()
-        device: str = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
+        voice: Voice = KokoroVoice() if USES_KOKORO else Voice()
+        device: str = "CPU"
+        if not USES_KOKORO and torch.cuda.is_available():
+            device = torch.cuda.get_device_name(0)
         logger.info("Voice ready on %s:%d using %s", HOST, PORT, device)
         while True:
             client: socket.socket
