@@ -14,15 +14,33 @@ include!(concat!(env!("OUT_DIR"), "/voice_files.rs"));
 /// Graphics card that the PyTorch build of the requirements is for.
 const GRAPHICS_CARD: &str = "9070 XT";
 
-/// File of the environment that says that every requirement was installed.
+/// File of the environment that lists the requirements that were installed in it.
 const READY_MARK: &str = ".koi-ready";
 
 /// Windows process creation flag that prevents a console window from appearing.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Whether the environment of the voice was installed completely.
+/// Whether the environment of the voice has the requirements of this version of Koi.
 pub fn ready(data: &Path) -> bool {
-    data.join("venv").join(READY_MARK).is_file()
+    fs::read(data.join("venv").join(READY_MARK))
+        .is_ok_and(|installed: Vec<u8>| installed == requirements())
+}
+
+/// Replaces the voice folder that an earlier version of Koi wrote. It does nothing if Koi
+/// never installed the voice.
+pub fn update(data: &Path) -> Result<(), String> {
+    if !data.join("venv").join(READY_MARK).is_file() {
+        return Ok(());
+    }
+    write_files(&data.join("voice"))
+}
+
+/// Requirements of the environment that travel inside the executable.
+fn requirements() -> &'static [u8] {
+    VOICE_FILES
+        .iter()
+        .find(|(name, _): &&(&str, &[u8])| *name == "requirements.txt")
+        .map_or(&[], |(_, content): &(&str, &[u8])| content)
 }
 
 /// Whether this computer has the graphics card that the voice is built for.
@@ -97,16 +115,19 @@ pub async fn install(
         .env("TMP", &temporary);
     run(command, &mut report).await?;
     let _ = fs::remove_dir_all(&temporary);
-    fs::write(environment.join(READY_MARK), "").map_err(describe)
+    fs::write(environment.join(READY_MARK), requirements()).map_err(describe)
 }
 
-/// Writes the files of the voice, replacing those of an earlier version and keeping any
-/// other, such as voices added by the user.
+/// Writes the files of the voice that changed, replacing those of an earlier version and
+/// keeping any other, such as voices added by the user.
 fn write_files(folder: &Path) -> Result<(), String> {
     for (name, content) in VOICE_FILES {
         let path: PathBuf = folder.join(name);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(describe)?;
+        }
+        if fs::read(&path).is_ok_and(|current: Vec<u8>| current == *content) {
+            continue;
         }
         fs::write(path, content).map_err(describe)?;
     }

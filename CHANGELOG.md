@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix a newer `koi.exe` keeping the voice folder and libraries of the version that installed them.
 - Update the build to include the Visual C++ runtime in `koi.exe`, so nothing has to be
   installed before it runs.
 - Add to the first start a choice of folders for Ollama, its models and the voice, and the

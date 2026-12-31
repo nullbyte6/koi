@@ -366,7 +366,9 @@ fn finish(window: &AppWindow, context: &Context) {
         window.set_error_text(format!("Could not save the settings: {error}").into());
     }
     window.global::<Preferences>().invoke_refresh_models();
-    if let Err(message) = voice_server::start(&context.data) {
+    if let Err(message) =
+        voice_setup::update(&context.data).and_then(|()| voice_server::start(&context.data))
+    {
         window.set_error_text(message.into());
     }
 }
