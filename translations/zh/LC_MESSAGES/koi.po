@@ -674,6 +674,12 @@ msgstr "推送"
 msgid "Offer to commit my work"
 msgstr "主动提议提交我的工作"
 
+msgid "Fish memory"
+msgstr "鱼的记忆"
+
+msgid "Koi remembers the other chats had in this folder."
+msgstr "Koi 会记住在此文件夹中进行过的其他对话。"
+
 msgid "Your koi"
 msgstr "你的锦鲤"
 

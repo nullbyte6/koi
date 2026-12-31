@@ -40,6 +40,7 @@ export enum Switch {
     welcome-back,
     start-with-windows,
     git-suggestions,
+    fish-memory,
     koi-bubbles,
     fun-facts,
     ctrl-enter-sends,
@@ -153,6 +154,7 @@ export global Preferences {
     in property <bool> ripples;
     in property <bool> welcome-back;
     in property <bool> git-suggestions;
+    in property <bool> fish-memory;
     in property <bool> koi-bubbles;
     in property <int> koi-swimming-index;
     in property <int> koi-layer-index;
@@ -611,10 +613,29 @@ component GeneralSettings inherits VerticalLayout {
     }
 
     if Preferences.shows(root.title + "|" + @tr("Offer to commit my work")): Toggle {
-        label: @tr("Offer to commit my work");
+        label: @tr("Offer to commit my work") + "|" + @tr("Fish memory");
         checked: Preferences.git-suggestions;
         toggled(on) => {
             Preferences.flip(Switch.git-suggestions, on);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Fish memory")): VerticalLayout {
+        spacing: 4px;
+
+        Toggle {
+            label: @tr("Fish memory");
+            checked: Preferences.fish-memory;
+            toggled(on) => {
+                Preferences.flip(Switch.fish-memory, on);
+            }
+        }
+
+        Text {
+            text: @tr("Koi remembers the other chats had in this folder.");
+            color: Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            wrap: word-wrap;
         }
     }
 }

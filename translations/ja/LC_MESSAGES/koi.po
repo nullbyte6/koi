@@ -674,6 +674,12 @@ msgstr "プッシュ"
 msgid "Offer to commit my work"
 msgstr "作業のコミットを提案する"
 
+msgid "Fish memory"
+msgstr "魚の記憶"
+
+msgid "Koi remembers the other chats had in this folder."
+msgstr "Koiはこのフォルダーで行った他のチャットを覚えています。"
+
 msgid "Your koi"
 msgstr "あなたの鯉"
 

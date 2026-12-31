@@ -30,6 +30,7 @@ pub struct Keeper {
     pub store: Arc<Store>,
     pub agent: Arc<Agent>,
     pub runtime: Handle,
+    pub folder: String,
 }
 
 impl Keeper {
@@ -86,11 +87,12 @@ impl Keeper {
     ) -> rusqlite::Result<()> {
         let id: i64 = match *chat {
             Some(id) => {
-                self.store.update_chat(id, content)?;
+                self.store.update_chat(id, &self.folder, content)?;
                 id
             }
             None => {
-                let id: i64 = self.store.add_chat(&shorten(request), content)?;
+                let title: String = shorten(request);
+                let id: i64 = self.store.add_chat(&title, &self.folder, content)?;
                 self.name(window, id, request.to_string());
                 id
             }

@@ -73,11 +73,19 @@ pub struct ChatSummary {
     pub age: i64,
 }
 
+/// A saved chat as fish memory reads it.
+pub struct PastChat {
+    pub title: String,
+    pub date: String,
+    pub content: String,
+}
+
 /// A chat that was just deleted, kept in memory so that it can be put back.
 struct DeletedChat {
     title: String,
     content: String,
     updated_at: String,
+    folder: Option<String>,
 }
 
 /// Handle to the assistant database.
@@ -127,6 +135,7 @@ impl Store {
                 updated_at TEXT NOT NULL
             );",
         )?;
+        add_chat_folders(&connection)?;
         Ok(Self {
             connection: Mutex::new(connection),
             deleted_chat: Mutex::new(None),
@@ -550,22 +559,24 @@ impl Store {
     }
 
     /// Saves a new chat and returns its identifier.
-    pub fn add_chat(&self, title: &str, content: &str) -> rusqlite::Result<i64> {
+    pub fn add_chat(&self, title: &str, folder: &str, content: &str) -> rusqlite::Result<i64> {
         let connection: MutexGuard<'_, Connection> = self.lock();
         connection.execute(
-            "INSERT INTO chats (title, content, updated_at)
-             VALUES (?1, ?2, datetime('now', 'localtime'))",
-            params![title, content],
+            "INSERT INTO chats (title, folder, content, updated_at)
+             VALUES (?1, ?2, ?3, datetime('now', 'localtime'))",
+            params![title, folder, content],
         )?;
         Ok(connection.last_insert_rowid())
     }
 
-    /// Replaces the content of a saved chat.
-    pub fn update_chat(&self, id: i64, content: &str) -> rusqlite::Result<()> {
+    /// Replaces the content of a saved chat. One saved without a folder is filed under
+    /// `folder`, where it goes on.
+    pub fn update_chat(&self, id: i64, folder: &str, content: &str) -> rusqlite::Result<()> {
         self.lock().execute(
-            "UPDATE chats SET content = ?2, updated_at = datetime('now', 'localtime')
+            "UPDATE chats SET content = ?3, folder = IFNULL(folder, ?2),
+                 updated_at = datetime('now', 'localtime')
              WHERE id = ?1",
-            params![id, content],
+            params![id, folder, content],
         )?;
         Ok(())
     }
@@ -588,6 +599,31 @@ impl Store {
                 |row: &Row<'_>| row.get(0),
             )
             .optional()
+    }
+
+    /// Returns the chats of a folder other than `current`, the latest used first. With
+    /// `unfiled`, those saved before chats had a folder count too.
+    pub fn chats_in(
+        &self,
+        folder: &str,
+        unfiled: bool,
+        current: Option<i64>,
+    ) -> rusqlite::Result<Vec<PastChat>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT title, date(updated_at), content FROM chats
+             WHERE (folder = ?1 COLLATE NOCASE OR (?2 AND folder IS NULL)) AND id IS NOT ?3
+             ORDER BY updated_at DESC, id DESC",
+        )?;
+        statement
+            .query_map(params![folder, unfiled, current], |row: &Row<'_>| {
+                Ok(PastChat {
+                    title: row.get(0)?,
+                    date: row.get(1)?,
+                    content: row.get(2)?,
+                })
+            })?
+            .collect()
     }
 
     /// Returns every saved chat, the latest used first.
@@ -633,13 +669,14 @@ impl Store {
         let connection: MutexGuard<'_, Connection> = self.lock();
         let deleted: Option<DeletedChat> = connection
             .query_row(
-                "SELECT title, content, updated_at FROM chats WHERE id = ?1",
+                "SELECT title, content, updated_at, folder FROM chats WHERE id = ?1",
                 params![id],
                 |row: &Row<'_>| {
                     Ok(DeletedChat {
                         title: row.get(0)?,
                         content: row.get(1)?,
                         updated_at: row.get(2)?,
+                        folder: row.get(3)?,
                     })
                 },
             )
@@ -661,8 +698,8 @@ impl Store {
         let mut deleted: MutexGuard<'_, Option<DeletedChat>> = self.lock_deleted();
         if let Some(chat) = deleted.as_ref() {
             self.lock().execute(
-                "INSERT INTO chats (title, content, updated_at) VALUES (?1, ?2, ?3)",
-                params![chat.title, chat.content, chat.updated_at],
+                "INSERT INTO chats (title, content, updated_at, folder) VALUES (?1, ?2, ?3, ?4)",
+                params![chat.title, chat.content, chat.updated_at, chat.folder],
             )?;
             *deleted = None;
         }
@@ -707,6 +744,19 @@ impl Store {
             |poisoned: PoisonError<MutexGuard<'_, Connection>>| poisoned.into_inner(),
         )
     }
+}
+
+/// Adds the folder of each chat to a database created before chats had one.
+fn add_chat_folders(connection: &Connection) -> rusqlite::Result<()> {
+    let present: bool = connection.query_row(
+        "SELECT COUNT(*) > 0 FROM pragma_table_info('chats') WHERE name = 'folder'",
+        (),
+        |row: &Row<'_>| row.get(0),
+    )?;
+    if !present {
+        connection.execute("ALTER TABLE chats ADD COLUMN folder TEXT", ())?;
+    }
+    Ok(())
 }
 
 /// Builds a memory from a `rowid, content, pinned` row.

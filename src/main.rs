@@ -72,6 +72,7 @@ use koi::choices;
 use koi::folder;
 use koi::launch;
 use koi::permissions::Approval;
+use koi::recall;
 use koi::settings::Settings;
 use koi::speech::{Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
@@ -231,6 +232,9 @@ impl Conversing {
         if mode == Mode::Automatic && (calculation || action) {
             mode = Mode::Agent;
         }
+        if state.fish_memory && !window.get_incognito() {
+            self.remind_past_chats(window, state, &mut messages, prompt);
+        }
         let events_window: Weak<AppWindow> = window.as_weak();
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
@@ -249,6 +253,26 @@ impl Conversing {
             agent.reply(messages, mode, calculation, on_event).await;
         }));
     }
+
+    /// Tells the model about the other chats of the folder, only in the messages of this
+    /// request, so that nothing of them is saved with the chat.
+    fn remind_past_chats(
+        &self,
+        window: &AppWindow,
+        state: &Session,
+        messages: &mut [ChatMessage],
+        prompt: &str,
+    ) {
+        match self
+            .store
+            .chats_in(&state.keeper.folder, state.home_folder, state.chat)
+        {
+            Ok(chats) => recall::remind(messages, &chats, prompt),
+            Err(error) => {
+                window.set_error_text(format!("Could not recall earlier chats: {error}").into());
+            }
+        }
+    }
 }
 
 /// State shared between the window callbacks and the reply events.
@@ -264,6 +288,8 @@ struct Session {
     mode: Mode,
     attachments: Vec<Attachment>,
     context_tokens: u64,
+    fish_memory: bool,
+    home_folder: bool,
     last_turn: Option<Instant>,
     turn_started: Option<Instant>,
 }
@@ -308,6 +334,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     agent.set_automatic(settings.automatic_permissions);
     agent.set_models(settings.models());
     agent.set_context(settings.context_tokens);
+    let folder: String = recall::folder_key(&workspace);
     let session: Arc<Mutex<Session>> = Arc::new(Mutex::new(Session {
         conversation,
         turn: 0,
@@ -320,10 +347,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             store: store.clone(),
             agent: agent.clone(),
             runtime: runtime.handle().clone(),
+            folder: folder.clone(),
         },
         mode: settings.mode,
         attachments: Vec::new(),
         context_tokens: 0,
+        fish_memory: settings.fish_memory,
+        home_folder: dirs::home_dir()
+            .is_some_and(|home: PathBuf| recall::folder_key(&home).eq_ignore_ascii_case(&folder)),
         last_turn: None,
         turn_started: None,
     }));

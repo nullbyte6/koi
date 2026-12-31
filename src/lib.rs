@@ -31,6 +31,7 @@ pub mod music;
 pub mod permissions;
 pub mod player;
 pub mod question;
+pub mod recall;
 pub mod routine;
 pub mod sandbox;
 pub mod server;

@@ -77,6 +77,7 @@ impl Sidebar {
             .conversation
             .set_instructions(&settings.instructions);
         session.mode = settings.mode;
+        session.fish_memory = settings.fish_memory;
         self.conversing
             .agent
             .set_automatic(settings.automatic_permissions);
@@ -111,6 +112,7 @@ impl Sidebar {
         preferences.set_automatic(settings.automatic_permissions);
         preferences.set_welcome_back(settings.welcome_back);
         preferences.set_git_suggestions(settings.git_suggestions);
+        preferences.set_fish_memory(settings.fish_memory);
         preferences.set_starts_with_windows(autostart::is_enabled());
         preferences.set_instructions(settings.instructions.as_str().into());
         preferences.set_spotify_client_id(settings.spotify_client_id.as_str().into());
@@ -741,6 +743,7 @@ pub fn connect(
                 Switch::Automatic => settings.automatic_permissions = on,
                 Switch::WelcomeBack => settings.welcome_back = on,
                 Switch::GitSuggestions => settings.git_suggestions = on,
+                Switch::FishMemory => settings.fish_memory = on,
                 Switch::KoiBubbles => settings.koi.bubbles = on,
                 Switch::FunFacts => settings.fun_facts = on,
                 Switch::CtrlEnterSends => settings.ctrl_enter_sends = on,

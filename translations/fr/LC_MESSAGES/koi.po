@@ -674,6 +674,12 @@ msgstr "Push"
 msgid "Offer to commit my work"
 msgstr "Proposer de valider mon travail"
 
+msgid "Fish memory"
+msgstr "Mémoire de poisson"
+
+msgid "Koi remembers the other chats had in this folder."
+msgstr "Koi se souvient des autres discussions tenues dans ce dossier."
+
 msgid "Your koi"
 msgstr "Votre koï"
 
