@@ -286,6 +286,7 @@ impl History {
         );
         self.conversing.agent.set_tainted(transcript.tainted);
         show(window, &transcript.lines);
+        window.invoke_slide_chat_in();
         retry::offer(window, &session.conversation);
         window
             .global::<Chats>()

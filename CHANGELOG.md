@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add an animation on opening a saved chat: its messages come up from the bottom while the
+  prompt box goes down.
 - Fix passages of books: words are found whatever their accents and punctuation, the contents
   are skipped, long pages are read whole, paragraphs of web pages are no longer broken and the
   end of a text can be asked for.

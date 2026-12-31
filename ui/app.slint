@@ -156,6 +156,7 @@ export component AppWindow inherits Window {
     };
 
     property <bool> messages-hidden;
+    property <bool> chat-arriving;
     property <bool> chat-empty: root.entries.length == 0;
     property <float> fact-presence: root.chat-empty ? 1 : 0;
     property <bool> palette-open;
@@ -308,6 +309,20 @@ export component AppWindow inherits Window {
             Chats.leaving = true;
         }
         prompt-box.focus-input();
+    }
+
+    /// Brings a chat that was just opened up from the bottom, while the prompt box goes down
+    /// to its place.
+    public function slide-chat-in() {
+        root.chat-arriving = true;
+    }
+
+    Timer {
+        interval: 50ms;
+        running: root.chat-arriving;
+        triggered => {
+            root.chat-arriving = false;
+        }
     }
 
     Timer {
@@ -526,11 +541,12 @@ export component AppWindow inherits Window {
                 clip: true;
 
                 conversation := ScrollView {
-                    y: root.messages-hidden || Chats.leaving ? parent.height : 0px;
+                    y: root.messages-hidden || Chats.leaving || root.chat-arriving
+                        ? parent.height : 0px;
                     height: parent.height;
 
                     animate y {
-                        duration: 450ms;
+                        duration: root.chat-arriving ? 0ms : 450ms;
                         easing: ease-in-out;
                     }
                     content-width: self.visible-width;
