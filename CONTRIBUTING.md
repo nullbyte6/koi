@@ -19,7 +19,7 @@ For anything larger than a small fix, open an issue first, so that nobody works 
 will not be merged.
 
 1. Fork the repository and create a branch from `main`.
-2. Build Koi as described in the [README](README.md#getting-started).
+2. Build Koi as described in the [README](README.md#building-from-source).
 3. Make your change, keeping it to what the change needs.
 4. Run the checks:
 

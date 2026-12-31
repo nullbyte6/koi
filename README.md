@@ -63,8 +63,10 @@ erases them.
 
 ## Building from source
 
-With [Python](https://www.python.org/downloads/) 3.10 or later, one script installs the build
-tools, then builds and runs Koi:
+The build needs [Rust](https://rustup.rs), the Visual Studio C++ Build Tools,
+[CMake](https://cmake.org/download/) and [LLVM](https://releases.llvm.org). With
+[Python](https://www.python.org/downloads/) 3.10 or later, one script installs what is missing,
+then builds and runs Koi:
 
 ```powershell
 python develop.py

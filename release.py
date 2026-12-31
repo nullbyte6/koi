@@ -38,7 +38,7 @@ def main() -> int:
         return 1
     if not install_koi(cargo):
         print("Koi was not installed. If it is running, quit it from the tray and try again.")
-        print('The other build requirements are listed under "Getting started" in README.md.')
+        print('The other build requirements are listed under "Building from source" in README.md.')
         return 1
     return 0
 
