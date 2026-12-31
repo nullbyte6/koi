@@ -36,14 +36,15 @@ export component Motion inherits Rectangle {
     in property <bool> active;
     in property <bool> pressed;
 
-    property <float> plays;
+    property <int> requested;
+    property <float> plays: root.requested;
     property <float> progress: root.plays - floor(root.plays);
     property <float> swell: sin(root.progress * 180deg);
     property <float> squeeze: root.pressed ? 0.88 : 1;
 
     changed active => {
         if (self.active) {
-            self.plays += 1;
+            self.requested += 1;
         }
     }
 

@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix icons stopping halfway through their movement when pointed at again before it ended.
 - Add **Fish memory**, an optional setting that lets Koi remember the other chats had in the
   same folder. Chats saved before it count in the home folder until they are continued elsewhere.
 - Fix the widgets of the prompt box going back to their places while one was dragged among them
