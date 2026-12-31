@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix the agent ending its turn by saying it will fix a failed command without doing it: it
+  is asked once to call the tool.
 - Add coloring the mentions of existing files in the accent color in the prompt box.
 - Fix files being suggested only for a mention written at the end of the message.
 - Update the agent to make up to 40 model requests in one turn instead of 16, enough to

@@ -95,6 +95,11 @@ const FAILED_READS_NOTE: &str = "[Reading has failed several times and you canno
 const CONTINUE_NOTE: &str = "[You said nothing. If what the user asked for is not finished, \
     call the next tool now. Otherwise tell them, in their language, what you did.]";
 
+/// What the model is told when it stops calling tools right after a command failed.
+const FAILED_COMMAND_NOTE: &str = "[The last command failed and you called no tool. If you \
+    can fix it, do it now with a tool call instead of saying that you will. Otherwise tell \
+    the user, in their language, what failed.]";
+
 /// What the model is told when it says nothing again.
 const SILENT_STEP_NOTE: &str = "[You said nothing and you cannot call tools now. Tell the \
     user, in their language, what you did and what you could not do.]";
@@ -419,6 +424,8 @@ impl Agent {
         let mut queried: bool = false;
         let mut acted: bool = false;
         let mut prompted: bool = false;
+        let mut command_failed: bool = false;
+        let mut insisted: bool = false;
         let mut closing_note: &str = LAST_STEP_NOTE;
         let mut failed_reads: usize = 0;
         for _ in 0..MAX_STEPS {
@@ -446,6 +453,13 @@ impl Agent {
             };
             let invented: bool =
                 matches!(role, Role::Router) && action_claims::claims_action(&answer.content);
+            if answer.tool_calls.is_empty() && command_failed && !insisted {
+                insisted = true;
+                on_event(ReplyEvent::Discarded);
+                messages.push(answer);
+                messages.push(ChatMessage::user(FAILED_COMMAND_NOTE.to_string()));
+                continue;
+            }
             if answer.tool_calls.is_empty() && !invented {
                 if !queried {
                     show_real_result(&answer.content, on_event).await;
@@ -465,6 +479,8 @@ impl Agent {
                         self.run_calls(answer, on_event).await;
                     acted = true;
                     prompted = false;
+                    insisted = false;
+                    command_failed = last_command_failed(&step).unwrap_or(command_failed);
                     queried = queried || step.iter().any(is_query_result);
                     failed_reads += step
                         .iter()
@@ -673,6 +689,15 @@ fn is_failed_read(message: &ChatMessage) -> bool {
         message.tool_name.as_deref(),
         Some("read_page" | "read_passage")
     ) && message.content.starts_with("error:")
+}
+
+/// Whether the last command among the results ended with an error, or nothing if none ran.
+fn last_command_failed(step: &[ChatMessage]) -> Option<bool> {
+    step.iter()
+        .rev()
+        .filter(|message: &&ChatMessage| message.tool_name.as_deref() == Some("run_command"))
+        .find(|message: &&ChatMessage| message.content.starts_with("exit code: "))
+        .map(|message: &ChatMessage| message.content.lines().next() != Some("exit code: 0"))
 }
 
 /// Result of a call that did not work.
