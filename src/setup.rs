@@ -208,8 +208,8 @@ fn choose_folder(window: &AppWindow, which: i32) {
             };
             match which {
                 0 => setup.set_ollama_folder(inside("Ollama")),
-                1 => setup.set_models_folder(inside("Ollama models")),
-                _ => setup.set_voice_folder(inside("Koi voice")),
+                1 => setup.set_models_folder(inside("OllamaModels")),
+                _ => setup.set_voice_folder(inside("KoiVoice")),
             }
         });
     if let Err(error) = spawned {
