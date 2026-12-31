@@ -15,11 +15,71 @@ export component Icon inherits Path {
     stroke-width: 2px;
 }
 
+/// Small movement that answers the pointer: growing, hopping, turning, shaking, winding
+/// back like a clock or leaning to one side.
+export enum Gesture {
+    pop,
+    hop,
+    turn,
+    shake,
+    rewind,
+    up,
+    down,
+    left,
+    right,
+}
+
+/// Plays its gesture once over what is placed inside it each time `active` turns on, and
+/// shrinks it a little while `pressed`.
+export component Motion inherits Rectangle {
+    in property <Gesture> gesture;
+    in property <bool> active;
+    in property <bool> pressed;
+
+    property <float> plays;
+    property <float> progress: root.plays - floor(root.plays);
+    property <float> swell: sin(root.progress * 180deg);
+    property <float> squeeze: root.pressed ? 0.88 : 1;
+
+    changed active => {
+        if (self.active) {
+            self.plays += 1;
+        }
+    }
+
+    animate plays {
+        duration: 450ms;
+        easing: ease-out;
+    }
+
+    animate squeeze {
+        duration: 120ms;
+        easing: ease-out;
+    }
+
+    Rectangle {
+        x: (root.gesture == Gesture.left ? -2.5px : root.gesture == Gesture.right ? 2.5px : 0px)
+            * root.swell;
+        y: (root.gesture == Gesture.hop ? -3px : root.gesture == Gesture.up ? -2.5px
+            : root.gesture == Gesture.down ? 2.5px : 0px) * root.swell;
+        transform-rotation: root.gesture == Gesture.turn ? root.plays * 90deg
+            : root.gesture == Gesture.rewind ? -35deg * root.swell
+            : root.gesture == Gesture.shake
+            ? sin(root.progress * 1080deg) * (1 - root.progress) * 14deg : 0deg;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: root.squeeze
+            * (root.gesture == Gesture.pop ? 1 + 0.14 * root.swell : 1);
+
+        @children
+    }
+}
+
 /// Small rounded button that shows the icon placed inside it.
 export component IconButton inherits Rectangle {
     in property <string> label;
     in property <bool> filled;
     in property <float> zoom: 1;
+    in property <Gesture> gesture;
 
     callback clicked();
 
@@ -36,7 +96,13 @@ export component IconButton inherits Rectangle {
         root.clicked();
     }
 
-    @children
+    Motion {
+        gesture: root.gesture;
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        @children
+    }
 
     touch := TouchArea {
         changed has-hover => {

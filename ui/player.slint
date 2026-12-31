@@ -1,7 +1,7 @@
 //! Player of the song that Spotify is playing: a card that comes up from behind the prompt
 //! box, whose cover, names and buttons can be moved and resized while arranging.
 
-import { Icon, IconButton } from "icons.slint";
+import { Icon, IconButton, Gesture } from "icons.slint";
 import { Desk, Widget } from "desk.slint";
 import { Theme } from "theme.slint";
 
@@ -56,6 +56,7 @@ component SkipButton inherits IconButton {
 
     border-radius: self.width / 2;
     opacity: root.usable ? 1 : 0.35;
+    gesture: root.forward ? Gesture.right : Gesture.left;
     label: root.forward ? @tr("Next track") : @tr("Previous track");
     clicked => {
         if (root.usable && root.forward) {

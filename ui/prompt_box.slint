@@ -2,7 +2,7 @@
 
 import { MentionHighlight, MentionList, Mentions } from "mentions.slint";
 import { Theme } from "theme.slint";
-import { IconButton, Icon } from "icons.slint";
+import { IconButton, Icon, Gesture } from "icons.slint";
 import { Pill } from "context_bar.slint";
 import { Narrator } from "narrator.slint";
 import { Enlarged } from "pictures.slint";
@@ -298,6 +298,7 @@ export component PromptBox inherits Rectangle {
 
                     IconButton {
                         zoom: root.zoom;
+                        gesture: Gesture.turn;
                         label: @tr("Cancel recording");
                         clicked => {
                             root.cancel-recording();

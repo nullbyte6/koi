@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add a small movement to each icon button when pointed at: it grows, hops, turns, shakes or
+  leans, and shrinks a little while pressed.
 - Add dragging the sidebar to any edge of the window, and the theme and history buttons out of
   it, with each panel coming out from its button; every change of place is animated.
 - Fix a dragged widget sometimes being dropped in the wrong place.

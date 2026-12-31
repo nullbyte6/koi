@@ -3,7 +3,7 @@
 import { Theme } from "theme.slint";
 import { ChangeCard, FileChange } from "changes.slint";
 import { Palette } from "std-widgets.slint";
-import { IconButton, Icon } from "icons.slint";
+import { IconButton, Icon, Gesture } from "icons.slint";
 import { ContextRing } from "context_bar.slint";
 import { Markdown, Reply, ReplyText } from "reply.slint";
 import { PictureGrid } from "pictures.slint";
@@ -149,6 +149,7 @@ component CopyButton inherits IconButton {
 
 /// Button that continues the chat from a message in a new one.
 component ForkButton inherits IconButton {
+    gesture: Gesture.right;
     label: @tr("Fork from here");
     zoom: 0.8;
 
@@ -227,6 +228,7 @@ component ReplyActions inherits HorizontalLayout {
     }
 
     IconButton {
+        gesture: Gesture.up;
         label: @tr("Like");
         zoom: 0.8;
         clicked => {
@@ -246,6 +248,7 @@ component ReplyActions inherits HorizontalLayout {
     }
 
     IconButton {
+        gesture: Gesture.down;
         label: @tr("Dislike");
         zoom: 0.8;
         clicked => {
@@ -271,6 +274,7 @@ component ReplyActions inherits HorizontalLayout {
     }
 
     if root.retryable: IconButton {
+        gesture: Gesture.rewind;
         label: @tr("Retry");
         zoom: 0.8;
         clicked => {
@@ -478,6 +482,7 @@ export component Message inherits VerticalLayout {
                 }
 
                 if root.editable: IconButton {
+                    gesture: Gesture.shake;
                     label: @tr("Edit message");
                     zoom: 0.8;
                     clicked => {

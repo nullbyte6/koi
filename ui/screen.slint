@@ -2,7 +2,7 @@
 //! that enlarges one of them.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton } from "icons.slint";
+import { Icon, IconButton, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
 
 /// One photo or video as its card shows it.
@@ -134,6 +134,7 @@ export component CardColumns inherits Rectangle {
     if Screen.items.length > 0: IconButton {
         x: root.width - self.width - 16px;
         y: 16px + ceil(Screen.items.length / 2) * (root.card-height + 8px);
+        gesture: Gesture.turn;
         label: @tr("Put away the pictures");
         clicked => {
             Screen.dismiss();
@@ -196,6 +197,7 @@ export component Viewer inherits Rectangle {
         }
 
         IconButton {
+            gesture: Gesture.turn;
             label: @tr("Close");
             clicked => {
                 Screen.shrink();

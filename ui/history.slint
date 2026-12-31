@@ -1,7 +1,7 @@
 //! History page of the sidebar: the saved chats, which can be searched, reopened or deleted.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton } from "icons.slint";
+import { Icon, IconButton, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
 import { SearchField } from "search.slint";
 
@@ -65,7 +65,13 @@ component ChatRow inherits Rectangle {
     }
 
     Text {
-        x: 10px;
+        x: touch.has-hover ? 13px : 10px;
+
+        animate x {
+            duration: 180ms;
+            easing: ease-out;
+        }
+
         width: parent.width - 48px;
         height: parent.height;
         text: root.chat.title;
@@ -77,6 +83,7 @@ component ChatRow inherits Rectangle {
     IconButton {
         x: parent.width - self.width - 2px;
         y: (parent.height - self.height) / 2;
+        gesture: Gesture.shake;
         label: @tr("Delete chat");
         clicked => {
             Chats.remove(root.chat.id);

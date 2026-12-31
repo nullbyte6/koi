@@ -2,7 +2,7 @@
 //! show them, their drag handles and the grids.
 
 import { ContextRing, Pill } from "context_bar.slint";
-import { Icon, IconButton } from "icons.slint";
+import { Icon, IconButton, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
@@ -368,6 +368,7 @@ export component WidgetView inherits Rectangle {
 
         if root.shown && root.idle && root.widget == Widget.attach: IconButton {
             zoom: root.zoom;
+            gesture: Gesture.turn;
             label: @tr("Attach files");
             clicked => {
                 root.activated(root.widget);
@@ -393,6 +394,7 @@ export component WidgetView inherits Rectangle {
         if root.shown && root.idle && root.widget == Widget.incognito: IconButton {
             filled: root.state.incognito;
             zoom: root.zoom;
+            gesture: Gesture.shake;
             label: @tr("Incognito chat");
             clicked => {
                 root.activated(root.widget);
@@ -409,6 +411,7 @@ export component WidgetView inherits Rectangle {
 
         if root.shown && root.idle && root.widget == Widget.dictate: IconButton {
             zoom: root.zoom;
+            gesture: Gesture.hop;
             label: @tr("Dictate");
             clicked => {
                 root.activated(root.widget);
@@ -427,6 +430,7 @@ export component WidgetView inherits Rectangle {
                 && root.widget == Widget.send: IconButton {
             filled: true;
             zoom: root.zoom;
+            gesture: root.starts-live || root.state.busy ? Gesture.pop : Gesture.up;
             label: root.state.busy && !root.recording ? @tr("Stop")
                 : root.state.mode == VoiceMode.dictation ? @tr("Finish dictation")
                 : root.starts-live ? @tr("Start live mode") : @tr("Send");

@@ -3,7 +3,7 @@
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
-import { Icon, IconButton } from "icons.slint";
+import { Icon, IconButton, Gesture } from "icons.slint";
 import { PermissionCard } from "permission.slint";
 import { QuestionCard } from "question.slint";
 import { Markdown, ReplyText } from "reply.slint";
@@ -200,6 +200,7 @@ export component MiniWindow inherits Window {
                     }
 
                     if root.recording: IconButton {
+                        gesture: Gesture.turn;
                         label: @tr("Cancel recording");
                         clicked => {
                             root.cancel-recording();
@@ -237,6 +238,7 @@ export component MiniWindow inherits Window {
                     }
 
                     IconButton {
+                        gesture: Gesture.pop;
                         label: @tr("Open the whole window");
                         clicked => {
                             root.expand();

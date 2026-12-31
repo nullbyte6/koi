@@ -2,7 +2,7 @@
 //! button that shows what is happening, closes the mode and can be arranged.
 
 import { Desk, DragHandle, Widget } from "desk.slint";
-import { Icon } from "icons.slint";
+import { Icon, Motion, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
@@ -65,11 +65,17 @@ component LiveButton inherits Rectangle {
         border-radius: self.width * 0.3;
         background: touch.has-hover ? Theme.accent.mix(Theme.background, 0.85) : Theme.accent;
 
-        Icon {
-            width: 24px * root.zoom;
-            height: 24px * root.zoom;
-            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
-            color: Theme.accent-foreground;
+        Motion {
+            gesture: Gesture.turn;
+            active: touch.has-hover;
+            pressed: touch.pressed;
+
+            Icon {
+                width: 24px * root.zoom;
+                height: 24px * root.zoom;
+                commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+                color: Theme.accent-foreground;
+            }
         }
     }
 
