@@ -240,6 +240,12 @@ impl Conversing {
         let events_session: Arc<Mutex<Session>> = self.session.clone();
         let agent: Arc<Agent> = self.agent.clone();
         let full: bool = agent.is_nearly_full(state.context_tokens);
+        let added: &[ChatMessage] = match state.context_tokens {
+            0 => &messages,
+            _ => &messages[messages.len().saturating_sub(1)..],
+        };
+        let added_tokens: u64 = fork::estimated_tokens(added);
+        grow_context(window, state, added_tokens);
         state.task = Some(self.runtime.spawn(async move {
             let on_event = move |event: ReplyEvent| {
                 let session: Arc<Mutex<Session>> = events_session.clone();
@@ -875,9 +881,13 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             session.conversation.append_reply(&chunk);
             session.unshown_reply.push_str(&chunk);
             progress::write(window);
+            grow_context(window, session, 1);
             window.invoke_reply_chunk(chunk.into());
         }
-        ReplyEvent::Thinking => progress::think(window),
+        ReplyEvent::Thinking => {
+            progress::think(window);
+            grow_context(window, session, 1);
+        }
         ReplyEvent::Activity(text) => {
             reveal_reply(window, session);
             progress::step(window, &text);
@@ -910,6 +920,8 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         }
         ReplyEvent::Step(messages) => {
             reveal_reply(window, session);
+            let results: u64 = messages.get(1..).map_or(0, fork::estimated_tokens);
+            grow_context(window, session, results);
             session.conversation.add_step(messages);
         }
         ReplyEvent::Summarized { end, summary } => {
@@ -991,6 +1003,17 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.last_turn = Some(Instant::now());
     show_confirmation(window, "");
     window.set_busy(false);
+}
+
+/// Adds an estimate of what the reply in progress takes of the context, which the model
+/// corrects with the real figure when each request ends.
+fn grow_context(window: &AppWindow, session: &mut Session, tokens: u64) {
+    session.context_tokens += tokens;
+    show_context(
+        window,
+        session.context_tokens,
+        session.keeper.agent.context_tokens(),
+    );
 }
 
 /// Shows how much of the context of the model the chat takes.

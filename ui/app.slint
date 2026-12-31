@@ -173,6 +173,13 @@ export component AppWindow inherits Window {
     property <length> content-width: sidebar.main-width;
     property <bool> context-low: root.context-used >= 0.8;
 
+    property <float> context-shown: root.context-used;
+
+    animate context-shown {
+        duration: 400ms;
+        easing: ease-out;
+    }
+
     property <int> releases: Desk.releases;
     property <bool> dragging: Desk.dragging;
     property <length> box-x: prompt-box.absolute-position.x - main.x;
@@ -221,7 +228,7 @@ export component AppWindow inherits Window {
         incognito: root.incognito,
         folder: root.folder,
         branch: root.branch,
-        context-used: root.context-used,
+        context-used: root.context-shown,
         context-low: root.context-low,
     };
 
