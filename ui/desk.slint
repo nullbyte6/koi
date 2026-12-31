@@ -16,6 +16,7 @@ export enum VoiceMode {
 /// Widget that can be arranged.
 export enum Widget {
     prompt,
+    text,
     attach,
     permissions,
     incognito,
@@ -37,6 +38,31 @@ export struct Placed {
     zoom: float,
     command: int,
     label: string,
+}
+
+/// A widget and where it goes in the rows of the prompt box, when it is inside it. Its
+/// left edge is `offset` after the fraction `anchor` of the width of the rows, and `y`
+/// leaves out the gaps of the `line` rows above. With `follows` it moves down as the text
+/// grows.
+export struct BoxItem {
+    placed: Placed,
+    inside: bool,
+    anchor: float,
+    offset: float,
+    y: float,
+    height: float,
+    line: int,
+    follows: bool,
+}
+
+/// Where the text goes in the rows of the prompt box: between the widths taken at its left
+/// and at its right.
+export struct BoxText {
+    left: float,
+    right: float,
+    y: float,
+    height: float,
+    line: int,
 }
 
 /// What the widgets show.
@@ -73,9 +99,15 @@ export global Desk {
     in property <int> row: 2;
     in property <int> chat-column: 1;
     in property <float> prompt-zoom: 1;
-    in property <[Placed]> start-widgets;
-    in property <[[Placed]]> above-widgets;
-    in property <[[Placed]]> below-widgets;
+    in property <[BoxItem]> items;
+    in property <BoxText> text;
+    in property <int> text-row: 1;
+    in property <float> rows-height;
+    in property <int> lines: 1;
+    in property <float> rows-min-width;
+    in property <float> middle-row;
+    in property <float> last-row;
+    in-out property <float> held-width;
     in property <[[Placed]]> cells;
     in property <Placed> player;
     in property <[PiecePlace]> player-pieces;
@@ -87,7 +119,10 @@ export global Desk {
     in-out property <length> branch-y;
     in-out property <length> branch-width;
 
-    callback place(Widget, int, int, int, int);
+    callback place(int, int, int, float, float);
+    callback hover(bool, int, float, float);
+    callback measured(Widget, int, float);
+    callback refresh();
     callback toggle(Widget);
     callback resize(Widget, int);
     callback move-piece(int, float, float);
@@ -98,6 +133,7 @@ export global Desk {
     /// Starts arranging.
     public function start() {
         self.arranging = true;
+        self.refresh();
     }
 
     /// Ends arranging, if it was going on, and keeps the layout.
@@ -106,6 +142,7 @@ export global Desk {
             self.arranging = false;
             self.dragging = false;
             self.keep();
+            self.refresh();
         }
     }
 }
@@ -121,6 +158,7 @@ export component DragHandle inherits TouchArea {
         if (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px) {
             Desk.dragged = self.widget;
             Desk.held = self.placed;
+            Desk.held-width = self.width / 1px;
             Desk.dragging = true;
         }
         Desk.pointer-x = self.absolute-position.x + self.mouse-x;
@@ -544,8 +582,8 @@ export component LayoutGrid inherits Rectangle {
 }
 
 /// Grid of three by three cells around the prompt box, where the other widgets go. The
-/// middle one, the box itself, is split into eight columns and into three rows: above,
-/// beside and below the text, parted at the two given heights of the box.
+/// middle one, the box itself, is split into three zones and three rows, parted at the two
+/// given heights of the box. The row of the text has two zones only.
 export component WidgetGrid inherits Rectangle {
     in property <length> box-x;
     in property <length> box-y;
@@ -553,10 +591,10 @@ export component WidgetGrid inherits Rectangle {
     in property <length> box-height;
     in property <int> target-column;
     in property <int> target-row;
-    in property <int> target-box-column;
     in property <int> target-box-row;
     in property <length> above-edge;
     in property <length> below-edge;
+    in property <length> pointer;
     in property <bool> highlighted;
 
     property <bool> inside: root.target-row == 1 && root.target-column == 1;
@@ -569,9 +607,13 @@ export component WidgetGrid inherits Rectangle {
         : root.target-box-row == 1 ? root.above-edge : root.below-edge;
     property <length> row-bottom: root.target-box-row == 0 ? root.above-edge
         : root.target-box-row == 1 ? root.below-edge : root.box-height;
+    property <int> zones: Desk.dragged == Widget.text ? 1
+        : root.target-box-row == Desk.text-row ? 2 : 3;
+    property <int> zone: max(0, min(root.zones - 1,
+        floor(root.pointer / (root.box-width / root.zones))));
 
     if Desk.dragging && root.highlighted: Rectangle {
-        x: root.inside ? root.box-x + root.target-box-column * root.box-width / 8
+        x: root.inside ? root.box-x + root.zone * root.box-width / root.zones
             : root.target-row == 1
             ? (root.target-column == 0 ? root.left
                 : root.target-column == 1 ? root.box-x : root.box-x + root.box-width)
@@ -579,7 +621,7 @@ export component WidgetGrid inherits Rectangle {
         y: root.inside ? root.box-y + root.row-top
             : root.target-row == 0 ? root.top
             : root.target-row == 1 ? root.box-y : root.box-y + root.box-height;
-        width: root.inside ? root.box-width / 8
+        width: root.inside ? root.box-width / root.zones
             : root.target-row == 1
             ? (root.target-column == 1 ? root.box-width : root.reach) : root.box-width / 3;
         height: root.inside ? root.row-bottom - root.row-top
@@ -587,8 +629,8 @@ export component WidgetGrid inherits Rectangle {
         background: Theme.accent.with-alpha(0.12);
     }
 
-    for index in 7: DashedLine {
-        x: root.box-x + (index + 1) * root.box-width / 8;
+    for index in 2: DashedLine {
+        x: root.box-x + (index + 1) * root.box-width / 3;
         y: root.box-y;
         width: 1px;
         height: root.box-height;

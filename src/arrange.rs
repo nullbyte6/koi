@@ -1,25 +1,50 @@
 //! Connects the arranging of widgets, done while Alt is held, with the stored layout.
 
-use std::cell::{RefCell, RefMut};
-use std::ops::Range;
+use std::cell::{Ref, RefCell, RefMut};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
-use koi::layout::{BOX_COLUMNS, Layout, Piece, Placement, TEXT_ROW};
+use koi::layout::{LAST_ZONE, Layout, Piece, Placement};
 use koi::settings::Settings;
 use koi::user_command::UserCommand;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
-use crate::{AppWindow, Desk, PiecePlace, Placed, Widget};
+use crate::box_rows::{self, Entry, Rows};
+use crate::{AppWindow, BoxItem, BoxText, Desk, PiecePlace, Placed, Widget};
 
 /// Index of the middle cell, the one inside the prompt box.
 const INSIDE: usize = 4;
 
-/// The stored layout and the settings, which hold where the buttons of the commands are.
+/// A widget and, for a button, the position of its command.
+type Key = (i32, i32);
+
+/// A widget held over the window and where the pointer has it: whether over the prompt box,
+/// in which of its rows, and at which `x` of a row `width` wide.
+#[derive(Clone, Copy)]
+struct Hold {
+    widget: Widget,
+    command: i32,
+    size: f32,
+    zoom: f32,
+    inside: bool,
+    row: u8,
+    x: f32,
+    width: f32,
+}
+
+/// The stored layout, the settings, which hold where the buttons of the commands are, and
+/// what the rows of the prompt box are drawn from: the measured widths of the widgets, the
+/// widget held over them and the list the window shows, kept so that widgets slide.
 #[derive(Clone)]
 struct Arrangement {
     layout: Rc<RefCell<Layout>>,
     settings: Rc<RefCell<Settings>>,
+    widths: Rc<RefCell<HashMap<Key, f32>>>,
+    hold: Rc<RefCell<Option<Hold>>>,
+    items: Rc<VecModel<BoxItem>>,
+    pending: Rc<Timer>,
 }
 
 impl Arrangement {
@@ -30,6 +55,138 @@ impl Arrangement {
             &self.layout.borrow(),
             &self.settings.borrow().commands,
         );
+        self.arrange_box(window);
+    }
+
+    /// Places the widgets inside the prompt box, leaving the ones around it as they are.
+    fn arrange_box(&self, window: &AppWindow) {
+        let layout: Ref<'_, Layout> = self.layout.borrow();
+        let settings: Ref<'_, Settings> = self.settings.borrow();
+        let all: Vec<(Placement, Placed)> = movable(&layout, &settings.commands);
+        let widths: Ref<'_, HashMap<Key, f32>> = self.widths.borrow();
+        let hold: Option<Hold> = *self.hold.borrow();
+        let desk: Desk<'_> = window.global::<Desk>();
+        let all_rows: bool = desk.get_arranging();
+        let (rows, keys, _): (Rows, Vec<Key>, Vec<Entry>) =
+            plan(&layout, &all, &widths, hold, all_rows);
+
+        let same: bool = self.items.row_count() == all.len()
+            && self.items.iter().zip(&all).all(
+                |(item, (_, placed)): (BoxItem, &(Placement, Placed))| {
+                    key(item.placed.widget, item.placed.command)
+                        == key(placed.widget, placed.command)
+                },
+            );
+        let shown: Vec<BoxItem> = all
+            .into_iter()
+            .enumerate()
+            .map(
+                |(index, (placement, placed)): (usize, (Placement, Placed))| {
+                    let mut item: BoxItem = self
+                        .items
+                        .row_data(index)
+                        .filter(|_| same)
+                        .unwrap_or_default();
+                    item.inside = is_inside(placement);
+                    let held: Key = key(placed.widget, placed.command);
+                    item.placed = Placed {
+                        enabled: placement.enabled,
+                        zoom: zoom(placement) * zoom(layout.prompt),
+                        ..placed
+                    };
+                    let spot: Option<usize> = keys.iter().position(|&other: &Key| other == held);
+                    if let Some(spot) = spot.map(|found: usize| rows.spots[found]) {
+                        item.anchor = spot.anchor;
+                        item.offset = spot.offset;
+                        item.y = spot.y;
+                        item.height = spot.height;
+                        item.line = spot.line;
+                        item.follows = spot.follows;
+                    }
+                    item
+                },
+            )
+            .collect();
+        if same {
+            for (index, item) in shown.into_iter().enumerate() {
+                if self.items.row_data(index).as_ref() != Some(&item) {
+                    self.items.set_row_data(index, item);
+                }
+            }
+        } else {
+            self.items.set_vec(shown);
+        }
+
+        desk.set_text(BoxText {
+            left: rows.text.left,
+            right: rows.text.right,
+            y: rows.text.y,
+            height: rows.text.height,
+            line: rows.text.line,
+        });
+        desk.set_text_row(layout.text_row.into());
+        desk.set_rows_height(rows.height);
+        desk.set_lines(rows.lines);
+        desk.set_rows_min_width(rows.min_width);
+        desk.set_middle_row(rows.edges[0]);
+        desk.set_last_row(rows.edges[1]);
+    }
+
+    /// Arranges the box once the window is done changing, however many widths it reports.
+    fn arrange_box_soon(&self, window: &AppWindow) {
+        let window_handle: Weak<AppWindow> = window.as_weak();
+        let arrangement: Arrangement = self.clone();
+        self.pending
+            .start(TimerMode::SingleShot, Duration::ZERO, move || {
+                if let Some(window) = window_handle.upgrade() {
+                    arrangement.arrange_box(&window);
+                }
+            });
+    }
+
+    /// Leaves the held widget inside the prompt box, renumbering the zone that takes it.
+    fn drop_inside(&self, window: &AppWindow, hold: Hold) {
+        {
+            let mut layout: RefMut<'_, Layout> = self.layout.borrow_mut();
+            let mut settings: RefMut<'_, Settings> = self.settings.borrow_mut();
+            let all: Vec<(Placement, Placed)> = movable(&layout, &settings.commands);
+            let (_, keys, entries): (Rows, Vec<Key>, Vec<Entry>) =
+                plan(&layout, &all, &self.widths.borrow(), Some(hold), true);
+            let held: Key = key(hold.widget, hold.command);
+            let Some(taken) = keys.iter().position(|&other: &Key| other == held) else {
+                return;
+            };
+            let taken: Entry = entries[taken];
+            let mut zone: Vec<(u16, Key)> = keys
+                .iter()
+                .zip(&entries)
+                .filter(|(_, entry): &(&Key, &Entry)| {
+                    entry.row == taken.row && entry.zone == taken.zone
+                })
+                .map(|(&other, entry): (&Key, &Entry)| (entry.order, other))
+                .collect();
+            zone.sort_by_key(|&(order, _): &(u16, Key)| order);
+            for (order, (_, other)) in zone.into_iter().enumerate() {
+                let found: Option<&(Placement, Placed)> =
+                    all.iter().find(|(_, placed): &&(Placement, Placed)| {
+                        key(placed.widget, placed.command) == other
+                    });
+                let Some((_, placed)) = found else {
+                    continue;
+                };
+                let order: u8 = u8::try_from(order).unwrap_or(u8::MAX);
+                if let Some(chosen) = placement(
+                    &mut layout,
+                    &mut settings.commands,
+                    placed.widget,
+                    placed.command,
+                ) {
+                    chosen.move_to(1, 1);
+                    chosen.move_within_box(taken.row, taken.zone, order);
+                }
+            }
+        }
+        self.show(window);
     }
 
     /// Applies a change to the placement of a widget and shows the result. `command` is
@@ -63,8 +220,16 @@ pub fn connect(
     let arrangement: Arrangement = Arrangement {
         layout: Rc::new(RefCell::new(Layout::load(&path))),
         settings,
+        widths: Rc::default(),
+        hold: Rc::default(),
+        items: Rc::default(),
+        pending: Rc::default(),
     };
+    window
+        .global::<Desk>()
+        .set_items(ModelRc::from(arrangement.items.clone()));
     arrangement.show(window);
+    connect_rows(window, &arrangement);
     connect_changes(window, &arrangement);
     connect_pieces(window, arrangement.clone());
     connect_commands(window, &arrangement);
@@ -90,19 +255,36 @@ fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
     let window_handle: Weak<AppWindow> = window.as_weak();
     let placed: Arrangement = arrangement.clone();
     window.global::<Desk>().on_place(
-        move |widget: Widget, column: i32, row: i32, box_column: i32, box_row: i32| {
+        move |column: i32, row: i32, box_row: i32, x: f32, width: f32| {
             let Some(window) = window_handle.upgrade() else {
                 return;
             };
+            placed.hold.take();
+            let desk: Desk<'_> = window.global::<Desk>();
+            let widget: Widget = desk.get_dragged();
+            let command: i32 = desk.get_held().command;
             let column: u8 = u8::try_from(column).unwrap_or(0);
             let row: u8 = u8::try_from(row).unwrap_or(0);
-            let box_column: u8 = u8::try_from(box_column).unwrap_or(0);
-            let box_row: u8 = u8::try_from(box_row).unwrap_or(TEXT_ROW);
-            let command: i32 = window.global::<Desk>().get_held().command;
-            placed.change(&window, widget, command, |moved: &mut Placement| {
-                moved.move_to(column, row);
-                moved.move_within_box(box_column, box_row);
-            });
+            let inside: bool = usize::from(row) * 3 + usize::from(column) == INSIDE;
+            if widget == Widget::Text {
+                placed.arrange_box(&window);
+            } else if inside && !matches!(widget, Widget::Prompt | Widget::Chat | Widget::Live) {
+                let hold: Hold = Hold {
+                    widget,
+                    command,
+                    size: desk.get_held_width(),
+                    zoom: desk.get_held().zoom,
+                    inside,
+                    row: u8::try_from(box_row).unwrap_or(0),
+                    x,
+                    width,
+                };
+                placed.drop_inside(&window, hold);
+            } else {
+                placed.change(&window, widget, command, |moved: &mut Placement| {
+                    moved.move_to(column, row)
+                });
+            }
         },
     );
 
@@ -114,7 +296,7 @@ fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
         };
         if matches!(
             widget,
-            Widget::Prompt | Widget::Send | Widget::Chat | Widget::Live
+            Widget::Prompt | Widget::Text | Widget::Send | Widget::Chat | Widget::Live
         ) {
             return;
         }
@@ -135,10 +317,72 @@ fn connect_changes(window: &AppWindow, arrangement: &Arrangement) {
             if widget == Widget::Chat {
                 return;
             }
+            let widget: Widget = if widget == Widget::Text {
+                Widget::Prompt
+            } else {
+                widget
+            };
             let command: i32 = window.global::<Desk>().get_held().command;
             resized.change(&window, widget, command, |chosen: &mut Placement| {
                 chosen.resize(direction)
             });
+        });
+}
+
+/// Keeps the rows of the prompt box up to date with the widths of the widgets and with the
+/// one held over them, whose text row follows it at once.
+fn connect_rows(window: &AppWindow, arrangement: &Arrangement) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let measured: Arrangement = arrangement.clone();
+    window
+        .global::<Desk>()
+        .on_measured(move |widget: Widget, command: i32, width: f32| {
+            let held: Key = key(widget, command);
+            let before: Option<f32> = measured.widths.borrow_mut().insert(held, width);
+            if before != Some(width)
+                && let Some(window) = window_handle.upgrade()
+            {
+                measured.arrange_box_soon(&window);
+            }
+        });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let refreshed: Arrangement = arrangement.clone();
+    window.global::<Desk>().on_refresh(move || {
+        refreshed.hold.take();
+        if let Some(window) = window_handle.upgrade() {
+            refreshed.arrange_box_soon(&window);
+        }
+    });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let hovered: Arrangement = arrangement.clone();
+    window
+        .global::<Desk>()
+        .on_hover(move |inside: bool, box_row: i32, x: f32, width: f32| {
+            let Some(window) = window_handle.upgrade() else {
+                return;
+            };
+            let desk: Desk<'_> = window.global::<Desk>();
+            let widget: Widget = desk.get_dragged();
+            let row: u8 = u8::try_from(box_row).unwrap_or(0);
+            if widget == Widget::Text {
+                if inside {
+                    hovered.layout.borrow_mut().text_row = row;
+                }
+            } else {
+                hovered.hold.replace(Some(Hold {
+                    widget,
+                    command: desk.get_held().command,
+                    size: desk.get_held_width(),
+                    zoom: desk.get_held().zoom,
+                    inside,
+                    row,
+                    x,
+                    width,
+                }));
+            }
+            hovered.arrange_box(&window);
         });
 }
 
@@ -208,6 +452,7 @@ fn placement<'a>(
 ) -> Option<&'a mut Placement> {
     let chosen: &mut Placement = match widget {
         Widget::Prompt => &mut layout.prompt,
+        Widget::Text => return None,
         Widget::Attach => &mut layout.attach,
         Widget::Permissions => &mut layout.permissions,
         Widget::Incognito => &mut layout.incognito,
@@ -260,113 +505,114 @@ fn movable(layout: &Layout, commands: &[UserCommand]) -> Vec<(Placement, Placed)
         .collect()
 }
 
-/// Column inside the prompt box. A widget never moved within it takes the first one if it
-/// attaches files and the last one otherwise.
-fn box_column(widget: Widget, placement: Placement) -> u8 {
-    let untouched: u8 = if widget == Widget::Attach {
-        0
-    } else {
-        BOX_COLUMNS - 1
-    };
-    placement.box_column.unwrap_or(untouched)
+/// Identifies a widget among all of them.
+fn key(widget: Widget, command: i32) -> Key {
+    (widget as i32, command)
 }
 
-/// The widest run of columns inside the prompt box that holds no widget, where the text
-/// goes. The first one wins a tie.
-fn text_columns(taken: &[u8]) -> Range<u8> {
-    let mut widest: Range<u8> = 0..0;
-    let mut start: u8 = 0;
-    for column in 0..=BOX_COLUMNS {
-        if column == BOX_COLUMNS || taken.contains(&column) {
-            if column - start > widest.end - widest.start {
-                widest = start..column;
-            }
-            start = column + 1;
+/// Whether a placement is inside the prompt box.
+fn is_inside(placement: Placement) -> bool {
+    usize::from(placement.row) * 3 + usize::from(placement.column) == INSIDE
+}
+
+/// Rows of the prompt box with the held widget where the pointer has it, along with the
+/// widget and the entry of each spot. While held away from the box it leaves no room in it.
+fn plan(
+    layout: &Layout,
+    all: &[(Placement, Placed)],
+    widths: &HashMap<Key, f32>,
+    hold: Option<Hold>,
+    all_rows: bool,
+) -> (Rows, Vec<Key>, Vec<Entry>) {
+    let box_zoom: f32 = zoom(layout.prompt);
+    let held: Option<Key> = hold.map(|hold: Hold| key(hold.widget, hold.command));
+    let mut entries: Vec<Entry> = Vec::new();
+    let mut keys: Vec<Key> = Vec::new();
+    for (placement, placed) in all {
+        let other: Key = key(placed.widget, placed.command);
+        if !is_inside(*placement) || held == Some(other) {
+            continue;
         }
-    }
-    widest
-}
-
-/// A widget inside the prompt box with its column and row in it.
-struct Boxed {
-    column: u8,
-    row: u8,
-    placed: Placed,
-}
-
-/// Widgets of the row of the text, split into the ones before it and the ones after it.
-fn beside_text(widgets: &[Boxed]) -> (Vec<Placed>, Vec<Placed>) {
-    let row: Vec<&Boxed> = widgets
-        .iter()
-        .filter(|boxed: &&Boxed| boxed.row == TEXT_ROW)
-        .collect();
-    let taken: Vec<u8> = row.iter().map(|boxed: &&Boxed| boxed.column).collect();
-    let text_start: u8 = text_columns(&taken).start;
-    let mut before: Vec<Placed> = Vec::new();
-    let mut after: Vec<Placed> = Vec::new();
-    for boxed in row {
-        if boxed.column < text_start {
-            before.push(boxed.placed.clone());
+        let untouched: u8 = if placed.widget == Widget::Attach {
+            0
         } else {
-            after.push(boxed.placed.clone());
+            LAST_ZONE
+        };
+        entries.push(Entry {
+            row: placement.box_row,
+            zone: placement.zone(untouched),
+            order: placement.order().into(),
+            width: widths.get(&other).copied().unwrap_or(0.0),
+            zoom: zoom(*placement) * box_zoom,
+        });
+        keys.push(other);
+    }
+    rank(&mut entries);
+    if let Some(hold) = hold.filter(|hold: &Hold| hold.inside) {
+        let others: Rows = box_rows::arrange(&entries, layout.text_row, box_zoom, all_rows);
+        let (zone, index): (u8, usize) = box_rows::drop_spot(
+            &entries,
+            &others,
+            hold.row,
+            layout.text_row,
+            hold.x,
+            hold.width,
+        );
+        entries.push(Entry {
+            row: hold.row,
+            zone,
+            order: u16::try_from(index * 2).unwrap_or(u16::MAX),
+            width: hold.size,
+            zoom: hold.zoom,
+        });
+        keys.push(key(hold.widget, hold.command));
+    }
+    let rows: Rows = box_rows::arrange(&entries, layout.text_row, box_zoom, all_rows);
+    (rows, keys, entries)
+}
+
+/// Renumbers the entries of each zone with the odd numbers, which leaves the even ones free
+/// for a widget dropped between two of them.
+fn rank(entries: &mut [Entry]) {
+    let mut sorted: Vec<usize> = (0..entries.len()).collect();
+    sorted.sort_by_key(|&index: &usize| {
+        let entry: Entry = entries[index];
+        (entry.row, entry.zone, entry.order)
+    });
+    let mut zone: (u8, u8) = (0, 0);
+    let mut next: u16 = 1;
+    for index in sorted {
+        let entry: &mut Entry = &mut entries[index];
+        if (entry.row, entry.zone) != zone {
+            zone = (entry.row, entry.zone);
+            next = 1;
         }
+        entry.order = next;
+        next += 2;
     }
-    (before, after)
 }
 
-/// Widgets of a row above or below the text: the group of the left half of the columns and
-/// the group of the right half.
-fn box_sides(widgets: &[Boxed], row: u8) -> ModelRc<ModelRc<Placed>> {
-    let mut sides: [Vec<Placed>; 2] = Default::default();
-    for boxed in widgets.iter().filter(|boxed: &&Boxed| boxed.row == row) {
-        let side: usize = usize::from(boxed.column >= BOX_COLUMNS / 2);
-        sides[side].push(boxed.placed.clone());
-    }
-    let sides: Vec<ModelRc<Placed>> = sides.into_iter().map(model).collect();
-    ModelRc::new(VecModel::from(sides))
-}
-
-/// Places the widgets of the window as the layout says. Inside the prompt box they follow
-/// the order of their columns, above, beside or below the text, and they all scale with
-/// the box.
+/// Places the widgets around the prompt box, and the other movable things of the window, as
+/// the layout says.
 fn show(window: &AppWindow, layout: &Layout, commands: &[UserCommand]) {
-    let mut inside: Vec<Boxed> = Vec::new();
     let mut cells: [Vec<Placed>; 9] = Default::default();
     for (placement, widget) in movable(layout, commands) {
-        let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
-        let box_zoom: f32 = if cell == INSIDE {
-            zoom(layout.prompt)
-        } else {
-            1.0
-        };
-        let placed: Placed = Placed {
-            enabled: placement.enabled,
-            zoom: zoom(placement) * box_zoom,
-            ..widget
-        };
-        if cell == INSIDE {
-            inside.push(Boxed {
-                column: box_column(placed.widget, placement),
-                row: placement.box_row,
-                placed,
-            });
-        } else {
-            cells[cell].push(placed);
+        if is_inside(placement) {
+            continue;
         }
+        let cell: usize = usize::from(placement.row) * 3 + usize::from(placement.column);
+        cells[cell].push(Placed {
+            enabled: placement.enabled,
+            zoom: zoom(placement),
+            ..widget
+        });
     }
-
-    inside.sort_by_key(|boxed: &Boxed| boxed.column);
-    let (before_text, after_text): (Vec<Placed>, Vec<Placed>) = beside_text(&inside);
-    cells[INSIDE] = after_text;
 
     let desk: Desk<'_> = window.global::<Desk>();
     desk.set_column(layout.prompt.column.into());
     desk.set_row(layout.prompt.row.into());
     desk.set_chat_column(layout.chat.column.into());
     desk.set_prompt_zoom(zoom(layout.prompt));
-    desk.set_start_widgets(model(before_text));
-    desk.set_above_widgets(box_sides(&inside, TEXT_ROW - 1));
-    desk.set_below_widgets(box_sides(&inside, TEXT_ROW + 1));
     desk.set_player(Placed {
         widget: Widget::Player,
         enabled: layout.player.enabled,

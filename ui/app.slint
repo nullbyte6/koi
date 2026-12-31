@@ -170,6 +170,7 @@ export component AppWindow inherits Window {
     property <bool> context-low: root.context-used >= 0.8;
 
     property <int> releases: Desk.releases;
+    property <bool> dragging: Desk.dragging;
     property <length> box-x: prompt-box.absolute-position.x - main.x;
     property <length> box-y: prompt-box.absolute-position.y;
     property <length> drag-x: Desk.pointer-x - main.x - root.box-x;
@@ -178,7 +179,6 @@ export component AppWindow inherits Window {
     property <int> widget-column: root.widget-row == 1
         ? (root.drag-x < 0px ? 0 : root.drag-x > prompt-box.width ? 2 : 1)
         : max(0, min(2, floor(root.drag-x / (prompt-box.width / 3))));
-    property <int> box-column: max(0, min(7, floor(root.drag-x / (prompt-box.width / 8))));
     property <int> box-row: root.drag-y < prompt-box.above-edge ? 0
         : root.drag-y > prompt-box.below-edge ? 2 : 1;
     property <int> window-column: max(0, min(2,
@@ -250,8 +250,33 @@ export component AppWindow inherits Window {
     }
 
     changed releases => {
-        Desk.place(Desk.dragged, root.target-column, root.target-row, root.box-column,
-            root.box-row);
+        Desk.place(root.target-column, root.target-row, root.box-row,
+            (root.drag-x - prompt-box.rows-inset) / 1px,
+            (prompt-box.width - 2 * prompt-box.rows-inset) / 1px);
+    }
+
+    changed drag-x => {
+        root.hover();
+    }
+
+    changed drag-y => {
+        root.hover();
+    }
+
+    changed dragging => {
+        if (!self.dragging) {
+            Desk.refresh();
+        }
+    }
+
+    /// Makes room in the prompt box for the widget held over it.
+    function hover() {
+        if (Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
+                && Desk.dragged != Widget.live) {
+            Desk.hover(root.widget-row == 1 && root.widget-column == 1, root.box-row,
+                (root.drag-x - prompt-box.rows-inset) / 1px,
+                (prompt-box.width - 2 * prompt-box.rows-inset) / 1px);
+        }
     }
 
     /// Sends the message, unless the chat on screen is leaving.
@@ -828,10 +853,6 @@ export component AppWindow inherits Window {
                         root.content-width - 32px - left-widgets.preferred-width - right-widgets.preferred-width);
                     max-text-height: 200px;
                     state: root.widget-state;
-                    start-widgets: Desk.start-widgets;
-                    end-widgets: Desk.cells[4];
-                    above-widgets: Desk.above-widgets;
-                    below-widgets: Desk.below-widgets;
                     attachments: root.attachments;
                     levels: root.levels;
                     recording-time: root.recording-time;
@@ -973,10 +994,10 @@ export component AppWindow inherits Window {
             box-height: prompt-box.height;
             target-column: root.widget-column;
             target-row: root.widget-row;
-            target-box-column: root.box-column;
             target-box-row: root.box-row;
             above-edge: prompt-box.above-edge;
             below-edge: prompt-box.below-edge;
+            pointer: root.drag-x;
             highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
                 && Desk.dragged != Widget.live;
         }
@@ -988,8 +1009,8 @@ export component AppWindow inherits Window {
             floor: min(Desk.branch-y, prompt-box.absolute-position.y);
         }
 
-        if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
-                && Desk.dragged != Widget.live: WidgetView {
+        if Desk.dragging && Desk.dragged != Widget.prompt && Desk.dragged != Widget.text
+                && Desk.dragged != Widget.chat && Desk.dragged != Widget.live: WidgetView {
             ghost: true;
             placed: Desk.held;
             state: root.widget-state;

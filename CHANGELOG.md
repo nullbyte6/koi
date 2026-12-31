@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-31
 
+- Update arranging the widgets inside the prompt box: its rows have a left, a center and a
+  right zone, the others slide out of the way while one is dragged, the text can be dragged to
+  any row, and empty rows are hidden.
 - Fix the agent ending its turn by saying it will fix a failed command without doing it: it
   is asked once to call the tool.
 - Add coloring the mentions of existing files in the accent color in the prompt box.

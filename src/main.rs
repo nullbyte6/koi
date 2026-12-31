@@ -7,6 +7,7 @@ mod appearance;
 mod arrange;
 mod attach;
 mod autostart;
+mod box_rows;
 mod change_card;
 mod chats;
 mod command_palette;

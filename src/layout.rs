@@ -8,14 +8,20 @@ use serde::{Deserialize, Serialize};
 /// Last column and row of a grid of three by three cells.
 const LAST_CELL: u8 = 2;
 
-/// Columns of each row inside the prompt box.
-pub const BOX_COLUMNS: u8 = 8;
+/// Columns of each row in the layouts stored before the rows had three zones.
+const OLD_BOX_COLUMNS: u32 = 8;
 
-/// Row inside the prompt box that holds the text, between the one above and the one below.
+/// Zones of a row inside the prompt box: left, center and right.
+pub const ZONES: u8 = 3;
+
+/// Last zone of a row inside the prompt box.
+pub const LAST_ZONE: u8 = ZONES - 1;
+
+/// Row inside the prompt box that holds the text of an untouched layout.
 pub const TEXT_ROW: u8 = 1;
 
 /// Last row inside the prompt box, the one below the text.
-const LAST_BOX_ROW: u8 = 2;
+pub const LAST_BOX_ROW: u8 = 2;
 
 /// Smallest size of a widget, in percent.
 const MIN_SIZE: u32 = 70;
@@ -29,8 +35,8 @@ const DEFAULT_SIZE: u32 = 100;
 /// Change applied by one resizing step, in percent.
 const SIZE_STEP: u32 = 10;
 
-/// Cell of a grid, size in percent, column and row inside the prompt box and whether the
-/// widget placed in it is shown.
+/// Cell of a grid, size in percent, row, zone and order inside the prompt box and whether the
+/// widget placed in it is shown. `box_column` is only read, from older layouts.
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Placement {
     pub column: u8,
@@ -38,8 +44,12 @@ pub struct Placement {
     pub enabled: bool,
     #[serde(default = "default_size")]
     pub size: u32,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub box_column: Option<u8>,
+    #[serde(default)]
+    pub box_zone: Option<u8>,
+    #[serde(default)]
+    pub box_order: u8,
     #[serde(default = "default_box_row")]
     pub box_row: u8,
 }
@@ -58,7 +68,7 @@ impl Default for Placement {
     /// Inside the prompt box, at the left of the row below the text.
     fn default() -> Self {
         Self {
-            box_column: Some(0),
+            box_zone: Some(0),
             box_row: LAST_BOX_ROW,
             ..Self::at(1, 1)
         }
@@ -74,6 +84,8 @@ impl Placement {
             enabled: true,
             size: DEFAULT_SIZE,
             box_column: None,
+            box_zone: None,
+            box_order: 0,
             box_row: TEXT_ROW,
         }
     }
@@ -84,10 +96,29 @@ impl Placement {
         self.row = row.min(LAST_CELL);
     }
 
-    /// Moves to a column and row inside the prompt box, keeping it inside them.
-    pub fn move_within_box(&mut self, column: u8, row: u8) {
-        self.box_column = Some(column.min(BOX_COLUMNS - 1));
+    /// Zone inside the prompt box, `untouched` being the one of a widget never moved in it.
+    pub fn zone(&self, untouched: u8) -> u8 {
+        let old: Option<u8> = self.box_column.map(|column: u8| {
+            u8::try_from(u32::from(column) * u32::from(ZONES) / OLD_BOX_COLUMNS)
+                .unwrap_or(LAST_ZONE)
+        });
+        self.box_zone.or(old).unwrap_or(untouched).min(LAST_ZONE)
+    }
+
+    /// Position among the widgets of its zone.
+    pub fn order(&self) -> u8 {
+        match self.box_zone {
+            Some(_) => self.box_order,
+            None => self.box_column.unwrap_or(0),
+        }
+    }
+
+    /// Moves inside the prompt box, keeping it inside its rows and zones.
+    pub fn move_within_box(&mut self, row: u8, zone: u8, order: u8) {
         self.box_row = row.min(LAST_BOX_ROW);
+        self.box_zone = Some(zone.min(LAST_ZONE));
+        self.box_order = order;
+        self.box_column = None;
     }
 
     /// Enlarges the widget if `direction` is positive and shrinks it if negative.
@@ -161,6 +192,7 @@ pub struct Layout {
     pub chat: Placement,
     pub player_pieces: [Piece; 5],
     pub live: Placement,
+    pub text_row: u8,
 }
 
 impl Default for Layout {
@@ -187,6 +219,7 @@ impl Default for Layout {
                 Piece::at(0.921, 85),
             ],
             live: Placement::at(1, 2),
+            text_row: TEXT_ROW,
         }
     }
 }
@@ -219,15 +252,13 @@ impl Layout {
         ] {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);
-            placement.box_column = placement
-                .box_column
-                .map(|column: u8| column.min(BOX_COLUMNS - 1));
             placement.box_row = placement.box_row.min(LAST_BOX_ROW);
         }
         for piece in &mut self.player_pieces {
             piece.move_to(piece.x, piece.y);
             piece.size = piece.size.clamp(MIN_SIZE, MAX_SIZE);
         }
+        self.text_row = self.text_row.min(LAST_BOX_ROW);
         self.prompt.enabled = true;
         self.send.enabled = true;
         self.live.enabled = true;
