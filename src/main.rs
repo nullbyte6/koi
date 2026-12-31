@@ -10,6 +10,7 @@ mod autostart;
 mod box_rows;
 mod change_card;
 mod chats;
+mod cli;
 mod command_palette;
 mod copy_chat;
 mod display;
@@ -312,13 +313,23 @@ fn show_app_icon(window: &AppWindow) {
 
 /// Runs Koi until the user quits, with its window open unless it starts in the background.
 fn main() -> Result<(), Box<dyn Error>> {
-    let runtime: Runtime = Runtime::new()?;
-    let mut argument: Option<PathBuf> = std::env::args_os().nth(1).map(PathBuf::from);
-    let background: bool = argument
-        .take_if(|argument: &mut PathBuf| argument.as_os_str() == autostart::BACKGROUND_ARGUMENT)
-        .is_some();
-    let pipe: Option<NamedPipeServer> = match runtime.block_on(instance::claim(argument.as_deref()))
+    let (request, background): (cli::Request, bool) = match cli::parse(std::env::args_os().skip(1))
     {
+        cli::Command::Open {
+            request,
+            background,
+        } => (request, background),
+        cli::Command::Print(text) => {
+            cli::print(&text);
+            return Ok(());
+        }
+        cli::Command::Reject(message) => {
+            cli::print(&format!("koi: {message}\nTry koi --help"));
+            std::process::exit(2);
+        }
+    };
+    let runtime: Runtime = Runtime::new()?;
+    let pipe: Option<NamedPipeServer> = match runtime.block_on(instance::claim(&request)) {
         instance::Claim::Only(server) => Some(server),
         instance::Claim::HandedOver => return Ok(()),
         instance::Claim::Unknown => None,
@@ -331,7 +342,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         data,
         settings_path,
         model_path,
-    } = create_application(argument)?;
+    } = create_application(request.folder.clone())?;
     let cache: PathBuf = apps_cache(&data);
     runtime.spawn_blocking(move || launch::refresh_programs(&cache));
     let pinned: Vec<Memory> = store.pinned_memories()?;
@@ -494,7 +505,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_answer(&window, session.clone());
     connect_choose(&window, session);
 
-    if !background || _tray.is_none() {
+    if !background || _tray.is_none() || request.acts() {
         let setup: Setup<'_> = window.global::<Setup>();
         setup.set_splash(!setup.get_active());
         window.show()?;
@@ -509,6 +520,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         grip.clone(),
     )?;
     let _fish: Timer = fish::animate(&window, speaker, ripples, grip, settings);
+    let requested: Weak<AppWindow> = window.as_weak();
+    Timer::single_shot(Duration::ZERO, move || {
+        if let Some(window) = requested.upgrade() {
+            cli::run(&window, &request);
+        }
+    });
     slint::run_event_loop_until_quit()?;
     Ok(())
 }

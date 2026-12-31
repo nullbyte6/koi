@@ -15,6 +15,7 @@ use tokio::net::windows::named_pipe::{
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 
+use crate::cli::{self, Request};
 use crate::{AppWindow, VoiceMode, tray};
 
 /// Answer of the running Koi when it shows itself.
@@ -55,25 +56,33 @@ fn listen() -> io::Result<NamedPipeServer> {
         .create(pipe_name())
 }
 
-/// Takes the place of the only Koi, or asks the running one to show itself. `folder` is
-/// the one named on the command line, if any.
-pub async fn claim(folder: Option<&Path>) -> Claim {
+/// Takes the place of the only Koi, or passes the `request` of the command line to the
+/// running one, which shows itself.
+pub async fn claim(request: &Request) -> Claim {
     if let Ok(server) = listen() {
         return Claim::Only(server);
     }
-    match ask(folder).await {
+    match ask(request).await {
         Ok(answer) if answer == GIVING_WAY => take_over().await,
         Ok(_) => Claim::HandedOver,
         Err(_) => Claim::Unknown,
     }
 }
 
-/// Tells the running Koi which folder was asked for and returns what it answers.
-async fn ask(folder: Option<&Path>) -> io::Result<String> {
+/// Tells the running Koi what was requested and returns what it answers.
+async fn ask(request: &Request) -> io::Result<String> {
     let client: NamedPipeClient = ClientOptions::new().open(pipe_name())?;
     let mut pipe: BufReader<NamedPipeClient> = BufReader::new(client);
-    let request: String = folder.map(canonical).unwrap_or_default();
-    pipe.write_all(format!("{request}\n").as_bytes()).await?;
+    let folder: Option<PathBuf> = request
+        .folder
+        .as_deref()
+        .map(|folder: &Path| PathBuf::from(canonical(folder)));
+    let sent: String = serde_json::to_string(&Request {
+        folder,
+        ask: request.ask.clone(),
+        ..*request
+    })?;
+    pipe.write_all(format!("{sent}\n").as_bytes()).await?;
     let mut answer: String = String::new();
     tokio::time::timeout(ANSWER_TIMEOUT, pipe.read_line(&mut answer)).await??;
     Ok(answer.trim_end().to_string())
@@ -125,14 +134,17 @@ async fn answer(
     own_folder: &str,
 ) -> io::Result<()> {
     let mut pipe: BufReader<NamedPipeServer> = BufReader::new(server);
-    let mut request: String = String::new();
-    pipe.read_line(&mut request).await?;
-    let requested: &str = request.trim_end();
-    let elsewhere: bool = !requested.is_empty() && !requested.eq_ignore_ascii_case(own_folder);
+    let mut line: String = String::new();
+    pipe.read_line(&mut line).await?;
+    let request: Request = serde_json::from_str(&line)?;
+    let elsewhere: bool = request
+        .folder
+        .as_deref()
+        .is_some_and(|folder: &Path| !folder.to_string_lossy().eq_ignore_ascii_case(own_folder));
 
     let (decision, decided): (oneshot::Sender<bool>, oneshot::Receiver<bool>) = oneshot::channel();
     let _ = window.upgrade_in_event_loop(move |window: AppWindow| {
-        let _ = decision.send(show_or_give_way(&window, elsewhere));
+        let _ = decision.send(show_or_give_way(&window, elsewhere, &request));
     });
     let gives_way: bool = decided.await.unwrap_or(false);
     let reply: &str = if gives_way { GIVING_WAY } else { SHOWN };
@@ -148,8 +160,9 @@ async fn answer(
     Ok(())
 }
 
-/// Whether to quit for a Koi asked to work `elsewhere`. When not, the window is shown.
-fn show_or_give_way(window: &AppWindow, elsewhere: bool) -> bool {
+/// Whether to quit for a Koi asked to work `elsewhere`. When not, the window is shown and
+/// does what was requested.
+fn show_or_give_way(window: &AppWindow, elsewhere: bool, request: &Request) -> bool {
     let busy: bool = window.get_busy() || window.get_voice_mode() != VoiceMode::Idle;
     if elsewhere && !busy {
         return true;
@@ -157,6 +170,8 @@ fn show_or_give_way(window: &AppWindow, elsewhere: bool) -> bool {
     tray::reveal(window);
     if elsewhere {
         window.set_error_text("Wait for Koi to finish to open another folder".into());
+    } else {
+        cli::run(window, request);
     }
     false
 }

@@ -74,6 +74,23 @@ lateral los borra.
 | `F11` | Entrar o salir de pantalla completa |
 | `Alt`, mantenido | Mover y redimensionar los widgets |
 
+## Línea de comandos
+
+Ejecútalos desde la carpeta donde está `koi.exe`, o añádela a tu `PATH`:
+
+```powershell
+.\koi                                     # Abre Koi trabajando en tu carpeta personal
+.\koi .                                   # Lo abre trabajando en la carpeta actual
+.\koi --ask "¿Qué dejé pendiente?"        # Envía un mensaje, o uno de tus /comandos
+.\koi --new --ask "¿Qué dejé pendiente?"  # Empieza un chat nuevo y envía el mensaje en él
+.\koi --live                              # Abre el modo live para hablar
+.\koi --background                        # Arranca sin abrir la ventana
+.\koi --help                              # Muestra las opciones
+.\koi --version                           # Muestra la versión
+```
+
+Pon una carpeta antes de las opciones para trabajar en ella, como en `koi . --ask "¿Qué ha cambiado?"`. Si Koi ya está abierto, es él quien recibe la petición; si pide otra carpeta, Koi se reinicia allí salvo que esté ocupado. Los permisos funcionan como siempre.
+
 ## Compilar desde el código
 
 Hacen falta [Rust](https://rustup.rs), las Build Tools de C++ de Visual Studio,

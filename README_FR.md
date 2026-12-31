@@ -80,6 +80,23 @@ de la barre latérale les efface.
 | `F11` | Passer en plein écran ou le quitter |
 | `Alt`, maintenu | Déplacer et redimensionner les widgets |
 
+## Ligne de commande
+
+Lancez-les depuis le dossier qui contient `koi.exe`, ou ajoutez-le à votre `PATH` :
+
+```powershell
+.\koi                                             # Ouvre Koi dans votre dossier personnel
+.\koi .                                           # L'ouvre dans le dossier actuel
+.\koi --ask "Qu'ai-je laissé en attente ?"        # Envoie un message, ou l'une de vos /commandes
+.\koi --new --ask "Qu'ai-je laissé en attente ?"  # Commence une nouvelle discussion et y envoie le message
+.\koi --live                                      # Ouvre le mode live pour parler
+.\koi --background                                # Démarre sans ouvrir la fenêtre
+.\koi --help                                      # Affiche les options
+.\koi --version                                   # Affiche la version
+```
+
+Placez un dossier avant les options pour y travailler, comme dans `koi . --ask "Qu'est-ce qui a changé ?"`. Si Koi est déjà ouvert, c'est lui qui reçoit la demande ; si elle vise un autre dossier, Koi redémarre là, sauf s'il est occupé. Les autorisations fonctionnent comme d'habitude.
+
 ## Compiler depuis les sources
 
 La compilation nécessite [Rust](https://rustup.rs), les Build Tools C++ de Visual Studio,

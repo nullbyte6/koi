@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add command line options to send a message (`--ask`), start a new chat (`--new`), open the
+  live mode (`--live`), and show the help or the version, also to a Koi that is already open.
 - Update the koi to start small and grow or shrink with the number of saved chats, up to 200,
   in place of its size slider.
 - Add a name or nickname for Koi to call you by, asked while the first start installs and

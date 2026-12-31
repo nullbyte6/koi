@@ -71,6 +71,23 @@ erases them.
 | `F11` | Full screen, and back |
 | `Alt`, held | Move and resize the widgets |
 
+## Command line
+
+Run these from the folder that holds `koi.exe`, or add it to your `PATH`:
+
+```powershell
+.\koi                                          # Open Koi working in your home folder
+.\koi .                                        # Open it working in the current folder
+.\koi --ask "What did I leave pending?"        # Send a message, or one of your /commands
+.\koi --new --ask "What did I leave pending?"  # Start a new chat and send the message in it
+.\koi --live                                   # Open the live mode to talk
+.\koi --background                             # Start without opening the window
+.\koi --help                                   # Show the options
+.\koi --version                                # Show the version
+```
+
+Add a folder before the options to work in it, as in `koi . --ask "What changed?"`. If Koi is already open, it receives the request; when it asks for another folder, Koi restarts there unless it is busy. The permissions work as always.
+
 ## Building from source
 
 The build needs [Rust](https://rustup.rs), the Visual Studio C++ Build Tools,
