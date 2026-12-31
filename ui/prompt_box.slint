@@ -1,6 +1,6 @@
 //! Prompt field that grows with its text and holds the widgets placed inside it.
 
-import { MentionList, Mentions } from "mentions.slint";
+import { MentionHighlight, MentionList, Mentions } from "mentions.slint";
 import { Theme } from "theme.slint";
 import { IconButton, Icon } from "icons.slint";
 import { Pill } from "context_bar.slint";
@@ -147,8 +147,8 @@ export component PromptBox inherits Rectangle {
 
     /// Writes the suggested file in place of the mention being typed.
     function pick(file: string) {
-        input.text = Mentions.complete(input.text, file);
-        input.set-selection-offsets(1000000, 1000000);
+        input.text = Mentions.complete(file);
+        input.set-selection-offsets(Mentions.cursor, Mentions.cursor);
         Mentions.matches = [];
         input.focus();
     }
@@ -329,6 +329,12 @@ export component PromptBox inherits Rectangle {
                                     scroller.content-y = scroller.height - position.y - 20px * root.zoom;
                                 }
                             }
+                        }
+
+                        if input.text != "": MentionHighlight {
+                            width: scroller.width;
+                            height: scroller.content-height;
+                            font-size: input.font-size;
                         }
 
                         if input.text == "": Text {

@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add coloring the mentions of existing files in the accent color in the prompt box.
+- Fix files being suggested only for a mention written at the end of the message.
 - Update the agent to make up to 40 model requests in one turn instead of 16, enough to
   compile and fix code several times.
 - Add mentioning files with `@` in the prompt box: any file of the working folder is suggested

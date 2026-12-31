@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use crate::tools::{is_generated, is_hidden};
@@ -48,15 +49,37 @@ pub fn files(workspace: &Path) -> Vec<String> {
     found
 }
 
+/// Where what was just written ends, found by comparing the text before and after.
+pub fn edit_end(old: &str, new: &str) -> usize {
+    let prefix: usize = old
+        .chars()
+        .zip(new.chars())
+        .take_while(|(before, after): &(char, char)| before == after)
+        .map(|(_, after): (char, char)| after.len_utf8())
+        .sum();
+    let suffix: usize = old[prefix..]
+        .chars()
+        .rev()
+        .zip(new[prefix..].chars().rev())
+        .take_while(|(before, after): &(char, char)| before == after)
+        .map(|(_, after): (char, char)| after.len_utf8())
+        .sum();
+    new.len() - suffix
+}
+
 /// What is typed after the `@` of a mention that ends the text, if there is one.
 pub fn typed(text: &str) -> Option<&str> {
     let start: usize = text.rfind('@')?;
-    let opens_word: bool = text[..start]
+    let query: &str = &text[start + 1..];
+    (opens_word(text, start) && !query.contains(char::is_whitespace)).then_some(query)
+}
+
+/// Whether a word can start at this position of the text.
+fn opens_word(text: &str, position: usize) -> bool {
+    text[..position]
         .chars()
         .next_back()
-        .is_none_or(char::is_whitespace);
-    let query: &str = &text[start + 1..];
-    (opens_word && !query.contains(char::is_whitespace)).then_some(query)
+        .is_none_or(char::is_whitespace)
 }
 
 /// Files that match what is typed, those whose name starts with it first. There are none
@@ -74,18 +97,72 @@ pub fn suggestions(files: &[String], query: &str) -> Vec<String> {
     matches.into_iter().take(MAX_SUGGESTIONS).cloned().collect()
 }
 
-/// The text with the mention that ends it replaced by the chosen file.
-pub fn complete(text: &str, file: &str) -> String {
-    let start: usize = text.rfind('@').unwrap_or(text.len());
-    format!("{}@{file} ", &text[..start])
+/// The text with the mention that ends at `cursor` replaced by the chosen file, and where
+/// the cursor goes then.
+pub fn complete(text: &str, cursor: usize, file: &str) -> (String, usize) {
+    let (before, after): (&str, &str) = text.split_at(cursor);
+    let start: usize = before.rfind('@').unwrap_or(before.len());
+    let head: String = format!("{}@{file} ", &before[..start]);
+    let end: usize = head.len();
+    let rest: &str = after.strip_prefix(' ').unwrap_or(after);
+    (head + rest, end)
 }
 
-/// Files that the message mentions, by their path or by a name that no other file has.
+/// Files that the message mentions.
 pub fn mentioned(message: &str, workspace: &Path) -> Vec<PathBuf> {
     if !message.contains('@') {
         return Vec::new();
     }
     let files: Vec<String> = files(workspace);
+    found(message, &files)
+        .into_iter()
+        .map(|(_, file): (Range<usize>, &String)| {
+            file.split('/')
+                .fold(workspace.to_path_buf(), |path: PathBuf, part: &str| {
+                    path.join(part)
+                })
+        })
+        .collect()
+}
+
+/// Markdown that shows only the mentions of a line, in the color, over the line itself.
+pub fn marked(line: &str, files: &[String], color: &str) -> String {
+    let mut ranges: Vec<Range<usize>> = found(line, files)
+        .into_iter()
+        .map(|(range, _): (Range<usize>, &String)| range)
+        .collect();
+    ranges.sort_by_key(|range: &Range<usize>| range.start);
+    let mut markdown: String = String::new();
+    let mut inside: Option<usize> = None;
+    let mut leading: bool = true;
+    for (position, sign) in line.char_indices() {
+        if let Some(range) = ranges.iter().find(|range| range.start == position) {
+            markdown.push_str(&format!("<font color=\"{color}\">"));
+            inside = Some(range.end);
+        }
+        leading = leading && sign == ' ';
+        if leading {
+            markdown.push_str("&nbsp;");
+        } else {
+            if sign.is_ascii_punctuation() {
+                markdown.push('\\');
+            }
+            markdown.push(sign);
+        }
+        if inside == Some(position + sign.len_utf8()) {
+            markdown.push_str("</font>");
+            inside = None;
+        }
+    }
+    if markdown.is_empty() {
+        markdown.push_str("&nbsp;");
+    }
+    markdown
+}
+
+/// Each file that the message mentions, by its path or by a name that no other file has,
+/// with where its first mention is.
+fn found<'a>(message: &str, files: &'a [String]) -> Vec<(Range<usize>, &'a String)> {
     let is_unique = |wanted: &str| -> bool {
         files
             .iter()
@@ -95,14 +172,10 @@ pub fn mentioned(message: &str, workspace: &Path) -> Vec<PathBuf> {
     };
     files
         .iter()
-        .filter(|file: &&String| {
-            mentions(message, file) || is_unique(name(file)) && mentions(message, name(file))
-        })
-        .map(|file: &String| {
-            file.split('/')
-                .fold(workspace.to_path_buf(), |path: PathBuf, part: &str| {
-                    path.join(part)
-                })
+        .filter_map(|file: &String| {
+            position(message, file)
+                .or_else(|| position(message, name(file)).filter(|_| is_unique(name(file))))
+                .map(|range: Range<usize>| (range, file))
         })
         .collect()
 }
@@ -112,12 +185,15 @@ fn name(file: &str) -> &str {
     file.rsplit('/').next().unwrap_or(file)
 }
 
-/// Whether the message has `@` followed by the target as a whole word.
-fn mentions(message: &str, target: &str) -> bool {
+/// Where the message has `@` followed by the target as a whole word.
+fn position(message: &str, target: &str) -> Option<Range<usize>> {
     let mention: String = format!("@{target}");
-    message.match_indices(&mention).any(|(start, _)| {
-        let rest: &str = message[start + mention.len()..]
-            .trim_start_matches(|sign: char| TRAILING_SIGNS.contains(sign));
-        rest.chars().next().is_none_or(char::is_whitespace)
-    })
+    message
+        .match_indices(&mention)
+        .map(|(start, _)| start..start + mention.len())
+        .find(|range: &Range<usize>| {
+            let rest: &str =
+                message[range.end..].trim_start_matches(|sign: char| TRAILING_SIGNS.contains(sign));
+            opens_word(message, range.start) && rest.chars().next().is_none_or(char::is_whitespace)
+        })
 }

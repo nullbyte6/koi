@@ -2,43 +2,86 @@
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use koi::attachments::{Attachment, MAX_ATTACHMENTS};
 use koi::mentions;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{Color, ComponentHandle, ModelRc, SharedString, StyledText, VecModel};
 
-use crate::{AppWindow, Mentions};
+use crate::{AppWindow, Mentions, Theme};
 
-/// Suggests files while a mention is typed. The folder is listed when a mention starts.
+/// What is known of the text of the prompt box.
+#[derive(Default)]
+struct Typing {
+    text: String,
+    cursor: usize,
+    files: Vec<String>,
+}
+
+/// Suggests files while a mention is typed and colors the mentions of existing files.
 pub fn connect(window: &AppWindow, workspace: &Path) {
     let global: Mentions<'_> = window.global::<Mentions>();
-    let window_handle: slint::Weak<AppWindow> = window.as_weak();
     let folder: PathBuf = workspace.to_path_buf();
-    let listed: RefCell<Vec<String>> = RefCell::new(Vec::new());
+    let typing: Rc<RefCell<Typing>> = Rc::default();
+    let window_handle: slint::Weak<AppWindow> = window.as_weak();
+    let searched: Rc<RefCell<Typing>> = typing.clone();
     global.on_search(move |text: SharedString| {
         let Some(window) = window_handle.upgrade() else {
             return;
         };
-        let matches: Vec<SharedString> = match mentions::typed(&text) {
-            Some(query) => {
-                let mut files: std::cell::RefMut<'_, Vec<String>> = listed.borrow_mut();
-                if query.is_empty() || files.is_empty() {
-                    *files = mentions::files(&folder);
-                }
-                mentions::suggestions(&files, query)
-                    .into_iter()
-                    .map(SharedString::from)
-                    .collect()
-            }
-            None => Vec::new(),
-        };
-        window
-            .global::<Mentions>()
-            .set_matches(ModelRc::new(VecModel::from(matches)));
+        let mut typing: std::cell::RefMut<'_, Typing> = searched.borrow_mut();
+        typing.cursor = mentions::edit_end(&typing.text, &text);
+        typing.text = text.to_string();
+        show(&window, &mut typing, &folder);
     });
-    global.on_complete(|text: SharedString, file: SharedString| {
-        mentions::complete(&text, &file).into()
+    let window_handle: slint::Weak<AppWindow> = window.as_weak();
+    global.on_complete(move |file: SharedString| {
+        let typing: std::cell::Ref<'_, Typing> = typing.borrow();
+        let (text, cursor): (String, usize) =
+            mentions::complete(&typing.text, typing.cursor, &file);
+        if let Some(window) = window_handle.upgrade() {
+            window.global::<Mentions>().set_cursor(cursor as i32);
+        }
+        text.into()
     });
+}
+
+/// Shows the suggestions and the colored mentions of the text. The folder is listed when
+/// a mention starts.
+fn show(window: &AppWindow, typing: &mut Typing, folder: &Path) {
+    let query: Option<&str> = mentions::typed(&typing.text[..typing.cursor]);
+    let has_mention: bool = typing.text.contains('@');
+    if has_mention && (query == Some("") || typing.files.is_empty()) {
+        typing.files = mentions::files(folder);
+    }
+    let matches: Vec<SharedString> = query.map_or_else(Vec::new, |query: &str| {
+        mentions::suggestions(&typing.files, query)
+            .into_iter()
+            .map(SharedString::from)
+            .collect()
+    });
+    let accent: Color = window.global::<Theme>().get_accent().color();
+    let color: String = format!(
+        "#{:02x}{:02x}{:02x}",
+        accent.red(),
+        accent.green(),
+        accent.blue()
+    );
+    let lines: Vec<StyledText> = if has_mention {
+        typing
+            .text
+            .split('\n')
+            .map(|line: &str| {
+                StyledText::from_markdown(&mentions::marked(line, &typing.files, &color))
+                    .unwrap_or_default()
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let global: Mentions<'_> = window.global::<Mentions>();
+    global.set_matches(ModelRc::new(VecModel::from(matches)));
+    global.set_highlighted(ModelRc::new(VecModel::from(lines)));
 }
 
 /// Adds the files that the message mentions to those already attached, as far as they fit.

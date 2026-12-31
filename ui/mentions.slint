@@ -5,9 +5,25 @@ import { Theme } from "theme.slint";
 /// Suggested files, and what the prompt box asks about them.
 export global Mentions {
     in-out property <[string]> matches;
+    in property <[styled-text]> highlighted;
+    in property <int> cursor;
 
     callback search(string);
-    callback complete(string, string) -> string;
+    callback complete(string) -> string;
+}
+
+/// The mentions of the text in the accent color, to be drawn over the text itself.
+export component MentionHighlight inherits VerticalLayout {
+    in property <length> font-size;
+
+    alignment: center;
+
+    for line in Mentions.highlighted: StyledText {
+        width: root.width;
+        text: line;
+        default-color: Theme.foreground.with-alpha(0.005);
+        default-font-size: root.font-size;
+    }
 }
 
 /// One row for each suggested file, with the selected one highlighted.
