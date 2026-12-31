@@ -1345,3 +1345,9 @@ msgstr "我该怎么称呼你？"
 
 msgid "Your name or nickname"
 msgstr "你的名字或昵称"
+
+msgid "Your koi grows with your saved chats: {} of 200."
+msgstr "你的锦鲤会随着保存的对话长大：{} / 200。"
+
+msgid "Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower."
+msgstr "保存了 {} 个对话，你的锦鲤已长到最大。请删除旧对话，否则 Koi 会变慢。"

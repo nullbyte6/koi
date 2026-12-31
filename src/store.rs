@@ -626,6 +626,15 @@ impl Store {
             .collect()
     }
 
+    /// Number of saved chats.
+    pub fn chat_count(&self) -> rusqlite::Result<usize> {
+        self.lock()
+            .query_row("SELECT COUNT(*) FROM chats", (), |row: &Row<'_>| {
+                row.get::<_, i64>(0)
+            })
+            .map(|count: i64| usize::try_from(count).unwrap_or_default())
+    }
+
     /// Returns every saved chat, the latest used first.
     pub fn chats(&self) -> rusqlite::Result<Vec<ChatSummary>> {
         let connection: MutexGuard<'_, Connection> = self.lock();

@@ -1345,3 +1345,9 @@ msgstr "何とお呼びすればいいですか？"
 
 msgid "Your name or nickname"
 msgstr "名前またはニックネーム"
+
+msgid "Your koi grows with your saved chats: {} of 200."
+msgstr "保存したチャットが増えるほど鯉は育ちます: 200 件中 {} 件。"
+
+msgid "Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower."
+msgstr "保存したチャットが {} 件になり、鯉は最大まで育ちました。古いものを削除しないと Koi が遅くなります。"

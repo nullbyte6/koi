@@ -126,8 +126,6 @@ impl Sidebar {
         show_input_choices(&preferences, settings);
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
         preferences.set_koi_layer_index(position(&Layer::ALL, settings.koi.layer));
-        preferences.set_koi_size(settings.koi.scale);
-        preferences.set_koi_scale(settings.koi.size_factor());
         preferences.set_koi_speed(settings.koi.pace);
         preferences.set_koi_girth(settings.koi.girth);
         preferences.set_koi_fins(settings.koi.fins);
@@ -930,9 +928,6 @@ fn connect_koi(window: &AppWindow, sidebar: &Rc<Sidebar>) {
         &mut settings.koi.layer
     }));
 
-    preferences.on_change_koi_size(change_trait(window, sidebar, TRAIT, |settings| {
-        &mut settings.koi.scale
-    }));
     preferences.on_change_koi_speed(change_trait(window, sidebar, TRAIT, |settings| {
         &mut settings.koi.pace
     }));

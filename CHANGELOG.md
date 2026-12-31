@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the koi to start small and grow or shrink with the number of saved chats, up to 200,
+  in place of its size slider.
 - Add a name or nickname for Koi to call you by, asked while the first start installs and
   kept in the settings.
 - Fix the live mode and dictation taking minutes to answer: Whisper was being compiled without

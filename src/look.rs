@@ -4,6 +4,17 @@ use serde::{Deserialize, Serialize};
 
 use crate::slider::SliderRange;
 
+/// Saved chats with which the koi is as large as it gets. From there on, old chats are worth
+/// deleting, as they make the application slower.
+pub const FULL_GROWN_CHATS: usize = 200;
+
+/// How many times as large as the classic one the koi is with `chats` saved: it starts small
+/// and grows with each one.
+pub fn size_factor(chats: usize) -> f32 {
+    let grown: f32 = chats.min(FULL_GROWN_CHATS) as f32 / FULL_GROWN_CHATS as f32;
+    0.5 + 1.3 * grown
+}
+
 /// A trait of the koi on a slider from 1 to 100, whose middle is the classic koi.
 pub const TRAIT: SliderRange = SliderRange {
     minimum: 1,
@@ -53,7 +64,6 @@ impl Layer {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Look {
-    pub scale: i32,
     pub pace: i32,
     pub girth: i32,
     pub fins: i32,
@@ -71,7 +81,6 @@ impl Look {
     /// The same look with every trait inside its slider.
     pub fn snapped(self) -> Self {
         Self {
-            scale: TRAIT.snap(self.scale),
             pace: TRAIT.snap(self.pace),
             girth: TRAIT.snap(self.girth),
             fins: TRAIT.snap(self.fins),
@@ -81,11 +90,6 @@ impl Look {
             markings: MARKINGS.snap(self.markings),
             ..self
         }
-    }
-
-    /// How many times as large as the classic one the koi is.
-    pub fn size_factor(&self) -> f32 {
-        between(self.scale, 0.5, 1.0, 1.8)
     }
 
     /// How many times as fast as the classic one the koi swims.
@@ -98,7 +102,6 @@ impl Default for Look {
     /// The koi of an untouched installation.
     fn default() -> Self {
         Self {
-            scale: TRAIT.default,
             pace: TRAIT.default,
             girth: TRAIT.default,
             fins: TRAIT.default,

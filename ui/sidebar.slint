@@ -159,7 +159,7 @@ export global Preferences {
     in property <int> koi-swimming-index;
     in property <int> koi-layer-index;
     in property <SliderLimits> koi-trait-limits;
-    in-out property <int> koi-size: 50;
+    in property <int> saved-chats;
     in-out property <int> koi-speed;
     in-out property <int> koi-girth;
     in-out property <int> koi-fins;
@@ -167,7 +167,7 @@ export global Preferences {
     in-out property <int> koi-whiskers;
     in-out property <int> koi-eyes;
     in-out property <int> koi-spots;
-    in property <float> koi-scale: 1;
+    in property <float> koi-scale: 0.5;
     in-out property <string> koi-phrases;
 
     callback choose-koi-swimming(int);
@@ -178,7 +178,6 @@ export global Preferences {
     callback change-command-name(int, string);
     callback change-command-action(int, string);
     callback show-command-button(int, bool);
-    callback change-koi-size(int);
     callback change-koi-speed(int);
     callback change-koi-girth(int);
     callback change-koi-fins(int);
@@ -1177,13 +1176,12 @@ component KoiSettings inherits VerticalLayout {
         text: root.title;
     }
 
-    if Preferences.shows(root.title + "|" + @tr("Size")): LabeledSlider {
-        label: @tr("Size");
-        limits: Preferences.koi-trait-limits;
-        value <=> Preferences.koi-size;
-        edited(value) => {
-            Preferences.change-koi-size(value);
-        }
+    if Preferences.shows(root.title + "|" + @tr("Size")): Text {
+        text: Preferences.saved-chats < 200
+            ? @tr("Your koi grows with your saved chats: {} of 200.", Preferences.saved-chats)
+            : @tr("Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower.", Preferences.saved-chats);
+        color: Theme.gray;
+        wrap: word-wrap;
     }
 
     if Preferences.shows(root.title + "|" + @tr("Speed")): LabeledSlider {

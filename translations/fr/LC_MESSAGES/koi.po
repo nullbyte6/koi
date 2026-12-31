@@ -1345,3 +1345,9 @@ msgstr "Comment dois-je vous appeler ?"
 
 msgid "Your name or nickname"
 msgstr "Votre nom ou surnom"
+
+msgid "Your koi grows with your saved chats: {} of 200."
+msgstr "Votre koi grandit avec vos discussions enregistrées : {} sur 200."
+
+msgid "Your koi is full grown with {} saved chats. Delete old ones, or Koi will get slower."
+msgstr "Votre koi a atteint sa taille maximale avec {} discussions enregistrées. Supprimez les anciennes, sinon Koi ralentira."

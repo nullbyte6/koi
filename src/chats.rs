@@ -6,6 +6,7 @@ use std::sync::{Arc, MutexGuard};
 
 use koi::agent::Agent;
 use koi::chat::Conversation;
+use koi::look;
 use koi::store::{ChatSummary, Memory, Store};
 use koi::transcript::{Author, Line, Transcript};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
@@ -15,8 +16,8 @@ use crate::attach;
 use crate::change_card;
 use crate::retry;
 use crate::{
-    AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Session, lock, screen,
-    show_context, thumbnail,
+    AppWindow, ChatEntry, ChatItem, Chats, Conversing, EntryKind, Preferences, Session, lock,
+    screen, show_context, thumbnail,
 };
 
 /// Longest title of a chat, in characters.
@@ -247,6 +248,7 @@ impl History {
             .deleted_chat_title()
             .unwrap_or_default();
         window.global::<Chats>().set_deleted(deleted.into());
+        self.grow_koi(window);
         match self.conversing.store.search_chats(&query) {
             Ok(chats) => {
                 let mut previous: Option<String> = None;
@@ -272,6 +274,14 @@ impl History {
                 window.set_error_text(format!("Could not read the history: {error}").into());
             }
         }
+    }
+
+    /// Sizes the koi after the number of saved chats.
+    fn grow_koi(&self, window: &AppWindow) {
+        let count: usize = self.conversing.store.chat_count().unwrap_or_default();
+        let preferences: Preferences<'_> = window.global::<Preferences>();
+        preferences.set_saved_chats(i32::try_from(count).unwrap_or(i32::MAX));
+        preferences.set_koi_scale(look::size_factor(count));
     }
 
     /// Puts a saved chat back on screen so that it can be continued.
@@ -333,6 +343,7 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
         conversing,
         workspace,
     });
+    history.grow_koi(window);
     let chats: Chats<'_> = window.global::<Chats>();
 
     let handle: Weak<AppWindow> = window.as_weak();
