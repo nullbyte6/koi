@@ -346,6 +346,9 @@ export component WidgetView inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: self.preferred-width;
         height: self.preferred-height;
+        transform-rotation: Desk.arranging && !root.ghost
+            ? sin(animation-tick() / 560ms * 360deg) * 1.6deg : 0deg;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
         opacity: !root.ghost && Desk.dragging && Desk.dragged == root.widget
                 && (root.widget != Widget.command || Desk.held.command == root.placed.command) ? 0
             : root.placed.enabled ? 1 : 0.35;
