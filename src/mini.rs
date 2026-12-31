@@ -209,8 +209,10 @@ impl Mini {
         own.set_code_size(theme.get_code_size());
         own.set_roundness(theme.get_roundness());
         own.set_density(theme.get_density());
+        let preferences: Preferences<'_> = main.global::<Preferences>();
+        self.window.set_placeholder(preferences.get_placeholder());
         self.window
-            .set_placeholder(main.global::<Preferences>().get_placeholder());
+            .set_ctrl_sends(preferences.get_ctrl_enter_sends());
     }
 
     /// Starts in the lower right corner and then keeps the lower edge still while the

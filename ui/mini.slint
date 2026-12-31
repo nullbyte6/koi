@@ -23,6 +23,7 @@ export component MiniWindow inherits Window {
     in property <VoiceMode> voice-mode;
     in property <string> recording-time;
     in property <string> placeholder;
+    in property <bool> ctrl-sends;
     in property <float> presence: 1;
     in-out property <string> prompt <=> input.text;
 
@@ -151,7 +152,7 @@ export component MiniWindow inherits Window {
 
                     Rectangle {
                         horizontal-stretch: 1;
-                        height: 34px;
+                        height: clamp(input.preferred-height + 14px, 34px, 140px);
                         border-radius: 10px * Theme.roundness;
                         border-width: 1px;
                         border-color: input.has-focus ? Theme.accent : Theme.outline;
@@ -168,80 +169,107 @@ export component MiniWindow inherits Window {
                             vertical-alignment: center;
                         }
 
-                        input := TextInput {
+                        scroller := Flickable {
                             x: 10px;
+                            y: 7px;
                             width: parent.width - 20px;
-                            height: parent.height;
+                            height: parent.height - 14px;
                             visible: !root.recording;
-                            color: Theme.foreground;
-                            vertical-alignment: center;
-                            accessible-label: @tr("Write a message");
+                            content-width: self.width;
+                            content-height: max(input.preferred-height, self.height);
 
-                            accepted => {
-                                root.send();
-                            }
+                            input := TextInput {
+                                width: scroller.width;
+                                height: scroller.content-height;
+                                color: Theme.foreground;
+                                single-line: false;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
+                                accessible-label: @tr("Write a message");
 
-                            key-pressed(event) => {
-                                if (event.text == Key.Escape) {
-                                    root.dismiss();
-                                    return accept;
+                                key-pressed(event) => {
+                                    if (event.text == Key.Escape) {
+                                        root.dismiss();
+                                        return accept;
+                                    }
+                                    if (event.text == Key.Return && (root.ctrl-sends
+                                            ? event.modifiers.control : !event.modifiers.shift)) {
+                                        root.send();
+                                        return accept;
+                                    }
+                                    return reject;
                                 }
-                                return reject;
+
+                                cursor-position-changed(position) => {
+                                    if (position.y + scroller.content-y < 0px) {
+                                        scroller.content-y = -position.y;
+                                    } else if (position.y + scroller.content-y > scroller.height - 20px) {
+                                        scroller.content-y = scroller.height - position.y - 20px;
+                                    }
+                                }
                             }
                         }
                     }
 
-                    if root.recording: IconButton {
-                        gesture: Gesture.turn;
-                        label: @tr("Cancel recording");
-                        clicked => {
-                            root.cancel-recording();
-                        }
+                    VerticalLayout {
+                        alignment: end;
 
-                        Icon {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
-                            color: Theme.foreground;
-                            stroke-width: 1.5px;
-                        }
-                    }
+                        HorizontalLayout {
+                            spacing: 6px;
 
-                    IconButton {
-                        label: root.busy ? @tr("Stop") : @tr("Send");
-                        filled: true;
-                        clicked => {
-                            if (root.recording) {
-                                root.finish-recording();
-                            } else if (root.busy) {
-                                root.stop();
-                            } else {
-                                root.send();
+                            if root.recording: IconButton {
+                                gesture: Gesture.turn;
+                                label: @tr("Cancel recording");
+                                clicked => {
+                                    root.cancel-recording();
+                                }
+
+                                Icon {
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+                                    color: Theme.foreground;
+                                    stroke-width: 1.5px;
+                                }
                             }
-                        }
 
-                        Icon {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            commands: root.busy ? "M 7 7 L 17 7 L 17 17 L 7 17 Z"
-                                : "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11";
-                            color: Theme.accent-foreground;
-                        }
-                    }
+                            IconButton {
+                                label: root.busy ? @tr("Stop") : @tr("Send");
+                                filled: true;
+                                clicked => {
+                                    if (root.recording) {
+                                        root.finish-recording();
+                                    } else if (root.busy) {
+                                        root.stop();
+                                    } else {
+                                        root.send();
+                                    }
+                                }
 
-                    IconButton {
-                        gesture: Gesture.pop;
-                        label: @tr("Open the whole window");
-                        clicked => {
-                            root.expand();
-                        }
+                                Icon {
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    commands: root.busy ? "M 7 7 L 17 7 L 17 17 L 7 17 Z"
+                                        : "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11";
+                                    color: Theme.accent-foreground;
+                                }
+                            }
 
-                        Icon {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            commands: "M 14 4 L 20 4 L 20 10 M 20 4 L 13 11 M 10 20 L 4 20 L 4 14 M 4 20 L 11 13";
-                            color: Theme.foreground;
-                            stroke-width: 1.5px;
+                            IconButton {
+                                gesture: Gesture.pop;
+                                label: @tr("Open the whole window");
+                                clicked => {
+                                    root.expand();
+                                }
+
+                                Icon {
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    commands: "M 14 4 L 20 4 L 20 10 M 20 4 L 13 11 M 10 20 L 4 20 L 4 14 M 4 20 L 11 13";
+                                    color: Theme.foreground;
+                                    stroke-width: 1.5px;
+                                }
+                            }
                         }
                     }
                 }
