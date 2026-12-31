@@ -37,6 +37,15 @@ const MAX_SEARCHED_FILE_BYTES: u64 = 1_000_000;
 /// Most matches returned by a search.
 const MAX_SEARCH_MATCHES: usize = 50;
 
+/// Most characters shown of each line that a search finds.
+const MAX_MATCH_CHARS: usize = 200;
+
+/// Most bytes of a file that are loaded to read a part of it.
+const MAX_READ_FILE_BYTES: u64 = 8_000_000;
+
+/// Folders of build results and downloaded packages, which searches skip.
+const GENERATED_FOLDERS: [&str; 2] = ["target", "node_modules"];
+
 /// Length from which a page of a passage ends with the paragraph in progress, in bytes.
 const PASSAGE_PAGE_BYTES: usize = 1_500;
 
@@ -83,6 +92,7 @@ pub enum Action {
     },
     ReadFile {
         path: PathBuf,
+        line: usize,
     },
     RunSql {
         script: String,
@@ -208,6 +218,8 @@ impl Action {
             }),
             "read_file" => Ok(Self::ReadFile {
                 path: path("path")?,
+                line: integer_argument(arguments, "line")
+                    .map_or(1, |line: i64| line.max(1) as usize),
             }),
             "search_files" => Ok(Self::SearchFiles {
                 query: text_argument(arguments, "query")?,
@@ -408,7 +420,7 @@ impl Action {
     pub fn describe(&self, environment: &Environment) -> String {
         match self {
             Self::ListDirectory { path } => format!("List {}", display_path(path)),
-            Self::ReadFile { path } => format!("Read {}", display_path(path)),
+            Self::ReadFile { path, .. } => format!("Read {}", display_path(path)),
             Self::SearchFiles { query } => format!("Search for “{query}”"),
             Self::WriteFile { path, content } => {
                 format!("Write {}\n\n{content}", display_path(path))
@@ -525,7 +537,7 @@ impl Action {
             Self::ListDirectory { path } => list_directory(path),
             Self::SystemInfo => describe_computer().await,
             Self::DiskUsage { path } => measure_disk(path.clone()).await,
-            Self::ReadFile { path } => read_file(path),
+            Self::ReadFile { path, line } => read_file(path, *line),
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
             Self::WriteFile { path, content } => write_file(path, content, environment),
             Self::EditFile {
@@ -620,8 +632,8 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "read_file",
-            "Read a text file of the workspace.",
-            &[("path", "string")],
+            "Read a text file of the workspace. A long file comes in parts: to go on, give as line the number that the part ends with.",
+            &[("path", "string"), ("line", "integer")],
             &["path"],
         ),
         definition(
@@ -1129,14 +1141,33 @@ fn list_directory(path: &Path) -> Result<String, String> {
     Ok(truncate(names.join("\n")))
 }
 
-/// Reads the beginning of a file as text.
-fn read_file(path: &Path) -> Result<String, String> {
+/// Reads a text file from the line `first`, as far as fits in one result.
+fn read_file(path: &Path, first: usize) -> Result<String, String> {
     let file: File = File::open(path).map_err(|error: std::io::Error| error.to_string())?;
     let mut bytes: Vec<u8> = Vec::new();
-    file.take(MAX_OUTPUT_BYTES as u64 + 1)
+    file.take(MAX_READ_FILE_BYTES)
         .read_to_end(&mut bytes)
         .map_err(|error: std::io::Error| error.to_string())?;
-    Ok(truncate(String::from_utf8_lossy(&bytes).into_owned()))
+    lines_from(&String::from_utf8_lossy(&bytes), first)
+}
+
+/// Whole lines of the text from the line `first`, followed by where to go on if more remain.
+fn lines_from(text: &str, first: usize) -> Result<String, String> {
+    let mut part: String = String::new();
+    for (index, line) in text.split_inclusive('\n').enumerate().skip(first - 1) {
+        if !part.is_empty() && part.len() + line.len() > MAX_OUTPUT_BYTES {
+            let next: usize = index + 1;
+            return Ok(format!(
+                "{}\n[the file goes on: read it again with line {next}]",
+                truncate(part)
+            ));
+        }
+        part.push_str(line);
+    }
+    if part.is_empty() && first > 1 {
+        return Err(format!("the file has no line {first}"));
+    }
+    Ok(truncate(part))
 }
 
 /// Searches names and contents without following links or entering hidden folders.
@@ -1151,12 +1182,13 @@ fn search_files(workspace: &Path, query: &str) -> String {
         };
         for entry in entries.flatten() {
             if matches.len() >= MAX_SEARCH_MATCHES {
+                matches.push("[more matches: search for something more exact]".to_string());
                 return truncate(matches.join("\n"));
             }
             let Ok(file_type) = entry.file_type() else {
                 continue;
             };
-            if file_type.is_dir() && !is_hidden(&entry) {
+            if file_type.is_dir() && !is_hidden(&entry) && !is_generated(&entry) {
                 folders.push(entry.path());
             } else if file_type.is_file() {
                 search_file(&entry.path(), workspace, &needle, &mut matches);
@@ -1179,7 +1211,14 @@ pub(crate) fn is_hidden(entry: &fs::DirEntry) -> bool {
         })
 }
 
-/// Adds the name match or the first matching line of one file.
+/// Whether the entry is a folder that a build or a package manager fills.
+fn is_generated(entry: &fs::DirEntry) -> bool {
+    GENERATED_FOLDERS
+        .iter()
+        .any(|folder: &&str| entry.file_name() == *folder)
+}
+
+/// Adds the name match and the matching lines of one file, up to the limit of matches.
 fn search_file(path: &Path, workspace: &Path, needle: &str, matches: &mut Vec<String>) {
     let relative: String = path
         .strip_prefix(workspace)
@@ -1187,8 +1226,7 @@ fn search_file(path: &Path, workspace: &Path, needle: &str, matches: &mut Vec<St
         .display()
         .to_string();
     if relative.to_lowercase().contains(needle) {
-        matches.push(relative);
-        return;
+        matches.push(relative.clone());
     }
     let is_small: bool = fs::metadata(path)
         .is_ok_and(|metadata: fs::Metadata| metadata.len() <= MAX_SEARCHED_FILE_BYTES);
@@ -1198,12 +1236,16 @@ fn search_file(path: &Path, workspace: &Path, needle: &str, matches: &mut Vec<St
     let Ok(content) = fs::read_to_string(path) else {
         return;
     };
-    let found: Option<(usize, &str)> = content
+    let room: usize = MAX_SEARCH_MATCHES.saturating_sub(matches.len());
+    let found: Vec<(usize, &str)> = content
         .lines()
         .enumerate()
-        .find(|(_, line): &(usize, &str)| line.to_lowercase().contains(needle));
-    if let Some((index, line)) = found {
-        matches.push(format!("{relative}:{}: {}", index + 1, line.trim()));
+        .filter(|(_, line): &(usize, &str)| line.to_lowercase().contains(needle))
+        .take(room)
+        .collect();
+    for (index, line) in found {
+        let shown: String = line.trim().chars().take(MAX_MATCH_CHARS).collect();
+        matches.push(format!("{relative}:{}: {shown}", index + 1));
     }
 }
 

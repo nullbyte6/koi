@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix only the beginning of long files being read: they are now read in parts, from any line.
+- Update searching files to give every matching line instead of the first one of each file,
+  skipping the `target` and `node_modules` folders.
 - Update the mini window: it is moved only by a new grip beside the field, and clicks around
   the koi reach what is behind.
 - Add an incognito chat button beside the permissions and dictation ones, movable like the
