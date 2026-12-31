@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the attach button to show its plus sign inside a rounded square.
 - Add `F11` to switch the window to full screen and back.
 - Add **Allow isolated** to the approval of a command, which runs it in the sandbox of Pangolin:
   without network and with access to the working folder only.

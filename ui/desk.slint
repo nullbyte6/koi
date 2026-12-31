@@ -374,6 +374,14 @@ export component WidgetView inherits Rectangle {
                 root.activated(root.widget);
             }
 
+            Rectangle {
+                width: 22px * root.zoom;
+                height: 22px * root.zoom;
+                border-width: 1.3px;
+                border-color: Theme.foreground;
+                border-radius: 6px * root.zoom * Theme.roundness;
+            }
+
             Icon {
                 width: 21px * root.zoom;
                 height: 21px * root.zoom;
