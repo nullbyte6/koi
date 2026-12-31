@@ -1,0 +1,88 @@
+<div align="center">
+
+<img src="assets/icon.svg" alt="Logo de Koi" width="128">
+
+# Koi
+
+**Un asistente de escritorio para Windows que funciona en tu propio ordenador.**
+
+Rust · Slint · Ollama · GPL v3
+
+[English](README.md) · Español
+
+</div>
+
+Koi conversa, recuerda, habla, escucha y hace cosas en tu PC, con modelos locales servidos por
+[Ollama](https://ollama.com). Sin cuentas ni claves de API.
+
+## Primeros pasos
+
+Descarga `koi.exe` del [último release](https://github.com/nullbyte6/koi/releases/latest) y
+ejecútalo en Windows 11. Nada más: en el primer arranque instala Ollama, los modelos que elijas y
+la voz, en las carpetas que tú digas. Ocupa muchos gigabytes, y si una descarga se interrumpe,
+continúa en el siguiente arranque.
+
+Para que Koi hable en voz alta hace falta, de momento, una AMD RX 9070 XT. Todo lo demás, dictado
+incluido, funciona sin ella.
+
+## Qué hace
+
+- **Conversar** con dos modelos locales, uno pequeño para hablar y otro más grande que razona y
+  usa herramientas, con respuestas con formato, gráficas, adjuntos, historial y memoria.
+- **Trabajar en tu PC:** archivos, PowerShell, git, búsquedas en internet, control multimedia,
+  tareas, recordatorios y rutinas. "¿Por dónde iba?", "¿Qué me está llenando el disco?" o
+  "Deshaz eso" funcionan.
+- **Hablar** en el modo en vivo o dictar, e interrumpirlo diciendo "Koi".
+- **Hacerlo tuyo:** tu koi, tus comandos, su forma de responder y dónde va cada cosa, en español
+  o en inglés.
+- **Tenerlo a mano:** una mini ventana, una paleta de comandos y un icono en el área de
+  notificaciones.
+
+## Permisos
+
+Los modelos y la voz se ejecutan en tu equipo. Koi sale a internet para instalar lo que necesita,
+para buscar, leer páginas y mostrar fotos y vídeos, y a través de los comandos que le dejes
+ejecutar. De serie, pide permiso antes de hacer algo más que leer. Con **Actuar sin preguntar**
+actúa por su cuenta, pero sigue preguntando antes de mirar la pantalla, o antes de ejecutar
+comandos, abrir cosas y leer páginas web después de haber leído contenido externo. Cada uso de
+una herramienta queda registrado.
+
+> [!WARNING]
+> Los comandos de PowerShell no se ejecutan en un entorno aislado y no se pueden deshacer, y leer
+> archivos de la carpeta de trabajo (por defecto, tu carpeta personal) nunca pide permiso. Usa
+> **Actuar sin preguntar** con cuidado.
+
+Tus chats, recuerdos y ajustes están en `%USERPROFILE%\.koi`, y la zona de peligro de la barra
+lateral los borra.
+
+## Atajos de teclado
+
+| Teclas | Acción |
+| --- | --- |
+| `Ctrl` + `Shift` + `K` | Mini ventana, desde cualquier sitio (se cambia en los ajustes) |
+| `Ctrl` + `K` | Paleta de comandos |
+| `Ctrl` + `N` | Nuevo chat |
+| `Ctrl` + `H` | Historial |
+| `Ctrl` + `B` | Barra lateral, y luego `1` a `7` para sus secciones |
+| `Ctrl` + `1` a `9` | Tus comandos |
+| `Ctrl` + `Shift` + `C` | Ocultar o mostrar la conversación |
+| `Ctrl` + `+` / `-` / `0` | Ampliar, reducir o restablecer el zoom |
+| `Alt`, mantenido | Mover y redimensionar los widgets |
+
+## Compilar desde el código
+
+Hacen falta [Rust](https://rustup.rs), las Build Tools de C++ de Visual Studio,
+[CMake](https://cmake.org/download/) y [LLVM](https://releases.llvm.org). Con
+[Python](https://www.python.org/downloads/) 3.10 o posterior, un script instala lo que falte,
+compila y ejecuta Koi:
+
+```powershell
+python develop.py
+```
+
+`python release.py` lo instala en el `PATH`, para que `koi <carpeta>` lo abra en esa carpeta.
+
+## Más
+
+[Contribuir](CONTRIBUTING.md) · [Código de conducta](CODE_OF_CONDUCT.md) ·
+[Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Licencia GPL v3](LICENSE)

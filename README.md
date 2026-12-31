@@ -8,6 +8,8 @@
 
 Rust · Slint · Ollama · GPL v3
 
+English · [Español](README_ES.md)
+
 </div>
 
 Koi chats, remembers, speaks, listens and does things on your PC, with local models served by
