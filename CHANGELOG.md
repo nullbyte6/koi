@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add a tool that tells the version of Windows, the hardware, the free memory and the space
+  of the disks, instead of writing PowerShell commands for it.
 - Fix the conversation model saying it did something it had not: requests about tasks,
   reminders, routines and links go to the agent, and a reply that claims an action is redone
   by it.

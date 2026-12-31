@@ -40,6 +40,7 @@ pub mod sql;
 pub mod store;
 pub mod style;
 pub mod system;
+pub mod system_info;
 pub mod tools;
 pub mod transcribe;
 pub mod transcript;

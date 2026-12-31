@@ -61,7 +61,7 @@ pub fn report(folder: &Path) -> Result<String, String> {
 }
 
 /// The free and total space of the disk that holds the folder.
-fn free_space(folder: &Path) -> Result<String, String> {
+pub(crate) fn free_space(folder: &Path) -> Result<String, String> {
     let mut free: u64 = 0;
     let mut total: u64 = 0;
     let path: HSTRING = HSTRING::from(folder.as_os_str());
@@ -127,7 +127,7 @@ fn taken(data: &Metadata) -> u64 {
 }
 
 /// A number of bytes in gigabytes, or in megabytes below one.
-fn size(bytes: u64) -> String {
+pub(crate) fn size(bytes: u64) -> String {
     let gigabytes: f64 = bytes as f64 / GIGABYTE;
     if gigabytes >= 1.0 {
         format!("{gigabytes:.1} GB")

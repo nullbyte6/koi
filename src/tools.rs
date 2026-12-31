@@ -24,6 +24,7 @@ use crate::permissions::{Risk, resolve_in_workspace};
 use crate::routine::{self, Routine};
 use crate::sql;
 use crate::store::{Memory, Reminder, ReminderState, Store, Task};
+use crate::system_info;
 use crate::undo::{self, Change};
 use crate::web;
 
@@ -164,6 +165,7 @@ pub enum Action {
         command: VideoCommand,
     },
     LookAtScreen,
+    SystemInfo,
     DiskUsage {
         path: PathBuf,
     },
@@ -298,6 +300,7 @@ impl Action {
                 },
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
+            "system_info" => Ok(Self::SystemInfo),
             "disk_usage" => Ok(Self::DiskUsage {
                 path: match text_argument(arguments, "path") {
                     Ok(given) if !given.trim().is_empty() => {
@@ -345,6 +348,7 @@ impl Action {
             | Self::ShowFiles { .. }
             | Self::ControlVideo { .. }
             | Self::DiskUsage { .. }
+            | Self::SystemInfo
             | Self::CatchUp { .. }
             | Self::RunSql { .. }
             | Self::ReadPassage {
@@ -477,6 +481,7 @@ impl Action {
             Self::LookAtScreen => "Look at your screen\n\nKoi steps aside, takes one picture of \
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
+            Self::SystemInfo => "Look up the facts of this computer".to_string(),
             Self::DiskUsage { path } => format!("Measure {}", display_path(path)),
             Self::CatchUp { project } => match project {
                 Some(project) => format!("Catch up on {}", display_path(project)),
@@ -518,6 +523,7 @@ impl Action {
         let store: &Store = &environment.store;
         match self {
             Self::ListDirectory { path } => list_directory(path),
+            Self::SystemInfo => describe_computer().await,
             Self::DiskUsage { path } => measure_disk(path.clone()).await,
             Self::ReadFile { path } => read_file(path),
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
@@ -623,6 +629,12 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Find text in file names and file contents of the workspace.",
             &[("query", "string")],
             &["query"],
+        ),
+        definition(
+            "system_info",
+            "The version of Windows, processor, graphics card, installed and free RAM and free space of every disk of this PC. Use it for any of these, never run_command.",
+            &[],
+            &[],
         ),
         definition(
             "disk_usage",
@@ -926,6 +938,14 @@ fn truncate(mut text: String) -> String {
 /// Measures a folder away from the threads that answer, as it can take a while.
 async fn measure_disk(folder: PathBuf) -> Result<String, String> {
     tokio::task::spawn_blocking(move || disk::report(Path::new(&display_path(&folder))))
+        .await
+        .map_err(|error: tokio::task::JoinError| error.to_string())?
+}
+
+/// Gathers the report of the computer without blocking the replies, as Windows takes a
+/// few seconds to answer.
+async fn describe_computer() -> Result<String, String> {
+    tokio::task::spawn_blocking(system_info::report)
         .await
         .map_err(|error: tokio::task::JoinError| error.to_string())?
 }
