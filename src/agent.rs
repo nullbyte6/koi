@@ -69,7 +69,7 @@ const NO_ANSWER_ERROR: &str = "The model used up its room for reasoning without 
     an answer. Try asking for one part of the problem at a time.";
 
 /// Most model requests allowed within one turn.
-const MAX_STEPS: usize = 16;
+const MAX_STEPS: usize = 40;
 
 /// Most times a request is sent again when the server cannot read the tool call that the
 /// model wrote.

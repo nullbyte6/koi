@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the agent to make up to 40 model requests in one turn instead of 16, enough to
+  compile and fix code several times.
 - Add mentioning files with `@` in the prompt box: any file of the working folder is suggested
   as its name is typed, and those mentioned are attached to the message.
 - Fix the agent giving up halfway through a task when the model says nothing after a tool: it
