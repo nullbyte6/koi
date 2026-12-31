@@ -1,5 +1,6 @@
 //! Page of the sidebar where the user schedules the notifications that repeat.
 
+import { Motion } from "icons.slint";
 import { ChoiceButton } from "permission.slint";
 import { Field } from "memories.slint";
 import { Theme } from "theme.slint";
@@ -50,15 +51,20 @@ component DayChip inherits Rectangle {
         root.clicked();
     }
 
-    Text {
-        text: root.label;
-        color: root.chosen ? Theme.accent-foreground : Theme.gray;
-        font-size: 12px * Theme.text-scale;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    Motion {
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        Text {
+            text: root.label;
+            color: root.chosen ? Theme.accent-foreground : Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
     }
 
-    TouchArea {
+    touch := TouchArea {
         enabled: root.editable;
         clicked => {
             root.clicked();

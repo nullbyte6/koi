@@ -1,6 +1,6 @@
 //! Pill, ring of the used context and the warning shown when the context runs low.
 
-import { Icon } from "icons.slint";
+import { Icon, Motion } from "icons.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
@@ -17,6 +17,8 @@ export component Pill inherits Rectangle {
     callback clicked();
 
     height: 28px * root.zoom;
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
     horizontal-stretch: 0;
     border-radius: self.height / 2 * min(1, Theme.roundness);
     border-width: 1px;
@@ -31,19 +33,24 @@ export component Pill inherits Rectangle {
         root.clicked();
     }
 
-    HorizontalLayout {
-        padding-left: 12px * root.zoom;
-        padding-right: 12px * root.zoom;
-        spacing: 6px * root.zoom;
+    Motion {
+        active: touch.has-hover;
+        pressed: touch.pressed;
 
-        @children
+        row := HorizontalLayout {
+            padding-left: 12px * root.zoom;
+            padding-right: 12px * root.zoom;
+            spacing: 6px * root.zoom;
 
-        Text {
-            text: root.text;
-            color: root.filled ? Theme.accent-foreground : Theme.foreground;
-            font-size: 12px * root.zoom * Theme.text-scale;
-            vertical-alignment: center;
-            accessible-role: none;
+            @children
+
+            Text {
+                text: root.text;
+                color: root.filled ? Theme.accent-foreground : Theme.foreground;
+                font-size: 12px * root.zoom * Theme.text-scale;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 //! Card that asks the user to approve a tool call.
 
+import { Motion, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -26,16 +27,22 @@ export component ChoiceButton inherits Rectangle {
         root.clicked();
     }
 
-    caption := Text {
-        width: min(self.preferred-width, parent.width - 16px);
-        x: (parent.width - self.width) / 2;
-        height: parent.height;
-        overflow: elide;
-        text: root.label;
-        color: root.filled ? Theme.accent-foreground : Theme.foreground;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    Motion {
+        gesture: Gesture.up;
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        caption := Text {
+            width: min(self.preferred-width, parent.width - 16px);
+            x: (parent.width - self.width) / 2;
+            height: parent.height;
+            overflow: elide;
+            text: root.label;
+            color: root.filled ? Theme.accent-foreground : Theme.foreground;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
     }
 
     touch := TouchArea {

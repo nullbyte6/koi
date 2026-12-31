@@ -1,5 +1,6 @@
 //! Checkbox with a caption, drawn with the colors of the application.
 
+import { Motion } from "icons.slint";
 import { Theme } from "theme.slint";
 import { Narrator } from "narrator.slint";
 
@@ -25,15 +26,20 @@ export component Toggle inherits Rectangle {
         root.flip();
     }
 
-    Rectangle {
+    Motion {
         x: 0px;
         y: (parent.height - self.height) / 2;
         width: 16px;
         height: 16px;
-        border-radius: 4px;
-        border-width: 1px;
-        border-color: root.checked ? Theme.accent : Theme.gray;
-        background: root.checked ? Theme.accent : transparent;
+        active: touch.has-hover || root.checked;
+        pressed: touch.pressed;
+
+        Rectangle {
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: root.checked ? Theme.accent : Theme.gray;
+            background: root.checked ? Theme.accent : transparent;
+        }
     }
 
     Text {
@@ -44,7 +50,7 @@ export component Toggle inherits Rectangle {
         vertical-alignment: center;
     }
 
-    TouchArea {
+    touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
                 Narrator.announce(root.label);

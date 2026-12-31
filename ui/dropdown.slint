@@ -1,7 +1,7 @@
 //! Field that shows the chosen option and opens the list of the others.
 
 import { Narrator } from "narrator.slint";
-import { Icon } from "icons.slint";
+import { Icon, Motion, Gesture } from "icons.slint";
 import { Theme } from "theme.slint";
 
 /// One entry of the open list, marked with the accent color when it is the chosen one.
@@ -81,9 +81,17 @@ export component Dropdown inherits Rectangle {
         VerticalLayout {
             alignment: center;
 
-            Icon {
-                commands: "M 0 0 M 24 24 M 6 9 L 12 15 L 18 9";
-                color: Theme.gray;
+            Motion {
+                width: 18px;
+                height: 18px;
+                gesture: Gesture.down;
+                active: touch.has-hover;
+                pressed: touch.pressed;
+
+                Icon {
+                    commands: "M 0 0 M 24 24 M 6 9 L 12 15 L 18 9";
+                    color: Theme.gray;
+                }
             }
         }
     }

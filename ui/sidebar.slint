@@ -2,7 +2,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { ColorPicker } from "color_picker.slint";
-import { IconButton, Icon } from "icons.slint";
+import { IconButton, Icon, Gesture, Motion } from "icons.slint";
 import { AboutKoi, AboutPage } from "about.slint";
 import { Field, Memories, MemoriesPage } from "memories.slint";
 import { Dropdown } from "dropdown.slint";
@@ -236,6 +236,7 @@ component SectionRow inherits Rectangle {
     in property <bool> emphasized;
     in property <bool> filled;
     in property <bool> floating;
+    in property <Gesture> gesture;
 
     property <brush> ink: !root.emphasized ? Theme.foreground
         : root.label-opacity > 0.5 ? Theme.accent-foreground : Theme.accent;
@@ -267,13 +268,21 @@ component SectionRow inherits Rectangle {
         opacity: root.label-opacity;
     }
 
-    Icon {
+    Motion {
         x: 12px;
         y: (parent.height - self.height) / 2;
-        commands: root.icon;
-        color: root.ink;
-        fill: root.filled ? root.ink : transparent;
-        stroke-width: 1.5px;
+        width: 18px;
+        height: 18px;
+        gesture: root.gesture;
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        Icon {
+            commands: root.icon;
+            color: root.ink;
+            fill: root.filled ? root.ink : transparent;
+            stroke-width: 1.5px;
+        }
     }
 
     Text {
@@ -307,6 +316,8 @@ component OptionRow inherits Rectangle {
     callback clicked();
 
     height: 34px * Theme.density;
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
     border-radius: 10px * Theme.roundness;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
@@ -319,14 +330,21 @@ component OptionRow inherits Rectangle {
         root.clicked();
     }
 
-    HorizontalLayout {
-        padding-left: root.text-alignment == TextHorizontalAlignment.center ? 4px : 12px;
-        padding-right: self.padding-left;
+    Motion {
+        gesture: root.text-alignment == TextHorizontalAlignment.center
+            ? Gesture.up : Gesture.right;
+        active: touch.has-hover;
+        pressed: touch.pressed;
 
-        Text {
-            text: root.label;
-            horizontal-alignment: root.text-alignment;
-            vertical-alignment: center;
+        row := HorizontalLayout {
+            padding-left: root.text-alignment == TextHorizontalAlignment.center ? 4px : 12px;
+            padding-right: self.padding-left;
+
+            Text {
+                text: root.label;
+                horizontal-alignment: root.text-alignment;
+                vertical-alignment: center;
+            }
         }
     }
 
@@ -363,14 +381,19 @@ component Swatch inherits Rectangle {
         root.clicked();
     }
 
-    Rectangle {
-        width: 20px;
-        height: 20px;
-        border-radius: 10px;
-        background: root.tint;
+    Motion {
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: root.tint;
+        }
     }
 
-    TouchArea {
+    touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
                 Narrator.announce(root.label);
@@ -1693,6 +1716,7 @@ export component Sidebar inherits Rectangle {
         IconButton {
             x: root.between(12px, parent.width - self.width - 12px, root.to-right);
             y: root.between(12px, (parent.height - self.height) / 2, root.lying);
+            gesture: Gesture.right;
             label: root.expanded ? @tr("Collapse the sidebar") : @tr("Expand the sidebar");
             clicked => {
                 root.toggle-rail();
@@ -1709,6 +1733,7 @@ export component Sidebar inherits Rectangle {
             x: root.between(8px, root.start-x(0), root.lying);
             y: root.between(62px + 0 * 38px, (parent.height - self.height) / 2, root.lying);
             width: root.item-width;
+            gesture: Gesture.turn;
             label: @tr("New Chat");
             icon: "M 12 5 L 12 19 M 5 12 L 19 12";
             label-opacity: root.label-opacity;
@@ -1723,6 +1748,7 @@ export component Sidebar inherits Rectangle {
             x: root.between(8px, root.start-x(1), root.lying);
             y: root.between(62px + 1 * 38px, (parent.height - self.height) / 2, root.lying);
             width: root.item-width;
+            gesture: Gesture.turn;
             label: @tr("Settings");
             icon: "M 19.3 10.2 L 21.9 10.6 L 21.9 13.4 L 19.3 13.8 L 18.4 15.9 L 20.0 18.0 L 18.0 20.0 L 15.9 18.4 L 13.8 19.3 L 13.4 21.9 L 10.6 21.9 L 10.2 19.3 L 8.1 18.4 L 6.0 20.0 L 4.0 18.0 L 5.6 15.9 L 4.7 13.8 L 2.1 13.4 L 2.1 10.6 L 4.7 10.2 L 5.6 8.1 L 4.0 6.0 L 6.0 4.0 L 8.1 5.6 L 10.2 4.7 L 10.6 2.1 L 13.4 2.1 L 13.8 4.7 L 15.9 5.6 L 18.0 4.0 L 20.0 6.0 L 18.4 8.1 Z M 15 12 A 3 3 0 1 1 9 12 A 3 3 0 1 1 15 12 Z";
             label-opacity: root.label-opacity;
@@ -1736,6 +1762,7 @@ export component Sidebar inherits Rectangle {
             x: root.between(8px, root.start-x(2), root.lying);
             y: root.between(62px + 2 * 38px, (parent.height - self.height) / 2, root.lying);
             width: root.item-width;
+            gesture: Gesture.hop;
             label: @tr("Home");
             icon: "M 3 11 L 12 3 L 21 11 M 5 9.5 L 5 21 L 19 21 L 19 9.5 M 10 21 L 10 15 L 14 15 L 14 21";
             label-opacity: root.label-opacity;
@@ -1749,6 +1776,7 @@ export component Sidebar inherits Rectangle {
             x: root.between(8px, root.start-x(3), root.lying);
             y: root.between(62px + 3 * 38px, (parent.height - self.height) / 2, root.lying);
             width: root.item-width;
+            gesture: Gesture.shake;
             label: @tr("Danger zone");
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
             label-opacity: root.label-opacity;
@@ -1762,6 +1790,7 @@ export component Sidebar inherits Rectangle {
             x: root.between(8px, root.start-x(4), root.lying);
             y: root.between(62px + 4 * 38px, (parent.height - self.height) / 2, root.lying);
             width: root.item-width;
+            gesture: Gesture.pop;
             label: @tr("About");
             icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12 8";
             label-opacity: root.label-opacity;
@@ -1776,6 +1805,7 @@ export component Sidebar inherits Rectangle {
             y: root.between(root.end-y(root.copy-slot), (parent.height - self.height) / 2,
                 root.lying);
             width: root.item-width;
+            gesture: Gesture.pop;
             label: root.chat-copied ? @tr("Copied") : @tr("Copy chat");
             icon: root.chat-copied ? "M 5 13 L 10 18 L 19 7"
                 : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
@@ -1804,6 +1834,7 @@ export component Sidebar inherits Rectangle {
         x: root.between(self.home-x, Desk.pointer-x - self.width / 2, root.history-grip);
         y: root.between(self.home-y, Desk.pointer-y - self.height / 2, root.history-grip);
         width: root.between(42px, root.item-width, root.history-inside);
+        gesture: Gesture.rewind;
         label: @tr("History");
         icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 7 L 12 12 L 15.5 14";
         label-opacity: root.label-opacity * root.history-inside;
@@ -1831,6 +1862,7 @@ export component Sidebar inherits Rectangle {
         x: root.between(self.home-x, Desk.pointer-x - self.width / 2, root.theme-grip);
         y: root.between(self.home-y, Desk.pointer-y - self.height / 2, root.theme-grip);
         width: root.between(42px, root.item-width, root.theme-inside);
+        gesture: Gesture.shake;
         label: root.theme-docked ? @tr("Theme")
             : Theme.dark ? @tr("Switch to light mode") : @tr("Switch to dark mode");
         icon: "M 21 12.8 A 9 9 0 1 1 11.2 3 A 7 7 0 0 0 21 12.8 Z";

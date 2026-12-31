@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Add the same movements to the sidebar, the text buttons, pills, checkboxes and dropdowns.
 - Add a small movement to each icon button when pointed at: it grows, hops, turns, shakes or
   leans, and shrinks a little while pressed.
 - Add dragging the sidebar to any edge of the window, and the theme and history buttons out of
