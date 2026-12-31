@@ -9,6 +9,7 @@ use image::DynamicImage;
 use ollama_rs::generation::images::Image;
 
 use crate::capture;
+use crate::documents;
 
 /// Most files in one message.
 pub const MAX_ATTACHMENTS: usize = 8;
@@ -39,7 +40,7 @@ pub struct Attachment {
 }
 
 impl Attachment {
-    /// Reads a text file or a picture.
+    /// Reads a text file, a PDF or Word document or a picture.
     pub fn load(path: &Path) -> Result<Self, String> {
         let name: String = path
             .file_name()
@@ -56,6 +57,8 @@ impl Attachment {
         }
         let content: Result<Content, String> = if PICTURE_EXTENSIONS.contains(&extension.as_str()) {
             load_picture(path)
+        } else if documents::is_document(path) {
+            documents::text_of(path).map(beginning)
         } else {
             load_text(path)
         };
@@ -155,6 +158,15 @@ fn load_picture(path: &Path) -> Result<Content, String> {
     let picture: DynamicImage =
         image::open(path).map_err(|error: image::ImageError| error.to_string())?;
     capture::encode(picture).map(Content::Picture)
+}
+
+/// The part of the text of a document that goes in the message.
+fn beginning(mut text: String) -> Content {
+    if text.len() > MAX_TEXT_BYTES {
+        text.truncate(text.floor_char_boundary(MAX_TEXT_BYTES));
+        text.push_str("\n[file truncated: read_file gives the rest]");
+    }
+    Content::Text(text)
 }
 
 /// Reads the beginning of a text file and rejects binary ones.

@@ -17,6 +17,7 @@ use serde_json::{Map, Value, json};
 use crate::capture;
 use crate::catch_up;
 use crate::disk;
+use crate::documents;
 use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::music;
@@ -633,7 +634,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "read_file",
-            "Read a text file of the workspace. A long file comes in parts: to go on, give as line the number that the part ends with.",
+            "Read a text file, PDF or Word document (.docx) of the workspace. A long file comes in parts: to go on, give as line the number that the part ends with.",
             &[("path", "string"), ("line", "integer")],
             &["path"],
         ),
@@ -1004,6 +1005,7 @@ fn source_label(source: &Source) -> String {
 /// One page of the text of a source, followed by where it comes from.
 async fn read_passage(source: &Source, start: Option<&str>, page: i64) -> Result<String, String> {
     let text: String = match source {
+        Source::File(path) if documents::is_document(path) => documents::text_of(path)?,
         Source::File(path) => {
             fs::read_to_string(path).map_err(|error: std::io::Error| error.to_string())?
         }
@@ -1154,8 +1156,11 @@ fn list_directory(path: &Path) -> Result<String, String> {
     Ok(truncate(names.join("\n")))
 }
 
-/// Reads a text file from the line `first`, as far as fits in one result.
+/// Reads a text file or document from the line `first`, as far as fits in one result.
 fn read_file(path: &Path, first: usize) -> Result<String, String> {
+    if documents::is_document(path) {
+        return lines_from(&documents::text_of(path)?, first);
+    }
     let file: File = File::open(path).map_err(|error: std::io::Error| error.to_string())?;
     let mut bytes: Vec<u8> = Vec::new();
     file.take(MAX_READ_FILE_BYTES)

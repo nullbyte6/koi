@@ -13,6 +13,7 @@ pub mod chart;
 pub mod chat;
 pub mod choices;
 pub mod disk;
+pub mod documents;
 pub mod flowchart;
 pub mod folder;
 pub mod form;
