@@ -68,6 +68,8 @@ export global Desk {
     in property <int> chat-column: 1;
     in property <float> prompt-zoom: 1;
     in property <[Placed]> start-widgets;
+    in property <[[Placed]]> above-widgets;
+    in property <[[Placed]]> below-widgets;
     in property <[[Placed]]> cells;
     in property <Placed> player;
     in property <[PiecePlace]> player-pieces;
@@ -79,7 +81,7 @@ export global Desk {
     in-out property <length> branch-y;
     in-out property <length> branch-width;
 
-    callback place(Widget, int, int, int);
+    callback place(Widget, int, int, int, int);
     callback toggle(Widget);
     callback resize(Widget, int);
     callback move-piece(int, float, float);
@@ -507,7 +509,8 @@ export component LayoutGrid inherits Rectangle {
 }
 
 /// Grid of three by three cells around the prompt box, where the other widgets go. The
-/// middle one, the box itself, is split into a row of eight columns.
+/// middle one, the box itself, is split into eight columns and into three rows: above,
+/// beside and below the text, parted at the two given heights of the box.
 export component WidgetGrid inherits Rectangle {
     in property <length> box-x;
     in property <length> box-y;
@@ -516,6 +519,9 @@ export component WidgetGrid inherits Rectangle {
     in property <int> target-column;
     in property <int> target-row;
     in property <int> target-box-column;
+    in property <int> target-box-row;
+    in property <length> above-edge;
+    in property <length> below-edge;
     in property <bool> highlighted;
 
     property <bool> inside: root.target-row == 1 && root.target-column == 1;
@@ -524,6 +530,10 @@ export component WidgetGrid inherits Rectangle {
     property <length> top: root.box-y - root.reach;
     property <length> span-width: root.box-width + 2 * root.reach;
     property <length> span-height: root.box-height + 2 * root.reach;
+    property <length> row-top: root.target-box-row == 0 ? 0px
+        : root.target-box-row == 1 ? root.above-edge : root.below-edge;
+    property <length> row-bottom: root.target-box-row == 0 ? root.above-edge
+        : root.target-box-row == 1 ? root.below-edge : root.box-height;
 
     if Desk.dragging && root.highlighted: Rectangle {
         x: root.inside ? root.box-x + root.target-box-column * root.box-width / 8
@@ -531,12 +541,14 @@ export component WidgetGrid inherits Rectangle {
             ? (root.target-column == 0 ? root.left
                 : root.target-column == 1 ? root.box-x : root.box-x + root.box-width)
             : root.box-x + root.target-column * root.box-width / 3;
-        y: root.target-row == 0 ? root.top
+        y: root.inside ? root.box-y + root.row-top
+            : root.target-row == 0 ? root.top
             : root.target-row == 1 ? root.box-y : root.box-y + root.box-height;
         width: root.inside ? root.box-width / 8
             : root.target-row == 1
             ? (root.target-column == 1 ? root.box-width : root.reach) : root.box-width / 3;
-        height: root.target-row == 1 ? root.box-height : root.reach;
+        height: root.inside ? root.row-bottom - root.row-top
+            : root.target-row == 1 ? root.box-height : root.reach;
         background: Theme.accent.with-alpha(0.12);
     }
 
@@ -546,6 +558,13 @@ export component WidgetGrid inherits Rectangle {
         width: 1px;
         height: root.box-height;
         vertical: true;
+    }
+
+    for edge in [root.above-edge, root.below-edge]: DashedLine {
+        x: root.box-x;
+        y: root.box-y + edge;
+        width: root.box-width;
+        height: 1px;
     }
 
     for line in [root.box-y, root.box-y + root.box-height]: DashedLine {

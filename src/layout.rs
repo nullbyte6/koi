@@ -8,8 +8,14 @@ use serde::{Deserialize, Serialize};
 /// Last column and row of a grid of three by three cells.
 const LAST_CELL: u8 = 2;
 
-/// Columns of the single row inside the prompt box.
+/// Columns of each row inside the prompt box.
 pub const BOX_COLUMNS: u8 = 8;
+
+/// Row inside the prompt box that holds the text, between the one above and the one below.
+pub const TEXT_ROW: u8 = 1;
+
+/// Last row inside the prompt box, the one below the text.
+const LAST_BOX_ROW: u8 = 2;
 
 /// Smallest size of a widget, in percent.
 const MIN_SIZE: u32 = 70;
@@ -23,8 +29,8 @@ const DEFAULT_SIZE: u32 = 100;
 /// Change applied by one resizing step, in percent.
 const SIZE_STEP: u32 = 10;
 
-/// Cell of a grid, size in percent, column inside the prompt box and whether the widget
-/// placed in it is shown.
+/// Cell of a grid, size in percent, column and row inside the prompt box and whether the
+/// widget placed in it is shown.
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Placement {
     pub column: u8,
@@ -34,11 +40,18 @@ pub struct Placement {
     pub size: u32,
     #[serde(default)]
     pub box_column: Option<u8>,
+    #[serde(default = "default_box_row")]
+    pub box_row: u8,
 }
 
 /// Size given to a widget stored without one.
 fn default_size() -> u32 {
     DEFAULT_SIZE
+}
+
+/// Row inside the prompt box given to a widget stored without one.
+fn default_box_row() -> u8 {
+    TEXT_ROW
 }
 
 impl Placement {
@@ -50,6 +63,7 @@ impl Placement {
             enabled: true,
             size: DEFAULT_SIZE,
             box_column: None,
+            box_row: TEXT_ROW,
         }
     }
 
@@ -59,9 +73,10 @@ impl Placement {
         self.row = row.min(LAST_CELL);
     }
 
-    /// Moves to a column inside the prompt box, keeping it inside the row.
-    pub fn move_within_box(&mut self, column: u8) {
+    /// Moves to a column and row inside the prompt box, keeping it inside them.
+    pub fn move_within_box(&mut self, column: u8, row: u8) {
         self.box_column = Some(column.min(BOX_COLUMNS - 1));
+        self.box_row = row.min(LAST_BOX_ROW);
     }
 
     /// Enlarges the widget if `direction` is positive and shrinks it if negative.
@@ -193,6 +208,7 @@ impl Layout {
             placement.box_column = placement
                 .box_column
                 .map(|column: u8| column.min(BOX_COLUMNS - 1));
+            placement.box_row = placement.box_row.min(LAST_BOX_ROW);
         }
         for piece in &mut self.player_pieces {
             piece.move_to(piece.x, piece.y);

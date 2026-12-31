@@ -79,6 +79,35 @@ component AttachedPicture inherits Rectangle {
     }
 }
 
+/// Row of widgets above or below the text, the first group to the left and the second to
+/// the right. It takes no room while none of them shows.
+component BoxRow inherits HorizontalLayout {
+    in property <[[Placed]]> sides;
+    in property <WidgetState> state;
+
+    callback activated(Widget);
+
+    height: max(left.preferred-height, right.preferred-height) > 0px ? self.preferred-height : 0px;
+
+    left := WidgetGroup {
+        items: root.sides[0];
+        state: root.state;
+        activated(widget) => {
+            root.activated(widget);
+        }
+    }
+
+    Rectangle { }
+
+    right := WidgetGroup {
+        items: root.sides[1];
+        state: root.state;
+        activated(widget) => {
+            root.activated(widget);
+        }
+    }
+}
+
 /// Rounded box where Enter sends and Shift+Enter starts a new line. Its whole drawing
 /// follows the size chosen for it.
 export component PromptBox inherits Rectangle {
@@ -87,10 +116,14 @@ export component PromptBox inherits Rectangle {
     in property <WidgetState> state;
     in property <[Placed]> start-widgets;
     in property <[Placed]> end-widgets;
+    in property <[[Placed]]> above-widgets;
+    in property <[[Placed]]> below-widgets;
     in property <[float]> levels;
     in property <string> recording-time;
     in property <[AttachedItem]> attachments;
-    out property <length> content-min-width: layout.min-width;
+    out property <length> content-min-width: column.min-width;
+    out property <length> above-edge: layout.y + layout.height / 4;
+    out property <length> below-edge: layout.y + layout.height * 3 / 4;
     out property <bool> focused: input.has-focus;
 
     property <float> zoom: Desk.prompt-zoom;
@@ -160,6 +193,16 @@ export component PromptBox inherits Rectangle {
                         }
                     }
                 }
+            }
+        }
+
+        if root.above-widgets[0].length + root.above-widgets[1].length > 0: BoxRow {
+            padding: 8px * root.zoom;
+            padding-bottom: 0px;
+            sides: root.above-widgets;
+            state: root.state;
+            activated(widget) => {
+                root.activated(widget);
             }
         }
 
@@ -299,6 +342,16 @@ export component PromptBox inherits Rectangle {
                         root.activated(widget);
                     }
                 }
+            }
+        }
+
+        if root.below-widgets[0].length + root.below-widgets[1].length > 0: BoxRow {
+            padding: 8px * root.zoom;
+            padding-top: 0px;
+            sides: root.below-widgets;
+            state: root.state;
+            activated(widget) => {
+                root.activated(widget);
             }
         }
     }

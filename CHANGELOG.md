@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add placing the buttons and pills above or below the text inside the prompt box, by dragging
+  them there while Alt is held.
 - Fix the model lists of the settings offering only the chosen models instead of every installed
   one that can call tools.
 - Fix the mini window leaving the screen, which now stops at its edges and above the taskbar.

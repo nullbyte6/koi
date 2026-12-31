@@ -170,6 +170,8 @@ export component AppWindow inherits Window {
         ? (root.drag-x < 0px ? 0 : root.drag-x > prompt-box.width ? 2 : 1)
         : max(0, min(2, floor(root.drag-x / (prompt-box.width / 3))));
     property <int> box-column: max(0, min(7, floor(root.drag-x / (prompt-box.width / 8))));
+    property <int> box-row: root.drag-y < prompt-box.above-edge ? 0
+        : root.drag-y > prompt-box.below-edge ? 2 : 1;
     property <int> window-column: max(0, min(2,
         floor((Desk.pointer-x - main.x) / (main.width / 3))));
     property <int> window-row: max(0, min(2, floor(Desk.pointer-y / (main.height / 3))));
@@ -230,7 +232,8 @@ export component AppWindow inherits Window {
     }
 
     changed releases => {
-        Desk.place(Desk.dragged, root.target-column, root.target-row, root.box-column);
+        Desk.place(Desk.dragged, root.target-column, root.target-row, root.box-column,
+            root.box-row);
     }
 
     /// Sends the message, unless the chat on screen is leaving.
@@ -783,6 +786,8 @@ export component AppWindow inherits Window {
                     state: root.widget-state;
                     start-widgets: Desk.start-widgets;
                     end-widgets: Desk.cells[4];
+                    above-widgets: Desk.above-widgets;
+                    below-widgets: Desk.below-widgets;
                     attachments: root.attachments;
                     levels: root.levels;
                     recording-time: root.recording-time;
@@ -923,6 +928,9 @@ export component AppWindow inherits Window {
             target-column: root.widget-column;
             target-row: root.widget-row;
             target-box-column: root.box-column;
+            target-box-row: root.box-row;
+            above-edge: prompt-box.above-edge;
+            below-edge: prompt-box.below-edge;
             highlighted: Desk.dragged != Widget.prompt && Desk.dragged != Widget.chat
                 && Desk.dragged != Widget.live;
         }
