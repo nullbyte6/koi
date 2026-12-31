@@ -15,6 +15,8 @@ use slint::winit_030::winit::platform::windows::WindowExtWindows;
 use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, Weak};
+use windows::Win32::Foundation::POINT;
+use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
 use crate::fish::{self, Animation};
 use crate::key_hook::{self, Combination};
@@ -130,6 +132,25 @@ impl Mini {
             .set_placeholder(main.global::<Preferences>().get_placeholder());
     }
 
+    /// Lets the mouse through to what is behind while it is over the water, where the koi
+    /// swims with nothing to click.
+    fn pass_clicks(&self, native: &WinitWindow) {
+        let Ok(position) = native.outer_position() else {
+            return;
+        };
+        let size: PhysicalSize<u32> = native.outer_size();
+        let water: f64 = f64::from(self.window.get_water_height()) * native.scale_factor();
+        let mut cursor: POINT = POINT::default();
+        if unsafe { GetCursorPos(&mut cursor) }.is_err() {
+            return;
+        }
+        let across: i32 = cursor.x - position.x;
+        let down: i32 = cursor.y - position.y;
+        let over_water: bool =
+            (0..size.width as i32).contains(&across) && (0..water as i32).contains(&down);
+        let _ = native.set_cursor_hittest(!over_water);
+    }
+
     /// Starts in the lower right corner and then keeps the lower edge still while the
     /// height changes, wherever the user dragged the window, without leaving the screen.
     fn place(&self) {
@@ -141,6 +162,7 @@ impl Mini {
                     return;
                 }
                 screen_edges::keep(native);
+                self.pass_clicks(native);
                 let previous: u32 = self.height.replace(size.height);
                 if !self.placed.get() {
                     self.placed.set(corner(native, size));

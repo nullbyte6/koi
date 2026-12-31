@@ -1,5 +1,5 @@
 //! Small window that floats over everything else: the koi, the latest reply and a field
-//! to ask, opened from anywhere with a shortcut.
+//! to ask, opened from anywhere with a shortcut. It is moved by the grip beside the field.
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
@@ -28,6 +28,7 @@ export component MiniWindow inherits Window {
     in-out property <string> prompt <=> input.text;
     out property <float> koi-field-width: water.field-width;
     out property <float> koi-field-height: water.field-height;
+    out property <length> water-height: 180px;
 
     callback send();
     callback stop();
@@ -62,7 +63,7 @@ export component MiniWindow inherits Window {
 
     column := VerticalLayout {
         Rectangle {
-            height: 180px;
+            height: root.water-height;
             clip: true;
 
             water := Fish {
@@ -70,16 +71,6 @@ export component MiniWindow inherits Window {
                 shape: root.koi-shape;
                 waves: root.koi-waves;
                 tone: root.koi-tone;
-            }
-
-            TouchArea {
-                mouse-cursor: move;
-                pointer-event(event) => {
-                    if (event.kind == PointerEventKind.down
-                            && event.button == PointerEventButton.left) {
-                        root.drag();
-                    }
-                }
             }
         }
 
@@ -141,6 +132,30 @@ export component MiniWindow inherits Window {
 
                 HorizontalLayout {
                     spacing: 6px;
+
+                    Rectangle {
+                        width: 20px;
+                        accessible-role: button;
+                        accessible-label: @tr("Move the window");
+
+                        Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            commands: "M 9 5 L 9 5.1 M 15 5 L 15 5.1 M 9 12 L 9 12.1 M 15 12 L 15 12.1 M 9 19 L 9 19.1 M 15 19 L 15 19.1";
+                            color: grip.has-hover ? Theme.foreground : Theme.gray;
+                            stroke-width: 2px;
+                        }
+
+                        grip := TouchArea {
+                            mouse-cursor: move;
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down
+                                        && event.button == PointerEventButton.left) {
+                                    root.drag();
+                                }
+                            }
+                        }
+                    }
 
                     Rectangle {
                         horizontal-stretch: 1;

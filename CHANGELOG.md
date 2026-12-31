@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the mini window: it is moved only by a new grip beside the field, and clicks around
+  the koi reach what is behind.
 - Add an incognito chat button beside the permissions and dictation ones, movable like the
   others: its chats are not saved, nothing is remembered in them and their tools are not
   recorded in the audit log.
