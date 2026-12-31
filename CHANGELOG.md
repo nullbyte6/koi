@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the steps of the tools to fold into one line that opens when pressed, and the
+  working indicator to show what each step runs and how many are done.
 - Add copying a page or passage of a book or long text straight into the chat, exactly as in
   the source and without the model writing it again.
 - Add turning your own commands into buttons of the prompt box, moved and resized like the

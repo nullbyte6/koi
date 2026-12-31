@@ -1178,3 +1178,9 @@ msgstr "Ancho de la conversación"
 
 msgid "Button in the prompt box"
 msgstr "Botón en la caja de texto"
+
+msgid "{} steps"
+msgstr "{} pasos"
+
+msgid "{} steps done"
+msgstr "{} pasos hechos"

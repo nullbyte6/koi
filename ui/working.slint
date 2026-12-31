@@ -8,11 +8,13 @@ export component Working inherits VerticalLayout {
     in property <string> activity;
     in property <bool> thinking;
     in property <bool> writing;
+    in property <int> done;
 
     property <int> seconds;
     property <string> step: root.activity != "" ? root.activity
         : root.writing ? @tr("Writing")
-        : root.thinking ? @tr("Thinking") : @tr("Working");
+        : (root.thinking ? @tr("Thinking") : @tr("Working"))
+            + (root.done > 0 ? " · " + @tr("{} steps done", root.done) : "");
     property <string> spent: root.seconds < 60 ? root.seconds + " s"
         : floor(root.seconds / 60) + " min " + mod(root.seconds, 60) + " s";
 

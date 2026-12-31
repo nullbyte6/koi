@@ -26,6 +26,7 @@ export struct ChatEntry {
     elapsed: string,
     changes: [FileChange],
     pictures: [image],
+    steps: [string],
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
@@ -286,6 +287,97 @@ component QueryResult inherits VerticalLayout {
     }
 }
 
+/// What one tool did, after a dot.
+component StepRow inherits HorizontalLayout {
+    in property <string> step;
+
+    spacing: 8px;
+
+    VerticalLayout {
+        alignment: start;
+        padding-top: 6px;
+
+        Rectangle {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.accent;
+        }
+    }
+
+    Text {
+        horizontal-stretch: 1;
+        height: min(self.preferred-height, 56px);
+        text: root.step;
+        color: Theme.gray;
+        font-size: 12px * Theme.text-scale;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+}
+
+/// Several steps folded into one line with their number and the latest one, which lists
+/// them all when pressed.
+component FoldedSteps inherits VerticalLayout {
+    in property <[string]> steps;
+    in property <string> latest;
+
+    property <bool> open;
+    property <string> label: @tr("{} steps", root.steps.length) + " · " + root.latest;
+
+    spacing: 4px;
+
+    header := Rectangle {
+        height: 20px;
+
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-expandable: true;
+        accessible-expanded: root.open;
+        accessible-action-default => {
+            root.open = !root.open;
+        }
+
+        Icon {
+            x: -5px;
+            y: (parent.height - self.height) / 2;
+            width: 16px;
+            height: 16px;
+            commands: root.open ? "M 6 9 L 12 15 L 18 9" : "M 9 6 L 15 12 L 9 18";
+            color: Theme.accent;
+            stroke-width: 1.5px;
+        }
+
+        Text {
+            x: 14px;
+            width: parent.width - self.x;
+            height: parent.height;
+            text: root.label;
+            color: touch.has-hover ? Theme.foreground : Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.open = !root.open;
+            }
+        }
+    }
+
+    if root.open: VerticalLayout {
+        padding-left: 14px;
+        spacing: 4px;
+
+        for step in root.steps: StepRow {
+            step: step;
+        }
+    }
+}
+
 /// One row of the conversation, laid out according to its author.
 export component Message inherits VerticalLayout {
     in property <ChatEntry> entry;
@@ -418,30 +510,21 @@ export component Message inherits VerticalLayout {
         }
     }
 
-    if root.entry.kind == EntryKind.tool: HorizontalLayout {
+    if root.entry.kind == EntryKind.tool && root.entry.steps.length <= 1: HorizontalLayout {
         padding-left: 40px;
-        spacing: 8px;
 
-        VerticalLayout {
-            alignment: start;
-            padding-top: 6px;
-
-            Rectangle {
-                width: 6px;
-                height: 6px;
-                border-radius: 3px;
-                background: Theme.accent;
-            }
+        StepRow {
+            step: root.entry.steps.length == 1 ? root.entry.steps[0] : root.entry.content;
         }
+    }
 
-        Text {
+    if root.entry.kind == EntryKind.tool && root.entry.steps.length > 1: HorizontalLayout {
+        padding-left: 40px;
+
+        FoldedSteps {
             horizontal-stretch: 1;
-            height: min(self.preferred-height, 56px);
-            text: root.entry.content;
-            color: Theme.gray;
-            font-size: 12px * Theme.text-scale;
-            wrap: word-wrap;
-            overflow: elide;
+            steps: root.entry.steps;
+            latest: root.entry.content;
         }
     }
 }

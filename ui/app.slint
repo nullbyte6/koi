@@ -604,6 +604,10 @@ export component AppWindow inherits Window {
                                 if root.busy: Working {
                                     activity: root.activity;
                                     thinking: root.thinking;
+                                    done: root.entries.length > 0
+                                        && root.entries[root.entries.length - 1].kind
+                                            == EntryKind.tool
+                                        ? root.entries[root.entries.length - 1].steps.length : 0;
                                     writing: root.entries.length > 0
                                         && root.entries[root.entries.length - 1].kind
                                             == EntryKind.assistant;

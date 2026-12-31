@@ -805,7 +805,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Thinking => progress::think(window),
         ReplyEvent::Activity(text) => {
             progress::step(window, &text);
-            push_entry(window, EntryKind::Tool, text.into());
+            push_step(window, text.into());
         }
         ReplyEvent::QueryResult(tables) => {
             push_entry(window, EntryKind::Result, tables.into());
@@ -840,7 +840,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Discarded => discard_reply(window, session),
         ReplyEvent::HandOver => {
             discard_reply(window, session);
-            push_entry(window, EntryKind::Tool, "Switched to agent mode".into());
+            push_step(window, "Switched to agent mode".into());
         }
         ReplyEvent::Finished => {
             let options: Vec<String> = written_options(window, session.wants_options);
@@ -899,6 +899,34 @@ fn show_confirmation(window: &AppWindow, description: &str) {
         description.split_once("\n\n").unwrap_or((description, ""));
     window.set_confirmation_action(action.into());
     window.set_confirmation(detail.into());
+}
+
+/// Adds what a tool does to the conversation, together with the steps right before it.
+fn push_step(window: &AppWindow, step: SharedString) {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    let previous: Option<ChatEntry> = entries
+        .row_count()
+        .checked_sub(1)
+        .and_then(|row: usize| entries.row_data(row))
+        .filter(|entry: &ChatEntry| entry.kind == EntryKind::Tool);
+    let shown: SharedString = progress::summary(&step).into();
+    if let Some(mut entry) = previous
+        && let Some(steps) = entry
+            .steps
+            .as_any()
+            .downcast_ref::<VecModel<SharedString>>()
+    {
+        steps.push(step);
+        entry.content = shown;
+        entries.set_row_data(entries.row_count() - 1, entry);
+    } else if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
+        model.push(ChatEntry {
+            kind: EntryKind::Tool,
+            content: shown,
+            steps: ModelRc::new(VecModel::from(vec![step])),
+            ..ChatEntry::default()
+        });
+    }
 }
 
 /// Adds a message at the end of the conversation shown in the window.

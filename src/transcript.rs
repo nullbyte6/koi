@@ -30,6 +30,8 @@ pub struct Line {
     pub changes: Vec<FileChange>,
     #[serde(default)]
     pub pictures: Vec<String>,
+    #[serde(default)]
+    pub steps: Vec<String>,
 }
 
 /// A chat: what was shown, what the model was told and whether it read external content.

@@ -146,6 +146,7 @@ fn line(entry: ChatEntry) -> Line {
         time: entry.time.into(),
         elapsed: entry.elapsed.into(),
         changes: change_card::saved(&entry.changes),
+        steps: entry.steps.iter().map(String::from).collect(),
         pictures: entry
             .pictures
             .iter()
@@ -170,6 +171,12 @@ fn entry(line: &Line) -> ChatEntry {
         time: line.time.as_str().into(),
         elapsed: line.elapsed.as_str().into(),
         changes: change_card::shown(&line.changes),
+        steps: ModelRc::new(VecModel::from(
+            line.steps
+                .iter()
+                .map(SharedString::from)
+                .collect::<Vec<SharedString>>(),
+        )),
         pictures: ModelRc::new(VecModel::from(
             line.pictures
                 .iter()
