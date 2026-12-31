@@ -149,12 +149,13 @@ impl Conversing {
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
         state.turn_started = Some(Instant::now());
+        state.unshown_reply.clear();
         progress::step(window, "");
         self.speaker.stop();
         state.turn
     }
 
-    /// Sends `prompt` to the model and shows the reply as it arrives.
+    /// Sends `prompt` to the model and shows the reply once it has arrived.
     fn reply_to(&self, window: &AppWindow, prompt: &str, turn: u64) {
         self.reply_with_pictures(window, prompt, Vec::new(), turn);
     }
@@ -288,6 +289,7 @@ struct Session {
     mode: Mode,
     attachments: Vec<Attachment>,
     context_tokens: u64,
+    unshown_reply: String,
     fish_memory: bool,
     home_folder: bool,
     last_turn: Option<Instant>,
@@ -352,6 +354,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         mode: settings.mode,
         attachments: Vec::new(),
         context_tokens: 0,
+        unshown_reply: String::new(),
         fish_memory: settings.fish_memory,
         home_folder: dirs::home_dir()
             .is_some_and(|home: PathBuf| recall::folder_key(&home).eq_ignore_ascii_case(&folder)),
@@ -870,19 +873,22 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
     match event {
         ReplyEvent::Chunk(chunk) => {
             session.conversation.append_reply(&chunk);
-            progress::step(window, "");
-            append_reply(window, &chunk);
+            session.unshown_reply.push_str(&chunk);
+            progress::write(window);
             window.invoke_reply_chunk(chunk.into());
         }
         ReplyEvent::Thinking => progress::think(window),
         ReplyEvent::Activity(text) => {
+            reveal_reply(window, session);
             progress::step(window, &text);
             push_step(window, text.into());
         }
         ReplyEvent::QueryResult(tables) => {
+            reveal_reply(window, session);
             push_entry(window, EntryKind::Result, tables.into());
         }
         ReplyEvent::Confirm(request) => {
+            reveal_reply(window, session);
             session.confirmation = Some(request.answer);
             window.set_can_isolate(request.shares_folder.is_some());
             window.set_shares_folder(request.shares_folder.unwrap_or(false));
@@ -890,7 +896,9 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         }
         ReplyEvent::Ask(request) => {
             window.invoke_reply_chunk(format!("{}\n", request.question.text).into());
+            reveal_reply(window, session);
             push_entry(window, EntryKind::Assistant, request.question.text.into());
+            animate_last_entry(window);
             show_options(window, request.question.options);
             session.question = Some(request.answer);
         }
@@ -900,7 +908,10 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             session.context_tokens = tokens;
             show_context(window, tokens, session.keeper.agent.context_tokens());
         }
-        ReplyEvent::Step(messages) => session.conversation.add_step(messages),
+        ReplyEvent::Step(messages) => {
+            reveal_reply(window, session);
+            session.conversation.add_step(messages);
+        }
         ReplyEvent::Summarized { end, summary } => {
             session.conversation.compact(end, summary);
             session.context_tokens = fork::estimated_tokens(session.conversation.turns());
@@ -917,6 +928,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             push_step(window, "Switched to agent mode".into());
         }
         ReplyEvent::Finished => {
+            reveal_reply(window, session);
             let options: Vec<String> = written_options(window, session.wants_options);
             finish_turn(window, session);
             show_options(window, options);
@@ -933,13 +945,34 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
 /// Takes back what has arrived of the reply in progress.
 fn discard_reply(window: &AppWindow, session: &mut Session) {
     window.invoke_reply_discarded();
-    if session.conversation.discard_reply() {
-        remove_last_entry(window);
+    session.conversation.discard_reply();
+    session.unshown_reply.clear();
+}
+
+/// Shows the part of the reply that has been accepted, whole and with its arrival animated.
+fn reveal_reply(window: &AppWindow, session: &mut Session) {
+    let reply: String = std::mem::take(&mut session.unshown_reply);
+    if reply.is_empty() {
+        return;
+    }
+    append_reply(window, &reply);
+    animate_last_entry(window);
+}
+
+/// Makes the last message of the conversation grow into place.
+fn animate_last_entry(window: &AppWindow) {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    if let Some(row) = entries.row_count().checked_sub(1)
+        && let Some(mut entry) = entries.row_data(row)
+    {
+        entry.arriving = true;
+        entries.set_row_data(row, entry);
     }
 }
 
 /// Closes the current turn and lets the user write again.
 fn finish_turn(window: &AppWindow, session: &mut Session) {
+    reveal_reply(window, session);
     session.conversation.end_turn();
     if let Some(started) = session.turn_started.take() {
         reply_stamp::stamp(window, started, &session.keeper.agent.take_changes());

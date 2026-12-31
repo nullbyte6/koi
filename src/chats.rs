@@ -174,6 +174,7 @@ fn entry(line: &Line) -> ChatEntry {
         kind,
         content: line.text.as_str().into(),
         rating: line.rating,
+        arriving: false,
         time: line.time.as_str().into(),
         elapsed: line.elapsed.as_str().into(),
         changes: change_card::shown(&line.changes),

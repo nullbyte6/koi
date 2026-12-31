@@ -74,6 +74,7 @@ export component AppWindow inherits Window {
     in property <string> koi-bubble;
     in property <string> activity;
     in property <bool> thinking;
+    in property <bool> writing;
     in property <float> koi-head-x;
     in property <float> koi-head-y;
     in property <[KoiWave]> koi-waves;
@@ -664,7 +665,7 @@ export component AppWindow inherits Window {
                                         }
                                     }
                                     changed height => {
-                                        if (self.streaming && !conversation.held
+                                        if (self.entry.arriving && !conversation.held
                                             && self.entry.kind == EntryKind.assistant
                                             && self.height > conversation.visible-height) {
                                             conversation.held = true;
@@ -699,9 +700,7 @@ export component AppWindow inherits Window {
                                         && root.entries[root.entries.length - 1].kind
                                             == EntryKind.tool
                                         ? root.entries[root.entries.length - 1].steps.length : 0;
-                                    writing: root.entries.length > 0
-                                        && root.entries[root.entries.length - 1].kind
-                                            == EntryKind.assistant;
+                                    writing: root.writing;
                                 }
                             }
                         }

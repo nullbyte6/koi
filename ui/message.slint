@@ -27,22 +27,28 @@ export struct ChatEntry {
     changes: [FileChange],
     pictures: [image],
     steps: [string],
+    arriving: bool,
 }
 
 /// Selectable text that wraps inside a rounded bubble sized to its content. A `formatted`
-/// one reads it as Markdown.
+/// one reads it as Markdown. While `grown` rises to one, the bubble grows from its top
+/// left corner and its whole content fades in.
 component Bubble inherits Rectangle {
     in property <string> content;
     in property <string> title;
     in property <color> text-color: Theme.foreground;
     in property <length> widest;
     in property <bool> formatted;
+    in property <float> grown: 1;
 
     property <Reply> reply: root.formatted ? Markdown.read(root.content) : { wide: false };
 
-    width: root.reply.wide ? root.widest
+    property <length> full-width: root.reply.wide ? root.widest
         : min(max(measure.preferred-width, heading.preferred-width) + 34px, root.widest);
-    height: layout.preferred-height;
+
+    width: root.full-width * (0.3 + 0.7 * root.grown);
+    height: layout.preferred-height * (0.3 + 0.7 * root.grown);
+    clip: true;
     border-radius: 18px * Theme.roundness;
 
     measure := Text {
@@ -57,6 +63,11 @@ component Bubble inherits Rectangle {
     }
 
     layout := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: root.full-width;
+        height: self.preferred-height;
+        opacity: clamp(root.grown * 1.6 - 0.6, 0, 1);
         padding: 10px * Theme.density;
         padding-left: 16px * Theme.density;
         padding-right: 16px * Theme.density;
@@ -69,7 +80,7 @@ component Bubble inherits Rectangle {
         }
 
         if !root.formatted: TextInput {
-            width: root.width - 32px;
+            width: root.full-width - 32px;
             text: root.content;
             color: root.text-color;
             selection-background-color: Palette.selection-background;
@@ -80,7 +91,7 @@ component Bubble inherits Rectangle {
         }
 
         if root.formatted: ReplyText {
-            width: root.width - 32px;
+            width: root.full-width - 32px;
             blocks: root.reply.blocks;
         }
     }
@@ -431,6 +442,22 @@ export component Message inherits VerticalLayout {
     callback edit();
     callback fork-here();
 
+    property <bool> arrived;
+    property <float> grown: root.entry.arriving && !root.arrived ? 0 : 1;
+
+    animate grown {
+        duration: 380ms;
+        easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    Timer {
+        interval: 16ms;
+        running: root.entry.arriving && !root.arrived;
+        triggered => {
+            root.arrived = true;
+        }
+    }
+
     if root.entry.kind == EntryKind.user: sent := TouchArea {
         height: parts.preferred-height;
 
@@ -521,6 +548,7 @@ export component Message inherits VerticalLayout {
 
                 if root.entry.content != "": Bubble {
                     content: root.entry.content;
+                    grown: root.grown;
                     formatted: root.entry.kind == EntryKind.assistant;
                     title: root.entry.kind == EntryKind.reminder ? @tr("Reminder") : "";
                     widest: root.column-width - 80px;

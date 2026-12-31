@@ -2,6 +2,9 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the replies to appear once they are complete, growing into place, instead of being
+  written on screen as they arrive.
+- Fix a reply showing up and vanishing at once when Koi dropped it to ask for it again.
 - Add three **profiles** to the settings, each keeping the layout, the look, the koi and the
   commands, to load, save and delete at any time.
 - Fix icons stopping halfway through their movement when pointed at again before it ended.
