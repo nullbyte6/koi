@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix the agent giving up halfway through a task when the model says nothing after a tool: it
+  is asked once to go on with its tools still at hand.
 - Fix long command output losing its end, where errors are: the middle is cut instead.
 - Update commands to run for up to 10 minutes instead of 1, enough to build a project.
 - Fix only the beginning of long files being read: they are now read in parts, from any line.

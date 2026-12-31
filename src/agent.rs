@@ -90,7 +90,12 @@ const FAILED_READS_NOTE: &str = "[Reading has failed several times and you canno
     now. Tell the user briefly, in their language, what was not found. Do not guess it and \
     offer at most one way to go on.]";
 
-/// What the model is told when it says nothing after using tools.
+/// What the model is told the first time it says nothing after using tools, as it often has
+/// calls left to make.
+const CONTINUE_NOTE: &str = "[You said nothing. If what the user asked for is not finished, \
+    call the next tool now. Otherwise tell them, in their language, what you did.]";
+
+/// What the model is told when it says nothing again.
 const SILENT_STEP_NOTE: &str = "[You said nothing and you cannot call tools now. Tell the \
     user, in their language, what you did and what you could not do.]";
 
@@ -413,6 +418,7 @@ impl Agent {
         let mut role: Role = Role::first(mode);
         let mut queried: bool = false;
         let mut acted: bool = false;
+        let mut prompted: bool = false;
         let mut closing_note: &str = LAST_STEP_NOTE;
         let mut failed_reads: usize = 0;
         for _ in 0..MAX_STEPS {
@@ -427,6 +433,11 @@ impl Agent {
             )
             .await;
             let answer: ChatMessage = match requested {
+                Err(error) if acted && !prompted && error == EMPTY_ANSWER_ERROR => {
+                    prompted = true;
+                    messages.push(ChatMessage::user(CONTINUE_NOTE.to_string()));
+                    continue;
+                }
                 Err(error) if acted && error == EMPTY_ANSWER_ERROR => {
                     closing_note = SILENT_STEP_NOTE;
                     break;
@@ -453,6 +464,7 @@ impl Agent {
                     let (mut step, shown): (Vec<ChatMessage>, Vec<String>) =
                         self.run_calls(answer, on_event).await;
                     acted = true;
+                    prompted = false;
                     queried = queried || step.iter().any(is_query_result);
                     failed_reads += step
                         .iter()
