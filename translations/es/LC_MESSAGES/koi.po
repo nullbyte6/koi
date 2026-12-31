@@ -1148,3 +1148,24 @@ msgstr "Volver"
 
 msgid "Try again"
 msgstr "Reintentar"
+
+msgid "Mini window shortcut"
+msgstr "Atajo de la mini ventana"
+
+msgid "Press the keys"
+msgstr "Pulsa las teclas"
+
+msgid "Send with Ctrl + Enter"
+msgstr "Enviar con Ctrl + Enter"
+
+msgid "Text of the empty prompt box"
+msgstr "Texto de la caja vacía"
+
+msgid "Corner roundness"
+msgstr "Redondez de las esquinas"
+
+msgid "Spacing"
+msgstr "Espaciado"
+
+msgid "Fun facts"
+msgstr "Curiosidades"

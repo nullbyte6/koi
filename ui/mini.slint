@@ -1,5 +1,5 @@
 //! Small window that floats over everything else: the koi, the latest reply and a field
-//! to ask, opened from anywhere with Ctrl + Shift + K.
+//! to ask, opened from anywhere with a shortcut.
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
@@ -21,6 +21,7 @@ export component MiniWindow inherits Window {
     in property <bool> busy;
     in property <VoiceMode> voice-mode;
     in property <string> recording-time;
+    in property <string> placeholder;
     in property <KoiShape> koi-shape;
     in property <[KoiWave]> koi-waves;
     in property <KoiTone> koi-tone;
@@ -99,7 +100,7 @@ export component MiniWindow inherits Window {
         }
 
         Rectangle {
-            border-radius: 18px;
+            border-radius: 18px * Theme.roundness;
             border-width: 1px;
             border-color: Theme.border;
             background: Theme.background;
@@ -144,7 +145,7 @@ export component MiniWindow inherits Window {
                     Rectangle {
                         horizontal-stretch: 1;
                         height: 34px;
-                        border-radius: 10px;
+                        border-radius: 10px * Theme.roundness;
                         border-width: 1px;
                         border-color: input.has-focus ? Theme.accent : Theme.outline;
                         clip: true;
@@ -153,7 +154,8 @@ export component MiniWindow inherits Window {
                             x: 10px;
                             height: parent.height;
                             text: root.recording ? root.recording-time
-                                : root.working ? @tr("Thinking…") : @tr("Write a message");
+                                : root.working ? @tr("Thinking…")
+                                : root.placeholder != "" ? root.placeholder : @tr("Write a message");
                             color: Theme.gray;
                             accessible-role: none;
                             vertical-alignment: center;

@@ -4,7 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use global_hotkey::hotkey::{Code, HotKey, Modifiers};
+use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use koi::settings::Settings;
 use koi::speech::Speaker;
@@ -18,8 +18,8 @@ use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer,
 
 use crate::fish::{self, Animation};
 use crate::{
-    AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Theme, VoiceMode,
-    appearance, reply_format, screen_edges, tray,
+    AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Preferences, Theme,
+    VoiceMode, appearance, reply_format, screen_edges, tray,
 };
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
@@ -123,6 +123,10 @@ impl Mini {
         own.set_code_font(theme.get_code_font());
         own.set_text_size(theme.get_text_size());
         own.set_code_size(theme.get_code_size());
+        own.set_roundness(theme.get_roundness());
+        own.set_density(theme.get_density());
+        self.window
+            .set_placeholder(main.global::<Preferences>().get_placeholder());
     }
 
     /// Starts in the lower right corner and then keeps the lower edge still while the
@@ -333,21 +337,67 @@ fn follow_windows(mini: &Mini) {
         });
 }
 
-/// Registers Ctrl + Shift + K for the whole of Windows. It works while the returned
-/// manager lives.
-fn register_shortcut(window: &AppWindow) -> Result<GlobalHotKeyManager, global_hotkey::Error> {
-    let manager: GlobalHotKeyManager = GlobalHotKeyManager::new()?;
-    manager.register(HotKey::new(
-        Some(Modifiers::CONTROL | Modifiers::SHIFT),
-        Code::KeyK,
-    ))?;
-    let handle: Weak<AppWindow> = window.as_weak();
-    GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        if event.state == HotKeyState::Pressed {
-            let _ = handle.upgrade_in_event_loop(|window: AppWindow| window.invoke_toggle_mini());
+/// The shortcut for the whole of Windows that opens the mini window. It works while this
+/// lives.
+struct Shortcut {
+    manager: GlobalHotKeyManager,
+    registered: Cell<Option<HotKey>>,
+}
+
+impl Shortcut {
+    /// Prepares the shortcut of a window, with no keys yet.
+    fn new(window: &AppWindow) -> Result<Self, global_hotkey::Error> {
+        let manager: GlobalHotKeyManager = GlobalHotKeyManager::new()?;
+        let handle: Weak<AppWindow> = window.as_weak();
+        GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+            if event.state == HotKeyState::Pressed {
+                let _ =
+                    handle.upgrade_in_event_loop(|window: AppWindow| window.invoke_toggle_mini());
+            }
+        }));
+        Ok(Self {
+            manager,
+            registered: Cell::new(None),
+        })
+    }
+
+    /// Registers a combination such as `Ctrl+Shift+K` in place of the previous one, which
+    /// stays if the new one cannot be had.
+    fn replace(&self, keys: &str) -> Result<(), String> {
+        let hotkey: HotKey = keys
+            .parse()
+            .map_err(|error: global_hotkey::hotkey::HotKeyParseError| error.to_string())?;
+        if self.registered.get() == Some(hotkey) {
+            return Ok(());
         }
-    }));
-    Ok(manager)
+        self.manager
+            .register(hotkey)
+            .map_err(|error: global_hotkey::Error| error.to_string())?;
+        if let Some(previous) = self.registered.replace(Some(hotkey)) {
+            self.manager
+                .unregister(previous)
+                .map_err(|error: global_hotkey::Error| error.to_string())?;
+        }
+        Ok(())
+    }
+}
+
+/// Registers the stored shortcut and replaces it when the settings ask for another.
+fn connect_shortcut(window: &AppWindow, keys: &str) {
+    let shortcut: Result<Shortcut, String> =
+        Shortcut::new(window).map_err(|error: global_hotkey::Error| error.to_string());
+    let handle: Weak<AppWindow> = window.as_weak();
+    window.on_apply_shortcut(move |keys: SharedString| {
+        let applied: Result<(), String> = shortcut
+            .as_ref()
+            .map_err(String::clone)
+            .and_then(|shortcut: &Shortcut| shortcut.replace(&keys));
+        if let (Err(error), Some(window)) = (&applied, handle.upgrade()) {
+            window.set_error_text(format!("Could not use {keys}: {error}").into());
+        }
+        applied.is_ok()
+    });
+    window.invoke_apply_shortcut(keys.into());
 }
 
 /// Creates the mini window and its shortcut.
@@ -355,7 +405,8 @@ pub fn connect(
     window: &AppWindow,
     speaker: Speaker,
     settings: Rc<RefCell<Settings>>,
-) -> Result<Option<GlobalHotKeyManager>, PlatformError> {
+) -> Result<(), PlatformError> {
+    let keys: String = settings.borrow().mini_shortcut.clone();
     let mini: Rc<Mini> = Rc::new(Mini {
         main: window.as_weak(),
         window: MiniWindow::new()?,
@@ -385,12 +436,6 @@ pub fn connect(
 
     window.on_step_aside(move |aside: bool| mini.step_aside(aside));
 
-    match register_shortcut(window) {
-        Ok(manager) => Ok(Some(manager)),
-        Err(error) => {
-            window
-                .set_error_text(format!("Ctrl + Shift + K only works inside Koi: {error}").into());
-            Ok(None)
-        }
-    }
+    connect_shortcut(window, &keys);
+    Ok(())
 }

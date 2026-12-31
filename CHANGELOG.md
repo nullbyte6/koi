@@ -2,6 +2,10 @@
 
 ## v26.12 - 2026-12-31
 
+- Add choosing in the settings the shortcut of the mini window, sending with Ctrl + Enter and
+  the text of the empty prompt box.
+- Add sliders for the roundness of the corners and the spacing of the interface, and a switch
+  for the fun facts.
 - Add placing the buttons and pills above or below the text inside the prompt box, by dragging
   them there while Alt is held.
 - Fix the model lists of the settings offering only the chosen models instead of every installed

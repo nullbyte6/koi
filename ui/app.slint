@@ -136,6 +136,7 @@ export component AppWindow inherits Window {
     ];
     in property <string> fun-fact;
     callback next-fun-fact();
+    callback apply-shortcut(string) -> bool;
     out property <[string]> speaker-labels: [@tr("You"), "Koi", @tr("Reminder")];
     out property <[string]> tray-labels: [@tr("Open Koi"), @tr("Mini window"), @tr("Quit Koi")];
     out property <NotificationLabels> notification-labels: {
@@ -369,6 +370,9 @@ export component AppWindow inherits Window {
             if (Setup.active) {
                 return accept;
             }
+            if (Preferences.recording-shortcut && !prompt-box.focused) {
+                return reject;
+            }
             Narrator.announce-key(event.text, event.modifiers.control);
             if (event.text == Key.Escape && Enlarged.open) {
                 Enlarged.open = false;
@@ -396,11 +400,6 @@ export component AppWindow inherits Window {
             }
             if (event.modifiers.control && (event.text == "v" || event.text == "V")
                     && prompt-box.focused && root.paste-attachment()) {
-                return accept;
-            }
-            if (event.modifiers.control && event.modifiers.shift
-                    && (event.text == "k" || event.text == "K")) {
-                root.toggle-mini();
                 return accept;
             }
             if (event.modifiers.control && (event.text == "k" || event.text == "K")) {
@@ -549,7 +548,7 @@ export component AppWindow inherits Window {
 
                             VerticalLayout {
                                 width: root.column-width;
-                                spacing: 14px;
+                                spacing: 14px * Theme.density;
 
                                 for entry[index] in root.entries: Message {
                                     entry: entry;
@@ -702,7 +701,8 @@ export component AppWindow inherits Window {
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 opacity: root.fact-presence * (1 - root.immersion);
-                visible: root.fact-presence > 0 && !Desk.arranging && root.composer-shown
+                visible: Preferences.show-fun-facts && root.fact-presence > 0 && !Desk.arranging
+                    && root.composer-shown
                     && notices.height == 0px && self.y >= 0px;
             }
 
@@ -791,6 +791,8 @@ export component AppWindow inherits Window {
                     attachments: root.attachments;
                     levels: root.levels;
                     recording-time: root.recording-time;
+                    placeholder: Preferences.placeholder;
+                    ctrl-sends: Preferences.ctrl-enter-sends;
                     activated(widget) => {
                         root.activate(widget);
                     }

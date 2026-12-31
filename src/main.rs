@@ -57,7 +57,6 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use global_hotkey::GlobalHotKeyManager;
 use grip::Grip;
 use koi::agent::Agent;
 use koi::attachments::{self, Attachment, Content};
@@ -415,8 +414,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let _reading: Timer = read_aloud::connect(&window, conversing.speaker.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
-    let _shortcut: Option<GlobalHotKeyManager> =
-        mini::connect(&window, speaker.clone(), settings.clone())?;
+    mini::connect(&window, speaker.clone(), settings.clone())?;
     let _tray: Option<TrayIcon> = tray::connect(&window);
     appearance::dress(&window);
     if let Some(server) = pipe {

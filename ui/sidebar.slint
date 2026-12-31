@@ -40,6 +40,8 @@ export enum Switch {
     start-with-windows,
     git-suggestions,
     koi-bubbles,
+    fun-facts,
+    ctrl-enter-sends,
 }
 
 /// A command of the user as the settings edit it.
@@ -70,6 +72,20 @@ export global Preferences {
     in property <SliderLimits> fact-size-limits;
     in-out property <int> fact-size;
 
+    in property <SliderLimits> roundness-limits;
+    in property <SliderLimits> density-limits;
+    in-out property <int> roundness: 100;
+    in-out property <int> density: 100;
+    in property <bool> show-fun-facts: true;
+    in property <bool> ctrl-enter-sends;
+    in-out property <string> placeholder;
+    in property <string> mini-shortcut;
+    in-out property <bool> recording-shortcut;
+
+    callback change-roundness(int);
+    callback change-density(int);
+    callback change-placeholder(string);
+    callback record-shortcut(string, bool, bool, bool, bool);
     callback choose-font(int);
     callback choose-code-font(int);
     callback change-text-size(int);
@@ -216,8 +232,8 @@ component SectionRow inherits Rectangle {
 
     callback clicked();
 
-    height: 34px;
-    border-radius: 10px;
+    height: 34px * Theme.density;
+    border-radius: 10px * Theme.roundness;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
     background: touch.has-hover && !root.emphasized
@@ -232,7 +248,7 @@ component SectionRow inherits Rectangle {
     }
 
     if root.emphasized: Rectangle {
-        border-radius: 10px;
+        border-radius: 10px * Theme.roundness;
         background: Theme.accent;
         opacity: root.label-opacity;
     }
@@ -275,8 +291,8 @@ component OptionRow inherits Rectangle {
 
     callback clicked();
 
-    height: 34px;
-    border-radius: 10px;
+    height: 34px * Theme.density;
+    border-radius: 10px * Theme.roundness;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
     background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
@@ -376,9 +392,51 @@ component NamedDropdown inherits VerticalLayout {
     }
 }
 
-/// Language and how Koi starts and greets.
+/// The keys that open the mini window, replaced by the next combination pressed. Escape
+/// keeps the current ones.
+component ShortcutField inherits VerticalLayout {
+    property <bool> recording: Preferences.recording-shortcut && keys.has-focus;
+
+    spacing: 4px;
+
+    Text {
+        text: @tr("Mini window shortcut");
+        accessible-role: none;
+    }
+
+    keys := FocusScope {
+        height: 34px;
+
+        key-pressed(event) => {
+            if (!root.recording) {
+                return reject;
+            }
+            if (event.text == Key.Escape) {
+                Preferences.recording-shortcut = false;
+            } else {
+                Preferences.record-shortcut(event.text, event.modifiers.control,
+                    event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+            }
+            return accept;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+
+            ChoiceButton {
+                label: root.recording ? @tr("Press the keys") : Preferences.mini-shortcut;
+                clicked => {
+                    keys.focus();
+                    Preferences.recording-shortcut = true;
+                }
+            }
+        }
+    }
+}
+
+/// Language, how the prompt box and the mini window are used and how Koi starts and greets.
 component GeneralSettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("General");
 
@@ -434,6 +492,34 @@ component GeneralSettings inherits VerticalLayout {
         }
     }
 
+    if Preferences.shows(root.title + "|" + @tr("Mini window shortcut")): ShortcutField { }
+
+    if Preferences.shows(root.title + "|" + @tr("Send with Ctrl + Enter")): Toggle {
+        label: @tr("Send with Ctrl + Enter");
+        checked: Preferences.ctrl-enter-sends;
+        toggled(on) => {
+            Preferences.flip(Switch.ctrl-enter-sends, on);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Text of the empty prompt box")): VerticalLayout {
+        spacing: 4px;
+
+        Text {
+            text: @tr("Text of the empty prompt box");
+            accessible-role: none;
+        }
+
+        Field {
+            label: @tr("Text of the empty prompt box");
+            placeholder: @tr("Write a message");
+            text <=> Preferences.placeholder;
+            changed text => {
+                Preferences.change-placeholder(self.text);
+            }
+        }
+    }
+
     if Preferences.shows(root.title + "|" + @tr("Start with Windows")): Toggle {
         label: @tr("Start with Windows");
         checked: Preferences.starts-with-windows;
@@ -461,7 +547,7 @@ component GeneralSettings inherits VerticalLayout {
 
 /// How Koi talks and which model answers.
 component ReplySettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("Replies");
 
@@ -526,7 +612,7 @@ component ReplySettings inherits VerticalLayout {
 
 /// What Koi may do without asking.
 component PermissionSettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("Permissions");
 
@@ -545,7 +631,7 @@ component PermissionSettings inherits VerticalLayout {
 
 /// The voice of Koi, how loud it is and when it listens.
 component VoiceSettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("Voice");
 
@@ -599,7 +685,7 @@ component VoiceSettings inherits VerticalLayout {
 
 /// The account of Spotify that plays the music.
 component SpotifySettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     Caption {
         text: "Spotify";
@@ -658,7 +744,7 @@ component SpotifySettings inherits VerticalLayout {
 
 /// Light or dark mode, typefaces, accent color and the effects of the window.
 component AppearanceSettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("Appearance");
 
@@ -710,6 +796,34 @@ component AppearanceSettings inherits VerticalLayout {
         value <=> Preferences.code-size;
         edited(value) => {
             Preferences.change-code-size(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Corner roundness")): LabeledSlider {
+        label: @tr("Corner roundness");
+        unit: "%";
+        limits: Preferences.roundness-limits;
+        value <=> Preferences.roundness;
+        edited(value) => {
+            Preferences.change-roundness(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Spacing")): LabeledSlider {
+        label: @tr("Spacing");
+        unit: "%";
+        limits: Preferences.density-limits;
+        value <=> Preferences.density;
+        edited(value) => {
+            Preferences.change-density(value);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Fun facts")): Toggle {
+        label: @tr("Fun facts");
+        checked: Preferences.show-fun-facts;
+        toggled(on) => {
+            Preferences.flip(Switch.fun-facts, on);
         }
     }
 
@@ -813,7 +927,7 @@ component AppearanceSettings inherits VerticalLayout {
 
 /// The shape of the koi, how it swims and what it says.
 component KoiSettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("Your koi");
 
@@ -932,7 +1046,7 @@ component KoiSettings inherits VerticalLayout {
 
 /// The commands of the user, each with its name and what it does.
 component CommandSettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     Caption {
         text: @tr("Your commands");
@@ -993,7 +1107,7 @@ component CommandSettings inherits VerticalLayout {
 
 /// Help to see and hear the interface.
 component AccessibilitySettings inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 8px * Theme.density;
 
     property <string> title: @tr("Accessibility");
 
@@ -1020,14 +1134,14 @@ component AccessibilitySettings inherits VerticalLayout {
 
 /// The settings, grouped by what they change, the most used first.
 component SettingsPage inherits VerticalLayout {
-    spacing: 24px;
+    spacing: 24px * Theme.density;
 
-    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
+    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
     property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
-    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");

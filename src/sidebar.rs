@@ -12,8 +12,8 @@ use koi::look::{Layer, MARKINGS, Swimming, TRAIT};
 use koi::models::{self, Models};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
-    FACT_SIZE, GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, Settings, TEXT_SIZE, TOKENS_PER_STEP_UNIT,
-    VOLUME,
+    DENSITY, FACT_SIZE, GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS, Settings, TEXT_SIZE,
+    TOKENS_PER_STEP_UNIT, VOLUME,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -116,6 +116,8 @@ impl Sidebar {
         preferences.set_spotify_client_id(settings.spotify_client_id.as_str().into());
         show_commands(&preferences, &settings.commands);
         self.show_fonts(window, settings);
+        show_shape(window, settings);
+        show_input_choices(&preferences, settings);
         preferences.set_koi_swimming_index(position(&Swimming::ALL, settings.koi.swimming));
         preferences.set_koi_layer_index(position(&Layer::ALL, settings.koi.layer));
         preferences.set_koi_size(settings.koi.scale);
@@ -250,6 +252,7 @@ impl Sidebar {
             *settings = Settings::default()
         });
         display::apply_zoom(window.window(), self.settings.borrow().zoom);
+        window.invoke_apply_shortcut(self.settings.borrow().mini_shortcut.as_str().into());
         Ok(())
     }
 
@@ -258,6 +261,94 @@ impl Sidebar {
         chats::clear(window, &self.conversing, &self.folders.workspace);
         window.global::<Chats>().invoke_refresh();
     }
+}
+
+/// Writes into the controls how the prompt box and the mini window are used.
+fn show_input_choices(preferences: &Preferences<'_>, settings: &Settings) {
+    preferences.set_show_fun_facts(settings.fun_facts);
+    preferences.set_ctrl_enter_sends(settings.ctrl_enter_sends);
+    preferences.set_placeholder(settings.placeholder.as_str().into());
+    preferences.set_mini_shortcut(settings.mini_shortcut.replace('+', " + ").into());
+}
+
+/// Puts the shape of the interface on its sliders and draws the window with it.
+fn show_shape(window: &AppWindow, settings: &Settings) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    preferences.set_roundness(settings.roundness);
+    preferences.set_density(settings.density);
+    let theme: Theme<'_> = window.global::<Theme>();
+    theme.set_roundness(settings.roundness as f32 / 100.0);
+    theme.set_density(settings.density as f32 / 100.0);
+}
+
+/// Writes a combination of keys such as `Ctrl+Shift+K`. Gives `None` for a modifier alone,
+/// for a key without a name and for one that would be taken from typing.
+fn shortcut_text(key: &str, control: bool, alt: bool, shift: bool, meta: bool) -> Option<String> {
+    let character: char = key.chars().next()?;
+    let function_key: bool = ('\u{F704}'..='\u{F71B}').contains(&character);
+    let name: String = match character {
+        ' ' => "Space".to_string(),
+        _ if function_key => format!("F{}", u32::from(character) - 0xF703),
+        '\0'..' ' | '\u{7F}' | '\u{F700}'..='\u{F8FF}' => return None,
+        _ => character.to_uppercase().collect(),
+    };
+    if !(control || alt || meta || function_key) {
+        return None;
+    }
+    let modifiers: [(bool, &str); 4] = [
+        (control, "Ctrl"),
+        (alt, "Alt"),
+        (shift, "Shift"),
+        (meta, "Super"),
+    ];
+    let mut parts: Vec<&str> = modifiers
+        .iter()
+        .filter(|(held, _): &&(bool, &str)| *held)
+        .map(|(_, modifier): &(bool, &str)| *modifier)
+        .collect();
+    parts.push(&name);
+    Some(parts.join("+"))
+}
+
+/// Saves the shape of the interface, the text of the prompt box and the shortcut of the
+/// mini window, which is kept only if Windows accepts it.
+fn connect_input_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    preferences.on_change_roundness(change_trait(window, sidebar, ROUNDNESS, |settings| {
+        &mut settings.roundness
+    }));
+    preferences.on_change_density(change_trait(window, sidebar, DENSITY, |settings| {
+        &mut settings.density
+    }));
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_change_placeholder(move |placeholder: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.placeholder = placeholder.to_string()
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_record_shortcut(
+        move |key: SharedString, control: bool, alt: bool, shift: bool, meta: bool| {
+            let Some(window) = handle.upgrade() else {
+                return;
+            };
+            let Some(keys) = shortcut_text(&key, control, alt, shift, meta) else {
+                return;
+            };
+            window.global::<Preferences>().set_recording_shortcut(false);
+            if window.invoke_apply_shortcut(keys.as_str().into()) {
+                shared.change(&window, |settings: &mut Settings| {
+                    settings.mini_shortcut = keys
+                });
+            }
+        },
+    );
 }
 
 /// The typefaces offered, the one that comes with Koi first, and the position of the
@@ -631,6 +722,8 @@ pub fn connect(
                 Switch::WelcomeBack => settings.welcome_back = on,
                 Switch::GitSuggestions => settings.git_suggestions = on,
                 Switch::KoiBubbles => settings.koi.bubbles = on,
+                Switch::FunFacts => settings.fun_facts = on,
+                Switch::CtrlEnterSends => settings.ctrl_enter_sends = on,
                 Switch::StartWithWindows => {}
             });
         }
@@ -674,6 +767,7 @@ pub fn connect(
     connect_koi(window, &sidebar);
     connect_commands(window, &sidebar);
     connect_fonts(window, &sidebar);
+    connect_input_choices(window, &sidebar);
 
     let handle: Weak<AppWindow> = window.as_weak();
     preferences.on_change_gain(move |gain: i32| {
@@ -881,6 +975,8 @@ fn list_choices(window: &AppWindow, voices: &[String]) {
     preferences.set_text_size_limits(limits(TEXT_SIZE));
     preferences.set_code_size_limits(limits(CODE_SIZE));
     preferences.set_fact_size_limits(limits(FACT_SIZE));
+    preferences.set_roundness_limits(limits(ROUNDNESS));
+    preferences.set_density_limits(limits(DENSITY));
 }
 
 /// Name shown for a voice file, such as `Voice 01` for `voice-01.wav`.

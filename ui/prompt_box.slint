@@ -23,7 +23,7 @@ component AttachedPicture inherits Rectangle {
 
     width: 56px * root.zoom;
     height: 56px * root.zoom;
-    border-radius: 10px * root.zoom;
+    border-radius: 10px * root.zoom * Theme.roundness;
     border-width: 1px;
     border-color: touch.has-hover || cross.has-hover ? Theme.accent : Theme.border;
     clip: true;
@@ -108,8 +108,9 @@ component BoxRow inherits HorizontalLayout {
     }
 }
 
-/// Rounded box where Enter sends and Shift+Enter starts a new line. Its whole drawing
-/// follows the size chosen for it.
+/// Rounded box where Enter sends and Shift+Enter starts a new line, or, with `ctrl-sends`,
+/// Ctrl+Enter sends and Enter starts the line. An empty `placeholder` is the one of Koi. Its
+/// whole drawing follows the size chosen for it.
 export component PromptBox inherits Rectangle {
     in-out property <string> text <=> input.text;
     in property <length> max-text-height;
@@ -120,6 +121,8 @@ export component PromptBox inherits Rectangle {
     in property <[[Placed]]> below-widgets;
     in property <[float]> levels;
     in property <string> recording-time;
+    in property <string> placeholder;
+    in property <bool> ctrl-sends;
     in property <[AttachedItem]> attachments;
     out property <length> content-min-width: column.min-width;
     out property <length> above-edge: layout.y + layout.height / 4;
@@ -140,7 +143,7 @@ export component PromptBox inherits Rectangle {
     }
 
     height: column.preferred-height;
-    border-radius: 18px * root.zoom;
+    border-radius: 18px * root.zoom * Theme.roundness;
     border-width: 1px;
     border-color: root.recording ? Theme.accent : Theme.border;
     background: Theme.surface;
@@ -156,7 +159,7 @@ export component PromptBox inherits Rectangle {
 
             chips := HorizontalLayout {
                 alignment: start;
-                padding: 8px * root.zoom;
+                padding: 8px * root.zoom * Theme.density;
                 padding-bottom: 0px;
                 spacing: 6px * root.zoom;
 
@@ -197,7 +200,7 @@ export component PromptBox inherits Rectangle {
         }
 
         if root.above-widgets[0].length + root.above-widgets[1].length > 0: BoxRow {
-            padding: 8px * root.zoom;
+            padding: 8px * root.zoom * Theme.density;
             padding-bottom: 0px;
             sides: root.above-widgets;
             state: root.state;
@@ -207,8 +210,8 @@ export component PromptBox inherits Rectangle {
         }
 
         layout := HorizontalLayout {
-            padding: 8px * root.zoom;
-            spacing: 8px * root.zoom;
+            padding: 8px * root.zoom * Theme.density;
+            spacing: 8px * root.zoom * Theme.density;
 
             VerticalLayout {
                 alignment: end;
@@ -268,7 +271,8 @@ export component PromptBox inherits Rectangle {
                             vertical-alignment: center;
 
                             key-pressed(event) => {
-                                if (event.text == Key.Return && !event.modifiers.shift) {
+                                if (event.text == Key.Return && (root.ctrl-sends
+                                        ? event.modifiers.control : !event.modifiers.shift)) {
                                     root.send();
                                     return accept;
                                 }
@@ -288,7 +292,7 @@ export component PromptBox inherits Rectangle {
                             width: scroller.width;
                             height: scroller.height;
                             accessible-role: none;
-                            text: @tr("Write a message");
+                            text: root.placeholder != "" ? root.placeholder : @tr("Write a message");
                             color: Theme.gray;
                             font-size: 14px * root.zoom * Theme.text-scale;
                             vertical-alignment: center;
@@ -346,7 +350,7 @@ export component PromptBox inherits Rectangle {
         }
 
         if root.below-widgets[0].length + root.below-widgets[1].length > 0: BoxRow {
-            padding: 8px * root.zoom;
+            padding: 8px * root.zoom * Theme.density;
             padding-top: 0px;
             sides: root.below-widgets;
             state: root.state;

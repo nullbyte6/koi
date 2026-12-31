@@ -158,7 +158,7 @@ speaking model somewhere else, set `KOI_VOICE_MODEL` to its folder and it is not
 
 | Keys | Action |
 | --- | --- |
-| `Ctrl` + `Shift` + `K` | Mini window, from anywhere |
+| `Ctrl` + `Shift` + `K` | Mini window, from anywhere (can be changed in the settings) |
 | `Ctrl` + `K` | Command palette |
 | `Ctrl` + `N` | New chat |
 | `Ctrl` + `H` | History |

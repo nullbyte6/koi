@@ -19,6 +19,9 @@ use crate::{
     own_commands, push_entry, shell,
 };
 
+/// Command whose shortcut is the one chosen in the settings.
+const MINI_WINDOW: &str = "Mini window";
+
 /// First character of the text that is a command of PowerShell.
 const SHELL_PREFIX: char = '>';
 
@@ -59,9 +62,7 @@ const fn shortcut(
 /// Every command of the palette, in the order it lists them. New commands are added here.
 const COMMANDS: &[Command] = &[
     shortcut("New chat", "Ctrl + N", |window, _| window.invoke_new_chat()),
-    shortcut("Mini window", "Ctrl + Shift + K", |window, _| {
-        window.invoke_toggle_mini()
-    }),
+    command(MINI_WINDOW, |window, _| window.invoke_toggle_mini()),
     command("Stop the reply", |window, _| {
         if window.get_busy() {
             window.invoke_stop();
@@ -314,9 +315,16 @@ fn shown_language(window: &AppWindow) -> &'static str {
 /// Shows the matching commands in the language of the interface.
 fn list(window: &AppWindow, matches: &[Match]) {
     let language: &str = shown_language(window);
+    let mini: SharedString = window.global::<Preferences>().get_mini_shortcut();
     let items: Vec<CommandMatch> = matches
         .iter()
-        .map(|found: &Match| found.item(language))
+        .map(|found: &Match| {
+            let mut item: CommandMatch = found.item(language);
+            if matches!(found, Match::BuiltIn(command) if command.name == MINI_WINDOW) {
+                item.shortcut = mini.clone();
+            }
+            item
+        })
         .collect();
     window
         .global::<Commands>()

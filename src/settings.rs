@@ -66,6 +66,25 @@ pub const FACT_SIZE: SliderRange = SliderRange {
     default: 16,
 };
 
+/// Roundness of the corners of the interface, in percent.
+pub const ROUNDNESS: SliderRange = SliderRange {
+    minimum: 0,
+    maximum: 150,
+    step: 10,
+    default: 100,
+};
+
+/// Room between and around the parts of the interface, in percent.
+pub const DENSITY: SliderRange = SliderRange {
+    minimum: 70,
+    maximum: 140,
+    step: 10,
+    default: 100,
+};
+
+/// Keys that open the mini window until the user chooses others.
+pub const DEFAULT_MINI_SHORTCUT: &str = "Ctrl+Shift+K";
+
 /// Smallest context window offered, in tokens, unless the models admit less.
 pub const MIN_CONTEXT_TOKENS: u64 = 8 * TOKENS_PER_STEP_UNIT;
 
@@ -150,7 +169,8 @@ impl Appearance {
 /// The accent is the name of a color chosen in the application, or `None` to follow
 /// the accent color of Windows. With [`CUSTOM_ACCENT`] it is `custom_accent`, which is
 /// kept while another accent is in use. An empty `font` or `code_font` is the one that
-/// comes with Koi, and an empty `fact_font` is the one of the interface.
+/// comes with Koi, and an empty `fact_font` is the one of the interface. An empty
+/// `placeholder` is the text that comes with Koi.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -165,6 +185,12 @@ pub struct Settings {
     pub code_size: i32,
     pub fact_font: String,
     pub fact_size: i32,
+    pub fun_facts: bool,
+    pub roundness: i32,
+    pub density: i32,
+    pub placeholder: String,
+    pub ctrl_enter_sends: bool,
+    pub mini_shortcut: String,
     pub accent: Option<String>,
     pub custom_accent: [u8; 3],
     pub high_contrast: bool,
@@ -203,6 +229,12 @@ impl Default for Settings {
             code_size: CODE_SIZE.default,
             fact_font: String::new(),
             fact_size: FACT_SIZE.default,
+            fun_facts: true,
+            roundness: ROUNDNESS.default,
+            density: DENSITY.default,
+            placeholder: String::new(),
+            ctrl_enter_sends: false,
+            mini_shortcut: DEFAULT_MINI_SHORTCUT.to_string(),
             accent: None,
             custom_accent: ACCENTS[2].rgb,
             high_contrast: false,
@@ -242,6 +274,8 @@ impl Settings {
             text_size: TEXT_SIZE.snap(settings.text_size),
             code_size: CODE_SIZE.snap(settings.code_size),
             fact_size: FACT_SIZE.snap(settings.fact_size),
+            roundness: ROUNDNESS.snap(settings.roundness),
+            density: DENSITY.snap(settings.density),
             koi: settings.koi.snapped(),
             context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..settings
