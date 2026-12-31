@@ -293,7 +293,7 @@ impl Action {
             "list_routines" => Ok(Self::ListRoutines),
             "create_routine" => Ok(Self::CreateRoutine {
                 prompt: text_argument(arguments, "prompt")?,
-                time: routine::parse_time(&text_argument(arguments, "time")?)?,
+                time: routine::parse_trigger(&text_argument(arguments, "time")?)?,
                 days: routine::parse_days(&text_argument(arguments, "days").unwrap_or_default())?,
             }),
             "cancel_routine" => Ok(Self::CancelRoutine {
@@ -511,8 +511,8 @@ impl Action {
             },
             Self::ListRoutines => "List the routines".to_string(),
             Self::CreateRoutine { prompt, time, days } => format!(
-                "Routine at {time}, {}\n\n{prompt}",
-                routine::describe_days(*days)
+                "Routine {}\n\n{prompt}",
+                routine::describe_schedule(time, *days)
             ),
             Self::CancelRoutine { id } => match environment.store.routine(*id) {
                 Ok(Some(routine)) => format!("Delete the routine: {}", routine.prompt),
@@ -859,7 +859,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "create_routine",
-            "Schedule a notification that repeats, such as every morning or every Friday. It only shows the text to the user and you do nothing then. prompt is the text of the notification. time is 'HH:MM' in local time. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
+            "Schedule a notification that repeats, such as every morning or every Friday, or that shows when something happens. It only shows the text to the user and you do nothing then. prompt is the text of the notification. time is 'HH:MM' in local time, or 'startup' when Koi starts, 'download' when a file is downloaded or 'low disk' when the disk runs low on space. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
             &[("prompt", "string"), ("time", "string"), ("days", "string")],
             &["prompt", "time"],
         ),
@@ -1625,8 +1625,8 @@ fn create_routine(store: &Store, prompt: &str, time: &str, days: u8) -> Result<S
         .add_routine(prompt, time, days)
         .map_err(|error: rusqlite::Error| error.to_string())?;
     let summary: String = format!(
-        "routine {id} set at {time}, {}. It notifies while Koi is open.",
-        routine::describe_days(days)
+        "routine {id} set {}. It notifies while Koi is open.",
+        routine::describe_schedule(time, days)
     );
     Ok(journaled(store, &Change::RoutineAdded { id }, summary))
 }
@@ -1644,10 +1644,9 @@ fn list_routines(store: &Store) -> Result<String, String> {
         .map(|routine: &Routine| {
             let state: &str = if routine.enabled { "" } else { " (off)" };
             format!(
-                "{}: {} {}{state} - {}",
+                "{}: {}{state} - {}",
                 routine.id,
-                routine.time,
-                routine::describe_days(routine.days),
+                routine::describe_schedule(&routine.time, routine.days),
                 routine.prompt
             )
         })

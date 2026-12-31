@@ -1367,3 +1367,15 @@ msgstr "总结一下这个"
 msgctxt "Grab"
 msgid "Translate this into my language"
 msgstr "把这个翻译成我的语言"
+
+msgid "At a time"
+msgstr "指定时间"
+
+msgid "When Koi starts"
+msgstr "Koi 启动时"
+
+msgid "When a download arrives"
+msgstr "下载完成时"
+
+msgid "When disk space runs low"
+msgstr "磁盘空间不足时"

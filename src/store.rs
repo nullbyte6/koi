@@ -6,7 +6,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
-use crate::routine::Routine;
+use crate::routine::{self, Routine};
 use crate::transcript::{Author, Transcript};
 
 /// Most memories returned by a search or loaded at startup.
@@ -420,8 +420,12 @@ impl Store {
         Ok(())
     }
 
-    /// First moment after now that falls at `time` on one of the `days`.
+    /// First moment after now that falls at `time` on one of the `days`, or
+    /// [`routine::NEVER`] if `time` is an event.
     pub fn next_run(&self, time: &str, days: u8) -> rusqlite::Result<String> {
+        if routine::EVENTS.contains(&time) {
+            return Ok(routine::NEVER.to_string());
+        }
         self.lock().query_row(
             "WITH RECURSIVE ahead(offset) AS (
                 SELECT 0 UNION ALL SELECT offset + 1 FROM ahead WHERE offset < 7

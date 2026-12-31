@@ -118,9 +118,13 @@ component RoutineCard inherits Rectangle {
         spacing: 8px;
 
         Text {
-            text: root.item.time;
+            text: root.item.time == "startup" ? @tr("When Koi starts")
+                : root.item.time == "download" ? @tr("When a download arrives")
+                : root.item.time == "low disk" ? @tr("When disk space runs low")
+                : root.item.time;
             font-size: 18px * Theme.text-scale;
             font-weight: 600;
+            wrap: word-wrap;
         }
 
         Text {
@@ -128,7 +132,7 @@ component RoutineCard inherits Rectangle {
             wrap: word-wrap;
         }
 
-        DayRow {
+        if root.item.time != "startup" && root.item.time != "download" && root.item.time != "low disk": DayRow {
             days: root.item.days;
         }
 
@@ -186,6 +190,14 @@ export component RoutinesPage inherits VerticalLayout {
     property <string> prompt;
     property <string> time: "09:00";
     property <[bool]> days: [true, true, true, true, true, true, true];
+    property <string> trigger;
+
+    property <[{ value: string, label: string }]> triggers: [
+        { value: "", label: @tr("At a time") },
+        { value: "startup", label: @tr("When Koi starts") },
+        { value: "download", label: @tr("When a download arrives") },
+        { value: "low disk", label: @tr("When disk space runs low") },
+    ];
 
     spacing: 8px;
 
@@ -195,13 +207,21 @@ export component RoutinesPage inherits VerticalLayout {
         text <=> root.prompt;
     }
 
-    Field {
+    for choice in root.triggers: ChoiceButton {
+        label: choice.label;
+        filled: root.trigger == choice.value;
+        clicked => {
+            root.trigger = choice.value;
+        }
+    }
+
+    if root.trigger == "": Field {
         label: @tr("Time (HH:MM)");
         placeholder: @tr("Time (HH:MM)");
         text <=> root.time;
     }
 
-    DayRow {
+    if root.trigger == "": DayRow {
         days: root.days;
         editable: true;
         flipped(index) => {
@@ -216,7 +236,7 @@ export component RoutinesPage inherits VerticalLayout {
             label: @tr("Add routine");
             filled: true;
             clicked => {
-                Routines.create(root.prompt, root.time, root.days);
+                Routines.create(root.prompt, root.trigger == "" ? root.time : root.trigger, root.days);
                 if (Routines.error == "") {
                     root.prompt = "";
                 }

@@ -1367,3 +1367,15 @@ msgstr "これを要約して"
 msgctxt "Grab"
 msgid "Translate this into my language"
 msgstr "これを私の言語に翻訳して"
+
+msgid "At a time"
+msgstr "時刻を指定"
+
+msgid "When Koi starts"
+msgstr "Koi の起動時"
+
+msgid "When a download arrives"
+msgstr "ダウンロードが届いたとき"
+
+msgid "When disk space runs low"
+msgstr "ディスクの空きが少ないとき"

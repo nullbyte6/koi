@@ -60,13 +60,19 @@ pub fn report(folder: &Path) -> Result<String, String> {
     Ok(lines.join("\n"))
 }
 
-/// The free and total space of the disk that holds the folder.
-pub(crate) fn free_space(folder: &Path) -> Result<String, String> {
+/// The free and total bytes of the disk that holds the folder.
+pub fn space(folder: &Path) -> Result<(u64, u64), String> {
     let mut free: u64 = 0;
     let mut total: u64 = 0;
     let path: HSTRING = HSTRING::from(folder.as_os_str());
     unsafe { GetDiskFreeSpaceExW(&path, Some(&raw mut free), Some(&raw mut total), None) }
         .map_err(|error: windows::core::Error| error.to_string())?;
+    Ok((free, total))
+}
+
+/// The free and total space of the disk that holds the folder.
+pub(crate) fn free_space(folder: &Path) -> Result<String, String> {
+    let (free, total): (u64, u64) = space(folder)?;
     Ok(format!(
         "Disk of {}: {} free of {}.",
         folder.display(),

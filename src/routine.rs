@@ -1,4 +1,5 @@
-//! Routines: notifications that Koi shows at a time of the chosen days.
+//! Routines: notifications that Koi shows at a time of the chosen days or when something
+//! happens.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,8 +15,23 @@ const WEEKEND: u8 = 0b110_0000;
 /// Short names of the days, in the order of their bits.
 const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-/// One routine. `time` is written as `HH:MM` and `next_run` as `YYYY-MM-DD HH:MM`,
-/// both in local time.
+/// Trigger of a routine that runs when Koi starts.
+pub const ON_START: &str = "startup";
+
+/// Trigger of a routine that runs when a file arrives in the downloads folder.
+pub const ON_DOWNLOAD: &str = "download";
+
+/// Trigger of a routine that runs when the disk of Windows runs low on space.
+pub const ON_LOW_DISK: &str = "low disk";
+
+/// `next_run` of the routines that no clock makes due.
+pub const NEVER: &str = "9999-12-31 00:00";
+
+/// Every trigger other than a time, in the order the routines page offers them.
+pub const EVENTS: [&str; 3] = [ON_START, ON_DOWNLOAD, ON_LOW_DISK];
+
+/// One routine. `time` is one of [`EVENTS`] or a time written as `HH:MM`, and `next_run` is
+/// written as `YYYY-MM-DD HH:MM`, both times being local.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Routine {
     pub id: i64,
@@ -24,6 +40,25 @@ pub struct Routine {
     pub days: u8,
     pub next_run: String,
     pub enabled: bool,
+}
+
+/// Reads what makes a routine run: one of [`EVENTS`] or a time.
+pub fn parse_trigger(text: &str) -> Result<String, String> {
+    let wanted: String = text.trim().to_lowercase();
+    match EVENTS.iter().find(|event: &&&str| **event == wanted) {
+        Some(event) => Ok(event.to_string()),
+        None => parse_time(text),
+    }
+}
+
+/// When a routine runs, as a person reads it.
+pub fn describe_schedule(time: &str, days: u8) -> String {
+    match time {
+        ON_START => "when Koi starts".to_string(),
+        ON_DOWNLOAD => "when a download arrives".to_string(),
+        ON_LOW_DISK => "when disk space runs low".to_string(),
+        _ => format!("at {time}, {}", describe_days(days)),
+    }
 }
 
 /// Reads a time written as `H:MM` or `HH:MM` and returns it as `HH:MM`.

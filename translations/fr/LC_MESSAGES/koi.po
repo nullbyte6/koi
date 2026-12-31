@@ -1367,3 +1367,15 @@ msgstr "Résume-moi ceci"
 msgctxt "Grab"
 msgid "Translate this into my language"
 msgstr "Traduis ceci dans ma langue"
+
+msgid "At a time"
+msgstr "À une heure"
+
+msgid "When Koi starts"
+msgstr "Au démarrage de Koi"
+
+msgid "When a download arrives"
+msgstr "À l’arrivée d’un téléchargement"
+
+msgid "When disk space runs low"
+msgstr "Quand le disque est presque plein"
