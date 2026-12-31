@@ -32,6 +32,8 @@ más pequeño y en el procesador, en cualquier otro equipo.
 - **Trabajar en tu PC:** archivos, PowerShell, git, búsquedas en internet, control multimedia,
   tareas, recordatorios y rutinas. "¿Por dónde iba?", "¿Qué me está llenando el disco?" o
   "Deshaz eso" funcionan.
+- **Memoria de pez:** un ajuste opcional con el que Koi recuerda los demás chats de la misma
+  carpeta.
 - **Hablar** en el modo en vivo o dictar, e interrumpirlo diciendo "Koi".
 - **Hacerlo tuyo:** tu koi, tus comandos, su forma de responder y dónde va cada cosa, en español,
   inglés, francés, japonés o chino simplificado (los tres últimos, con traducción automática).

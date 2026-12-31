@@ -37,6 +37,8 @@ Kokoro, bien plus petit et sur le processeur, sur tout autre ordinateur.
 - **Travailler sur votre PC :** fichiers, PowerShell, git, recherche web, contrôle multimédia,
   tâches, rappels et routines. « Où en étais-je ? », « Qu'est-ce qui remplit mon disque ? » ou
   « Annule ça » fonctionnent.
+- **Mémoire de poisson :** un réglage facultatif avec lequel Koi se souvient des autres
+  discussions du même dossier.
 - **Parler** en mode direct ou dicter, et l'interrompre en disant « Koi ».
 - **Le personnaliser :** votre koï, vos commandes, sa façon de répondre et la place de chaque
   élément, en anglais, espagnol, français, japonais ou chinois simplifié.

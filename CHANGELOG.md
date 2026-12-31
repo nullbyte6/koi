@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add **Fish memory**, an optional setting that lets Koi remember the other chats had in the
+  same folder. Chats saved before it count in the home folder until they are continued elsewhere.
 - Fix the widgets of the prompt box going back to their places while one was dragged among them
   with `Alt` held, instead of keeping room for it.
 - Update the theme setting to a slider of five levels, from light to the pure black of OLED

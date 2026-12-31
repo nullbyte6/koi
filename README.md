@@ -31,6 +31,8 @@ smaller Kokoro, on the processor, on any other computer.
   tools, with formatted replies, charts, attachments, history and memory.
 - **Work on your PC:** files, PowerShell, git, web search, media controls, tasks, reminders and
   routines. "Where did I leave off?", "What is filling my disk?" or "Undo that" all work.
+- **Fish memory:** an optional setting that lets Koi remember the other chats had in the same
+  folder.
 - **Talk** in live mode or dictate, and interrupt it by saying "Koi".
 - **Make it yours:** your koi, your commands, the way it replies and where everything sits, in
   English, Spanish, French, Japanese or Simplified Chinese (the last three are machine
