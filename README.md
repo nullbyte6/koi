@@ -105,8 +105,7 @@ Everything Koi keeps is in `%USERPROFILE%\.koi`, and the danger zone of the side
 
 ### Using Koi
 
-A built `koi.exe` needs Windows 11 and the
-[Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). On its
+A built `koi.exe` needs only Windows 11. On its
 first start it installs the rest, as described under [Voice](#voice-optional).
 
 ### Building it
