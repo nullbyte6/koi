@@ -23,8 +23,9 @@ use crate::changes::{FileChange, Journal};
 use crate::chat::{self, ConfirmationRequest, QuestionRequest, ReplyEvent};
 use crate::media::Screen;
 use crate::models::{self, Models};
-use crate::permissions::{Verdict, evaluate};
+use crate::permissions::{Approval, Verdict, evaluate};
 use crate::question::{self, Question};
+use crate::sandbox;
 use crate::server::OllamaServer;
 use crate::settings::DEFAULT_CONTEXT_TOKENS;
 use crate::sql;
@@ -48,6 +49,9 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
 const TALKER_INSTRUCTIONS: &str = "\n\nYou are in conversation mode and have no tools: \
     never claim to have done something. If the user asks you to act on files, commands, \
     memories, reminders, tasks, their screen or the web, tell them to switch to agent mode in the settings.";
+
+/// Decision recorded for a command that the user approved to run in the sandbox.
+const APPROVED_ISOLATED: &str = "approved isolated";
 
 /// Time the window takes to get out of the way before the screen is captured.
 const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);
@@ -574,7 +578,12 @@ impl Agent {
 
         on_event(ReplyEvent::Activity(action.describe(&self.environment)));
         self.watch(&action);
-        let outcome: Outcome = self.execute(&action, on_event).await;
+        let outcome: Outcome = match &action {
+            Action::RunCommand { command } if decision == APPROVED_ISOLATED => {
+                self.run_isolated(command).await
+            }
+            _ => self.execute(&action, on_event).await,
+        };
         self.journal().settle();
         if matches!(action, Action::RunSql { .. }) && outcome.text.starts_with('|') {
             on_event(ReplyEvent::QueryResult(outcome.text.clone()));
@@ -630,6 +639,18 @@ impl Agent {
         }
     }
 
+    /// Runs a command in the sandbox.
+    async fn run_isolated(&self, command: &str) -> Outcome {
+        match sandbox::run_command(command, &self.environment.workspace).await {
+            Ok(text) => Outcome {
+                text,
+                picture: None,
+                shown: None,
+            },
+            Err(error) => failure(error),
+        }
+    }
+
     /// Applies the permission rules, asking the user when they require it.
     async fn authorize(&self, action: &Action, on_event: &impl Fn(ReplyEvent)) -> &'static str {
         let tainted: bool = self.tainted.load(Ordering::Relaxed);
@@ -637,16 +658,19 @@ impl Agent {
         if matches!(evaluate(action.risk(), tainted, automatic), Verdict::Allow) {
             return "allowed";
         }
-        let (answer, approval): (oneshot::Sender<bool>, oneshot::Receiver<bool>) =
+        let (answer, approval): (oneshot::Sender<Approval>, oneshot::Receiver<Approval>) =
             oneshot::channel();
+        let shares_folder: Option<bool> = matches!(action, Action::RunCommand { .. })
+            .then(|| sandbox::shared_folder(&self.environment.workspace).is_some());
         on_event(ReplyEvent::Confirm(ConfirmationRequest {
             description: action.describe(&self.environment),
+            shares_folder,
             answer,
         }));
-        if approval.await.unwrap_or(false) {
-            "approved"
-        } else {
-            "denied"
+        match approval.await.unwrap_or(Approval::Deny) {
+            Approval::Allow => "approved",
+            Approval::Isolate => APPROVED_ISOLATED,
+            Approval::Deny => "denied",
         }
     }
 }

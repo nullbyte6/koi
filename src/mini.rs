@@ -109,6 +109,8 @@ impl Mini {
         self.window.set_reply(reply.content);
         self.window.set_error_text(main.get_error_text());
         self.window.set_confirmation(main.get_confirmation());
+        self.window.set_can_isolate(main.get_can_isolate());
+        self.window.set_shares_folder(main.get_shares_folder());
         self.window
             .set_confirmation_action(main.get_confirmation_action());
         self.window
@@ -305,6 +307,13 @@ fn connect_controls(mini: &Rc<Mini>) {
     mini.window.on_answer(move |approved: bool| {
         if let Some(main) = main.upgrade() {
             main.invoke_answer(approved);
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    mini.window.on_isolate(move || {
+        if let Some(main) = main.upgrade() {
+            main.invoke_isolate();
         }
     });
 

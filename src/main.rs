@@ -71,6 +71,7 @@ use koi::chat::{self, Conversation, ReplyEvent};
 use koi::choices;
 use koi::folder;
 use koi::launch;
+use koi::permissions::Approval;
 use koi::settings::Settings;
 use koi::speech::{Speaker, VoiceOutput};
 use koi::store::{Memory, Store};
@@ -255,7 +256,7 @@ struct Session {
     conversation: Conversation,
     turn: u64,
     task: Option<JoinHandle<()>>,
-    confirmation: Option<oneshot::Sender<bool>>,
+    confirmation: Option<oneshot::Sender<Approval>>,
     question: Option<oneshot::Sender<String>>,
     wants_options: bool,
     chat: Option<i64>,
@@ -729,15 +730,32 @@ fn connect_stop(window: &AppWindow, conversing: Conversing) {
 /// Delivers the user's decision about the pending tool call.
 fn connect_answer(window: &AppWindow, session: Arc<Mutex<Session>>) {
     let window_handle: Weak<AppWindow> = window.as_weak();
+    let answered: Arc<Mutex<Session>> = session.clone();
     window.on_answer(move |approved: bool| {
-        let Some(window) = window_handle.upgrade() else {
-            return;
+        let approval: Approval = if approved {
+            Approval::Allow
+        } else {
+            Approval::Deny
         };
-        if let Some(answer) = lock(&session).confirmation.take() {
-            let _ = answer.send(approved);
+        if let Some(window) = window_handle.upgrade() {
+            deliver_approval(&window, &answered, approval);
         }
-        show_confirmation(&window, "");
     });
+
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    window.on_isolate(move || {
+        if let Some(window) = window_handle.upgrade() {
+            deliver_approval(&window, &session, Approval::Isolate);
+        }
+    });
+}
+
+/// Sends the decision to the call that waits for it and hides the card.
+fn deliver_approval(window: &AppWindow, session: &Mutex<Session>, approval: Approval) {
+    if let Some(answer) = lock(session).confirmation.take() {
+        let _ = answer.send(approval);
+    }
+    show_confirmation(window, "");
 }
 
 /// Delivers the option that the user pressed.
@@ -835,6 +853,8 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         }
         ReplyEvent::Confirm(request) => {
             session.confirmation = Some(request.answer);
+            window.set_can_isolate(request.shares_folder.is_some());
+            window.set_shares_folder(request.shares_folder.unwrap_or(false));
             show_confirmation(window, &request.description);
         }
         ReplyEvent::Ask(request) => {

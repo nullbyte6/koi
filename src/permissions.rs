@@ -19,6 +19,14 @@ pub enum Verdict {
     Ask,
 }
 
+/// What the user answers to a request for approval.
+#[derive(Clone, Copy)]
+pub enum Approval {
+    Deny,
+    Allow,
+    Isolate,
+}
+
 /// Decides whether a call runs directly or needs the user's approval.
 ///
 /// Reading never asks and looking at the screen always does. With `automatic` permissions everything else runs too, except a

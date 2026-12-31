@@ -57,12 +57,16 @@ export component ChoiceButton inherits Rectangle {
     }
 }
 
-/// Shows what is about to happen, word for word, with the two possible answers.
+/// Shows what is about to happen, word for word, with the possible answers. A command can
+/// also be allowed to run isolated.
 export component PermissionCard inherits Rectangle {
     in property <string> action;
     in property <string> detail;
+    in property <bool> can-isolate;
+    in property <bool> shares-folder;
 
     callback answer(bool);
+    callback isolate();
 
     height: layout.preferred-height;
     border-radius: 18px * Theme.roundness;
@@ -137,6 +141,15 @@ export component PermissionCard inherits Rectangle {
             }
         }
 
+        if root.can-isolate: Text {
+            text: root.shares-folder
+                ? @tr("Isolated, it has no network and only reaches the working folder.")
+                : @tr("Isolated, it has no network and reaches none of your files.");
+            color: Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            wrap: word-wrap;
+        }
+
         HorizontalLayout {
             alignment: end;
             spacing: 10px;
@@ -145,6 +158,13 @@ export component PermissionCard inherits Rectangle {
                 label: @tr("Deny");
                 clicked => {
                     root.answer(false);
+                }
+            }
+
+            if root.can-isolate: ChoiceButton {
+                label: @tr("Allow isolated");
+                clicked => {
+                    root.isolate();
                 }
             }
 

@@ -17,6 +17,8 @@ export component MiniWindow inherits Window {
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
+    in property <bool> can-isolate;
+    in property <bool> shares-folder;
     in property <[string]> question-options;
     in property <bool> busy;
     in property <VoiceMode> voice-mode;
@@ -33,6 +35,7 @@ export component MiniWindow inherits Window {
     callback send();
     callback stop();
     callback answer(bool);
+    callback isolate();
     callback choose(string);
     callback finish-recording();
     callback cancel-recording();
@@ -85,8 +88,13 @@ export component MiniWindow inherits Window {
         if root.confirmation-action != "": PermissionCard {
             action: root.confirmation-action;
             detail: root.confirmation;
+            can-isolate: root.can-isolate;
+            shares-folder: root.shares-folder;
             answer(approved) => {
                 root.answer(approved);
+            }
+            isolate => {
+                root.isolate();
             }
         }
 

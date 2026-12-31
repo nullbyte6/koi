@@ -10,6 +10,7 @@ use crate::action_claims::LINK_NOTE;
 use crate::attachments;
 use crate::calculation;
 use crate::media::Screen;
+use crate::permissions::Approval;
 use crate::question::{self, Question};
 use crate::store::Memory;
 use crate::style::Style;
@@ -146,9 +147,13 @@ pub struct QuestionRequest {
 }
 
 /// A tool call waiting for the user's approval.
+///
+/// `shares_folder` is set only for a command, which can also run isolated, and says whether
+/// it would reach the working folder then.
 pub struct ConfirmationRequest {
     pub description: String,
-    pub answer: oneshot::Sender<bool>,
+    pub shares_folder: Option<bool>,
+    pub answer: oneshot::Sender<Approval>,
 }
 
 /// Sent along with a prompt that was said in the live mode, whose reply is read aloud.

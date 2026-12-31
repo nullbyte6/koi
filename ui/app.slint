@@ -60,6 +60,8 @@ export component AppWindow inherits Window {
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
+    in property <bool> can-isolate;
+    in property <bool> shares-folder;
     in property <[string]> question-options;
     in property <VoiceMode> voice-mode;
     in property <[float]> levels;
@@ -101,6 +103,7 @@ export component AppWindow inherits Window {
     callback summarize();
     callback stop();
     callback answer(bool);
+    callback isolate();
     callback choose(string);
     callback zoom(int);
     in property <LiveState> live;
@@ -723,8 +726,13 @@ export component AppWindow inherits Window {
                         width: root.column-width;
                         action: root.confirmation-action;
                         detail: root.confirmation;
+                        can-isolate: root.can-isolate;
+                        shares-folder: root.shares-folder;
                         answer(approved) => {
                             root.answer(approved);
+                        }
+                        isolate => {
+                            root.isolate();
                         }
                     }
                 }
