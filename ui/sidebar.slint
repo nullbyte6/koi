@@ -653,7 +653,7 @@ component GeneralSettings inherits VerticalLayout {
     }
 
     if Preferences.shows(root.title + "|" + @tr("Offer to commit my work")): Toggle {
-        label: @tr("Offer to commit my work") + "|" + @tr("Fish memory");
+        label: @tr("Offer to commit my work");
         checked: Preferences.git-suggestions;
         toggled(on) => {
             Preferences.flip(Switch.git-suggestions, on);
