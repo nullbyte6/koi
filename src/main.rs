@@ -159,7 +159,7 @@ impl Conversing {
     /// whether it was saved.
     fn save_if_asked(&self, window: &AppWindow, prompt: &str) -> bool {
         let typed: String = attachments::without_contents(prompt).to_string();
-        if !memory_request::asks_to_remember(&typed) {
+        if window.get_incognito() || !memory_request::asks_to_remember(&typed) {
             return false;
         }
         match self.agent.remember_request(&typed) {

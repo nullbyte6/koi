@@ -18,6 +18,7 @@ export enum Widget {
     prompt,
     attach,
     permissions,
+    incognito,
     dictate,
     send,
     folder,
@@ -44,6 +45,7 @@ export struct WidgetState {
     busy: bool,
     has-message: bool,
     automatic: bool,
+    incognito: bool,
     folder: string,
     branch: string,
     context-used: float,
@@ -331,6 +333,23 @@ export component WidgetView inherits Rectangle {
             zoom: root.zoom;
             choose => {
                 root.activated(root.widget);
+            }
+        }
+
+        if root.shown && root.idle && root.widget == Widget.incognito: IconButton {
+            filled: root.state.incognito;
+            zoom: root.zoom;
+            label: @tr("Incognito chat");
+            clicked => {
+                root.activated(root.widget);
+            }
+
+            Icon {
+                width: 21px * root.zoom;
+                height: 21px * root.zoom;
+                commands: "M 3 11 L 21 11 M 6 11 L 8 4 L 16 4 L 18 11 M 7 14 A 3 3 0 1 0 7 20 A 3 3 0 1 0 7 14 M 17 14 A 3 3 0 1 0 17 20 A 3 3 0 1 0 17 14 M 10 17 C 11 16 13 16 14 17";
+                color: root.state.incognito ? Theme.accent-foreground : Theme.foreground;
+                stroke-width: 1.3px;
             }
         }
 

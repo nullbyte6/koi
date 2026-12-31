@@ -145,6 +145,7 @@ pub struct Agent {
     context: AtomicU64,
     tainted: AtomicBool,
     automatic: AtomicBool,
+    incognito: AtomicBool,
     journal: Mutex<Journal>,
 }
 
@@ -159,6 +160,7 @@ impl Agent {
             context: AtomicU64::new(DEFAULT_CONTEXT_TOKENS),
             tainted: AtomicBool::new(false),
             automatic: AtomicBool::new(false),
+            incognito: AtomicBool::new(false),
             journal: Mutex::default(),
         }
     }
@@ -257,6 +259,11 @@ impl Agent {
     /// Sets whether tools run without asking, from the next call on.
     pub fn set_automatic(&self, automatic: bool) {
         self.automatic.store(automatic, Ordering::Relaxed);
+    }
+
+    /// Sets whether the chat in progress is incognito, which keeps the memory unchanged.
+    pub fn set_incognito(&self, incognito: bool) {
+        self.incognito.store(incognito, Ordering::Relaxed);
     }
 
     /// The files changed by the tools since the last call.
@@ -497,6 +504,10 @@ impl Agent {
                 return failure(error);
             }
         };
+
+        if matches!(action, Action::Remember { .. }) && self.incognito.load(Ordering::Relaxed) {
+            return failure("nothing is remembered in an incognito chat".to_string());
+        }
 
         let decision: &str = self.authorize(&action, on_event).await;
         let entry: i64 = match self.audit.record(name, &arguments, decision) {

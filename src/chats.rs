@@ -33,7 +33,8 @@ pub struct Keeper {
 }
 
 impl Keeper {
-    /// Saves the chat on screen, giving it an identifier and a title the first time.
+    /// Saves the chat on screen, giving it an identifier and a title the first time. An
+    /// incognito chat is never saved.
     pub fn keep(
         &self,
         window: &AppWindow,
@@ -41,6 +42,9 @@ impl Keeper {
         conversation: &Conversation,
         context_tokens: u64,
     ) {
+        if window.get_incognito() {
+            return;
+        }
         let lines: Vec<Line> = window.get_entries().iter().map(line).collect();
         let Some(request) = lines
             .iter()
@@ -210,6 +214,12 @@ pub fn clear(window: &AppWindow, conversing: &Conversing, workspace: &std::path:
     window.global::<Chats>().set_current(-1);
 }
 
+/// Turns the incognito chat on or off, in the window and for the tools.
+fn set_incognito(window: &AppWindow, conversing: &Conversing, incognito: bool) {
+    conversing.agent.set_incognito(incognito);
+    window.set_incognito(incognito);
+}
+
 /// Replaces the messages of the window.
 fn show(window: &AppWindow, lines: &[Line]) {
     let entries: ModelRc<ChatEntry> = window.get_entries();
@@ -275,6 +285,7 @@ impl History {
             return;
         };
         clear(window, &self.conversing, &self.workspace);
+        set_incognito(window, &self.conversing, false);
         let mut session: MutexGuard<'_, Session> = lock(&self.conversing.session);
         session.chat = Some(id);
         session.conversation.resume(transcript.messages);
@@ -354,6 +365,18 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
     chats.on_restore(move || {
         if let Some(window) = handle.upgrade() {
             shared.restore(&window);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    window.on_toggle_incognito(move || {
+        if let Some(window) = handle.upgrade()
+            && window.get_voice_mode() == crate::VoiceMode::Idle
+        {
+            let incognito: bool = !window.get_incognito();
+            clear(&window, &shared.conversing, &shared.workspace);
+            set_incognito(&window, &shared.conversing, incognito);
         }
     });
 

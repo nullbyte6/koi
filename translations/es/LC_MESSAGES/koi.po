@@ -1201,3 +1201,6 @@ msgstr "tarea|recordatorio|rutina|recuerdame|avisame|agenda"
 msgctxt "Detection"
 msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
 msgstr "he creado|voy a crear|tarea creada|recordatorio creado|rutina creada|esta creado|esta creada|se ha creado|he guardado|guardado en|he borrado|he eliminado|he programado|queda programad|he añadido|he apuntado|he abierto|la llamare|se ha llamado|tareas pendientes"
+
+msgid "Incognito chat"
+msgstr "Chat de incógnito"

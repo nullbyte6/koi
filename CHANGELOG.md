@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add an incognito chat button beside the permissions and dictation ones, movable like the
+  others: its chats are not saved and nothing is remembered in them.
 - Fix links being opened in the browser when asked to summarize them, and Koi saying that a
   page it had opened could not be opened.
 - Fix opening web pages: an address is opened in the default browser.

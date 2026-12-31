@@ -111,6 +111,8 @@ export component AppWindow inherits Window {
     callback reply-chunk(string);
     callback reply-discarded();
     callback dictate();
+    in property <bool> incognito;
+    callback toggle-incognito();
     callback finish-recording();
     callback cancel-recording();
     callback retry();
@@ -197,6 +199,7 @@ export component AppWindow inherits Window {
         busy: root.busy,
         has-message: prompt-box.text != "" || root.attachments.length > 0,
         automatic: Preferences.automatic,
+        incognito: root.incognito,
         folder: root.folder,
         branch: root.branch,
         context-used: root.context-used,
@@ -263,6 +266,8 @@ export component AppWindow inherits Window {
             root.attach();
         } else if (widget == Widget.permissions) {
             Preferences.flip(Switch.automatic, !Preferences.automatic);
+        } else if (widget == Widget.incognito) {
+            root.toggle-incognito();
         } else if (widget == Widget.dictate) {
             root.dictate();
         } else if (widget == Widget.folder) {

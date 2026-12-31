@@ -210,6 +210,7 @@ fn placement<'a>(
         Widget::Prompt => &mut layout.prompt,
         Widget::Attach => &mut layout.attach,
         Widget::Permissions => &mut layout.permissions,
+        Widget::Incognito => &mut layout.incognito,
         Widget::Dictate => &mut layout.dictate,
         Widget::Send => &mut layout.send,
         Widget::Folder => &mut layout.folder,
@@ -225,9 +226,10 @@ fn placement<'a>(
 /// The widgets that can be in or around the prompt box: those of Koi and the buttons of
 /// the commands of the user, each with what it is shown with.
 fn movable(layout: &Layout, commands: &[UserCommand]) -> Vec<(Placement, Placed)> {
-    let own: [(Widget, Placement); 6] = [
+    let own: [(Widget, Placement); 7] = [
         (Widget::Attach, layout.attach),
         (Widget::Permissions, layout.permissions),
+        (Widget::Incognito, layout.incognito),
         (Widget::Dictate, layout.dictate),
         (Widget::Send, layout.send),
         (Widget::Folder, layout.folder),
