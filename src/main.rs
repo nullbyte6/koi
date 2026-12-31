@@ -21,6 +21,7 @@ mod fun_facts;
 mod git_helper;
 mod grip;
 mod instance;
+mod key_hook;
 mod memories;
 mod memory_request;
 mod mini;

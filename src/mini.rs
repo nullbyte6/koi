@@ -17,6 +17,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, Weak};
 
 use crate::fish::{self, Animation};
+use crate::key_hook::{self, Combination};
 use crate::{
     AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Preferences, Theme,
     VoiceMode, appearance, reply_format, screen_edges, tray,
@@ -361,25 +362,60 @@ impl Shortcut {
         })
     }
 
-    /// Registers a combination such as `Ctrl+Shift+K` in place of the previous one, which
-    /// stays if the new one cannot be had.
+    /// Takes a combination such as `Ctrl+Shift+K` in place of the previous one, which stays
+    /// if the new one cannot be had. Those with the Windows key are taken with the keyboard
+    /// hook, so that they override the ones of Windows.
     fn replace(&self, keys: &str) -> Result<(), String> {
+        if key_hook::is_reserved(keys) {
+            return Err("Windows needs it".to_string());
+        }
+        if let Some(combination) =
+            Combination::parse(keys).filter(|combination: &Combination| combination.windows)
+        {
+            key_hook::take(Some(combination))?;
+            return self.unregister();
+        }
         let hotkey: HotKey = keys
             .parse()
             .map_err(|error: global_hotkey::hotkey::HotKeyParseError| error.to_string())?;
-        if self.registered.get() == Some(hotkey) {
-            return Ok(());
-        }
-        self.manager
-            .register(hotkey)
-            .map_err(|error: global_hotkey::Error| error.to_string())?;
-        if let Some(previous) = self.registered.replace(Some(hotkey)) {
+        if self.registered.get() != Some(hotkey) {
             self.manager
-                .unregister(previous)
+                .register(hotkey)
                 .map_err(|error: global_hotkey::Error| error.to_string())?;
+            self.unregister()?;
+            self.registered.set(Some(hotkey));
         }
-        Ok(())
+        key_hook::take(None)
     }
+
+    /// Gives back the keys registered before, if any.
+    fn unregister(&self) -> Result<(), String> {
+        match self.registered.take() {
+            Some(previous) => self
+                .manager
+                .unregister(previous)
+                .map_err(|error: global_hotkey::Error| error.to_string()),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Toggles the mini window when the keyboard hook hears its shortcut, keeps the one that it
+/// records and tells it when to record.
+fn connect_key_hook(window: &AppWindow) {
+    let handle: Weak<AppWindow> = window.as_weak();
+    key_hook::listen(move |event: key_hook::Event| {
+        let _ = handle.upgrade_in_event_loop(move |window: AppWindow| match event {
+            key_hook::Event::Pressed => window.invoke_toggle_mini(),
+            key_hook::Event::Recorded(keys) => window.invoke_keep_shortcut(keys.into()),
+        });
+    });
+    let handle: Weak<AppWindow> = window.as_weak();
+    window.on_record_keys(move |recording: bool| {
+        if let (Err(error), Some(window)) = (key_hook::record(recording), handle.upgrade()) {
+            window.set_error_text(format!("Could not read the keyboard: {error}").into());
+        }
+    });
 }
 
 /// Registers the stored shortcut and replaces it when the settings ask for another.
@@ -436,6 +472,7 @@ pub fn connect(
 
     window.on_step_aside(move |aside: bool| mini.step_aside(aside));
 
+    connect_key_hook(window);
     connect_shortcut(window, &keys);
     Ok(())
 }

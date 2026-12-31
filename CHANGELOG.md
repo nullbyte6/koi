@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add taking over shortcuts of Windows with the mini window one, such as Win + X or Win + C,
+  while keeping the ones that switch windows, lock or edit text.
 - Add choosing in the settings the shortcut of the mini window, sending with Ctrl + Enter and
   the text of the empty prompt box.
 - Add sliders for the roundness of the corners and the spacing of the interface, and a switch

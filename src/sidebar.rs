@@ -331,24 +331,34 @@ fn connect_input_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
         }
     });
 
+    connect_shortcut_recording(window, sidebar);
+}
+
+/// Keeps the combination of keys pressed for the mini window, if it can be used.
+fn connect_shortcut_recording(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let handle: Weak<AppWindow> = window.as_weak();
-    let shared: Rc<Sidebar> = sidebar.clone();
-    preferences.on_record_shortcut(
+    window.global::<Preferences>().on_record_shortcut(
         move |key: SharedString, control: bool, alt: bool, shift: bool, meta: bool| {
-            let Some(window) = handle.upgrade() else {
-                return;
-            };
-            let Some(keys) = shortcut_text(&key, control, alt, shift, meta) else {
-                return;
-            };
-            window.global::<Preferences>().set_recording_shortcut(false);
-            if window.invoke_apply_shortcut(keys.as_str().into()) {
-                shared.change(&window, |settings: &mut Settings| {
-                    settings.mini_shortcut = keys
-                });
+            let keys: Option<String> = shortcut_text(&key, control, alt, shift, meta);
+            if let (Some(window), Some(keys)) = (handle.upgrade(), keys) {
+                window.invoke_keep_shortcut(keys.into());
             }
         },
     );
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    window.on_keep_shortcut(move |keys: SharedString| {
+        let Some(window) = handle.upgrade() else {
+            return;
+        };
+        window.global::<Preferences>().set_recording_shortcut(false);
+        if window.invoke_apply_shortcut(keys.clone()) {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.mini_shortcut = keys.to_string()
+            });
+        }
+    });
 }
 
 /// The typefaces offered, the one that comes with Koi first, and the position of the
