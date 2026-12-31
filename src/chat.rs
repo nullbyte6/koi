@@ -6,6 +6,7 @@ use ollama_rs::generation::chat::{ChatMessage, MessageRole};
 use ollama_rs::generation::images::Image;
 use tokio::sync::oneshot;
 
+use crate::action_claims::LINK_NOTE;
 use crate::attachments;
 use crate::calculation;
 use crate::media::Screen;
@@ -84,9 +85,12 @@ fn prompt_of(content: &str) -> &str {
     if !content.starts_with(TURN_PREFIX) {
         return content;
     }
-    content
+    let prompt: &str = content
         .split_once("\n\n")
-        .map_or(content, |(_, prompt): (&str, &str)| prompt)
+        .map_or(content, |(_, prompt): (&str, &str)| prompt);
+    prompt
+        .split_once(LINK_NOTE)
+        .map_or(prompt, |(written, _): (&str, &str)| written)
 }
 
 /// Whether any prompt of the chat asked to work something out. The prompts that follow it

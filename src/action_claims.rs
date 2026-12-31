@@ -14,6 +14,18 @@ const CLAIMS: &str = "i've created|i created|i have created|i'll create|task cre
     reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|\
     i've opened";
 
+/// What the model is told with a message that holds a link, since it tends to open it in the
+/// browser when asked what it says, above all when "resume", the Spanish for summarize, is
+/// read as the English word.
+pub const LINK_NOTE: &str = "\n\n[To tell what a link says, call read_page. Call open only if \
+    the user asks to open it. In Spanish, \"resume\" means summarize: it is not about \
+    playing a video.]";
+
+/// Whether the message holds the address of a web page.
+pub fn holds_link(message: &str) -> bool {
+    message.contains("http://") || message.contains("https://")
+}
+
 /// Whether the message asks for something that needs tools.
 pub fn asks_for_action(message: &str) -> bool {
     holds_any(message, variants("Detection", REQUESTS))

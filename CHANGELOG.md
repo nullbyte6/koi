@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix links being opened in the browser when asked to summarize them, and Koi saying that a
+  page it had opened could not be opened.
 - Fix opening web pages: an address is opened in the default browser.
 - Add reading YouTube videos: a link to one gives its title, channel, description and
   subtitles.

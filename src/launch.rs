@@ -303,7 +303,12 @@ pub fn open(target: &Target) -> Result<String, String> {
     match target {
         Target::Program { id, .. } => open_address(&format!(r"shell:AppsFolder\{id}"))?,
         Target::Folder(path) | Target::File(path) => open_address(&path.display().to_string())?,
-        Target::Page(address) => open_web_page(address)?,
+        Target::Page(address) => {
+            open_web_page(address)?;
+            return Ok(format!(
+                "Done: {address} is now open in the user's browser."
+            ));
+        }
     }
     Ok(format!("opened: {}", target.label()))
 }

@@ -60,7 +60,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use grip::Grip;
-use koi::action_claims::asks_for_action;
+use koi::action_claims::{LINK_NOTE, asks_for_action, holds_link};
 use koi::agent::Agent;
 use koi::attachments::{self, Attachment, Content};
 use koi::audit::AuditLog;
@@ -211,6 +211,12 @@ impl Conversing {
         {
             message.content.push_str(choices::NOTE);
             mode = Mode::Agent;
+        }
+        if holds_link(&attachments::without_contents(prompt))
+            && let Some(message) = messages.last_mut()
+            && !message.content.contains(LINK_NOTE)
+        {
+            message.content.push_str(LINK_NOTE);
         }
         if window.get_live() != LiveState::Off
             && let Some(message) = messages.last_mut()
