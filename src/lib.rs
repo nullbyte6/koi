@@ -12,6 +12,7 @@ pub mod changes;
 pub mod chart;
 pub mod chat;
 pub mod choices;
+pub mod desktop_control;
 pub mod disk;
 pub mod documents;
 pub mod flowchart;

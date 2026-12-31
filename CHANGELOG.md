@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add tools to read and write the clipboard, change the volume and the dark mode of Windows,
+  open the settings of Do Not Disturb, and list and close programs.
 - Add reading PDF and Word (`.docx`) documents, both attached to a message and from the working
   folder.
 - Add command line options to send a message (`--ask`), start a new chat (`--new`), open the

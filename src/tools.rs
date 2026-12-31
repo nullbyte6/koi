@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::capture;
 use crate::catch_up;
+use crate::desktop_control;
 use crate::disk;
 use crate::documents;
 use crate::launch::{self, Target};
@@ -178,6 +179,22 @@ pub enum Action {
     },
     LookAtScreen,
     SystemInfo,
+    ReadClipboard,
+    WriteClipboard {
+        text: String,
+    },
+    SetVolume {
+        level: Option<u8>,
+        mute: Option<bool>,
+    },
+    SetDarkMode {
+        dark: bool,
+    },
+    DoNotDisturb,
+    ListPrograms,
+    CloseProgram {
+        name: String,
+    },
     DiskUsage {
         path: PathBuf,
     },
@@ -315,6 +332,22 @@ impl Action {
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
             "system_info" => Ok(Self::SystemInfo),
+            "read_clipboard" => Ok(Self::ReadClipboard),
+            "write_clipboard" => Ok(Self::WriteClipboard {
+                text: text_argument(arguments, "text")?,
+            }),
+            "set_volume" => volume_change(arguments),
+            "set_dark_mode" => Ok(Self::SetDarkMode {
+                dark: arguments
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .ok_or("missing boolean argument: enabled")?,
+            }),
+            "do_not_disturb" => Ok(Self::DoNotDisturb),
+            "list_programs" => Ok(Self::ListPrograms),
+            "close_program" => Ok(Self::CloseProgram {
+                name: desktop_control::closable_program(&text_argument(arguments, "name")?)?,
+            }),
             "disk_usage" => Ok(Self::DiskUsage {
                 path: match text_argument(arguments, "path") {
                     Ok(given) if !given.trim().is_empty() => {
@@ -363,6 +396,7 @@ impl Action {
             | Self::ControlVideo { .. }
             | Self::DiskUsage { .. }
             | Self::SystemInfo
+            | Self::ListPrograms
             | Self::CatchUp { .. }
             | Self::RunSql { .. }
             | Self::ReadPassage {
@@ -380,8 +414,14 @@ impl Action {
             | Self::CompleteTask { .. }
             | Self::DeleteTask { .. }
             | Self::CancelRoutine { .. }
-            | Self::UndoLastChange => Risk::Write,
+            | Self::UndoLastChange
+            | Self::ReadClipboard
+            | Self::WriteClipboard { .. }
+            | Self::SetVolume { .. }
+            | Self::SetDarkMode { .. }
+            | Self::DoNotDisturb => Risk::Write,
             Self::RunCommand { .. }
+            | Self::CloseProgram { .. }
             | Self::CreateRoutine { .. }
             | Self::ReadPage { .. }
             | Self::ReadPassage {
@@ -413,6 +453,7 @@ impl Action {
                 | Self::ShowMedia { .. }
                 | Self::ShowFiles { .. }
                 | Self::LookAtScreen
+                | Self::ReadClipboard
                 | Self::DiskUsage { .. }
                 | Self::CatchUp { .. }
         )
@@ -496,6 +537,18 @@ impl Action {
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
             Self::SystemInfo => "Look up the facts of this computer".to_string(),
+            Self::ReadClipboard => "Read what you have copied".to_string(),
+            Self::WriteClipboard { text } => format!("Copy to the clipboard\n\n{text}"),
+            Self::SetVolume { level, mute } => match (level, mute) {
+                (Some(level), _) => format!("Set the volume to {level}%"),
+                (None, Some(false)) => "Unmute the sound".to_string(),
+                _ => "Mute the sound".to_string(),
+            },
+            Self::SetDarkMode { dark: true } => "Turn on the dark mode of Windows".to_string(),
+            Self::SetDarkMode { dark: false } => "Turn off the dark mode of Windows".to_string(),
+            Self::DoNotDisturb => "Open the settings of Do Not Disturb".to_string(),
+            Self::ListPrograms => "List the programs that are open".to_string(),
+            Self::CloseProgram { name } => format!("Close {name}"),
             Self::DiskUsage { path } => format!("Measure {}", display_path(path)),
             Self::CatchUp { project } => match project {
                 Some(project) => format!("Catch up on {}", display_path(project)),
@@ -538,6 +591,15 @@ impl Action {
         match self {
             Self::ListDirectory { path } => list_directory(path),
             Self::SystemInfo => describe_computer().await,
+            Self::ReadClipboard => desktop_control::read_clipboard().map(truncate),
+            Self::WriteClipboard { text } => desktop_control::write_clipboard(text),
+            Self::SetVolume { level, mute } => desktop_control::set_volume(*level, *mute),
+            Self::SetDarkMode { dark } => desktop_control::set_dark_mode(*dark),
+            Self::DoNotDisturb => desktop_control::open_do_not_disturb(),
+            Self::ListPrograms => {
+                run_command(desktop_control::LIST_PROGRAMS, &environment.workspace).await
+            }
+            Self::CloseProgram { name } => desktop_control::close_program(name),
             Self::DiskUsage { path } => measure_disk(path.clone()).await,
             Self::ReadFile { path, line } => read_file(path, *line),
             Self::SearchFiles { query } => Ok(search_files(&environment.workspace, query)),
@@ -649,6 +711,48 @@ pub fn definitions() -> Vec<ToolInfo> {
             "The version of Windows, processor, graphics card, installed and free RAM and free space of every disk of this PC. Use it for any of these, never run_command.",
             &[],
             &[],
+        ),
+        definition(
+            "read_clipboard",
+            "Read the text the user has copied. Use it when they speak of what they copied or of their clipboard.",
+            &[],
+            &[],
+        ),
+        definition(
+            "write_clipboard",
+            "Put a text in the clipboard, so that the user can paste it.",
+            &[("text", "string")],
+            &["text"],
+        ),
+        definition(
+            "set_volume",
+            "Change the volume of the PC. level goes from 0 to 100 and mute silences it or not. Give at least one.",
+            &[("level", "integer"), ("mute", "boolean")],
+            &[],
+        ),
+        definition(
+            "set_dark_mode",
+            "Turn the dark mode of Windows on or off.",
+            &[("enabled", "boolean")],
+            &["enabled"],
+        ),
+        definition(
+            "do_not_disturb",
+            "Open the settings where the user turns Do Not Disturb on or off.",
+            &[],
+            &[],
+        ),
+        definition(
+            "list_programs",
+            "List the open programs that take the most memory, for example to find what is slowing the PC down.",
+            &[],
+            &[],
+        ),
+        definition(
+            "close_program",
+            "Close a program as its close button does. name is the one that list_programs gives.",
+            &[("name", "string")],
+            &["name"],
         ),
         definition(
             "disk_usage",
@@ -901,6 +1005,18 @@ fn integer_argument(arguments: &Value, key: &str) -> Result<i64, String> {
                 .or_else(|| value.as_str().and_then(|text: &str| text.parse().ok()))
         })
         .ok_or_else(|| format!("missing integer argument: {key}"))
+}
+
+/// The change of volume that the arguments ask for.
+fn volume_change(arguments: &Value) -> Result<Action, String> {
+    let level: Option<u8> = integer_argument(arguments, "level")
+        .ok()
+        .map(|level: i64| level.clamp(0, 100) as u8);
+    let mute: Option<bool> = arguments.get("mute").and_then(Value::as_bool);
+    if level.is_none() && mute.is_none() {
+        return Err("give level or mute".to_string());
+    }
+    Ok(Action::SetVolume { level, mute })
 }
 
 /// Resolves when a reminder is due from `in_minutes` or `at`.
