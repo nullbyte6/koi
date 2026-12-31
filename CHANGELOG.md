@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add the installation of Python, the environment of the voice and the voice folder, which now
+  travels inside the executable.
 - Add a first start screen with the logo that installs Ollama if it is missing, lets you choose
   the models to download, with `qwen3.5:4b` and `qwen3.5:9b` already chosen, and downloads the
   voice models.

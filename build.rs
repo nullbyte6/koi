@@ -1,4 +1,4 @@
-//! Compiles the interface and draws the application icon with the accent color that the
+//! Compiles the interface, packs the voice folder and draws the application icon with the accent color that the
 //! interface shows.
 
 use std::path::{Path, PathBuf};
@@ -23,7 +23,7 @@ const ICON_SIDES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 const LOGO_SIDE: u32 = 256;
 
 /// Generates the Rust bindings for the main window, with the translations bundled in,
-/// and the application icon.
+/// the list of files of the voice and the application icon.
 fn main() {
     let configuration: slint_build::CompilerConfiguration =
         slint_build::CompilerConfiguration::new()
@@ -31,7 +31,53 @@ fn main() {
             .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config("ui/app.slint", configuration)
         .expect("the Slint interface must compile");
+    pack_voice();
     create_icon();
+}
+
+/// Writes the list of the files of the voice folder with their contents, so that an
+/// installed Koi can write the folder without its sources.
+fn pack_voice() {
+    let root: PathBuf = std::env::var_os("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .expect("Cargo sets the source folder")
+        .join("voice");
+    let mut files: Vec<PathBuf> = Vec::new();
+    collect_files(&root, &mut files);
+    files.sort();
+    let entries: String = files
+        .iter()
+        .map(|file: &PathBuf| {
+            let name: String = file
+                .strip_prefix(&root)
+                .expect("the file is inside the voice folder")
+                .to_string_lossy()
+                .replace('\\', "/");
+            format!("    ({name:?}, include_bytes!({:?})),\n", file.display())
+        })
+        .collect();
+    let list: String = format!(
+        "/// Files of the voice folder, by their paths inside it.\n\
+         const VOICE_FILES: &[(&str, &[u8])] = &[\n{entries}];\n"
+    );
+    let folder: PathBuf = std::env::var_os("OUT_DIR")
+        .expect("Cargo sets the output folder")
+        .into();
+    write(&folder.join("voice_files.rs"), list.as_bytes());
+}
+
+/// Adds to `files` every file under `folder`, leaving out what Python compiles.
+fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) {
+    let entries: std::fs::ReadDir =
+        std::fs::read_dir(folder).expect("the voice folder must be readable");
+    for entry in entries {
+        let path: PathBuf = entry.expect("the voice folder must be readable").path();
+        if !path.is_dir() {
+            files.push(path);
+        } else if !path.ends_with("__pycache__") {
+            collect_files(&path, files);
+        }
+    }
 }
 
 /// Writes the icon for the window and embeds it in the executable.
