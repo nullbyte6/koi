@@ -64,7 +64,7 @@ const PASSAGE_NOTE: &str = "The passage is now in the chat, copied exactly from 
 
 /// Longest time a command may run, which leaves room to build a project or install its
 /// packages.
-const COMMAND_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+pub(crate) const COMMAND_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
 /// Windows process creation flag that prevents a console window from appearing.
 pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -952,7 +952,7 @@ fn truncate(mut text: String) -> String {
 
 /// Cuts the middle of the long output of a command and says so. The end is where errors and
 /// summaries are, so it keeps more of it than of the beginning.
-fn keep_ends(text: String) -> String {
+pub(crate) fn keep_ends(text: String) -> String {
     if text.len() <= MAX_OUTPUT_BYTES {
         return text;
     }

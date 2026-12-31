@@ -32,6 +32,7 @@ pub mod permissions;
 pub mod player;
 pub mod question;
 pub mod routine;
+pub mod sandbox;
 pub mod server;
 pub mod settings;
 pub mod slider;
