@@ -67,6 +67,7 @@ lateral los borra.
 | `Ctrl` + `1` a `9` | Tus comandos |
 | `Ctrl` + `Shift` + `C` | Ocultar o mostrar la conversación |
 | `Ctrl` + `+` / `-` / `0` | Ampliar, reducir o restablecer el zoom |
+| `F11` | Entrar o salir de pantalla completa |
 | `Alt`, mantenido | Mover y redimensionar los widgets |
 
 ## Compilar desde el código

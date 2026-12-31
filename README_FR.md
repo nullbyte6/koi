@@ -72,6 +72,7 @@ de la barre latérale les efface.
 | `Ctrl` + `1` à `9` | Vos commandes |
 | `Ctrl` + `Shift` + `C` | Masquer ou afficher la conversation |
 | `Ctrl` + `+` / `-` / `0` | Zoom avant, arrière ou réinitialisation |
+| `F11` | Passer en plein écran ou le quitter |
 | `Alt`, maintenu | Déplacer et redimensionner les widgets |
 
 ## Compiler depuis les sources

@@ -64,6 +64,7 @@ erases them.
 | `Ctrl` + `1` to `9` | Your commands |
 | `Ctrl` + `Shift` + `C` | Hide or show the conversation |
 | `Ctrl` + `+` / `-` / `0` | Zoom in, out or reset |
+| `F11` | Full screen, and back |
 | `Alt`, held | Move and resize the widgets |
 
 ## Building from source
