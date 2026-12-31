@@ -9,6 +9,7 @@ import { QuestionCard } from "question.slint";
 import { Markdown, ReplyText } from "reply.slint";
 import { Theme } from "theme.slint";
 import { VoiceMode } from "desk.slint";
+import { HistoryPreview } from "prompt_box.slint";
 
 /// A card with the latest reply and the field to ask. Escape hides it.
 export component MiniWindow inherits Window {
@@ -128,22 +129,9 @@ export component MiniWindow inherits Window {
                     wrap: word-wrap;
                 }
 
-                if root.browsing && root.history.length > 0: HorizontalLayout {
-                    spacing: 8px;
-
-                    Text {
-                        text: (root.recalled + 1) + "/" + root.history.length;
-                        color: Theme.accent;
-                    }
-
-                    Text {
-                        horizontal-stretch: 1;
-                        max-height: 60px;
-                        text: root.history[root.recalled];
-                        color: Theme.gray;
-                        wrap: word-wrap;
-                        overflow: elide;
-                    }
+                if root.browsing && root.history.length > 0: HistoryPreview {
+                    history: root.history;
+                    recalled: root.recalled;
                 }
 
                 HorizontalLayout {

@@ -80,6 +80,31 @@ component AttachedPicture inherits Rectangle {
     }
 }
 
+/// The message that the arrows are on while Tab is held, with its place among the latest ones.
+export component HistoryPreview inherits HorizontalLayout {
+    in property <[string]> history;
+    in property <int> recalled;
+    in property <float> zoom: 1;
+
+    spacing: 8px * root.zoom;
+
+    Text {
+        text: (root.recalled + 1) + "/" + root.history.length;
+        color: Theme.accent;
+        font-size: 14px * root.zoom * Theme.text-scale;
+    }
+
+    Text {
+        horizontal-stretch: 1;
+        max-height: 60px * root.zoom * Theme.text-scale;
+        text: root.history[root.recalled];
+        color: Theme.gray;
+        font-size: 14px * root.zoom * Theme.text-scale;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+}
+
 /// A widget of a row, which slides to its place and reports how wide it is.
 component RowSlot inherits Rectangle {
     in property <BoxItem> item;
@@ -143,7 +168,8 @@ component RowSlot inherits Rectangle {
 }
 
 /// Rounded box where Enter sends and Shift+Enter starts a new line, or, with `ctrl-sends`,
-/// Ctrl+Enter sends and Enter starts the line. An empty `placeholder` is the one of Koi. Its
+/// Ctrl+Enter sends and Enter starts the line. While Tab is held, the arrows browse the
+/// `history` and the right one takes a message. An empty `placeholder` is the one of Koi. Its
 /// whole drawing follows the size chosen for it.
 export component PromptBox inherits Rectangle {
     in-out property <string> text <=> input.text;
@@ -154,6 +180,7 @@ export component PromptBox inherits Rectangle {
     in property <string> placeholder;
     in property <bool> ctrl-sends;
     in property <[AttachedItem]> attachments;
+    in property <[string]> history;
     out property <length> content-min-width: max(column.min-width,
         Desk.rows-min-width * 1px + 4 * root.gap);
     out property <length> rows-inset: root.gap;
@@ -173,11 +200,14 @@ export component PromptBox inherits Rectangle {
     property <length> extra: max(0px, root.text-natural - Desk.text.height * 1px);
 
     property <int> mention;
+    property <bool> browsing;
+    property <int> recalled;
 
     callback activated(Widget);
     callback remove-attachment(int);
     callback send();
     callback cancel-recording();
+    callback recall-history();
 
     public function focus-input() {
         input.focus();
@@ -258,6 +288,17 @@ export component PromptBox inherits Rectangle {
             selected: root.mention;
             picked(file) => {
                 root.pick(file);
+            }
+        }
+
+        if root.browsing && root.history.length > 0: VerticalLayout {
+            padding: root.gap;
+            padding-bottom: 0px;
+
+            HistoryPreview {
+                history: root.history;
+                recalled: root.recalled;
+                zoom: root.zoom;
             }
         }
 
@@ -358,12 +399,47 @@ export component PromptBox inherits Rectangle {
                                             return accept;
                                         }
                                     }
+                                    if (event.text == Key.Tab) {
+                                        if (!root.browsing && !event.repeat) {
+                                            root.recall-history();
+                                            root.recalled = 0;
+                                            root.browsing = true;
+                                        }
+                                        return accept;
+                                    }
+                                    if (root.browsing && root.history.length > 0) {
+                                        if (event.text == Key.UpArrow) {
+                                            root.recalled = min(root.recalled + 1, root.history.length - 1);
+                                            return accept;
+                                        }
+                                        if (event.text == Key.DownArrow) {
+                                            root.recalled = max(root.recalled - 1, 0);
+                                            return accept;
+                                        }
+                                        if (event.text == Key.RightArrow) {
+                                            self.text = root.history[root.recalled];
+                                            self.set-selection-offsets(100000000, 100000000);
+                                            return accept;
+                                        }
+                                    }
                                     if (event.text == Key.Return && (root.ctrl-sends
                                             ? event.modifiers.control : !event.modifiers.shift)) {
                                         root.send();
                                         return accept;
                                     }
                                     return reject;
+                                }
+
+                                key-released(event) => {
+                                    if (event.text == Key.Tab) {
+                                        root.browsing = false;
+                                        return accept;
+                                    }
+                                    return reject;
+                                }
+
+                                changed has-focus => {
+                                    root.browsing = false;
                                 }
 
                                 cursor-position-changed(position) => {

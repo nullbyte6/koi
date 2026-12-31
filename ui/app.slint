@@ -63,6 +63,7 @@ export component AppWindow inherits Window {
     in property <bool> can-isolate;
     in property <bool> shares-folder;
     in property <[string]> question-options;
+    in property <[string]> sent-messages;
     in property <VoiceMode> voice-mode;
     in property <[float]> levels;
     in property <string> recording-time;
@@ -93,6 +94,7 @@ export component AppWindow inherits Window {
     in-out property <string> prompt <=> prompt-box.text;
 
     callback send();
+    callback recall-messages();
     callback attach();
     callback remove-attachment(int);
     callback choose-folder();
@@ -948,6 +950,10 @@ export component AppWindow inherits Window {
                     recording-time: root.recording-time;
                     placeholder: Preferences.placeholder;
                     ctrl-sends: Preferences.ctrl-enter-sends;
+                    history: root.sent-messages;
+                    recall-history => {
+                        root.recall-messages();
+                    }
                     activated(widget) => {
                         root.activate(widget);
                     }

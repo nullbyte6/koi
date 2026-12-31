@@ -1,5 +1,5 @@
 //! The mini window, which shows the same chat as the main window over the other
-//! applications, and the global shortcuts.
+//! applications, the global shortcuts and the history of sent messages of both windows.
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -41,7 +41,7 @@ const BOTTOM_GAP: u32 = 72;
 /// Time that the mini window takes to fade away.
 const FADE: Duration = Duration::from_millis(350);
 
-/// Messages of the user that the field of the mini window can bring back.
+/// Messages of the user that the fields of both windows can bring back.
 const RECALLED_MESSAGES: usize = 25;
 
 /// A fade that is closing the mini window.
@@ -365,13 +365,24 @@ fn sent_messages(main: &AppWindow) -> Vec<SharedString> {
         .collect()
 }
 
-/// Gives the mini window the messages to browse when it asks for them.
+/// Gives each window the messages to browse when it asks for them.
 fn connect_history(mini: &Rc<Mini>) {
     let shared: Rc<Mini> = mini.clone();
     mini.window.on_recall_history(move || {
         if let Some(main) = shared.main.upgrade() {
             let messages: VecModel<SharedString> = VecModel::from(sent_messages(&main));
             shared.window.set_history(ModelRc::new(messages));
+        }
+    });
+
+    let Some(window) = mini.main.upgrade() else {
+        return;
+    };
+    let main: Weak<AppWindow> = mini.main.clone();
+    window.on_recall_messages(move || {
+        if let Some(main) = main.upgrade() {
+            let messages: VecModel<SharedString> = VecModel::from(sent_messages(&main));
+            main.set_sent_messages(ModelRc::new(messages));
         }
     });
 }
