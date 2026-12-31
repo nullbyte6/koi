@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Add sliding widgets and the live mode button into place when they are dropped.
 - Add a wiggle to the widgets while they are arranged.
 - Update arranging the widgets inside the prompt box: its rows have a left, a center and a
   right zone, the others slide out of the way while one is dragged, the text can be dragged to

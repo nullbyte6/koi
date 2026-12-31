@@ -87,19 +87,34 @@ component RowSlot inherits Rectangle {
     in property <length> span;
     in property <length> gap;
     in property <length> extra;
+    in property <length> origin-x;
+    in property <length> origin-y;
 
+    property <bool> held: Desk.dragging && Desk.dragged == root.item.placed.widget
+        && (root.item.placed.widget != Widget.command
+            || Desk.held.command == root.item.placed.command);
+    property <float> grip: root.held ? 1 : 0;
+    property <length> home-x: root.anchor * root.span + root.offset;
+    property <length> home-y: root.top + (root.item.follows ? root.extra : 0px);
     property <float> anchor: root.item.anchor;
     property <length> offset: root.item.offset * 1px;
     property <length> top: root.item.y * 1px + root.item.line * root.gap;
 
     callback activated(Widget);
 
-    x: root.anchor * root.span + root.offset;
-    y: root.top + (root.item.follows ? root.extra : 0px);
+    x: root.home-x
+        + (Desk.pointer-x - root.origin-x - Desk.held-width * 1px / 2 - root.home-x) * root.grip;
+    y: root.home-y
+        + (Desk.pointer-y - root.origin-y - self.height / 2 - root.home-y) * root.grip;
     width: root.item.inside ? self.measured : 0px;
     height: root.item.height * 1px;
 
     property <length> measured;
+
+    animate grip {
+        duration: root.held ? 0ms : 320ms;
+        easing: ease-out;
+    }
 
     animate anchor, offset, top {
         duration: 320ms;
@@ -420,6 +435,8 @@ export component PromptBox inherits Rectangle {
                     span: area.width;
                     gap: root.gap;
                     extra: root.extra;
+                    origin-x: area.absolute-position.x;
+                    origin-y: area.absolute-position.y;
                     activated(widget) => {
                         root.activated(widget);
                     }

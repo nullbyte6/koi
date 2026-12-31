@@ -96,12 +96,23 @@ export component LiveView inherits Rectangle {
 
     property <bool> held: Desk.dragging && Desk.dragged == Widget.live;
     property <length> margin: 32px;
-    property <length> rest-x: Desk.live-column == 0 ? root.margin
-        : Desk.live-column == 1 ? (root.width - button.width) / 2
-        : root.width - button.width - root.margin;
-    property <length> rest-y: Desk.live-row == 0 ? root.margin
-        : Desk.live-row == 1 ? (root.height - button.height) / 2
-        : root.height - button.height - root.margin;
+    property <float> across: Desk.live-column / 2;
+    property <float> down: Desk.live-row / 2;
+    property <float> grip: root.held ? 1 : 0;
+    property <length> rest-x: root.margin
+        + (root.width - button.width - 2 * root.margin) * root.across;
+    property <length> rest-y: root.margin
+        + (root.height - button.height - 2 * root.margin) * root.down;
+
+    animate across, down {
+        duration: 320ms;
+        easing: cubic-bezier(0.3, 1.15, 0.4, 1);
+    }
+
+    animate grip {
+        duration: root.held ? 0ms : 320ms;
+        easing: ease-out;
+    }
 
     callback interrupt();
     callback close();
@@ -116,9 +127,10 @@ export component LiveView inherits Rectangle {
     }
 
     button := LiveButton {
-        x: root.held ? Desk.pointer-x - root.absolute-position.x - self.width / 2 : root.rest-x;
-        y: (root.held ? Desk.pointer-y - root.absolute-position.y - self.height / 2 : root.rest-y)
-            + (1 - root.shown) * 24px;
+        x: root.rest-x + (Desk.pointer-x - root.absolute-position.x - self.width / 2
+            - root.rest-x) * root.grip;
+        y: root.rest-y + (Desk.pointer-y - root.absolute-position.y - self.height / 2
+            - root.rest-y) * root.grip + (1 - root.shown) * 24px;
         state: root.state;
         hearing: root.hearing;
         zoom: Desk.live.zoom * (0.6 + 0.4 * root.shown);
