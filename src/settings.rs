@@ -158,25 +158,41 @@ pub fn language_at(index: i32) -> &'static str {
         .unwrap_or(LANGUAGES[0])
 }
 
-/// Whether the interface is light or dark, or follows Windows.
+/// How dark the interface is, from light to pure black, or whether it follows Windows.
 #[derive(Serialize, Deserialize, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Appearance {
     #[default]
     Automatic,
     Light,
+    Soft,
     Dark,
+    Deep,
+    Black,
 }
 
 impl Appearance {
-    /// Every choice, in the order they are offered.
-    pub const ALL: [Self; 3] = [Self::Automatic, Self::Light, Self::Dark];
+    /// Every choice: following Windows and then the levels from lightest to darkest.
+    pub const ALL: [Self; 6] = [
+        Self::Automatic,
+        Self::Light,
+        Self::Soft,
+        Self::Dark,
+        Self::Deep,
+        Self::Black,
+    ];
+
+    /// Whether this is one of the dark levels.
+    pub fn is_dark(self) -> bool {
+        matches!(self, Self::Dark | Self::Deep | Self::Black)
+    }
 }
 
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow
 /// the accent color of Windows. With [`CUSTOM_ACCENT`] it is `custom_accent`, which is
-/// kept while another accent is in use. An empty `font` or `code_font` is the one that
+/// kept while another accent is in use. The `last_dark` level is the one that the button of
+/// the theme goes back to. An empty `font` or `code_font` is the one that
 /// comes with Koi, and an empty `fact_font` is the one of the interface. An empty
 /// `placeholder` is the text that comes with Koi.
 #[derive(Serialize, Deserialize)]
@@ -187,6 +203,7 @@ pub struct Settings {
     pub volume: i32,
     pub gain: i32,
     pub appearance: Appearance,
+    pub last_dark: Appearance,
     pub font: String,
     pub code_font: String,
     pub text_size: i32,
@@ -233,6 +250,7 @@ impl Default for Settings {
             volume: VOLUME.default,
             gain: GAIN.default,
             appearance: Appearance::default(),
+            last_dark: Appearance::Dark,
             font: String::new(),
             code_font: String::new(),
             text_size: TEXT_SIZE.default,
@@ -293,6 +311,14 @@ impl Settings {
             koi: settings.koi.snapped(),
             context_tokens: settings.context_tokens.max(MIN_CONTEXT_TOKENS),
             ..settings
+        }
+    }
+
+    /// Takes the chosen appearance, remembering it if it is a dark level.
+    pub fn choose_appearance(&mut self, appearance: Appearance) {
+        self.appearance = appearance;
+        if appearance.is_dark() {
+            self.last_dark = appearance;
         }
     }
 

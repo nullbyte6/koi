@@ -190,8 +190,17 @@ msgstr "Abrir la carpeta de fuentes"
 msgid "Theme"
 msgstr "Tema"
 
-msgid "Automatic (with Windows)"
-msgstr "Automático (con Windows)"
+msgid "Follow Windows"
+msgstr "Seguir a Windows"
+
+msgid "Soft light"
+msgstr "Claro suave"
+
+msgid "Deep dark"
+msgstr "Oscuro profundo"
+
+msgid "OLED black"
+msgstr "Negro OLED"
 
 msgid "Light"
 msgstr "Claro"

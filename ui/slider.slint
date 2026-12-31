@@ -10,12 +10,13 @@ export struct SliderLimits {
     step: int,
 }
 
-/// Caption, current value and a track that is dragged or moved with the arrow keys.
+/// Caption, current value, shown as `value-text`, and a track that is dragged or moved with the arrow keys.
 export component LabeledSlider inherits VerticalLayout {
     in property <string> label;
     in property <string> unit;
     in property <SliderLimits> limits;
     in-out property <int> value;
+    in property <string> value-text: root.value + root.unit;
 
     callback edited(int);
 
@@ -27,7 +28,7 @@ export component LabeledSlider inherits VerticalLayout {
         if (clamp(target, root.limits.minimum, root.limits.maximum) != root.value) {
             root.value = clamp(target, root.limits.minimum, root.limits.maximum);
             root.edited(root.value);
-            Narrator.announce(root.value + root.unit);
+            Narrator.announce(root.value-text);
         }
     }
 
@@ -57,7 +58,7 @@ export component LabeledSlider inherits VerticalLayout {
         }
 
         Text {
-            text: root.value + root.unit;
+            text: root.value-text;
             color: Theme.gray;
         }
     }
@@ -107,7 +108,7 @@ export component LabeledSlider inherits VerticalLayout {
         touch := TouchArea {
             changed has-hover => {
                 if (self.has-hover) {
-                    Narrator.announce(root.label + " " + root.value + root.unit);
+                    Narrator.announce(root.label + " " + root.value-text);
                 }
             }
             pointer-event(event) => {

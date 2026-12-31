@@ -190,8 +190,17 @@ msgstr "打开字体文件夹"
 msgid "Theme"
 msgstr "主题"
 
-msgid "Automatic (with Windows)"
-msgstr "自动（跟随 Windows）"
+msgid "Follow Windows"
+msgstr "跟随 Windows"
+
+msgid "Soft light"
+msgstr "柔和浅色"
+
+msgid "Deep dark"
+msgstr "深邃深色"
+
+msgid "OLED black"
+msgstr "OLED 纯黑"
 
 msgid "Light"
 msgstr "浅色"

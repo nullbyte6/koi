@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the theme setting to a slider of five levels, from light to the pure black of OLED
+  screens, with a switch to follow Windows. The accent color stays the same in all of them.
 - Update the attach button to show its plus sign inside a rounded square.
 - Add `F11` to switch the window to full screen and back.
 - Add **Allow isolated** to the approval of a command, which runs it in the sandbox of Pangolin:

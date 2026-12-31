@@ -62,6 +62,7 @@ export global Preferences {
     in property <[string]> voices;
     in property <int> voice-index;
     in property <int> appearance-index;
+    in property <int> last-dark-index;
     in property <[string]> fonts;
     in property <[string]> code-fonts;
     in property <int> font-index;
@@ -430,6 +431,37 @@ component NamedDropdown inherits VerticalLayout {
     }
 }
 
+/// Switch that makes the theme follow Windows, or stay at the level in use when turned off.
+component FollowWindowsToggle inherits Toggle {
+    property <bool> follows: Preferences.appearance-index == 0;
+
+    label: @tr("Follow Windows");
+    checked: self.follows;
+    changed follows => {
+        self.checked = self.follows;
+    }
+    toggled(on) => {
+        Preferences.choose-appearance(on ? 0 : Theme.level);
+    }
+}
+
+/// Slider of the five levels of darkness, from light on the left to black on the right.
+component ThemeSlider inherits LabeledSlider {
+    property <int> level: Theme.level;
+    property <[string]> names: [@tr("Light"), @tr("Soft light"), @tr("Dark"), @tr("Deep dark"), @tr("OLED black")];
+
+    label: @tr("Theme");
+    limits: { minimum: 1, maximum: 5, step: 1 };
+    value: self.level;
+    value-text: self.names[self.value - 1];
+    changed level => {
+        self.value = self.level;
+    }
+    edited(value) => {
+        Preferences.choose-appearance(value);
+    }
+}
+
 /// The keys that open the mini window, replaced by the next combination pressed. Escape
 /// keeps the current ones.
 component ShortcutField inherits VerticalLayout {
@@ -794,14 +826,9 @@ component AppearanceSettings inherits VerticalLayout {
         text: root.title;
     }
 
-    if Preferences.shows(root.title + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark")): NamedDropdown {
-        label: @tr("Theme");
-        options: [@tr("Automatic (with Windows)"), @tr("Light"), @tr("Dark")];
-        selected: Preferences.appearance-index;
-        chosen(index) => {
-            Preferences.choose-appearance(index);
-        }
-    }
+    if Preferences.shows(root.title + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark")): ThemeSlider { }
+
+    if Preferences.shows(root.title + "|" + @tr("Theme") + "|" + @tr("Follow Windows")): FollowWindowsToggle { }
 
     if Preferences.shows(root.title + "|" + @tr("Font")): NamedDropdown {
         label: @tr("Font");
@@ -1211,7 +1238,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
-    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does") + "|" + @tr("Button in the prompt box");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
@@ -1874,7 +1901,7 @@ export component Sidebar inherits Rectangle {
         label-opacity: root.label-opacity * root.theme-inside;
         floating: !root.theme-docked;
         clicked => {
-            Preferences.choose-appearance(Theme.dark ? 1 : 2);
+            Preferences.choose-appearance(Theme.dark ? 1 : Preferences.last-dark-index);
         }
 
         if Desk.arranging: DragHandle {

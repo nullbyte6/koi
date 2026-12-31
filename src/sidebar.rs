@@ -141,6 +141,7 @@ impl Sidebar {
         preferences.set_accent_index(accent_index.map_or(-1, |index: usize| index as i32));
         preferences.set_custom_accent(color(settings.custom_accent));
         preferences.set_appearance_index(position(&Appearance::ALL, settings.appearance));
+        preferences.set_last_dark_index(position(&Appearance::ALL, settings.last_dark));
         appearance::apply(window, settings.appearance, settings.high_contrast);
         let theme: Theme<'_> = window.global::<Theme>();
         theme.set_custom_accent(accent_index.is_some());
@@ -801,9 +802,7 @@ pub fn connect(
 /// Stores the appearance, personality, tone, length and mode that the user picks.
 fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
-    preferences.on_choose_appearance(choose(window, sidebar, &Appearance::ALL, |settings| {
-        &mut settings.appearance
-    }));
+    preferences.on_choose_appearance(choose_appearance(window, sidebar));
     preferences.on_choose_personality(choose(window, sidebar, &Personality::ALL, |settings| {
         &mut settings.personality
     }));
@@ -816,6 +815,22 @@ fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     preferences.on_choose_mode(choose(window, sidebar, &Mode::ALL, |settings| {
         &mut settings.mode
     }));
+}
+
+/// Stores the level of darkness at `index`, or that the theme follows Windows.
+fn choose_appearance(window: &AppWindow, sidebar: &Rc<Sidebar>) -> impl FnMut(i32) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    move |index: i32| {
+        let choice: Option<&Appearance> = usize::try_from(index)
+            .ok()
+            .and_then(|index: usize| Appearance::ALL.get(index));
+        if let (Some(window), Some(choice)) = (handle.upgrade(), choice) {
+            shared.change(&window, |settings: &mut Settings| {
+                settings.choose_appearance(*choice)
+            });
+        }
+    }
 }
 
 /// Saves what the user changes of the koi.

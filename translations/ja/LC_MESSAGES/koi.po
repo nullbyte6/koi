@@ -190,8 +190,17 @@ msgstr "フォントフォルダーを開く"
 msgid "Theme"
 msgstr "テーマ"
 
-msgid "Automatic (with Windows)"
-msgstr "自動（Windowsに合わせる）"
+msgid "Follow Windows"
+msgstr "Windowsに合わせる"
+
+msgid "Soft light"
+msgstr "ソフトライト"
+
+msgid "Deep dark"
+msgstr "ディープダーク"
+
+msgid "OLED black"
+msgstr "OLEDブラック"
 
 msgid "Light"
 msgstr "ライト"

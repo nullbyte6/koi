@@ -190,8 +190,17 @@ msgstr "Ouvrir le dossier des polices"
 msgid "Theme"
 msgstr "Thème"
 
-msgid "Automatic (with Windows)"
-msgstr "Automatique (selon Windows)"
+msgid "Follow Windows"
+msgstr "Suivre Windows"
+
+msgid "Soft light"
+msgstr "Clair doux"
+
+msgid "Deep dark"
+msgstr "Sombre profond"
+
+msgid "OLED black"
+msgstr "Noir OLED"
 
 msgid "Light"
 msgstr "Clair"

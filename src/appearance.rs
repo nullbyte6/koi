@@ -1,10 +1,11 @@
-//! Light and dark mode: applies the chosen one to the window and to what Windows draws
+//! Levels of darkness: applies the chosen one to the window and to what Windows draws
 //! around it, fading from the previous colors to the new ones.
 
 use std::time::{Duration, Instant};
 
 use koi::settings::Appearance;
 use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::winit::platform::windows::{Color as TitleColor, WindowExtWindows};
 use slint::winit_030::winit::window::{Theme as TitleTheme, Window as WinitWindow};
 use slint::{ComponentHandle, Image, Timer, TimerMode, Weak};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
@@ -31,11 +32,10 @@ thread_local! {
 /// Switches the window to an appearance and contrast, if they are not the ones it has.
 pub fn apply(window: &AppWindow, appearance: Appearance, high_contrast: bool) {
     let theme: Theme<'_> = window.global::<Theme>();
-    let index: i32 = match appearance {
-        Appearance::Automatic => 0,
-        Appearance::Light => 1,
-        Appearance::Dark => 2,
-    };
+    let index: i32 = Appearance::ALL
+        .iter()
+        .position(|each: &Appearance| *each == appearance)
+        .map_or(0, |index: usize| index as i32);
     if theme.get_appearance() == index && theme.get_high_contrast() == high_contrast {
         return;
     }
@@ -54,8 +54,10 @@ pub fn follow_windows(window: &AppWindow) {
 }
 
 /// Gives the title bar, the menu of the tray icon and the web view the mode of the window.
+/// The title bar also takes the background of the levels that Windows has no color for.
 pub fn dress(window: &AppWindow) {
     let dark: Option<bool> = forced_dark(window);
+    let title: TitleColor = title_color(window);
     window.window().with_winit_window(|native: &WinitWindow| {
         native.set_theme(dark.map(|dark: bool| {
             if dark {
@@ -64,6 +66,7 @@ pub fn dress(window: &AppWindow) {
                 TitleTheme::Light
             }
         }));
+        native.set_title_background_color(Some(title));
     });
     set_menu_mode(dark);
     screen::set_dark(dark);
@@ -74,10 +77,21 @@ pub fn dress(window: &AppWindow) {
 fn forced_dark(window: &AppWindow) -> Option<bool> {
     let theme: Theme<'_> = window.global::<Theme>();
     match (theme.get_high_contrast(), theme.get_appearance()) {
-        (true, _) | (_, 2) => Some(true),
-        (_, 1) => Some(false),
+        (true, _) | (_, 3..) => Some(true),
+        (_, 1 | 2) => Some(false),
         _ => None,
     }
+}
+
+/// Background of the window for the title bar, or the color of Windows for the light and
+/// the usual dark level.
+fn title_color(window: &AppWindow) -> TitleColor {
+    let theme: Theme<'_> = window.global::<Theme>();
+    if !theme.get_shaded() {
+        return TitleColor::SYSTEM_DEFAULT;
+    }
+    let background: slint::Color = theme.get_background();
+    TitleColor::from_rgb(background.red(), background.green(), background.blue())
 }
 
 /// Lays a picture of the window as it is over itself and makes it vanish little by little,

@@ -7,8 +7,10 @@ import { Palette } from "std-widgets.slint";
 /// chose another, with black or white over it depending on how light it is. High
 /// contrast replaces the system colors with white on black.
 ///
-/// An `appearance` of 0 follows Windows, 1 is light and 2 is dark. `roundness` scales the
-/// radius of the corners and `density` the room between and around the parts.
+/// An `appearance` of 0 follows Windows, and 1 to 5 go from light through soft light, dark
+/// and deep dark to black. The `shaded` levels replace the background of the system theme,
+/// and `level` is the one in use. `roundness` scales the radius of the corners and
+/// `density` the room between and around the parts.
 export global Theme {
     in property <bool> custom-accent;
     in property <color> chosen-accent;
@@ -31,21 +33,28 @@ export global Theme {
     property <bool> light-accent: root.chosen-accent.red * 0.299
         + root.chosen-accent.green * 0.587 + root.chosen-accent.blue * 0.114 > 150;
 
-    out property <ColorScheme> color-scheme: root.high-contrast || root.appearance == 2
+    out property <ColorScheme> color-scheme: root.high-contrast || root.appearance >= 3
         ? ColorScheme.dark
-        : root.appearance == 1 ? ColorScheme.light : ColorScheme.unknown;
+        : root.appearance >= 1 ? ColorScheme.light : ColorScheme.unknown;
+    out property <bool> shaded: !root.high-contrast
+        && (root.appearance == 2 || root.appearance >= 4);
+    out property <int> level: root.appearance > 0 ? root.appearance : root.dark ? 3 : 1;
     out property <bool> dark: root.base.red * 0.299 + root.base.green * 0.587
         + root.base.blue * 0.114 < 128;
     out property <brush> accent: root.custom-accent ? root.chosen-accent : Palette.accent-background;
     out property <brush> accent-foreground: root.custom-accent
         ? (root.light-accent ? black : white) : Palette.accent-foreground;
     out property <brush> foreground: root.high-contrast ? white : Palette.foreground;
-    out property <brush> background: root.high-contrast ? black : Palette.background;
-    out property <brush> surface: root.high-contrast ? black : Palette.alternate-background;
+    out property <color> background: root.high-contrast ? black
+        : !root.shaded ? Palette.background
+        : root.appearance == 2 ? #e8e8e8 : root.appearance == 4 ? #0e0e0e : #000000;
+    out property <brush> surface: root.high-contrast ? black
+        : !root.shaded ? Palette.alternate-background
+        : root.appearance == 2 ? #dedede : root.appearance == 4 ? #1e1e1e : #101010;
     out property <color> bubble: root.high-contrast
-        ? black : Palette.foreground.mix(Palette.background, 0.07);
+        ? black : Palette.foreground.mix(root.background, 0.07);
     out property <brush> border: root.high-contrast ? white : Palette.border;
     out property <brush> outline: root.high-contrast ? white : Palette.foreground.with-alpha(0.2);
     out property <color> gray: root.high-contrast
-        ? #e6e6e6 : Palette.foreground.mix(Palette.background, 0.4);
+        ? #e6e6e6 : Palette.foreground.mix(root.background, 0.4);
 }
