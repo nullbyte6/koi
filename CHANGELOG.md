@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Update the conversation model to answer with less randomness.
 - Update the steps of the tools to fold into one line that opens when pressed, and the
   working indicator to show what each step runs and how many are done.
 - Add copying a page or passage of a book or long text straight into the chat, exactly as in

@@ -55,6 +55,10 @@ const STEP_ASIDE_TIME: Duration = Duration::from_millis(600);
 /// model has by default for chatting.
 const CALCULATION_TEMPERATURE: f32 = 0.6;
 
+/// Randomness of the small model while it chats, lower than the one it has by default so
+/// that its replies stray less.
+const CONVERSATION_TEMPERATURE: f32 = 0.7;
+
 /// Most tokens the large model may generate for one request, reasoning included, so a
 /// request it cannot solve ends instead of running on.
 const GENERATION_LIMIT: u16 = 24_000;
@@ -736,6 +740,9 @@ async fn request_answer(
     let mut options: ModelOptions = ModelOptions::default().num_ctx(context);
     if role.thinks() {
         options = options.num_predict(i32::from(GENERATION_LIMIT));
+    }
+    if !role.thinks() {
+        options = options.temperature(CONVERSATION_TEMPERATURE);
     }
     if calculation && role.thinks() {
         options = options.temperature(CALCULATION_TEMPERATURE);
