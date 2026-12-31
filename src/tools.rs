@@ -809,8 +809,10 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "open",
-            "Open a program, folder or file anywhere on this PC. name is what the user calls it, \
-             or its full path. Subfolders are searched for it. If nothing is found, try its English name.",
+            "Open a program, folder or file anywhere on this PC, or a web page in the default \
+             browser. name is what the user calls it, its full path or the address of the page \
+             starting with https://. Subfolders are searched for it. If nothing is found, try \
+             its English name.",
             &[("name", "string")],
             &["name"],
         ),

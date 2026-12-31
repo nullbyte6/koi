@@ -1,4 +1,5 @@
-//! Finds programs, folders and files anywhere on the PC and opens them.
+//! Finds programs, folders and files anywhere on the PC and opens them, as well as web
+//! pages.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -7,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
+use reqwest::Url;
 use serde::{Deserialize, Serialize};
 
 /// Windows process creation flag that prevents a console window from appearing.
@@ -67,6 +69,7 @@ pub enum Target {
     Program { name: String, id: String },
     Folder(PathBuf),
     File(PathBuf),
+    Page(String),
 }
 
 impl Target {
@@ -84,6 +87,7 @@ impl Target {
         match self {
             Self::Program { name, .. } => name.clone(),
             Self::Folder(path) | Self::File(path) => path.display().to_string(),
+            Self::Page(address) => address.clone(),
         }
     }
 }
@@ -112,7 +116,7 @@ impl Matches {
     }
 }
 
-/// Resolves a name or a full path into the single thing it refers to.
+/// Resolves a name, a full path or a web address into the single thing it refers to.
 ///
 /// The cache file answers first; the PC is only asked for what it does not know. Installed
 /// programs come before folders and files. When the name fits several things, the error
@@ -124,6 +128,9 @@ pub fn resolve(requested: &str, cache_file: &Path) -> Result<Target, String> {
     }
     if requested.starts_with(r"\\") || requested.starts_with("//") {
         return Err("network paths cannot be opened".to_string());
+    }
+    if let Some(address) = web_address(requested) {
+        return Ok(Target::Page(address));
     }
     let path: &Path = Path::new(requested);
     if path.is_absolute() && path.exists() {
@@ -153,6 +160,20 @@ pub fn resolve(requested: &str, cache_file: &Path) -> Result<Target, String> {
     }
     let _: std::io::Result<()> = cache.save(cache_file);
     target
+}
+
+/// The address of a web page, if that is what was asked for: one that starts with `http://`,
+/// `https://` or `www.`.
+fn web_address(requested: &str) -> Option<String> {
+    let lowercase: String = requested.to_ascii_lowercase();
+    let complete: String = if lowercase.starts_with("www.") {
+        format!("https://{requested}")
+    } else if lowercase.starts_with("http://") || lowercase.starts_with("https://") {
+        requested.to_string()
+    } else {
+        return None;
+    };
+    Url::parse(&complete).ok().map(String::from)
 }
 
 /// Brings the cached list of installed programs up to date.
@@ -279,11 +300,11 @@ fn match_folder(
 
 /// Opens the target as if the user had double-clicked it.
 pub fn open(target: &Target) -> Result<String, String> {
-    let argument: String = match target {
-        Target::Program { id, .. } => format!(r"shell:AppsFolder\{id}"),
-        Target::Folder(path) | Target::File(path) => path.display().to_string(),
-    };
-    open_address(&argument)?;
+    match target {
+        Target::Program { id, .. } => open_address(&format!(r"shell:AppsFolder\{id}"))?,
+        Target::Folder(path) | Target::File(path) => open_address(&path.display().to_string())?,
+        Target::Page(address) => open_web_page(address)?,
+    }
     Ok(format!("opened: {}", target.label()))
 }
 

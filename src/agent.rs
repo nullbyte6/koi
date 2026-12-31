@@ -39,8 +39,8 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
     answering, only when the user asks to act on their files, run a command, save or recall \
     a memory, a reminder, a task or a routine, to know the Windows, hardware, memory or disks of this PC, to know where they left off, to read or quote a passage of a book or text, to be shown something or to see photos or \
     videos, to play, pause or close a video, to play music, to look something up on the web or know current \
-    events, to look at their screen or something on it, to open a program, folder or \
-    file, or when the \
+    events, to look at their screen or something on it, to open a program, folder, \
+    file or web page, or when the \
     task needs several steps, code, maths or a plan, and when the user wants options to choose from. Never call it for greetings, small talk, \
     jokes, opinions, feelings or general knowledge: answer those yourself.";
 

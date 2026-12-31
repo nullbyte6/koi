@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix opening web pages: an address is opened in the default browser.
 - Add reading YouTube videos: a link to one gives its title, channel, description and
   subtitles.
 - Add a tool that tells the version of Windows, the hardware, the free memory and the space
