@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix `koi.exe` being built for the processor of the machine that compiled it, which closed it
+  on processors without AVX-512. Whisper is now built for AVX2.
 - Add the logo for a moment when Koi opens, fading into the application.
 - Add the README in French, Japanese and Simplified Chinese.
 - Add French, Japanese and Simplified Chinese to the interface, marked as machine translations,
