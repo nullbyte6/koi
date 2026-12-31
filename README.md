@@ -15,7 +15,8 @@ Koi chats, remembers, speaks, listens and does things on your PC, with local mod
 
 ## Getting started
 
-Run `koi.exe` on Windows 11. That is all: on its first start it installs Ollama, the models you
+Download `koi.exe` from the [latest release](https://github.com/nullbyte6/koi/releases/latest) and
+run it on Windows 11. That is all: on its first start it installs Ollama, the models you
 choose and the voice, in the folders you pick. It takes many gigabytes, and an interrupted
 download continues on the next start.
 
