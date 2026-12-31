@@ -2,6 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
+- Add the logo for a moment when Koi opens, fading into the application.
 - Add the README in French, Japanese and Simplified Chinese.
 - Add French, Japanese and Simplified Chinese to the interface, marked as machine translations,
   and recognize Japanese and Chinese punctuation in what is written.

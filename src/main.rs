@@ -453,6 +453,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     connect_choose(&window, session);
 
     if !background || _tray.is_none() {
+        let setup: Setup<'_> = window.global::<Setup>();
+        setup.set_splash(!setup.get_active());
         window.show()?;
     }
     let ripples: Ripples = Ripples::default();

@@ -16,7 +16,7 @@ import { ChatEntry, EntryKind, Message } from "message.slint";
 import { OwnCommand, AccentChoice, Erasure, Preferences, Sidebar } from "sidebar.slint";
 import { SliderLimits } from "slider.slint";
 import { Theme } from "theme.slint";
-import { ModelChoice, Setup, SetupStage, SetupView } from "setup.slint";
+import { ModelChoice, Setup, SetupStage, SetupView, Splash } from "setup.slint";
 import { AboutKoi, Fact } from "about.slint";
 import { Memories, MemoryItem } from "memories.slint";
 import { RoutineItem, Routines } from "routines.slint";
@@ -1147,6 +1147,13 @@ export component AppWindow inherits Window {
             image-fit: fill;
             opacity: root.theme-snapshot-opacity;
             accessible-role: none;
+        }
+
+        if Setup.splash: Splash {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
         }
     }
 

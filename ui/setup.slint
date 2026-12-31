@@ -1,4 +1,4 @@
-//! Screen of the first start: a welcome with the logo, then the installation of what is
+//! The logo that opens every start, and the screen of the first one: a welcome with the logo, then the installation of what is
 //! missing, with a choice of its folders and of the models that answer.
 
 import { Pill } from "context_bar.slint";
@@ -31,6 +31,7 @@ export struct ModelChoice {
 /// State of the first start. The screen shows while it is `active`.
 export global Setup {
     in property <bool> active;
+    in-out property <bool> splash;
     in property <SetupStage> stage;
     in property <string> file;
     in property <float> fraction;
@@ -114,6 +115,74 @@ component SkipWarning inherits Rectangle {
     }
 }
 
+/// The logo of Koi, which grows into place as `shown` goes from 0 to 1.
+component Logo inherits Rectangle {
+    in property <float> shown;
+
+    height: 160px;
+
+    Image {
+        width: 160px * (0.6 + 0.4 * root.shown);
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: @image-url("../assets/icon.svg");
+        colorize: Theme.accent;
+        opacity: min(1, root.shown);
+        accessible-role: none;
+    }
+}
+
+/// Covers the window for a moment with the logo alone and fades into the application.
+export component Splash inherits Rectangle {
+    property <float> logo;
+    property <float> cover: 1;
+
+    background: Theme.background;
+    opacity: root.cover;
+
+    animate logo {
+        duration: 450ms;
+        easing: ease-out-back;
+    }
+
+    animate cover {
+        duration: 250ms;
+        easing: ease-in;
+    }
+
+    TouchArea { }
+
+    Logo {
+        y: (parent.height - self.height) / 2;
+        shown: root.logo;
+    }
+
+    Timer {
+        interval: 16ms;
+        running: root.logo == 0;
+        triggered => {
+            root.logo = 1;
+        }
+    }
+
+    Timer {
+        interval: 650ms;
+        running: root.cover == 1;
+        triggered => {
+            root.cover = 0;
+        }
+    }
+
+    Timer {
+        interval: 900ms;
+        running: true;
+        triggered => {
+            Setup.splash = false;
+        }
+    }
+}
+
 /// The logo and the name of Koi, which come in one after the other.
 component Welcome inherits VerticalLayout {
     property <float> logo;
@@ -145,19 +214,8 @@ component Welcome inherits VerticalLayout {
         }
     }
 
-    Rectangle {
-        height: 160px;
-
-        Image {
-            width: 160px * (0.6 + 0.4 * root.logo);
-            height: self.width;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            source: @image-url("../assets/icon.svg");
-            colorize: Theme.accent;
-            opacity: min(1, root.logo);
-            accessible-role: none;
-        }
+    Logo {
+        shown: root.logo;
     }
 
     Text {
