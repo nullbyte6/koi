@@ -1294,3 +1294,12 @@ msgstr "Idioma: japonés"
 msgctxt "Command"
 msgid "Language: Simplified Chinese"
 msgstr "Idioma: chino simplificado"
+
+msgid "Allow isolated"
+msgstr "Permitir aislado"
+
+msgid "Isolated, it has no network and only reaches the working folder."
+msgstr "Aislado, no tiene red y solo llega a la carpeta de trabajo."
+
+msgid "Isolated, it has no network and reaches none of your files."
+msgstr "Aislado, no tiene red y no llega a ninguno de tus archivos."

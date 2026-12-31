@@ -43,7 +43,8 @@ Koi can run PowerShell, work with files and read web pages, so these are of part
 
 These are known and documented behaviour, not vulnerabilities:
 
-- PowerShell commands are not sandboxed.
+- PowerShell commands are not sandboxed unless you press **Allow isolated**. Escaping that
+  isolation is a vulnerability.
 - Reading files in the working folder never asks.
 
 Problems in Ollama, the models or other dependencies belong to their own projects, unless the way

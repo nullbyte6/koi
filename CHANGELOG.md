@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add **Allow isolated** to the approval of a command, which runs it in the sandbox of Pangolin:
+  without network and with access to the working folder only.
 - Add speaking on any computer: CosyVoice also runs on NVIDIA RTX cards, and Kokoro speaks on
   the processor of the others, which download about 350 MB instead of the CosyVoice model.
 - Fix `koi.exe` being built for the processor of the machine that compiled it, which closed it

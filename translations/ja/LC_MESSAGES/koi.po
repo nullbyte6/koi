@@ -1294,3 +1294,12 @@ msgstr "言語：日本語"
 msgctxt "Command"
 msgid "Language: Simplified Chinese"
 msgstr "言語：簡体字中国語"
+
+msgid "Allow isolated"
+msgstr "隔離して許可"
+
+msgid "Isolated, it has no network and only reaches the working folder."
+msgstr "隔離実行ではネットワークを使えず、作業フォルダーにのみアクセスできます。"
+
+msgid "Isolated, it has no network and reaches none of your files."
+msgstr "隔離実行ではネットワークを使えず、ファイルには一切アクセスできません。"
