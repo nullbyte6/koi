@@ -261,9 +261,35 @@ impl Agent {
         self.automatic.store(automatic, Ordering::Relaxed);
     }
 
-    /// Sets whether the chat in progress is incognito, which keeps the memory unchanged.
+    /// Sets whether the chat in progress is incognito, which keeps the memory unchanged and
+    /// its tool calls out of the audit log.
     pub fn set_incognito(&self, incognito: bool) {
         self.incognito.store(incognito, Ordering::Relaxed);
+    }
+
+    /// Records a call in the audit log and returns its entry, or none if the chat is
+    /// incognito.
+    fn log_call(
+        &self,
+        tool: &str,
+        arguments: &str,
+        decision: &str,
+    ) -> rusqlite::Result<Option<i64>> {
+        if self.incognito.load(Ordering::Relaxed) {
+            return Ok(None);
+        }
+        self.audit.record(tool, arguments, decision).map(Some)
+    }
+
+    /// Adds the result of a call to its entry of the audit log, if it has one.
+    fn log_result(&self, entry: Option<i64>, result: &str, on_event: &impl Fn(ReplyEvent)) {
+        if let Some(entry) = entry
+            && let Err(error) = self.audit.finish(entry, result)
+        {
+            on_event(ReplyEvent::Activity(format!(
+                "Could not update the audit log: {error}"
+            )));
+        }
     }
 
     /// The files changed by the tools since the last call.
@@ -500,7 +526,7 @@ impl Agent {
             Ok(action) => action,
             Err(error) => {
                 on_event(ReplyEvent::Activity(format!("{name} rejected: {error}")));
-                let _ = self.audit.record(name, &arguments, "invalid");
+                let _ = self.log_call(name, &arguments, "invalid");
                 return failure(error);
             }
         };
@@ -510,7 +536,7 @@ impl Agent {
         }
 
         let decision: &str = self.authorize(&action, on_event).await;
-        let entry: i64 = match self.audit.record(name, &arguments, decision) {
+        let entry: Option<i64> = match self.log_call(name, &arguments, decision) {
             Ok(entry) => entry,
             Err(error) => return failure(format!("not run, the audit log failed: {error}")),
         };
@@ -528,11 +554,7 @@ impl Agent {
         if action.brings_external_content() {
             self.tainted.store(true, Ordering::Relaxed);
         }
-        if let Err(error) = self.audit.finish(entry, &outcome.text) {
-            on_event(ReplyEvent::Activity(format!(
-                "Could not update the audit log: {error}"
-            )));
-        }
+        self.log_result(entry, &outcome.text, on_event);
         outcome
     }
 
@@ -540,7 +562,7 @@ impl Agent {
     /// so no permission is needed.
     async fn ask(&self, call: &ToolCall, on_event: &impl Fn(ReplyEvent)) -> Outcome {
         let arguments: String = call.function.arguments.to_string();
-        let entry: i64 = match self.audit.record(question::TOOL, &arguments, "allowed") {
+        let entry: Option<i64> = match self.log_call(question::TOOL, &arguments, "allowed") {
             Ok(entry) => entry,
             Err(error) => return failure(format!("not asked, the audit log failed: {error}")),
         };
@@ -558,11 +580,7 @@ impl Agent {
             Ok(reply) => format!("the user answered: {reply}"),
             Err(_) => "the user did not answer".to_string(),
         };
-        if let Err(error) = self.audit.finish(entry, &text) {
-            on_event(ReplyEvent::Activity(format!(
-                "Could not update the audit log: {error}"
-            )));
-        }
+        self.log_result(entry, &text, on_event);
         Outcome {
             text,
             picture: None,
