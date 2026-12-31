@@ -8,7 +8,7 @@
 
 Rust · Slint · Ollama · GPL v3
 
-[English](README.md) · Español
+[English](README.md) · Español · [Français](README_FR.md) · [日本語](README_JA.md) · [简体中文](README_ZH.md)
 
 </div>
 
@@ -33,8 +33,8 @@ incluido, funciona sin ella.
   tareas, recordatorios y rutinas. "¿Por dónde iba?", "¿Qué me está llenando el disco?" o
   "Deshaz eso" funcionan.
 - **Hablar** en el modo en vivo o dictar, e interrumpirlo diciendo "Koi".
-- **Hacerlo tuyo:** tu koi, tus comandos, su forma de responder y dónde va cada cosa, en español
-  o en inglés.
+- **Hacerlo tuyo:** tu koi, tus comandos, su forma de responder y dónde va cada cosa, en español,
+  inglés, francés, japonés o chino simplificado (los tres últimos, con traducción automática).
 - **Tenerlo a mano:** una mini ventana, una paleta de comandos y un icono en el área de
   notificaciones.
 

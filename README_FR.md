@@ -1,0 +1,93 @@
+<div align="center">
+
+<img src="assets/icon.svg" alt="Logo de Koi" width="128">
+
+# Koi
+
+**Un assistant de bureau pour Windows qui fonctionne sur votre propre ordinateur.**
+
+Rust · Slint · Ollama · GPL v3
+
+[English](README.md) · [Español](README_ES.md) · Français · [日本語](README_JA.md) · [简体中文](README_ZH.md)
+
+</div>
+
+> Traduction automatique : elle peut contenir des erreurs. En cas de doute, la
+> [version anglaise](README.md) fait foi. Les corrections sont les bienvenues.
+
+Koi discute, se souvient, parle, écoute et agit sur votre PC, avec des modèles locaux servis par
+[Ollama](https://ollama.com). Sans compte ni clé d'API.
+
+## Pour commencer
+
+Téléchargez `koi.exe` depuis la
+[dernière version](https://github.com/nullbyte6/koi/releases/latest) et lancez-le sous
+Windows 11. C'est tout : au premier démarrage, il installe Ollama, les modèles que vous
+choisissez et la voix, dans les dossiers de votre choix. Cela occupe de nombreux gigaoctets, et un
+téléchargement interrompu reprend au démarrage suivant.
+
+Pour que Koi parle à voix haute, il faut pour l'instant une AMD RX 9070 XT. Tout le reste, dictée
+comprise, fonctionne sans elle.
+
+## Ce qu'il fait
+
+- **Discuter** avec deux modèles locaux, un petit pour parler et un plus grand qui raisonne et
+  utilise des outils, avec des réponses mises en forme, des graphiques, des pièces jointes, un
+  historique et une mémoire.
+- **Travailler sur votre PC :** fichiers, PowerShell, git, recherche web, contrôle multimédia,
+  tâches, rappels et routines. « Où en étais-je ? », « Qu'est-ce qui remplit mon disque ? » ou
+  « Annule ça » fonctionnent.
+- **Parler** en mode direct ou dicter, et l'interrompre en disant « Koi ».
+- **Le personnaliser :** votre koï, vos commandes, sa façon de répondre et la place de chaque
+  élément, en anglais, espagnol, français, japonais ou chinois simplifié.
+- **L'avoir sous la main :** une mini-fenêtre, une palette de commandes et une icône dans la zone
+  de notification.
+
+## Autorisations
+
+Les modèles et la voix s'exécutent sur votre machine. Koi se connecte à internet pour installer
+ce dont il a besoin, pour chercher, lire des pages et afficher des médias, et à travers les
+commandes que vous le laissez exécuter. Par défaut, il demande l'autorisation avant de faire plus
+que lire. Avec **Agir sans demander**, il agit seul, mais demande toujours avant de regarder
+l'écran, ou avant d'exécuter des commandes, d'ouvrir des éléments et de lire des pages web après
+avoir lu un contenu externe. Chaque utilisation d'un outil est journalisée.
+
+> [!WARNING]
+> Les commandes PowerShell ne sont pas isolées dans un bac à sable et ne peuvent pas être
+> annulées, et la lecture des fichiers du dossier de travail (votre dossier personnel par défaut)
+> ne demande jamais d'autorisation. Utilisez **Agir sans demander** avec prudence.
+
+Vos discussions, souvenirs et réglages se trouvent dans `%USERPROFILE%\.koi`, et la zone de danger
+de la barre latérale les efface.
+
+## Raccourcis clavier
+
+| Touches | Action |
+| --- | --- |
+| `Ctrl` + `Shift` + `K` | Mini-fenêtre, depuis n'importe où (modifiable dans les réglages) |
+| `Ctrl` + `K` | Palette de commandes |
+| `Ctrl` + `N` | Nouvelle discussion |
+| `Ctrl` + `H` | Historique |
+| `Ctrl` + `B` | Barre latérale, puis `1` à `7` pour ses sections |
+| `Ctrl` + `1` à `9` | Vos commandes |
+| `Ctrl` + `Shift` + `C` | Masquer ou afficher la conversation |
+| `Ctrl` + `+` / `-` / `0` | Zoom avant, arrière ou réinitialisation |
+| `Alt`, maintenu | Déplacer et redimensionner les widgets |
+
+## Compiler depuis les sources
+
+La compilation nécessite [Rust](https://rustup.rs), les Build Tools C++ de Visual Studio,
+[CMake](https://cmake.org/download/) et [LLVM](https://releases.llvm.org). Avec
+[Python](https://www.python.org/downloads/) 3.10 ou plus récent, un script installe ce qui manque,
+puis compile et lance Koi :
+
+```powershell
+python develop.py
+```
+
+`python release.py` l'installe dans le `PATH`, pour que `koi <dossier>` l'ouvre dans ce dossier.
+
+## Plus
+
+[Contribuer](CONTRIBUTING.md) · [Code de conduite](CODE_OF_CONDUCT.md) ·
+[Sécurité](SECURITY.md) · [Journal des modifications](CHANGELOG.md) · [Licence GPL v3](LICENSE)

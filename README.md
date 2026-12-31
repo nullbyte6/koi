@@ -8,7 +8,7 @@
 
 Rust · Slint · Ollama · GPL v3
 
-English · [Español](README_ES.md)
+English · [Español](README_ES.md) · [Français](README_FR.md) · [日本語](README_JA.md) · [简体中文](README_ZH.md)
 
 </div>
 
@@ -32,7 +32,8 @@ Speaking aloud currently needs an AMD RX 9070 XT. Everything else, dictation inc
   routines. "Where did I leave off?", "What is filling my disk?" or "Undo that" all work.
 - **Talk** in live mode or dictate, and interrupt it by saying "Koi".
 - **Make it yours:** your koi, your commands, the way it replies and where everything sits, in
-  English or Spanish.
+  English, Spanish, French, Japanese or Simplified Chinese (the last three are machine
+  translations).
 - **Keep it at hand:** a mini window, a command palette and an icon in the notification area.
 
 ## Permissions
