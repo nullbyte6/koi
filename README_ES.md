@@ -47,10 +47,12 @@ actúa por su cuenta, pero sigue preguntando antes de mirar la pantalla, o antes
 comandos, abrir cosas y leer páginas web después de haber leído contenido externo. Cada uso de
 una herramienta queda registrado.
 
-> [!WARNING]
-> Los comandos de PowerShell no se ejecutan en un entorno aislado y no se pueden deshacer, y leer
-> archivos de la carpeta de trabajo (por defecto, tu carpeta personal) nunca pide permiso. Usa
-> **Actuar sin preguntar** con cuidado.
+> [!NOTE]
+> Los comandos ya se pueden ejecutar en un entorno aislado: pulsa **Permitir aislado** cuando
+> Koi pida permiso y el comando no tendrá red y solo llegará a la carpeta de trabajo. Los que se
+> ejecutan de cualquier otra forma no están aislados, y leer archivos de la carpeta de trabajo
+> (por defecto, tu carpeta personal) nunca pide permiso. Si esa carpeta es tu carpeta personal o
+> un disco entero, un comando aislado no llega a ninguno de tus archivos.
 
 Tus chats, recuerdos y ajustes están en `%USERPROFILE%\.koi`, y la zona de peligro de la barra
 lateral los borra.

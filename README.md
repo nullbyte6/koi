@@ -45,9 +45,11 @@ doing anything beyond reading. In **Automatic** mode it acts on its own, but sti
 looking at the screen, or before running commands, opening things and reading web pages after
 reading external content. Every tool call is logged.
 
-> [!WARNING]
-> PowerShell commands are not sandboxed and cannot be undone, and reading files in the working
-> folder (your home folder by default) never asks. Use Automatic mode with care.
+> [!NOTE]
+> Commands can now run sandboxed: press **Allow isolated** when Koi asks, and the command gets
+> no network and reaches only the working folder. Commands run any other way are not sandboxed,
+> and reading files in the working folder (your home folder by default) never asks. When that
+> folder is your home or a whole drive, an isolated command reaches none of your files.
 
 Your chats, memories and settings are in `%USERPROFILE%\.koi`, and the danger zone of the sidebar
 erases them.

@@ -52,10 +52,13 @@ que lire. Avec **Agir sans demander**, il agit seul, mais demande toujours avant
 l'écran, ou avant d'exécuter des commandes, d'ouvrir des éléments et de lire des pages web après
 avoir lu un contenu externe. Chaque utilisation d'un outil est journalisée.
 
-> [!WARNING]
-> Les commandes PowerShell ne sont pas isolées dans un bac à sable et ne peuvent pas être
-> annulées, et la lecture des fichiers du dossier de travail (votre dossier personnel par défaut)
-> ne demande jamais d'autorisation. Utilisez **Agir sans demander** avec prudence.
+> [!NOTE]
+> Les commandes peuvent désormais s’exécuter dans un bac à sable : choisissez **Autoriser isolé**
+> quand Koi demande l’autorisation, et la commande n’a pas de réseau et n’accède qu’au dossier de
+> travail. Les commandes exécutées autrement ne sont pas isolées, et la lecture des fichiers du
+> dossier de travail (votre dossier personnel par défaut) ne demande jamais d'autorisation. Si ce
+> dossier est votre dossier personnel ou un disque entier, une commande isolée n’accède à aucun de
+> vos fichiers.
 
 Vos discussions, souvenirs et réglages se trouvent dans `%USERPROFILE%\.koi`, et la zone de danger
 de la barre latérale les efface.
