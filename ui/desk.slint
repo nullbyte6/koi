@@ -138,10 +138,12 @@ export global Desk {
     callback keep();
     callback run-command(int);
 
-    /// Starts arranging.
+    /// Starts arranging, if it was not going on, as a held key repeats.
     public function start() {
-        self.arranging = true;
-        self.refresh();
+        if (!self.arranging) {
+            self.arranging = true;
+            self.refresh();
+        }
     }
 
     /// Ends arranging, if it was going on, and keeps the layout.
