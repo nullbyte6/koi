@@ -56,7 +56,7 @@ component Card inherits Rectangle {
         x: root.slide * (1 - root.presence);
         opacity: root.presence;
         background: Theme.surface;
-        border-radius: 12px;
+        border-radius: 12px * Theme.roundness;
         border-width: 1px;
         border-color: touch.has-hover ? Theme.accent : Theme.border;
 
@@ -66,7 +66,7 @@ component Card inherits Rectangle {
 
             Rectangle {
                 vertical-stretch: 1;
-                border-radius: 8px;
+                border-radius: 8px * Theme.roundness;
                 clip: true;
                 background: Theme.background;
 
@@ -170,7 +170,7 @@ export component Viewer inherits Rectangle {
         width: root.frame-width;
         height: root.frame-height;
         background: Theme.surface;
-        border-radius: 12px;
+        border-radius: 12px * Theme.roundness;
         clip: true;
 
         if !root.video: Image {

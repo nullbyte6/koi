@@ -74,7 +74,7 @@ export component PictureViewer inherits Rectangle {
 component Thumbnail inherits Rectangle {
     in property <image> picture;
 
-    border-radius: 12px;
+    border-radius: 12px * Theme.roundness;
     border-width: 1px;
     border-color: touch.has-hover ? Theme.accent : Theme.border;
     clip: true;

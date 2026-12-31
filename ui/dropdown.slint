@@ -12,7 +12,7 @@ component Entry inherits Rectangle {
     callback clicked();
 
     height: 32px;
-    border-radius: 8px;
+    border-radius: 8px * Theme.roundness;
     border-width: root.selected ? 1px : 0px;
     border-color: Theme.accent;
     background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
@@ -55,7 +55,7 @@ export component Dropdown inherits Rectangle {
     callback chosen(int);
 
     height: 36px;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.outline;
     background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
@@ -106,7 +106,7 @@ export component Dropdown inherits Rectangle {
         height: min(root.options.length, 8) * 34px + 8px;
 
         Rectangle {
-            border-radius: 10px;
+            border-radius: 10px * Theme.roundness;
             border-width: 1px;
             border-color: Theme.border;
             background: Theme.surface;

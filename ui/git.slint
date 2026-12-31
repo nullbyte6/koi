@@ -38,7 +38,7 @@ export global Git {
 /// The files to commit and their message, or the commits to push.
 export component GitCard inherits Rectangle {
     height: layout.preferred-height;
-    border-radius: 18px;
+    border-radius: 18px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.accent;
     background: Theme.surface;
@@ -65,7 +65,7 @@ export component GitCard inherits Rectangle {
 
         if Git.offer == GitOffer.commit: Rectangle {
             height: 34px;
-            border-radius: 10px;
+            border-radius: 10px * Theme.roundness;
             border-width: 1px;
             border-color: input.has-focus ? Theme.accent : Theme.outline;
             background: Theme.background;

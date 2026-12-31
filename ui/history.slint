@@ -36,7 +36,7 @@ component ChatRow inherits Rectangle {
     in property <ChatItem> chat;
 
     height: 34px;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: root.chat.id == Chats.current ? 1px : 0px;
     border-color: Theme.accent;
     background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
@@ -93,7 +93,7 @@ component ChatRow inherits Rectangle {
 /// Notice of the chat that was just deleted, with the button that puts it back.
 component DeletedNotice inherits Rectangle {
     height: 34px;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.outline;
 
@@ -112,7 +112,7 @@ component DeletedNotice inherits Rectangle {
         y: 3px;
         width: label.preferred-width + 20px;
         height: parent.height - 6px;
-        border-radius: 8px;
+        border-radius: 8px * Theme.roundness;
         background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
 
         accessible-role: button;

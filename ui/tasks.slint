@@ -35,7 +35,7 @@ component CheckBox inherits Rectangle {
 
     width: 20px;
     height: 20px;
-    border-radius: 6px;
+    border-radius: 6px * Theme.roundness;
     border-width: root.checked ? 0px : 1px;
     border-color: Theme.outline;
     background: root.checked ? Theme.accent : transparent;
@@ -77,7 +77,7 @@ component TaskCard inherits Rectangle {
     property <bool> deleting;
 
     height: layout.preferred-height;
-    border-radius: 12px;
+    border-radius: 12px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.border;
 

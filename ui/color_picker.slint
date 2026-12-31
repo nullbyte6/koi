@@ -191,12 +191,12 @@ export component ColorPicker inherits VerticalLayout {
         }
 
         Rectangle {
-            border-radius: 6px;
+            border-radius: 6px * Theme.roundness;
             background: @linear-gradient(90deg, white 0%, hsv(root.hue, 1, 1) 100%);
         }
 
         Rectangle {
-            border-radius: 6px;
+            border-radius: 6px * Theme.roundness;
             background: @linear-gradient(180deg, #00000000 0%, black 100%);
         }
     }

@@ -25,7 +25,7 @@ export component IconButton inherits Rectangle {
 
     width: 34px * root.zoom;
     height: 34px * root.zoom;
-    border-radius: 10px * root.zoom;
+    border-radius: 10px * root.zoom * Theme.roundness;
     background: root.filled
         ? (touch.has-hover ? Theme.accent.with-alpha(0.85) : Theme.accent)
         : (touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent);

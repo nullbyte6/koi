@@ -28,7 +28,7 @@ export component Field inherits Rectangle {
     in-out property <string> text <=> input.text;
 
     height: max(input.preferred-height, 34px) + 16px;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: 1px;
     border-color: input.has-focus ? Theme.accent : Theme.outline;
 
@@ -65,7 +65,7 @@ component MemoryCard inherits Rectangle {
     property <bool> draft-pinned;
 
     height: layout.preferred-height;
-    border-radius: 12px;
+    border-radius: 12px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.border;
 

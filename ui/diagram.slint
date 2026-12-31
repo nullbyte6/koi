@@ -40,7 +40,7 @@ export component DiagramBox inherits Rectangle {
     property <length> unit: 1px * root.zoom;
 
     height: root.diagram.height * root.unit + 24px;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.outline;
     background: Theme.background;

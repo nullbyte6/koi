@@ -107,7 +107,7 @@ component TableBox inherits Rectangle {
     property <length> room: root.width > 100px ? root.width - 40px : 400px;
 
     height: layout.preferred-height;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.outline;
     background: Theme.background;
@@ -157,7 +157,7 @@ component CodeBlock inherits Rectangle {
     in property <styled-text> highlighted;
 
     height: layout.preferred-height;
-    border-radius: 10px;
+    border-radius: 10px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.outline;
     background: Theme.background;

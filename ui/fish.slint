@@ -47,7 +47,7 @@ component Bubble inherits Rectangle {
 
     width: min(caption.preferred-width + 24px, 260px);
     height: caption.preferred-height + 16px;
-    border-radius: 14px;
+    border-radius: 14px * Theme.roundness;
     border-width: 1px;
     border-color: root.tint;
     background: Theme.surface;

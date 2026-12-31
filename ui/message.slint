@@ -42,7 +42,7 @@ component Bubble inherits Rectangle {
     width: root.reply.wide ? root.widest
         : min(max(measure.preferred-width, heading.preferred-width) + 34px, root.widest);
     height: layout.preferred-height;
-    border-radius: 18px;
+    border-radius: 18px * Theme.roundness;
 
     measure := Text {
         visible: false;
@@ -56,10 +56,10 @@ component Bubble inherits Rectangle {
     }
 
     layout := VerticalLayout {
-        padding: 10px;
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 4px;
+        padding: 10px * Theme.density;
+        padding-left: 16px * Theme.density;
+        padding-right: 16px * Theme.density;
+        spacing: 4px * Theme.density;
 
         if root.title != "": Text {
             text: root.title;

@@ -18,7 +18,7 @@ export component Pill inherits Rectangle {
 
     height: 28px * root.zoom;
     horizontal-stretch: 0;
-    border-radius: self.height / 2;
+    border-radius: self.height / 2 * min(1, Theme.roundness);
     border-width: 1px;
     border-color: root.highlighted || root.filled ? Theme.accent : Theme.border;
     background: root.filled
@@ -111,7 +111,7 @@ export component ContextWarning inherits Rectangle {
     callback new-chat();
 
     height: layout.preferred-height;
-    border-radius: 14px;
+    border-radius: 14px * Theme.roundness;
     border-width: 1px;
     border-color: Theme.accent;
     background: Theme.surface;

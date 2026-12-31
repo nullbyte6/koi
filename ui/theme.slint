@@ -7,7 +7,8 @@ import { Palette } from "std-widgets.slint";
 /// chose another, with black or white over it depending on how light it is. High
 /// contrast replaces the system colors with white on black.
 ///
-/// An `appearance` of 0 follows Windows, 1 is light and 2 is dark.
+/// An `appearance` of 0 follows Windows, 1 is light and 2 is dark. `roundness` scales the
+/// radius of the corners and `density` the room between and around the parts.
 export global Theme {
     in property <bool> custom-accent;
     in property <color> chosen-accent;
@@ -15,6 +16,9 @@ export global Theme {
     in property <int> appearance;
 
     property <color> base: root.background;
+
+    in property <float> roundness: 1;
+    in property <float> density: 1;
 
     in property <string> font: "Inter";
     in property <string> code-font: "Consolas";
