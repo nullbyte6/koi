@@ -146,8 +146,11 @@ export component AppWindow inherits Window {
         @tr("In 1947 a moth found inside the Harvard Mark II computer was taped into its logbook."),
         @tr("Sharks are older than trees."),
     ];
-    in property <string> fun-fact;
-    callback next-fun-fact();
+    in property <string> header-text;
+    callback next-header();
+    callback refresh-header();
+    property <int> header-index: Preferences.header-index;
+    property <string> nickname: Preferences.nickname;
     callback apply-shortcut(string) -> bool;
     callback keep-shortcut(string);
     callback record-keys(bool);
@@ -287,12 +290,20 @@ export component AppWindow inherits Window {
 
     changed chat-empty => {
         if (self.chat-empty) {
-            root.next-fun-fact();
+            root.next-header();
         }
     }
 
     changed fun-facts => {
-        root.next-fun-fact();
+        root.next-header();
+    }
+
+    changed header-index => {
+        root.next-header();
+    }
+
+    changed nickname => {
+        root.refresh-header();
     }
 
     changed releases => {
@@ -821,14 +832,14 @@ export component AppWindow inherits Window {
                 x: composer.x + prompt-box.x;
                 y: composer.y - self.height - 16px;
                 width: prompt-box.width;
-                text: root.fun-fact;
+                text: root.header-text;
                 color: Theme.gray;
                 font-family: Theme.fact-font;
                 font-size: Theme.fact-size;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 opacity: root.fact-presence * (1 - root.immersion);
-                visible: Preferences.show-fun-facts && root.fact-presence > 0 && !Desk.arranging
+                visible: root.header-text != "" && root.fact-presence > 0 && !Desk.arranging
                     && root.composer-shown
                     && notices.height == 0px && self.y >= 0px;
             }

@@ -43,7 +43,6 @@ export enum Switch {
     free-for-games,
     fish-memory,
     koi-bubbles,
-    fun-facts,
     ctrl-enter-sends,
 }
 
@@ -86,7 +85,8 @@ export global Preferences {
     in-out property <int> chat-width: 100;
     callback change-box-width(int);
     callback change-chat-width(int);
-    in property <bool> show-fun-facts: true;
+    in property <int> header-index: 1;
+    callback choose-header(int);
     in property <bool> ctrl-enter-sends;
     in-out property <string> placeholder;
     in property <string> mini-shortcut;
@@ -1094,16 +1094,17 @@ component AppearanceSettings inherits VerticalLayout {
         }
     }
 
-    if Preferences.shows(root.title + "|" + @tr("Fun facts")): Toggle {
-        label: @tr("Fun facts");
-        checked: Preferences.show-fun-facts;
-        toggled(on) => {
-            Preferences.flip(Switch.fun-facts, on);
+    if Preferences.shows(root.title + "|" + @tr("Header")): NamedDropdown {
+        label: @tr("Header");
+        options: [@tr("Greeting"), @tr("Fun Fact"), @tr("None")];
+        selected: Preferences.header-index;
+        chosen(index) => {
+            Preferences.choose-header(index);
         }
     }
 
-    if Preferences.shows(root.title + "|" + @tr("Fun fact font")): NamedDropdown {
-        label: @tr("Fun fact font");
+    if Preferences.shows(root.title + "|" + @tr("Header font")): NamedDropdown {
+        label: @tr("Header font");
         options: Preferences.fonts;
         selected: Preferences.fact-font-index;
         chosen(index) => {
@@ -1111,8 +1112,8 @@ component AppearanceSettings inherits VerticalLayout {
         }
     }
 
-    if Preferences.shows(root.title + "|" + @tr("Fun fact size")): LabeledSlider {
-        label: @tr("Fun fact size");
+    if Preferences.shows(root.title + "|" + @tr("Header size")): LabeledSlider {
+        label: @tr("Header size");
         unit: " px";
         limits: Preferences.fact-size-limits;
         value <=> Preferences.fact-size;
@@ -1423,7 +1424,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
-    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Header") + "|" + @tr("Header font") + "|" + @tr("Header size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does") + "|" + @tr("Button in the prompt box");
     property <string> profile-words: @tr("Profiles") + "|" + @tr("Load") + "|" + @tr("Save");

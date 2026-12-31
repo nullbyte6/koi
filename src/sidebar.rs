@@ -13,8 +13,8 @@ use koi::models::{self, Models};
 use koi::profile::{self, Profiles};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
-    DENSITY, FACT_SIZE, GAIN, IDLE_MINUTES, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS, Settings,
-    TEXT_SIZE, TOKENS_PER_STEP_UNIT, VOLUME, WIDTH,
+    DENSITY, FACT_SIZE, GAIN, Header, IDLE_MINUTES, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS,
+    Settings, TEXT_SIZE, TOKENS_PER_STEP_UNIT, VOLUME, WIDTH,
 };
 use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
@@ -309,7 +309,7 @@ impl Sidebar {
 
 /// Writes into the controls how the prompt box and the mini window are used.
 fn show_input_choices(preferences: &Preferences<'_>, settings: &Settings) {
-    preferences.set_show_fun_facts(settings.fun_facts);
+    preferences.set_header_index(position(&Header::ALL, settings.header));
     preferences.set_ctrl_enter_sends(settings.ctrl_enter_sends);
     preferences.set_placeholder(settings.placeholder.as_str().into());
     preferences.set_mini_shortcut(settings.mini_shortcut.replace('+', " + ").into());
@@ -792,7 +792,6 @@ pub fn connect(
                 Switch::FreeForGames => settings.free_for_games = on,
                 Switch::FishMemory => settings.fish_memory = on,
                 Switch::KoiBubbles => settings.koi.bubbles = on,
-                Switch::FunFacts => settings.fun_facts = on,
                 Switch::CtrlEnterSends => settings.ctrl_enter_sends = on,
                 Switch::StartWithWindows => {}
             });
@@ -906,6 +905,9 @@ fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     }));
     preferences.on_choose_length(choose(window, sidebar, &Length::ALL, |settings| {
         &mut settings.length
+    }));
+    preferences.on_choose_header(choose(window, sidebar, &Header::ALL, |settings| {
+        &mut settings.header
     }));
     preferences.on_choose_mode(choose(window, sidebar, &Mode::ALL, |settings| {
         &mut settings.mode

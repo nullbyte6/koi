@@ -58,7 +58,7 @@ pub const CODE_SIZE: SliderRange = SliderRange {
     default: 13,
 };
 
-/// Size of the text of the fun fact of an empty chat, in pixels.
+/// Size of the text of the header of an empty chat, in pixels.
 pub const FACT_SIZE: SliderRange = SliderRange {
     minimum: 12,
     maximum: 28,
@@ -195,6 +195,20 @@ impl Appearance {
     }
 }
 
+/// What the header of an empty chat shows.
+#[derive(Serialize, Deserialize, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Header {
+    Greeting,
+    #[default]
+    FunFact,
+    Hidden,
+}
+
+impl Header {
+    /// Every choice, in the order the settings offer them.
+    pub const ALL: [Self; 3] = [Self::Greeting, Self::FunFact, Self::Hidden];
+}
+
 /// Preferences that persist between sessions.
 ///
 /// The accent is the name of a color chosen in the application, or `None` to follow
@@ -202,7 +216,8 @@ impl Appearance {
 /// kept while another accent is in use. The `last_dark` level is the one that the button of
 /// the theme goes back to. An empty `font` or `code_font` is the one that
 /// comes with Koi, and an empty `fact_font` is the one of the interface. An empty
-/// `placeholder` is the text that comes with Koi.
+/// `placeholder` is the text that comes with Koi. `fun_facts` is only read, from files that
+/// predate `header`.
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -218,7 +233,9 @@ pub struct Settings {
     pub code_size: i32,
     pub fact_font: String,
     pub fact_size: i32,
-    pub fun_facts: bool,
+    pub header: Header,
+    #[serde(skip_serializing)]
+    pub fun_facts: Option<bool>,
     pub roundness: i32,
     pub density: i32,
     pub box_width: i32,
@@ -269,7 +286,8 @@ impl Default for Settings {
             code_size: CODE_SIZE.default,
             fact_font: String::new(),
             fact_size: FACT_SIZE.default,
-            fun_facts: true,
+            header: Header::default(),
+            fun_facts: None,
             roundness: ROUNDNESS.default,
             density: DENSITY.default,
             box_width: WIDTH.default,
@@ -315,9 +333,17 @@ impl Settings {
         stored.unwrap_or_default().kept_valid()
     }
 
-    /// The same preferences with every number within bounds.
+    /// The same preferences with every number within bounds and the old switch of the fun
+    /// facts turned into the header it stood for.
     pub fn kept_valid(self) -> Self {
+        let header: Header = match self.fun_facts {
+            Some(true) => Header::FunFact,
+            Some(false) => Header::Hidden,
+            None => self.header,
+        };
         Self {
+            header,
+            fun_facts: None,
             zoom: self.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
             volume: VOLUME.snap(self.volume),
             gain: GAIN.snap(self.gain),

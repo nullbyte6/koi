@@ -175,11 +175,11 @@ msgstr "コードのフォント"
 msgid "Code size"
 msgstr "コードの文字サイズ"
 
-msgid "Fun fact font"
-msgstr "豆知識のフォント"
+msgid "Header font"
+msgstr "ヘッダーのフォント"
 
-msgid "Fun fact size"
-msgstr "豆知識の文字サイズ"
+msgid "Header size"
+msgstr "ヘッダーのサイズ"
 
 msgid "Put .ttf or .otf files in the fonts folder to choose them here."
 msgstr "ここで選ぶには、.ttf または .otf ファイルをフォントフォルダーに入れてください。"
@@ -1000,6 +1000,38 @@ msgctxt "Command"
 msgid "Run: {}"
 msgstr "実行：{}"
 
+msgctxt "Header"
+msgid "Happy New Year"
+msgstr "明けましておめでとうございます"
+
+msgctxt "Header"
+msgid "Have a Merry Christmas"
+msgstr "メリークリスマス"
+
+msgctxt "Header"
+msgid "Happy Halloween"
+msgstr "ハッピーハロウィン"
+
+msgctxt "Header"
+msgid "Good morning"
+msgstr "おはようございます"
+
+msgctxt "Header"
+msgid "Good afternoon"
+msgstr "こんにちは"
+
+msgctxt "Header"
+msgid "Good evening"
+msgstr "こんばんは"
+
+msgctxt "Header"
+msgid "{greeting}!"
+msgstr "{greeting}！"
+
+msgctxt "Header"
+msgid "{greeting}, {name}!"
+msgstr "{greeting}、{name}！"
+
 msgctxt "Welcome"
 msgid "Welcome back"
 msgstr "おかえりなさい"
@@ -1257,8 +1289,17 @@ msgstr "角の丸み"
 msgid "Spacing"
 msgstr "余白"
 
-msgid "Fun facts"
+msgid "Header"
+msgstr "ヘッダー"
+
+msgid "Greeting"
+msgstr "あいさつ"
+
+msgid "Fun Fact"
 msgstr "豆知識"
+
+msgid "None"
+msgstr "なし"
 
 msgid "Prompt box width"
 msgstr "入力欄の幅"

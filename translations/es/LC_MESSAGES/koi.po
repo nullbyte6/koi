@@ -175,11 +175,11 @@ msgstr "Tipografía del código"
 msgid "Code size"
 msgstr "Tamaño del código"
 
-msgid "Fun fact font"
-msgstr "Tipografía de las curiosidades"
+msgid "Header font"
+msgstr "Tipografía del encabezado"
 
-msgid "Fun fact size"
-msgstr "Tamaño de las curiosidades"
+msgid "Header size"
+msgstr "Tamaño del encabezado"
 
 msgid "Put .ttf or .otf files in the fonts folder to choose them here."
 msgstr "Pon archivos .ttf u .otf en la carpeta de fuentes para elegirlos aquí."
@@ -1000,6 +1000,38 @@ msgctxt "Command"
 msgid "Run: {}"
 msgstr "Ejecutar: {}"
 
+msgctxt "Header"
+msgid "Happy New Year"
+msgstr "Feliz Año Nuevo"
+
+msgctxt "Header"
+msgid "Have a Merry Christmas"
+msgstr "Feliz Navidad"
+
+msgctxt "Header"
+msgid "Happy Halloween"
+msgstr "Feliz Halloween"
+
+msgctxt "Header"
+msgid "Good morning"
+msgstr "Buenos días"
+
+msgctxt "Header"
+msgid "Good afternoon"
+msgstr "Buenas tardes"
+
+msgctxt "Header"
+msgid "Good evening"
+msgstr "Buenas noches"
+
+msgctxt "Header"
+msgid "{greeting}!"
+msgstr "¡{greeting}!"
+
+msgctxt "Header"
+msgid "{greeting}, {name}!"
+msgstr "¡{greeting}, {name}!"
+
 msgctxt "Welcome"
 msgid "Welcome back"
 msgstr "Hola de nuevo"
@@ -1257,8 +1289,17 @@ msgstr "Redondez de las esquinas"
 msgid "Spacing"
 msgstr "Espaciado"
 
-msgid "Fun facts"
-msgstr "Curiosidades"
+msgid "Header"
+msgstr "Encabezado"
+
+msgid "Greeting"
+msgstr "Saludo"
+
+msgid "Fun Fact"
+msgstr "Curiosidad"
+
+msgid "None"
+msgstr "Nada"
 
 msgid "Prompt box width"
 msgstr "Ancho de la caja"

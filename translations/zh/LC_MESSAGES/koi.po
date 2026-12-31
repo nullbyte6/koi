@@ -175,11 +175,11 @@ msgstr "代码字体"
 msgid "Code size"
 msgstr "代码字号"
 
-msgid "Fun fact font"
-msgstr "趣闻字体"
+msgid "Header font"
+msgstr "标题语字体"
 
-msgid "Fun fact size"
-msgstr "趣闻字号"
+msgid "Header size"
+msgstr "标题语大小"
 
 msgid "Put .ttf or .otf files in the fonts folder to choose them here."
 msgstr "将 .ttf 或 .otf 文件放入字体文件夹，即可在此选择。"
@@ -1000,6 +1000,38 @@ msgctxt "Command"
 msgid "Run: {}"
 msgstr "运行：{}"
 
+msgctxt "Header"
+msgid "Happy New Year"
+msgstr "新年快乐"
+
+msgctxt "Header"
+msgid "Have a Merry Christmas"
+msgstr "圣诞快乐"
+
+msgctxt "Header"
+msgid "Happy Halloween"
+msgstr "万圣节快乐"
+
+msgctxt "Header"
+msgid "Good morning"
+msgstr "早上好"
+
+msgctxt "Header"
+msgid "Good afternoon"
+msgstr "下午好"
+
+msgctxt "Header"
+msgid "Good evening"
+msgstr "晚上好"
+
+msgctxt "Header"
+msgid "{greeting}!"
+msgstr "{greeting}！"
+
+msgctxt "Header"
+msgid "{greeting}, {name}!"
+msgstr "{greeting}，{name}！"
+
 msgctxt "Welcome"
 msgid "Welcome back"
 msgstr "欢迎回来"
@@ -1257,8 +1289,17 @@ msgstr "圆角程度"
 msgid "Spacing"
 msgstr "间距"
 
-msgid "Fun facts"
-msgstr "趣闻"
+msgid "Header"
+msgstr "标题语"
+
+msgid "Greeting"
+msgstr "问候"
+
+msgid "Fun Fact"
+msgstr "趣味知识"
+
+msgid "None"
+msgstr "无"
 
 msgid "Prompt box width"
 msgstr "输入框宽度"
