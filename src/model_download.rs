@@ -1,8 +1,8 @@
-//! Downloads the speech models that the live mode and reading aloud need.
+//! Downloads the Ollama installer and the speech models that the voice needs.
 
 use std::path::{Path, PathBuf};
 
-use reqwest::header::RANGE;
+use reqwest::header::{CONTENT_LENGTH, RANGE};
 use reqwest::{Client, Response, StatusCode};
 use tokio::fs::{self, File, OpenOptions};
 use tokio::io::AsyncWriteExt;
@@ -11,6 +11,9 @@ use crate::voice_server;
 
 /// Longest wait for the server to answer or to send the next part of a file.
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Address of the latest Ollama installer for Windows.
+const OLLAMA_INSTALLER: &str = "https://ollama.com/download/OllamaSetup.exe";
 
 /// Revision of the Whisper repository that the listening model is taken from.
 const WHISPER_SOURCE: &str =
@@ -46,6 +49,45 @@ pub struct ModelFile {
     url: String,
     path: PathBuf,
     size: u64,
+}
+
+impl ModelFile {
+    /// Where the file goes once it is complete.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+/// The installer of Ollama. Its size is asked to the server and is part of its name, so
+/// that a half done download is only continued with the same installer.
+pub async fn ollama_installer(data: &Path) -> Result<ModelFile, String> {
+    let response: Response = client()?
+        .head(OLLAMA_INSTALLER)
+        .send()
+        .await
+        .and_then(Response::error_for_status)
+        .map_err(|error: reqwest::Error| error.to_string())?;
+    let size: u64 = response
+        .headers()
+        .get(CONTENT_LENGTH)
+        .and_then(|value: &reqwest::header::HeaderValue| value.to_str().ok()?.parse().ok())
+        .ok_or("the size of the Ollama installer is unknown")?;
+    Ok(ModelFile {
+        url: OLLAMA_INSTALLER.to_string(),
+        path: data
+            .join("downloads")
+            .join(format!("OllamaSetup-{size}.exe")),
+        size,
+    })
+}
+
+/// A client that gives up on a server that stops answering.
+fn client() -> Result<Client, String> {
+    Client::builder()
+        .connect_timeout(PATIENCE)
+        .read_timeout(PATIENCE)
+        .build()
+        .map_err(|error: reqwest::Error| error.to_string())
 }
 
 /// How far the download has got.
@@ -87,11 +129,7 @@ pub async fn download(
     files: &[ModelFile],
     mut report: impl FnMut(Progress<'_>),
 ) -> Result<(), String> {
-    let client: Client = Client::builder()
-        .connect_timeout(PATIENCE)
-        .read_timeout(PATIENCE)
-        .build()
-        .map_err(|error: reqwest::Error| error.to_string())?;
+    let client: Client = client()?;
     let total: u64 = files.iter().map(|file: &ModelFile| file.size).sum();
     let mut finished: u64 = 0;
     for file in files {

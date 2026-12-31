@@ -1,8 +1,8 @@
-//! Starts the local Ollama server when it is not already running.
+//! Installs Ollama and starts its local server when it is not already running.
 
 use std::net::{SocketAddr, TcpStream};
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -62,6 +62,31 @@ impl OllamaServer {
 fn is_listening() -> bool {
     let address: SocketAddr = SocketAddr::from(SERVER_ADDRESS);
     TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).is_ok()
+}
+
+/// Whether Ollama is on the computer: already serving, installed or in `PATH`.
+pub fn available() -> bool {
+    let in_path = || {
+        std::env::var_os("PATH").is_some_and(|folders: std::ffi::OsString| {
+            std::env::split_paths(&folders)
+                .any(|folder: PathBuf| folder.join("ollama.exe").is_file())
+        })
+    };
+    is_listening() || executable().is_file() || in_path()
+}
+
+/// Runs the downloaded installer without showing its windows and waits for it to end.
+pub async fn install(installer: &Path) -> Result<(), String> {
+    let status: std::process::ExitStatus = tokio::process::Command::new(installer)
+        .args(["/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES"])
+        .status()
+        .await
+        .map_err(|error: std::io::Error| format!("could not install Ollama: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("the Ollama installer failed: {status}"))
+    }
 }
 
 /// Path of the installed executable, falling back to a search in `PATH`.
