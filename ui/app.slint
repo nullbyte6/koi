@@ -25,7 +25,7 @@ import { CommandMatch, CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
 import { Markdown, Reply, ReplyBlock, Diagram, DiagramNode, DiagramLink, Charts, Plot, PlotMark, PlotParameter, PlotSeries, Forms, Form, FormInput, FormResult, TableCell, TableRow } from "reply.slint";
-import { KoiWindow, MiniWindow } from "mini.slint";
+import { MiniWindow } from "mini.slint";
 import { ContextWarning } from "context_bar.slint";
 import { Icon, IconButton } from "icons.slint";
 import { ChatItem, Chats } from "history.slint";
@@ -34,7 +34,7 @@ import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGri
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, KoiWindow, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -84,6 +84,7 @@ export component AppWindow inherits Window {
     out property <float> koi-field-height: water.field-height;
     in property <KoiTone> koi-tone;
     in property <float> koi-surface;
+    in-out property <bool> koi-emerges;
     in property <image> ripple-picture;
     out property <length> prompt-box-x: prompt-box.absolute-position.x;
     out property <length> prompt-box-y: prompt-box.absolute-position.y;

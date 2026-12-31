@@ -2,8 +2,7 @@
 
 ## v26.12 - 2026-12-31
 
-- Update the mini window to drop its small koi: while it is open, the koi of the main window
-  swims over the whole screen, above every application, and lets the mouse through. Going
+- Update the mini window to drop its small koi, leaving the koi in the main window. Going
   back to Koi fades the mini window out and the main one in, where the koi comes up to the
   surface.
 - Update the player to arrange its cover, names and buttons like the prompt box does, in rows of

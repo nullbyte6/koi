@@ -503,7 +503,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let _reading: Timer = read_aloud::connect(&window, conversing.speaker.clone());
     connect_stop(&window, conversing.clone());
     let speaker: Speaker = conversing.speaker.clone();
-    let koi_screen: Weak<KoiWindow> = mini::connect(&window, settings.clone())?;
+    mini::connect(&window, settings.clone())?;
     let _tray: Option<TrayIcon> = tray::connect(&window);
     appearance::dress(&window);
     if let Some(server) = pipe {
@@ -530,7 +530,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ripples.clone(),
         grip.clone(),
     )?;
-    let _fish: Timer = fish::animate(&window, koi_screen, speaker, ripples, grip, settings);
+    let _fish: Timer = fish::animate(&window, speaker, ripples, grip, settings);
     let requested: Weak<AppWindow> = window.as_weak();
     Timer::single_shot(Duration::ZERO, move || {
         if let Some(window) = requested.upgrade() {

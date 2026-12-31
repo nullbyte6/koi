@@ -2,8 +2,7 @@
 //! window is doing to change its pace and colour, sends out waves while it talks and
 //! leaves a wake in the water when it hurries. It can be grabbed by any part of its body,
 //! dangled and thrown with the mouse, bouncing off the edges, and it never leaves the water. Its shape, markings, way of swimming and words follow what the
-//! user chose. While the mini window is open it leaves the main window to swim over the
-//! whole screen, and it comes up to the surface again when it returns.
+//! user chose. It comes up to the surface when the user returns from the mini window.
 
 use std::cell::{Ref, RefCell};
 use std::f32::consts::{PI, TAU};
@@ -16,15 +15,13 @@ use koi::settings::Settings;
 use koi::speech::Speaker;
 use koi::translation::translate;
 use slint::winit_030::WinitWindowAccessor;
-use slint::winit_030::winit::dpi::PhysicalPosition;
 use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
 use crate::grip::{Grab, Grip, Part};
 use crate::ripples::Ripples;
 use crate::{
-    AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, KoiWindow, LiveState,
-    VoiceMode,
+    AppWindow, ChatEntry, Chats, EntryKind, KoiShape, KoiTone, KoiWave, LiveState, VoiceMode,
 };
 
 /// What a resting koi says when the user wrote nothing for it, separated by `|`.
@@ -46,7 +43,7 @@ const RISE_SECONDS: f32 = 1.8;
 /// Seconds the koi takes to dive back under the interface.
 const DIVE_SECONDS: f32 = 0.5;
 
-/// How long a koi that returns to the main window stays on its way to the surface.
+/// How long a koi that greets the return to the main window stays on its way up.
 const EMERGING: Duration = Duration::from_millis(2600);
 
 /// How much the koi swells halfway between the two layers.
@@ -559,14 +556,6 @@ impl Swimmer {
         points
     }
 
-    /// Moves the whole koi and the place it heads to.
-    fn shift(&mut self, (across, down): (f32, f32)) {
-        for joint in &mut self.joints {
-            *joint = (joint.0 + across, joint.1 + down);
-        }
-        self.target = (self.target.0 + across, self.target.1 + down);
-    }
-
     /// Turns the head towards a direction, by `most` radians at most.
     fn face(&mut self, direction: (f32, f32), most: f32) {
         let bearing: f32 = direction.1.atan2(direction.0);
@@ -1065,8 +1054,6 @@ pub struct Animation {
     bubble: Option<Bubble>,
     silence: f32,
     surface: f32,
-    away: bool,
-    crossed: (f32, f32),
     emerging: Option<Instant>,
 }
 
@@ -1101,78 +1088,24 @@ impl Animation {
             bubble: None,
             silence: CHATTER.0,
             surface: 0.0,
-            away: false,
-            crossed: (0.0, 0.0),
             emerging: None,
         }
     }
 
-    /// Advances to the present and hands the new shapes to the window that the koi swims
-    /// in, unless nobody would see the difference.
-    fn draw(&mut self, window: &AppWindow, screen: &KoiWindow) {
+    /// Advances to the present and hands the new shapes to the window, unless nobody
+    /// would see the difference.
+    fn draw(&mut self, window: &AppWindow) {
         let now: Instant = Instant::now();
-        let away: bool = screen.get_covering();
-        if away != self.away {
-            self.cross(window, screen, away, now);
+        if self.can_wait(window, now) {
+            return;
         }
-        if away {
-            self.draw_on_screen(window, screen, now);
-        } else if !self.can_wait(window, now) {
-            self.draw_in_app(window, now);
-        }
-    }
-
-    /// Takes the koi from the main window to the whole screen or back, keeping its place
-    /// on the desktop. On its way back it starts under the interface and comes up.
-    fn cross(&mut self, window: &AppWindow, screen: &KoiWindow, away: bool, now: Instant) {
-        self.away = away;
-        let unit: f32 = window.get_koi_field_unit().max(f32::EPSILON);
-        if away {
-            self.crossed = app_on_screen(window, screen)
-                .map_or((0.0, 0.0), |(across, down): (f32, f32)| {
-                    (across / unit, down / unit)
-                });
-            self.swimmer.shift(self.crossed);
-        } else {
-            self.swimmer.shift((-self.crossed.0, -self.crossed.1));
-        }
-        self.swimmer.limp = false;
-        self.swimmer.flight = None;
-        if away {
-            window.set_koi_shape(KoiShape::default());
-            window.set_koi_bubble(Default::default());
-            window.set_koi_waves(Default::default());
-            self.grip.set_body(Vec::new());
-        } else {
-            screen.set_koi_shape(KoiShape::default());
-            screen.set_koi_bubble(Default::default());
-            screen.set_koi_waves(Default::default());
+        let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
+        if window.get_koi_emerges() {
+            window.set_koi_emerges(false);
             self.surface = 0.0;
             self.emerging = Some(now);
             self.splash(window);
         }
-    }
-
-    /// Draws one frame of the koi over the whole screen, where the hand cannot reach it.
-    fn draw_on_screen(&mut self, window: &AppWindow, screen: &KoiWindow, now: Instant) {
-        let field: (f32, f32) = (screen.get_koi_field_width(), screen.get_koi_field_height());
-        screen.set_koi_unit(window.get_koi_field_unit());
-        self.advance(window, field, now, Grab::Free);
-        let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
-        screen.set_koi_shape(pose.shape);
-        screen.set_koi_bubble(self.words().into());
-        let (x, y): (f32, f32) = self.swimmer.joints[0];
-        screen.set_koi_head_x(x);
-        screen.set_koi_head_y(y);
-        if let Some(waves) = pose.waves {
-            screen.set_koi_waves(ModelRc::new(VecModel::from(waves)));
-        }
-        screen.set_koi_tone(pose.tone);
-    }
-
-    /// Draws one frame of the koi in the main window.
-    fn draw_in_app(&mut self, window: &AppWindow, now: Instant) {
-        let field: (f32, f32) = (window.get_koi_field_width(), window.get_koi_field_height());
         let grab: Grab = in_water(window, self.grip.take());
         if self.advance(window, field, now, grab) {
             self.splash(window);
@@ -1181,7 +1114,11 @@ impl Animation {
         self.leave_wake(window);
         let pose: Pose = self.pose((now - self.mood_since).as_secs_f32());
         window.set_koi_shape(pose.shape);
-        window.set_koi_bubble(self.words().into());
+        let words: &str = self
+            .bubble
+            .as_ref()
+            .map_or("", |bubble: &Bubble| bubble.words.as_str());
+        window.set_koi_bubble(words.into());
         let (x, y): (f32, f32) = self.swimmer.joints[0];
         window.set_koi_head_x(x);
         window.set_koi_head_y(y);
@@ -1190,13 +1127,6 @@ impl Animation {
         }
         window.set_koi_tone(pose.tone);
         window.set_koi_surface(smooth(self.surface));
-    }
-
-    /// What the bubble over the koi says, if anything.
-    fn words(&self) -> &str {
-        self.bubble
-            .as_ref()
-            .map_or("", |bubble: &Bubble| bubble.words.as_str())
     }
 
     /// Swims inside `field` and ages the voice, following what `window` is doing and
@@ -1232,7 +1162,6 @@ impl Animation {
             pointer: self
                 .ripples
                 .pointer()
-                .filter(|_: &(f32, f32)| !self.away)
                 .map(|(x, y): (f32, f32)| ((x - window.get_koi_field_x()) / unit, y / unit)),
         };
         match grab {
@@ -1297,7 +1226,7 @@ impl Animation {
                 Layer::Above => true,
                 Layer::Surfacing => self.idle_for(now) >= SURFACING_IDLE,
             };
-        if above && self.surface == 0.0 && layer == Layer::Surfacing && !self.away {
+        if above && self.surface == 0.0 && layer == Layer::Surfacing {
             self.splash(window);
         }
         self.surface = if above {
@@ -1539,22 +1468,6 @@ fn in_water(window: &AppWindow, grab: Grab) -> Grab {
         Grab::Clicked(point) => Grab::Clicked(place(point)),
         Grab::Thrown((x, y)) => Grab::Thrown((x / unit, y / unit)),
     }
-}
-
-/// Where the water of the main window lies from the corner of the window over the screen,
-/// in logical pixels, unless the main window is out of sight.
-fn app_on_screen(window: &AppWindow, screen: &KoiWindow) -> Option<(f32, f32)> {
-    let corner = |native: &WinitWindow| -> Option<PhysicalPosition<i32>> {
-        let shown: bool = native.is_visible() != Some(false) && native.is_minimized() != Some(true);
-        shown.then(|| native.inner_position().ok()).flatten()
-    };
-    let app: PhysicalPosition<i32> = window.window().with_winit_window(corner).flatten()?;
-    let desk: PhysicalPosition<i32> = screen.window().with_winit_window(corner).flatten()?;
-    let scale: f32 = screen.window().scale_factor();
-    Some((
-        (app.x - desk.x) as f32 / scale + window.get_koi_field_x(),
-        (app.y - desk.y) as f32 / scale,
-    ))
 }
 
 /// How far to move something that spans from `low` to `high` so that it fits in a side of
@@ -1829,7 +1742,6 @@ fn loudness_of(window: &AppWindow, mood: Mood, time: f32) -> f32 {
 /// Animates the koi for as long as the returned timer is kept.
 pub fn animate(
     window: &AppWindow,
-    screen: Weak<KoiWindow>,
     speaker: Speaker,
     ripples: Ripples,
     grip: Grip,
@@ -1839,8 +1751,8 @@ pub fn animate(
     let mut animation: Animation = Animation::new(speaker, ripples, grip, settings);
     let timer: Timer = Timer::default();
     timer.start(TimerMode::Repeated, FRAME, move || {
-        if let (Some(window), Some(screen)) = (handle.upgrade(), screen.upgrade()) {
-            animation.draw(&window, &screen);
+        if let Some(window) = handle.upgrade() {
+            animation.draw(&window);
         }
     });
     timer
