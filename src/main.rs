@@ -943,9 +943,15 @@ fn push_message(
 ) {
     let entries: ModelRc<ChatEntry> = window.get_entries();
     if let Some(model) = entries.as_any().downcast_ref::<VecModel<ChatEntry>>() {
+        let time: SharedString = if kind == EntryKind::User {
+            reply_stamp::clock_time().into()
+        } else {
+            SharedString::new()
+        };
         model.push(ChatEntry {
             kind,
             content,
+            time,
             pictures: ModelRc::new(VecModel::from(pictures)),
             ..ChatEntry::default()
         });

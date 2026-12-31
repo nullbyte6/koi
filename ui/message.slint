@@ -102,7 +102,69 @@ component Avatar inherits Rectangle {
     }
 }
 
-/// Buttons that act on a reply: copy it, hear it, rate it and, on the latest one, generate it again.
+/// Button that copies a message and shows a check for a moment.
+component CopyButton inherits IconButton {
+    in property <string> content;
+    in property <string> caption;
+
+    property <bool> copied;
+
+    label: root.copied ? @tr("Copied") : root.caption;
+    zoom: 0.8;
+    clicked => {
+        source.select-all();
+        source.copy();
+        source.clear-selection();
+        root.copied = true;
+    }
+
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 15px;
+        height: 15px;
+        commands: root.copied ? "M 5 13 L 10 18 L 19 7"
+            : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+        color: root.copied ? Theme.accent : Theme.gray;
+        stroke-width: 1.5px;
+    }
+
+    source := TextInput {
+        visible: false;
+        width: 0px;
+        height: 0px;
+        text: root.content;
+        read-only: true;
+        single-line: false;
+    }
+
+    Timer {
+        interval: 2s;
+        running: root.copied;
+        triggered => {
+            root.copied = false;
+        }
+    }
+}
+
+/// Button that continues the chat from a message in a new one.
+component ForkButton inherits IconButton {
+    label: @tr("Fork from here");
+    zoom: 0.8;
+
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 15px;
+        height: 15px;
+        commands: "M 7 8 L 7 16 M 7 4 A 2 2 0 1 0 7 8 A 2 2 0 1 0 7 4 M 7 16 A 2 2 0 1 0 7 20 A 2 2 0 1 0 7 16 M 17 6 A 2 2 0 1 0 17 10 A 2 2 0 1 0 17 6 M 17 10 C 17 14 7 12 7 16";
+        color: Theme.gray;
+        stroke-width: 1.5px;
+    }
+}
+
+/// Buttons that act on a reply: copy it, hear it, rate it, continue from it and, on the
+/// latest one, generate it again.
 component ReplyActions inherits HorizontalLayout {
     in property <string> content;
     in property <bool> retryable;
@@ -112,8 +174,7 @@ component ReplyActions inherits HorizontalLayout {
     in property <string> time;
     in property <string> elapsed;
 
-    property <bool> copied;
-
+    callback fork-here();
     callback retry();
     callback rate(int);
     callback read-aloud();
@@ -121,26 +182,9 @@ component ReplyActions inherits HorizontalLayout {
     alignment: start;
     spacing: 2px;
 
-    IconButton {
-        label: root.copied ? @tr("Copied") : @tr("Copy reply");
-        zoom: 0.8;
-        clicked => {
-            source.select-all();
-            source.copy();
-            source.clear-selection();
-            root.copied = true;
-        }
-
-        Icon {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            width: 15px;
-            height: 15px;
-            commands: root.copied ? "M 5 13 L 10 18 L 19 7"
-                : "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
-            color: root.copied ? Theme.accent : Theme.gray;
-            stroke-width: 1.5px;
-        }
+    CopyButton {
+        content: root.content;
+        caption: @tr("Copy reply");
     }
 
     IconButton {
@@ -220,6 +264,12 @@ component ReplyActions inherits HorizontalLayout {
         }
     }
 
+    ForkButton {
+        clicked => {
+            root.fork-here();
+        }
+    }
+
     if root.retryable: IconButton {
         label: @tr("Retry");
         zoom: 0.8;
@@ -246,23 +296,6 @@ component ReplyActions inherits HorizontalLayout {
             color: Theme.gray;
             font-size: 12px * Theme.text-scale;
             vertical-alignment: center;
-        }
-    }
-
-    source := TextInput {
-        visible: false;
-        width: 0px;
-        height: 0px;
-        text: root.content;
-        read-only: true;
-        single-line: false;
-    }
-
-    Timer {
-        interval: 2s;
-        running: root.copied;
-        triggered => {
-            root.copied = false;
         }
     }
 }
@@ -392,6 +425,7 @@ export component Message inherits VerticalLayout {
     callback rate(int);
     callback read-aloud();
     callback edit();
+    callback fork-here();
 
     if root.entry.kind == EntryKind.user: sent := TouchArea {
         height: parts.preferred-height;
@@ -420,11 +454,30 @@ export component Message inherits VerticalLayout {
                 }
             }
 
-            if root.editable: HorizontalLayout {
+            HorizontalLayout {
                 alignment: end;
+                spacing: 2px;
+                visible: sent.has-hover;
 
-                IconButton {
-                    visible: sent.has-hover;
+                if root.entry.time != "": Text {
+                    text: root.entry.time;
+                    color: Theme.gray;
+                    font-size: 12px * Theme.text-scale;
+                    vertical-alignment: center;
+                }
+
+                CopyButton {
+                    content: root.entry.content;
+                    caption: @tr("Copy message");
+                }
+
+                ForkButton {
+                    clicked => {
+                        root.fork-here();
+                    }
+                }
+
+                if root.editable: IconButton {
                     label: @tr("Edit message");
                     zoom: 0.8;
                     clicked => {
@@ -494,6 +547,9 @@ export component Message inherits VerticalLayout {
                     retryable: root.retryable;
                     retry => {
                         root.retry();
+                    }
+                    fork-here => {
+                        root.fork-here();
                     }
                 }
             }

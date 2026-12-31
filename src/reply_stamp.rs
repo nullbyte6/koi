@@ -41,7 +41,7 @@ fn latest_reply_row(entries: &ModelRc<ChatEntry>) -> Option<usize> {
 }
 
 /// The local time of the computer, as hours and minutes.
-fn clock_time() -> String {
+pub fn clock_time() -> String {
     let now: windows::Win32::Foundation::SYSTEMTIME = unsafe { GetLocalTime() };
     format!("{:02}:{:02}", now.wHour, now.wMinute)
 }

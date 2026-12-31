@@ -1184,3 +1184,9 @@ msgstr "{} pasos"
 
 msgid "{} steps done"
 msgstr "{} pasos hechos"
+
+msgid "Fork from here"
+msgstr "Bifurcar desde aquí"
+
+msgid "Copy message"
+msgstr "Copiar mensaje"

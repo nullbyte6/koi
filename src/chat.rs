@@ -151,6 +151,30 @@ pub struct ConfirmationRequest {
 pub const SPOKEN_NOTE: &str = "\n\n[This was said aloud and your reply will be read aloud: \
     answer in short, natural sentences, without Markdown, lists, code or links unless asked.]";
 
+/// What a fork takes with it: the latest messages of the user and the model, without the
+/// contents of attached files or the calls and results of tools.
+pub fn carried(messages: &[ChatMessage]) -> Vec<ChatMessage> {
+    let mut carried: Vec<ChatMessage> = Vec::new();
+    let mut size: usize = 0;
+    for message in messages.iter().rev() {
+        let spoken: bool = matches!(message.role, MessageRole::User | MessageRole::Assistant);
+        if !spoken || message.content.is_empty() {
+            continue;
+        }
+        let content: String = attachments::without_contents(&message.content)
+            .chars()
+            .take(CARRIED_MESSAGE_CHARS)
+            .collect();
+        size += content.len();
+        if size > CARRIED_CHARS {
+            break;
+        }
+        carried.push(ChatMessage::new(message.role.clone(), content));
+    }
+    carried.reverse();
+    carried
+}
+
 /// Messages exchanged so far, including the turn in progress.
 pub struct Conversation {
     base: String,
@@ -314,28 +338,9 @@ impl Conversation {
         self.pending_reply.clear();
     }
 
-    /// What a fork takes with it: the latest messages of the user and the model, without
-    /// the contents of attached files or the calls and results of tools.
+    /// What a fork of the whole chat takes with it.
     pub fn carried_over(&self) -> Vec<ChatMessage> {
-        let mut carried: Vec<ChatMessage> = Vec::new();
-        let mut size: usize = 0;
-        for message in self.turns().iter().rev() {
-            let spoken: bool = matches!(message.role, MessageRole::User | MessageRole::Assistant);
-            if !spoken || message.content.is_empty() {
-                continue;
-            }
-            let content: String = attachments::without_contents(&message.content)
-                .chars()
-                .take(CARRIED_MESSAGE_CHARS)
-                .collect();
-            size += content.len();
-            if size > CARRIED_CHARS {
-                break;
-            }
-            carried.push(ChatMessage::new(message.role.clone(), content));
-        }
-        carried.reverse();
-        carried
+        carried(self.turns())
     }
 
     /// Adds the user prompt and returns the messages to send to the model.

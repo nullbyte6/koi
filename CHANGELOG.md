@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add the time and buttons to copy your messages and to fork the chat from any message,
+  yours or a reply.
 - Fix passages not being copied when the model asks for them under the name of the tool that
   reads pages, and books being looked for only among the files.
 - Update the conversation model to answer with less randomness.

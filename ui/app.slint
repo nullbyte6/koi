@@ -96,6 +96,7 @@ export component AppWindow inherits Window {
     callback drop-file(string);
     callback paste-attachment() -> bool;
     callback fork();
+    callback fork-from(int);
     callback summarize();
     callback stop();
     callback answer(bool);
@@ -589,6 +590,9 @@ export component AppWindow inherits Window {
                                     editable: !root.busy && index == root.editable-row;
                                     edit => {
                                         root.edit-message();
+                                    }
+                                    fork-here => {
+                                        root.fork-from(index);
                                     }
                                     rate(value) => {
                                         root.rate(index, value);
