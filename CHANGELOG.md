@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add a history to the field of the mini window: while `Tab` is held, `Up` and `Down` browse
+  the last 25 messages you sent in the chat and `Right` puts the one shown in the field.
 - Update the field of the mini window to wrap long messages and grow in height with them. It
   follows the `Send with Ctrl + Enter` setting, like the prompt box.
 - Update the fun facts switch to a `Header` setting that shows on an empty chat a greeting,

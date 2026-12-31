@@ -1,5 +1,6 @@
 //! Small window that floats over everything else with the latest reply and a field to ask,
-//! opened from anywhere with a shortcut and moved by the grip beside the field.
+//! opened from anywhere with a shortcut and moved by the grip beside the field. While Tab
+//! is held, the arrows browse the latest messages sent and the right one takes one.
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
@@ -24,6 +25,7 @@ export component MiniWindow inherits Window {
     in property <string> recording-time;
     in property <string> placeholder;
     in property <bool> ctrl-sends;
+    in property <[string]> history;
     in property <float> presence: 1;
     in-out property <string> prompt <=> input.text;
 
@@ -37,7 +39,10 @@ export component MiniWindow inherits Window {
     callback expand();
     callback dismiss();
     callback drag();
+    callback recall-history();
 
+    property <bool> browsing;
+    property <int> recalled;
     property <bool> recording: root.voice-mode == VoiceMode.dictation;
     property <bool> working: root.busy || root.voice-mode == VoiceMode.transcribing;
 
@@ -123,6 +128,24 @@ export component MiniWindow inherits Window {
                     wrap: word-wrap;
                 }
 
+                if root.browsing && root.history.length > 0: HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: (root.recalled + 1) + "/" + root.history.length;
+                        color: Theme.accent;
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        max-height: 60px;
+                        text: root.history[root.recalled];
+                        color: Theme.gray;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+
                 HorizontalLayout {
                     spacing: 6px;
 
@@ -192,12 +215,47 @@ export component MiniWindow inherits Window {
                                         root.dismiss();
                                         return accept;
                                     }
+                                    if (event.text == Key.Tab) {
+                                        if (!root.browsing) {
+                                            root.recall-history();
+                                            root.recalled = 0;
+                                            root.browsing = true;
+                                        }
+                                        return accept;
+                                    }
+                                    if (root.browsing && root.history.length > 0) {
+                                        if (event.text == Key.UpArrow) {
+                                            root.recalled = min(root.recalled + 1, root.history.length - 1);
+                                            return accept;
+                                        }
+                                        if (event.text == Key.DownArrow) {
+                                            root.recalled = max(root.recalled - 1, 0);
+                                            return accept;
+                                        }
+                                        if (event.text == Key.RightArrow) {
+                                            self.text = root.history[root.recalled];
+                                            self.set-selection-offsets(100000000, 100000000);
+                                            return accept;
+                                        }
+                                    }
                                     if (event.text == Key.Return && (root.ctrl-sends
                                             ? event.modifiers.control : !event.modifiers.shift)) {
                                         root.send();
                                         return accept;
                                     }
                                     return reject;
+                                }
+
+                                key-released(event) => {
+                                    if (event.text == Key.Tab) {
+                                        root.browsing = false;
+                                        return accept;
+                                    }
+                                    return reject;
+                                }
+
+                                changed has-focus => {
+                                    root.browsing = false;
                                 }
 
                                 cursor-position-changed(position) => {

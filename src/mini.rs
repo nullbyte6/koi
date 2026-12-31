@@ -16,7 +16,9 @@ use slint::winit_030::winit::platform::windows::WindowExtWindows;
 use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
-use slint::{ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, Weak};
+use slint::{
+    ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, VecModel, Weak,
+};
 use windows::Win32::Foundation::{COLORREF, HWND};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongPtrW,
@@ -38,6 +40,9 @@ const BOTTOM_GAP: u32 = 72;
 
 /// Time that the mini window takes to fade away.
 const FADE: Duration = Duration::from_millis(350);
+
+/// Messages of the user that the field of the mini window can bring back.
+const RECALLED_MESSAGES: usize = 25;
 
 /// A fade that is closing the mini window.
 #[derive(Clone, Copy)]
@@ -348,6 +353,29 @@ fn latest_reply(main: &AppWindow) -> ChatEntry {
         .unwrap_or_default()
 }
 
+/// The latest messages that the user sent in the chat, the newest first.
+fn sent_messages(main: &AppWindow) -> Vec<SharedString> {
+    let entries: ModelRc<ChatEntry> = main.get_entries();
+    (0..entries.row_count())
+        .rev()
+        .filter_map(|row: usize| entries.row_data(row))
+        .filter(|entry: &ChatEntry| matches!(entry.kind, EntryKind::User))
+        .map(|entry: ChatEntry| entry.content)
+        .take(RECALLED_MESSAGES)
+        .collect()
+}
+
+/// Gives the mini window the messages to browse when it asks for them.
+fn connect_history(mini: &Rc<Mini>) {
+    let shared: Rc<Mini> = mini.clone();
+    mini.window.on_recall_history(move || {
+        if let Some(main) = shared.main.upgrade() {
+            let messages: VecModel<SharedString> = VecModel::from(sent_messages(&main));
+            shared.window.set_history(ModelRc::new(messages));
+        }
+    });
+}
+
 /// Wires the controls of the mini window to the main one.
 fn connect_controls(mini: &Rc<Mini>) {
     let shared: Rc<Mini> = mini.clone();
@@ -396,6 +424,7 @@ fn connect_controls(mini: &Rc<Mini>) {
     });
 
     connect_voice(mini);
+    connect_history(mini);
 }
 
 /// Draws the forms of the replies again and sends what their buttons say through the main
