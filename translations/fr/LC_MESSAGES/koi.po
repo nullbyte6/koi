@@ -1318,3 +1318,24 @@ msgstr "Isolée, la commande n’a pas de réseau et n’accède qu’au dossier
 
 msgid "Isolated, it has no network and reaches none of your files."
 msgstr "Isolée, la commande n’a pas de réseau et n’accède à aucun de vos fichiers."
+
+msgid "Profiles"
+msgstr "Profils"
+
+msgid "Profile {}"
+msgstr "Profil {}"
+
+msgid "Profile {} (empty)"
+msgstr "Profil {} (vide)"
+
+msgid "Load"
+msgstr "Charger"
+
+msgid "Saving replaces what this profile holds."
+msgstr "Enregistrer remplace le contenu de ce profil."
+
+msgid "This deletes the profile for good."
+msgstr "Ce profil sera supprimé définitivement."
+
+msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
+msgstr "Chacun conserve la disposition, l’apparence, votre koi et vos commandes. En charger un remplace les actuels."

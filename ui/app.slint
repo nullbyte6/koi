@@ -147,6 +147,7 @@ export component AppWindow inherits Window {
     callback keep-shortcut(string);
     callback record-keys(bool);
     callback show-widgets();
+    callback reload-layout();
     out property <[string]> speaker-labels: [@tr("You"), "Koi", @tr("Reminder")];
     out property <[string]> tray-labels: [@tr("Open Koi"), @tr("Mini window"), @tr("Quit Koi")];
     out property <NotificationLabels> notification-labels: {

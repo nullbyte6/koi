@@ -1318,3 +1318,24 @@ msgstr "隔离运行时没有网络，只能访问工作文件夹。"
 
 msgid "Isolated, it has no network and reaches none of your files."
 msgstr "隔离运行时没有网络，也无法访问您的任何文件。"
+
+msgid "Profiles"
+msgstr "配置方案"
+
+msgid "Profile {}"
+msgstr "配置方案 {}"
+
+msgid "Profile {} (empty)"
+msgstr "配置方案 {}（空）"
+
+msgid "Load"
+msgstr "加载"
+
+msgid "Saving replaces what this profile holds."
+msgstr "保存将替换此配置方案的内容。"
+
+msgid "This deletes the profile for good."
+msgstr "此配置方案将被永久删除。"
+
+msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
+msgstr "每个配置方案保存布局、外观、你的锦鲤和命令。加载后会替换当前设置。"

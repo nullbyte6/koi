@@ -1318,3 +1318,24 @@ msgstr "隔離実行ではネットワークを使えず、作業フォルダー
 
 msgid "Isolated, it has no network and reaches none of your files."
 msgstr "隔離実行ではネットワークを使えず、ファイルには一切アクセスできません。"
+
+msgid "Profiles"
+msgstr "プロファイル"
+
+msgid "Profile {}"
+msgstr "プロファイル {}"
+
+msgid "Profile {} (empty)"
+msgstr "プロファイル {}（空）"
+
+msgid "Load"
+msgstr "読み込む"
+
+msgid "Saving replaces what this profile holds."
+msgstr "保存すると、このプロファイルの内容が置き換えられます。"
+
+msgid "This deletes the profile for good."
+msgstr "このプロファイルは完全に削除されます。"
+
+msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
+msgstr "各プロファイルには、配置、外観、鯉、コマンドが保存されます。読み込むと現在のものと置き換わります。"

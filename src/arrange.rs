@@ -244,6 +244,7 @@ pub fn connect(
     connect_changes(window, &arrangement);
     connect_pieces(window, arrangement.clone());
     connect_commands(window, &arrangement);
+    connect_reload(window, &arrangement, path.clone());
 
     let window_handle: Weak<AppWindow> = window.as_weak();
     window.global::<Desk>().on_keep(move || {
@@ -257,6 +258,18 @@ pub fn connect(
             .and_then(|()| arrangement.settings.borrow().save(&settings_path));
         if let Err(error) = saved {
             window.set_error_text(format!("Could not save the layout: {error}").into());
+        }
+    });
+}
+
+/// Reads the layout again, after loading a profile, and shows it.
+fn connect_reload(window: &AppWindow, arrangement: &Arrangement, path: PathBuf) {
+    let window_handle: Weak<AppWindow> = window.as_weak();
+    let reloaded: Arrangement = arrangement.clone();
+    window.on_reload_layout(move || {
+        if let Some(window) = window_handle.upgrade() {
+            reloaded.layout.replace(Layout::load(&path));
+            reloaded.show(&window);
         }
     });
 }

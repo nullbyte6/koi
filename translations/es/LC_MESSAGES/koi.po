@@ -1318,3 +1318,24 @@ msgstr "Aislado, no tiene red y solo llega a la carpeta de trabajo."
 
 msgid "Isolated, it has no network and reaches none of your files."
 msgstr "Aislado, no tiene red y no llega a ninguno de tus archivos."
+
+msgid "Profiles"
+msgstr "Perfiles"
+
+msgid "Profile {}"
+msgstr "Perfil {}"
+
+msgid "Profile {} (empty)"
+msgstr "Perfil {} (vacío)"
+
+msgid "Load"
+msgstr "Cargar"
+
+msgid "Saving replaces what this profile holds."
+msgstr "Al guardar se sustituye lo que contiene este perfil."
+
+msgid "This deletes the profile for good."
+msgstr "Esto elimina el perfil para siempre."
+
+msgid "Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones."
+msgstr "Cada uno guarda la disposición, el aspecto, tu koi y tus comandos. Al cargar uno se sustituyen los actuales."

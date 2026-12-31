@@ -200,6 +200,11 @@ export global Preferences {
     callback disconnect-spotify();
     in property <bool> listening;
 
+    in property <[bool]> saved-profiles;
+    callback load-profile(int);
+    callback save-profile(int);
+    callback delete-profile(int);
+
     callback flip(Switch, bool);
 
     in property <string> outcome;
@@ -837,6 +842,113 @@ component SpotifySettings inherits VerticalLayout {
     }
 }
 
+/// Action of a profile that waits for a confirmation.
+enum ProfileQuestion {
+    none,
+    overwrite,
+    delete,
+}
+
+/// One profile, which is loaded, saved or deleted. Replacing or deleting what it holds
+/// takes a second click to confirm.
+component ProfileRow inherits VerticalLayout {
+    in property <int> slot;
+    in property <bool> saved;
+
+    property <ProfileQuestion> asking: ProfileQuestion.none;
+
+    spacing: 6px;
+
+    Text {
+        text: root.saved ? @tr("Profile {}", root.slot + 1) : @tr("Profile {} (empty)", root.slot + 1);
+    }
+
+    if root.asking == ProfileQuestion.none: HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        if root.saved: ChoiceButton {
+            label: @tr("Load");
+            clicked => {
+                Preferences.load-profile(root.slot);
+            }
+        }
+
+        ChoiceButton {
+            label: @tr("Save");
+            clicked => {
+                if (root.saved) {
+                    root.asking = ProfileQuestion.overwrite;
+                } else {
+                    Preferences.save-profile(root.slot);
+                }
+            }
+        }
+
+        if root.saved: ChoiceButton {
+            label: @tr("Delete");
+            clicked => {
+                root.asking = ProfileQuestion.delete;
+            }
+        }
+    }
+
+    if root.asking != ProfileQuestion.none: Text {
+        text: root.asking == ProfileQuestion.overwrite
+            ? @tr("Saving replaces what this profile holds.")
+            : @tr("This deletes the profile for good.");
+        color: Theme.gray;
+        font-size: 12px * Theme.text-scale;
+        wrap: word-wrap;
+    }
+
+    if root.asking != ProfileQuestion.none: HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        ChoiceButton {
+            label: @tr("Cancel");
+            clicked => {
+                root.asking = ProfileQuestion.none;
+            }
+        }
+
+        ChoiceButton {
+            label: @tr("Confirm");
+            filled: true;
+            clicked => {
+                if (root.asking == ProfileQuestion.overwrite) {
+                    Preferences.save-profile(root.slot);
+                } else {
+                    Preferences.delete-profile(root.slot);
+                }
+                root.asking = ProfileQuestion.none;
+            }
+        }
+    }
+}
+
+/// The profiles of the customization.
+component ProfileSettings inherits VerticalLayout {
+    spacing: 8px * Theme.density;
+
+    Caption {
+        text: @tr("Profiles");
+    }
+
+    Text {
+        text: @tr("Each one keeps the layout, the look, your koi and your commands. Loading one replaces the current ones.");
+        color: Theme.gray;
+        font-size: 12px * Theme.text-scale;
+        wrap: word-wrap;
+    }
+
+    for used[index] in Preferences.saved-profiles: ProfileRow {
+        slot: index;
+        saved: used;
+    }
+}
+
 /// Light or dark mode, typefaces, accent color and the effects of the window.
 component AppearanceSettings inherits VerticalLayout {
     spacing: 8px * Theme.density;
@@ -1262,6 +1374,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Fun facts") + "|" + @tr("Fun fact font") + "|" + @tr("Fun fact size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does") + "|" + @tr("Button in the prompt box");
+    property <string> profile-words: @tr("Profiles") + "|" + @tr("Load") + "|" + @tr("Save");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
 
     init => {
@@ -1274,7 +1387,7 @@ component SettingsPage inherits VerticalLayout {
         text <=> Preferences.query;
     }
 
-    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.spotify-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words): Text {
+    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.spotify-words + "|" + root.profile-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words): Text {
         text: @tr("No settings found");
         color: Theme.gray;
     }
@@ -1288,6 +1401,8 @@ component SettingsPage inherits VerticalLayout {
     if Preferences.shows(root.voice-words): VoiceSettings { }
 
     if Preferences.shows(root.spotify-words): SpotifySettings { }
+
+    if Preferences.shows(root.profile-words): ProfileSettings { }
 
     if Preferences.shows(root.appearance-words): AppearanceSettings { }
 

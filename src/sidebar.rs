@@ -10,6 +10,7 @@ use std::sync::{Arc, MutexGuard};
 use koi::agent::Agent;
 use koi::look::{Layer, MARKINGS, Swimming, TRAIT};
 use koi::models::{self, Models};
+use koi::profile::{self, Profiles};
 use koi::settings::{
     ACCENTS, Accent, Appearance, CODE_SIZE, CONTEXT_STEP, CUSTOM_ACCENT, DEFAULT_CONTEXT_TOKENS,
     DENSITY, FACT_SIZE, GAIN, LANGUAGES, MIN_CONTEXT_TOKENS, ROUNDNESS, Settings, TEXT_SIZE,
@@ -51,6 +52,7 @@ struct Sidebar {
     conversing: Conversing,
     context_limit: Cell<Option<u64>>,
     fonts: RefCell<Fonts>,
+    profiles: Profiles,
 }
 
 impl Sidebar {
@@ -207,6 +209,33 @@ impl Sidebar {
         about::show_context_window(window, capacity);
     }
 
+    /// Marks which profiles hold something.
+    fn show_profiles(&self, window: &AppWindow) {
+        let saved: Vec<bool> = (0..profile::SLOTS)
+            .map(|slot: usize| self.profiles.is_saved(slot))
+            .collect();
+        window
+            .global::<Preferences>()
+            .set_saved_profiles(ModelRc::new(VecModel::from(saved)));
+    }
+
+    /// Takes the look and the layout of a profile and shows them at once.
+    fn load_profile(&self, window: &AppWindow, slot: usize) {
+        let loaded: std::io::Result<Settings> = self.profiles.load(slot, &self.settings.borrow());
+        match loaded {
+            Ok(loaded) => {
+                window
+                    .global::<Preferences>()
+                    .set_commands(ModelRc::default());
+                self.change(window, |settings: &mut Settings| *settings = loaded);
+                window.invoke_reload_layout();
+            }
+            Err(error) => {
+                window.set_error_text(format!("Could not load the profile: {error}").into());
+            }
+        }
+    }
+
     /// Erases the chosen data and tells how it went.
     fn erase(&self, window: &AppWindow, erasure: Erasure) {
         let result: Result<(), String> = match erasure {
@@ -249,6 +278,12 @@ impl Sidebar {
             .map_err(|error: rusqlite::Error| error.to_string())?;
         self.erase_logs()?;
         erase_folder(&self.folders.data.join("backups"))?;
+        for slot in 0..profile::SLOTS {
+            self.profiles
+                .delete(slot)
+                .map_err(|error: std::io::Error| error.to_string())?;
+        }
+        self.show_profiles(window);
         self.restart_conversation(window);
         spotify_panel::disconnect(window);
         self.change(window, |settings: &mut Settings| {
@@ -652,6 +687,7 @@ pub fn connect(
     conversing: Conversing,
 ) {
     let fonts_folder: PathBuf = folders.data.join("fonts");
+    let profiles: Profiles = Profiles::new(folders.data.join("json"));
     let sidebar: Rc<Sidebar> = Rc::new(Sidebar {
         settings,
         settings_path,
@@ -660,6 +696,7 @@ pub fn connect(
         conversing,
         context_limit: Cell::new(None),
         fonts: RefCell::new(Fonts::open(fonts_folder)),
+        profiles,
     });
     list_choices(window, &sidebar.voices);
     sidebar.show(window, &sidebar.settings.borrow());
@@ -791,6 +828,7 @@ pub fn connect(
     connect_commands(window, &sidebar);
     connect_fonts(window, &sidebar);
     connect_input_choices(window, &sidebar);
+    connect_profiles(window, &sidebar);
 
     let handle: Weak<AppWindow> = window.as_weak();
     preferences.on_change_gain(move |gain: i32| {
@@ -798,6 +836,41 @@ pub fn connect(
             sidebar.change(&window, |settings: &mut Settings| {
                 settings.gain = GAIN.snap(gain)
             });
+        }
+    });
+}
+
+/// Loads, saves and deletes the profiles that the user asks for.
+fn connect_profiles(window: &AppWindow, sidebar: &Rc<Sidebar>) {
+    sidebar.show_profiles(window);
+    let preferences: Preferences<'_> = window.global::<Preferences>();
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_load_profile(move |slot: i32| {
+        if let (Some(window), Ok(slot)) = (handle.upgrade(), usize::try_from(slot)) {
+            shared.load_profile(&window, slot);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_save_profile(move |slot: i32| {
+        if let (Some(window), Ok(slot)) = (handle.upgrade(), usize::try_from(slot)) {
+            if let Err(error) = shared.profiles.save(slot, &shared.settings.borrow()) {
+                window.set_error_text(format!("Could not save the profile: {error}").into());
+            }
+            shared.show_profiles(&window);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    preferences.on_delete_profile(move |slot: i32| {
+        if let (Some(window), Ok(slot)) = (handle.upgrade(), usize::try_from(slot)) {
+            if let Err(error) = shared.profiles.delete(slot) {
+                window.set_error_text(format!("Could not delete the profile: {error}").into());
+            }
+            shared.show_profiles(&window);
         }
     });
 }

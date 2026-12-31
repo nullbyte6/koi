@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Add three **profiles** to the settings, each keeping the layout, the look, the koi and the
+  commands, to load, save and delete at any time.
 - Fix icons stopping halfway through their movement when pointed at again before it ended.
 - Add **Fish memory**, an optional setting that lets Koi remember the other chats had in the
   same folder. Chats saved before it count in the home folder until they are continued elsewhere.
