@@ -2,6 +2,8 @@
 
 ## v26.12 - 2026-12-31
 
+- Fix passages not being copied when the model asks for them under the name of the tool that
+  reads pages, and books being looked for only among the files.
 - Update the conversation model to answer with less randomness.
 - Update the steps of the tools to fold into one line that opens when pressed, and the
   working indicator to show what each step runs and how many are done.

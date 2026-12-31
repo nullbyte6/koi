@@ -263,10 +263,10 @@ impl Action {
             "web_search" => Ok(Self::WebSearch {
                 query: text_argument(arguments, "query")?,
             }),
-            "read_page" => Ok(Self::ReadPage {
+            "read_page" if arguments.get("source").is_none() => Ok(Self::ReadPage {
                 url: web::public_address(&text_argument(arguments, "url")?)?.to_string(),
             }),
-            "read_passage" => Ok(Self::ReadPassage {
+            "read_passage" | "read_page" => Ok(Self::ReadPassage {
                 source: passage_source(&text_argument(arguments, "source")?, environment)?,
                 start: text_argument(arguments, "start")
                     .ok()
@@ -757,7 +757,8 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Put a page or passage of a book or long text in the chat, copied exactly. Always \
              use it when the user asks to read or quote one, never write it from memory. source \
              is the address of a page with the full text, such as a plain text of Project \
-             Gutenberg found with web_search, or a file of the workspace. start is the first \
+             Gutenberg found with web_search, or a file of the workspace. Unless the user names a \
+             file, find a book with web_search, not with search_files. start is the first \
              words of the passage, such as the opening words of a chapter. page counts from 1, \
              from start onwards.",
             &[
