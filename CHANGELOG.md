@@ -82,6 +82,7 @@
   a fun fact or nothing. The greeting uses your name or nickname, follows the time of day and
   wishes you a happy New Year, Christmas and Halloween on their dates.
 - Update the version of Koi to `v27.01`.
+- Update the audio of the voices 01, 02 and 04.
 
 ## v26.12 - 2026-12-31
 
