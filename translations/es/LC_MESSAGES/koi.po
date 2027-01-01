@@ -1724,3 +1724,12 @@ msgstr "Se ha cambiado la contraseña maestra."
 
 msgid "The master password was changed. Turn Windows Hello on again."
 msgstr "Se ha cambiado la contraseña maestra. Vuelve a activar Windows Hello."
+
+msgid "Organize chats"
+msgstr "Organizar chats"
+
+msgid "{} selected"
+msgstr "{} seleccionados"
+
+msgid "{} chats deleted"
+msgstr "{} chats borrados"

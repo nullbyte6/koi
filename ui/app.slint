@@ -546,6 +546,11 @@ export component AppWindow inherits Window {
                 Enlarged.open = false;
                 return accept;
             }
+            if (event.text == Key.Escape && Chats.organizing && Chats.renaming < 0
+                    && !root.palette-open) {
+                Chats.finish();
+                return accept;
+            }
             if (event.text == Key.Escape && Find.open && !root.palette-open) {
                 Find.close();
                 prompt-box.focus-input();

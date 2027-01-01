@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Update the chat history to keep its rows clean: holding `Shift` offers organizing, which
+  pins, renames or deletes several chats at once, with undo.
 - Add asking which repositories of the computer have changes to commit, push or pull, when
   Oxide is installed.
 - Add the core of Kura, a password vault kept encrypted on this computer.

@@ -1,5 +1,7 @@
 //! Saved chats: keeps each one as it goes, titles it, and switches between them.
 
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, MutexGuard};
@@ -272,21 +274,22 @@ fn show(window: &AppWindow, lines: &[Line]) {
 struct History {
     conversing: Conversing,
     workspace: PathBuf,
+    chosen: RefCell<BTreeSet<i64>>,
 }
 
 impl History {
     /// Lists the saved chats that match what is searched, newest first.
     fn list(&self, window: &AppWindow) {
         let query: SharedString = window.global::<Chats>().get_query();
-        let deleted: String = self
-            .conversing
-            .store
-            .deleted_chat_title()
-            .unwrap_or_default();
-        window.global::<Chats>().set_deleted(deleted.into());
+        let deleted: Vec<String> = self.conversing.store.deleted_chat_titles();
+        let page: Chats<'_> = window.global::<Chats>();
+        page.set_deleted_count(i32::try_from(deleted.len()).unwrap_or(i32::MAX));
+        page.set_deleted(deleted.into_iter().next().unwrap_or_default().into());
         self.grow_koi(window);
         match self.conversing.store.search_chats(&query) {
             Ok(chats) => {
+                self.show_chosen(window, &chats);
+                let chosen: BTreeSet<i64> = self.chosen.borrow().clone();
                 let mut previous: Option<(bool, String)> = None;
                 let items: Vec<ChatItem> = chats
                     .into_iter()
@@ -305,6 +308,7 @@ impl History {
                             age: i32::try_from(chat.age).unwrap_or_default(),
                             first_of_group,
                             pinned: chat.pinned,
+                            chosen: chosen.contains(&chat.id),
                         }
                     })
                     .collect();
@@ -316,6 +320,59 @@ impl History {
                 window.set_error_text(format!("Could not read the history: {error}").into());
             }
         }
+    }
+
+    /// Forgets the chosen chats that are no longer listed, so that nothing out of sight is
+    /// acted on, and tells the page about the rest.
+    fn show_chosen(&self, window: &AppWindow, listed: &[ChatSummary]) {
+        let mut chosen: std::cell::RefMut<'_, BTreeSet<i64>> = self.chosen.borrow_mut();
+        chosen.retain(|id: &i64| listed.iter().any(|chat: &ChatSummary| chat.id == *id));
+        let marked: Vec<&ChatSummary> = listed
+            .iter()
+            .filter(|chat: &&ChatSummary| chosen.contains(&chat.id))
+            .collect();
+        let page: Chats<'_> = window.global::<Chats>();
+        page.set_chosen_count(i32::try_from(marked.len()).unwrap_or(i32::MAX));
+        page.set_chosen_pinned(
+            !marked.is_empty() && marked.iter().all(|chat: &&ChatSummary| chat.pinned),
+        );
+        let only: Option<&&ChatSummary> = marked.first().filter(|_| marked.len() == 1);
+        page.set_chosen_id(only.map_or(-1, |chat: &&ChatSummary| {
+            i32::try_from(chat.id).unwrap_or(-1)
+        }));
+        page.set_chosen_title(only.map_or_else(SharedString::new, |chat: &&ChatSummary| {
+            chat.title.as_str().into()
+        }));
+    }
+
+    /// Starts organizing the history with one chat already chosen.
+    fn organize(&self, window: &AppWindow, id: i64) {
+        *self.chosen.borrow_mut() = BTreeSet::from([id]);
+        let page: Chats<'_> = window.global::<Chats>();
+        page.set_renaming(-1);
+        page.set_organizing(true);
+        self.list(window);
+    }
+
+    /// Chooses a chat, or leaves it out if it was chosen.
+    fn choose(&self, window: &AppWindow, id: i64) {
+        {
+            let mut chosen: std::cell::RefMut<'_, BTreeSet<i64>> = self.chosen.borrow_mut();
+            if !chosen.remove(&id) {
+                chosen.insert(id);
+            }
+        }
+        window.global::<Chats>().set_renaming(-1);
+        self.list(window);
+    }
+
+    /// Goes back to the history with nothing chosen.
+    fn finish(&self, window: &AppWindow) {
+        self.chosen.borrow_mut().clear();
+        let page: Chats<'_> = window.global::<Chats>();
+        page.set_renaming(-1);
+        page.set_organizing(false);
+        self.list(window);
     }
 
     /// Sizes the koi after the number of saved chats.
@@ -348,10 +405,12 @@ impl History {
         self.list(window);
     }
 
-    /// Pins a chat to the top of the history or unpins it.
-    fn pin(&self, window: &AppWindow, id: i64, pinned: bool) {
-        if let Err(error) = self.conversing.store.set_chat_pinned(id, pinned) {
-            window.set_error_text(format!("Could not pin the chat: {error}").into());
+    /// Pins the chosen chats to the top of the history or unpins them.
+    fn pin_chosen(&self, window: &AppWindow, pinned: bool) {
+        for id in self.chosen.borrow().iter() {
+            if let Err(error) = self.conversing.store.set_chat_pinned(*id, pinned) {
+                window.set_error_text(format!("Could not pin the chat: {error}").into());
+            }
         }
         self.list(window);
     }
@@ -408,21 +467,26 @@ impl History {
 
     /// Puts the latest deleted chat back in the history.
     fn restore(&self, window: &AppWindow) {
-        if let Err(error) = self.conversing.store.restore_chat() {
+        if let Err(error) = self.conversing.store.restore_chats() {
             window.set_error_text(format!("Could not restore the chat: {error}").into());
         }
         self.list(window);
     }
 
-    /// Deletes a saved chat, clearing the screen if it was the one shown.
-    fn remove(&self, window: &AppWindow, id: i64) {
-        if lock(&self.conversing.session).chat == Some(id) {
+    /// Deletes the chosen chats, clearing the screen if the one shown is among them.
+    fn remove_chosen(&self, window: &AppWindow) {
+        let ids: Vec<i64> = self.chosen.borrow().iter().copied().collect();
+        if ids.is_empty() {
+            return;
+        }
+        let shown: Option<i64> = lock(&self.conversing.session).chat;
+        if shown.is_some_and(|id: i64| ids.contains(&id)) {
             clear(window, &self.conversing, &self.workspace);
         }
-        if let Err(error) = self.conversing.store.delete_chat(id) {
+        if let Err(error) = self.conversing.store.delete_chats(&ids) {
             window.set_error_text(format!("Could not delete the chat: {error}").into());
         }
-        self.list(window);
+        self.finish(window);
     }
 }
 
@@ -431,6 +495,7 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
     let history: Rc<History> = Rc::new(History {
         conversing,
         workspace,
+        chosen: RefCell::default(),
     });
     history.grow_koi(window);
     let chats: Chats<'_> = window.global::<Chats>();
@@ -481,9 +546,33 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
 
     let handle: Weak<AppWindow> = window.as_weak();
     let shared: Rc<History> = history.clone();
-    chats.on_pin(move |id: i32, pinned: bool| {
+    chats.on_organize(move |id: i32| {
         if let Some(window) = handle.upgrade() {
-            shared.pin(&window, i64::from(id), pinned);
+            shared.organize(&window, i64::from(id));
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_choose(move |id: i32| {
+        if let Some(window) = handle.upgrade() {
+            shared.choose(&window, i64::from(id));
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_finish(move || {
+        if let Some(window) = handle.upgrade() {
+            shared.finish(&window);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_pin_chosen(move |pinned: bool| {
+        if let Some(window) = handle.upgrade() {
+            shared.pin_chosen(&window, pinned);
         }
     });
 
@@ -508,11 +597,11 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
     });
 
     let handle: Weak<AppWindow> = window.as_weak();
-    chats.on_remove(move |id: i32| {
+    chats.on_remove_chosen(move || {
         if let Some(window) = handle.upgrade()
             && window.get_voice_mode() == crate::VoiceMode::Idle
         {
-            history.remove(&window, i64::from(id));
+            history.remove_chosen(&window);
         }
     });
 }

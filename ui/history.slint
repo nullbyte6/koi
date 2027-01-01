@@ -1,5 +1,5 @@
-//! History page of the sidebar: the saved chats, which can be searched, reopened, pinned,
-//! renamed or deleted.
+//! History page of the sidebar: the saved chats, which can be searched and reopened, and
+//! organized to pin, rename or delete them.
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
@@ -14,18 +14,29 @@ export struct ChatItem {
     age: int,
     first-of-group: bool,
     pinned: bool,
+    chosen: bool,
 }
 
 /// Saved chats and what the user asks to do with them. `items` are those that match
-/// `query`, `current` is the chat on screen, `deleted` is the title of the chat that can
-/// still be put back, `renaming` is the chat whose title is being written in `draft`, `retitling` is the chat the
-/// model is naming again, `shift-held` is true while Shift is down, and `leaving` is true while its messages slide away to make room for a new one.
+/// `query`, `current` is the chat on screen, `deleted` is the title of the first of the
+/// `deleted-count` chats that can still be put back, `renaming` is the chat whose title is
+/// being written in `draft`, `retitling` is the chat the model is naming again, `shift-held`
+/// is true while Shift is down, and `leaving` is true while its messages slide away to make
+/// room for a new one. While `organizing`, chats are chosen instead of opened:
+/// `chosen-count` says how many, `chosen-pinned` whether all of them are pinned, and
+/// `chosen-id` and `chosen-title` describe the chosen chat when there is only one.
 export global Chats {
     in property <[ChatItem]> items;
     in property <int> current: -1;
     in-out property <string> query;
     in-out property <bool> leaving;
     in property <string> deleted;
+    in property <int> deleted-count;
+    in-out property <bool> organizing;
+    in property <int> chosen-count;
+    in property <bool> chosen-pinned;
+    in property <int> chosen-id: -1;
+    in property <string> chosen-title;
     in-out property <int> renaming: -1;
     in-out property <string> draft;
     in property <int> retitling: -1;
@@ -34,11 +45,14 @@ export global Chats {
     callback refresh();
     callback start();
     callback open(int);
-    callback remove(int);
+    callback organize(int);
+    callback choose(int);
+    callback finish();
+    callback remove-chosen();
+    callback pin-chosen(bool);
     callback restore();
     callback rename(int, string);
     callback retitle(int);
-    callback pin(int, bool);
 }
 
 /// Field where the new title of a chat is written. Enter saves it and Escape leaves the
@@ -70,8 +84,9 @@ component TitleField inherits TextInput {
     }
 }
 
-/// Title of a saved chat with the buttons that pin, rename and delete it. While Shift is held
-/// over it, a button that asks the model for another title slides in before the title.
+/// Title of a saved chat. While Shift is held over it, the buttons that ask the model for
+/// another title and that start organizing slide in before the title. While organizing, a
+/// box before the title says whether the chat is chosen.
 component ChatRow inherits Rectangle {
     in property <ChatItem> chat;
 
@@ -83,6 +98,8 @@ component ChatRow inherits Rectangle {
 
     accessible-role: button;
     accessible-label: root.chat.title;
+    accessible-checkable: Chats.organizing;
+    accessible-checked: root.chat.chosen;
     property <bool> renaming: Chats.renaming == root.chat.id;
     property <length> text-x: touch.has-hover ? 13px : 10px;
 
@@ -91,7 +108,9 @@ component ChatRow inherits Rectangle {
         easing: ease-out;
     }
 
-    property <length> lead: touch.has-hover && Chats.shift-held && !root.renaming ? 30px : 0px;
+    property <bool> offering: touch.has-hover && Chats.shift-held && !root.renaming
+        && !Chats.organizing;
+    property <length> lead: Chats.organizing ? 24px : root.offering ? 60px : 0px;
 
     animate lead {
         duration: 220ms;
@@ -103,17 +122,12 @@ component ChatRow inherits Rectangle {
         Chats.renaming = -1;
     }
 
-    function toggle-renaming() {
-        if (root.renaming) {
-            root.save();
-        } else {
-            Chats.draft = root.chat.title;
-            Chats.renaming = root.chat.id;
-        }
-    }
-
     function open() {
-        if (!Chats.leaving && !root.renaming) {
+        if (Chats.organizing) {
+            if (!root.renaming) {
+                Chats.choose(root.chat.id);
+            }
+        } else if (!Chats.leaving && !root.renaming) {
             Chats.renaming = -1;
             Chats.open(root.chat.id);
         }
@@ -143,8 +157,8 @@ component ChatRow inherits Rectangle {
             width: root.lead;
             clip: true;
 
-            if root.lead > 0px: IconButton {
-                x: parent.width - self.width;
+            if !Chats.organizing && root.lead > 0px: IconButton {
+                x: parent.width - 2 * self.width;
                 y: (parent.height - self.height) / 2;
                 zoom: 0.85;
                 gesture: Gesture.rewind;
@@ -161,11 +175,48 @@ component ChatRow inherits Rectangle {
                     stroke-width: 1.5px;
                 }
             }
+
+            if !Chats.organizing && root.lead > 0px: IconButton {
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
+                zoom: 0.85;
+                gesture: Gesture.up;
+                label: @tr("Organize chats");
+                clicked => {
+                    Chats.organize(root.chat.id);
+                }
+
+                Icon {
+                    width: 16px;
+                    height: 16px;
+                    commands: "M 10 6 L 20 6 M 10 12 L 20 12 M 10 18 L 20 18 M 3 6 L 4 7 L 6 5 M 3 12 L 4 13 L 6 11 M 3 18 L 4 19 L 6 17";
+                    color: Theme.gray;
+                    stroke-width: 1.5px;
+                }
+            }
+
+            if Chats.organizing: Rectangle {
+                x: 7px;
+                y: (parent.height - self.height) / 2;
+                width: 14px;
+                height: 14px;
+                border-radius: 4px * Theme.roundness;
+                border-width: 1px;
+                border-color: root.chat.chosen ? Theme.accent : Theme.gray;
+
+                if root.chat.chosen: Icon {
+                    width: 12px;
+                    height: 12px;
+                    commands: "M 5 13 L 10 18 L 19 7";
+                    color: Theme.accent;
+                    stroke-width: 2px;
+                }
+            }
         }
 
         if !root.renaming: Text {
             x: root.lead + root.text-x;
-            width: parent.width - self.x - 100px;
+            width: parent.width - self.x - 10px;
             height: parent.height;
             text: root.chat.title;
             color: Chats.retitling == root.chat.id ? Theme.gray : Theme.foreground;
@@ -175,63 +226,87 @@ component ChatRow inherits Rectangle {
         }
 
         if root.renaming: TitleField {
-            x: root.text-x;
-            width: parent.width - self.x - 100px;
+            x: root.lead + root.text-x;
+            width: parent.width - self.x - 10px;
             height: parent.height;
             save => {
                 root.save();
             }
         }
+    }
+}
 
-        IconButton {
-            x: parent.width - 3 * self.width - 2px;
-            y: (parent.height - self.height) / 2;
-            gesture: Gesture.up;
-            label: root.chat.pinned ? @tr("Unpin chat") : @tr("Pin chat");
-            clicked => {
+/// Buttons that act on the chosen chats, after how many there are.
+component OrganizeBar inherits HorizontalLayout {
+    height: 34px;
+
+    Text {
+        text: @tr("{} selected", Chats.chosen-count);
+        color: Theme.gray;
+        overflow: elide;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+
+    if Chats.chosen-count > 0: IconButton {
+        gesture: Gesture.up;
+        label: Chats.chosen-pinned ? @tr("Unpin chat") : @tr("Pin chat");
+        clicked => {
+            Chats.pin-chosen(!Chats.chosen-pinned);
+        }
+
+        Icon {
+            commands: "M 9 3 L 15 3 L 14 10 L 18 14 L 6 14 L 10 10 Z M 12 14 L 12 21";
+            color: Chats.chosen-pinned ? Theme.accent : Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
+
+    if Chats.chosen-count == 1: IconButton {
+        gesture: Gesture.shake;
+        label: Chats.renaming >= 0 ? @tr("Save name") : @tr("Rename chat");
+        clicked => {
+            if (Chats.renaming >= 0) {
+                Chats.rename(Chats.renaming, Chats.draft);
                 Chats.renaming = -1;
-                Chats.pin(root.chat.id, !root.chat.pinned);
-            }
-
-            Icon {
-                commands: "M 9 3 L 15 3 L 14 10 L 18 14 L 6 14 L 10 10 Z M 12 14 L 12 21";
-                color: root.chat.pinned ? Theme.accent : Theme.gray;
-                stroke-width: 1.5px;
+            } else {
+                Chats.draft = Chats.chosen-title;
+                Chats.renaming = Chats.chosen-id;
             }
         }
 
-        IconButton {
-            x: parent.width - 2 * self.width - 2px;
-            y: (parent.height - self.height) / 2;
-            gesture: Gesture.shake;
-            label: root.renaming ? @tr("Save name") : @tr("Rename chat");
-            clicked => {
-                root.toggle-renaming();
-            }
+        Icon {
+            commands: Chats.renaming >= 0 ? "M 5 13 L 10 18 L 19 7"
+                : "M 4 20 L 4 16 L 16 4 L 20 8 L 8 20 Z M 14 6 L 18 10";
+            color: Chats.renaming >= 0 ? Theme.accent : Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
 
-            Icon {
-                commands: root.renaming ? "M 5 13 L 10 18 L 19 7"
-                    : "M 4 20 L 4 16 L 16 4 L 20 8 L 8 20 Z M 14 6 L 18 10";
-                color: root.renaming ? Theme.accent : Theme.gray;
-                stroke-width: 1.5px;
-            }
+    if Chats.chosen-count > 0: IconButton {
+        gesture: Gesture.shake;
+        label: @tr("Delete chat");
+        clicked => {
+            Chats.remove-chosen();
         }
 
-        IconButton {
-            x: parent.width - self.width - 2px;
-            y: (parent.height - self.height) / 2;
-            gesture: Gesture.shake;
-            label: @tr("Delete chat");
-            clicked => {
-                Chats.renaming = -1;
-                Chats.remove(root.chat.id);
-            }
+        Icon {
+            commands: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6";
+            color: Theme.gray;
+            stroke-width: 1.5px;
+        }
+    }
 
-            Icon {
-                commands: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6";
-                color: Theme.gray;
-                stroke-width: 1.5px;
-            }
+    IconButton {
+        label: @tr("Done");
+        clicked => {
+            Chats.finish();
+        }
+
+        Icon {
+            commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+            color: Theme.gray;
+            stroke-width: 1.5px;
         }
     }
 }
@@ -247,7 +322,8 @@ component DeletedNotice inherits Rectangle {
         x: 10px;
         width: parent.width - undo.width - 20px;
         height: parent.height;
-        text: @tr("Deleted: {}", Chats.deleted);
+        text: Chats.deleted-count > 1 ? @tr("{} chats deleted", Chats.deleted-count)
+            : @tr("Deleted: {}", Chats.deleted);
         color: Theme.gray;
         overflow: elide;
         vertical-alignment: center;
@@ -299,7 +375,9 @@ export component HistoryPage inherits VerticalLayout {
         }
     }
 
-    if Chats.deleted != "": DeletedNotice { }
+    if Chats.organizing: OrganizeBar { }
+
+    if Chats.deleted-count > 0: DeletedNotice { }
 
     if Chats.items.length == 0: Text {
         text: Chats.query == "" ? @tr("No chats yet") : @tr("No chats found");

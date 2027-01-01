@@ -1724,3 +1724,12 @@ msgstr "主密码已更改。"
 
 msgid "The master password was changed. Turn Windows Hello on again."
 msgstr "主密码已更改。请重新开启 Windows Hello。"
+
+msgid "Organize chats"
+msgstr "整理对话"
+
+msgid "{} selected"
+msgstr "已选择 {} 个"
+
+msgid "{} chats deleted"
+msgstr "已删除 {} 个对话"

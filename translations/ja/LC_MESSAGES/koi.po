@@ -1724,3 +1724,12 @@ msgstr "マスターパスワードを変更しました。"
 
 msgid "The master password was changed. Turn Windows Hello on again."
 msgstr "マスターパスワードを変更しました。Windows Hello をもう一度オンにしてください。"
+
+msgid "Organize chats"
+msgstr "チャットを整理"
+
+msgid "{} selected"
+msgstr "{} 件選択中"
+
+msgid "{} chats deleted"
+msgstr "{} 件のチャットを削除しました"

@@ -1724,3 +1724,12 @@ msgstr "Le mot de passe principal a été changé."
 
 msgid "The master password was changed. Turn Windows Hello on again."
 msgstr "Le mot de passe principal a été changé. Réactivez Windows Hello."
+
+msgid "Organize chats"
+msgstr "Organiser les discussions"
+
+msgid "{} selected"
+msgstr "Sélection : {}"
+
+msgid "{} chats deleted"
+msgstr "{} discussions supprimées"
