@@ -938,13 +938,14 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "create_event",
-            "Add an event to the user's calendar: an appointment, meeting, class, trip or birthday, which takes place at a time. start and end are 'YYYY-MM-DD HH:MM' in local time, or 'YYYY-MM-DD' for all day. repeat is 'daily', 'weekly', 'monthly' or 'yearly', only if the user says it happens again; with 'weekly', days is a list such as 'mon,fri'; until is the last date of the repetition. alert_minutes is how long before it to notify.",
+            "Add an event to the user's calendar: an appointment, meeting, class, trip or birthday, which takes place at a time. start and end are 'YYYY-MM-DD HH:MM' in local time, or 'YYYY-MM-DD' for all day. repeat is 'daily', 'weekly', 'monthly' or 'yearly', only if the user says it happens again; every is the interval, such as repeat 'weekly' with every 2 for every two weeks; with 'weekly', days is a list such as 'mon,fri'; until is the last date of the repetition. alert_minutes is how long before it to notify.",
             &[
                 ("title", "string"),
                 ("start", "string"),
                 ("end", "string"),
                 ("place", "string"),
                 ("repeat", "string"),
+                ("every", "integer"),
                 ("days", "string"),
                 ("until", "string"),
                 ("alert_minutes", "integer"),
@@ -1173,13 +1174,15 @@ fn optional_due_time(arguments: &Value, store: &Store) -> Result<Option<String>,
 fn event_argument(arguments: &Value) -> Result<Event, String> {
     let optional = |key: &str| -> String { text_argument(arguments, key).unwrap_or_default() };
     let days: String = optional("days");
+    let (repeat, every): (Repeat, i64) = repetition_argument(arguments)?;
     Event {
         id: 0,
         title: text_argument(arguments, "title")?,
         place: optional("place"),
         starts: text_argument(arguments, "start")?,
         ends: optional("end"),
-        repeat: Repeat::parse(&optional("repeat"))?,
+        repeat,
+        every,
         days: if days.trim().is_empty() {
             0
         } else {
@@ -1192,6 +1195,17 @@ fn event_argument(arguments: &Value) -> Result<Event, String> {
         ),
     }
     .checked()
+}
+
+/// How often the event repeats and at what interval. Models also name every two weeks in
+/// a word of its own.
+fn repetition_argument(arguments: &Value) -> Result<(Repeat, i64), String> {
+    let name: String = text_argument(arguments, "repeat").unwrap_or_default();
+    let every: i64 = integer_argument(arguments, "every").unwrap_or(1);
+    match name.trim().to_lowercase().as_str() {
+        "biweekly" | "fortnightly" => Ok((Repeat::Weekly, 2)),
+        _ => Ok((Repeat::parse(&name)?, every)),
+    }
 }
 
 /// The day of the only repetition to delete, if the arguments name one.
@@ -1214,13 +1228,19 @@ fn describe_event(event: &Event) -> String {
     if !event.place.is_empty() {
         text.push_str(&format!(", at {}", event.place));
     }
-    match event.repeat {
-        Repeat::Never => {}
-        Repeat::Weekly => {
-            let days: String = routine::describe_days(event.days);
-            text.push_str(&format!(" (weekly, {days})"));
-        }
-        repeat => text.push_str(&format!(" ({})", repeat.as_str())),
+    if event.repeat != Repeat::Never {
+        let often: String = match (event.every, event.repeat) {
+            (..=1, repeat) => repeat.as_str().to_string(),
+            (every, Repeat::Daily) => format!("every {every} days"),
+            (every, Repeat::Weekly) => format!("every {every} weeks"),
+            (every, Repeat::Monthly) => format!("every {every} months"),
+            (every, _) => format!("every {every} years"),
+        };
+        let days: String = match event.repeat {
+            Repeat::Weekly => format!(", {}", routine::describe_days(event.days)),
+            _ => String::new(),
+        };
+        text.push_str(&format!(" ({often}{days})"));
     }
     if let Some(until) = &event.until {
         text.push_str(&format!(" until {until}"));

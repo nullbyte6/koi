@@ -12,6 +12,9 @@ const ALL_DAY_START: &str = "09:00";
 /// event of 29 February.
 const SEARCH_DAYS: i64 = 366 * 9;
 
+/// Longest interval at which an event repeats.
+const MAX_EVERY: i64 = 99;
+
 /// Minutes in a day.
 const DAY_MINUTES: i64 = 24 * 60;
 
@@ -135,7 +138,8 @@ impl Repeat {
 
 /// Something that takes place at a time. `starts` and `ends` are written as `YYYY-MM-DD`
 /// for an event that lasts all day, or else as `YYYY-MM-DD HH:MM`, and are those of its
-/// first occurrence. A weekly one happens on the `days` given as bits, from Monday.
+/// first occurrence. A repeating one happens again `every` so many days, weeks, months or
+/// years, and a weekly one on the `days` given as bits, from Monday.
 /// `alert` is how many minutes before each occurrence it is announced. No occurrence
 /// starts on the `skipped` days.
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -146,6 +150,8 @@ pub struct Event {
     pub starts: String,
     pub ends: String,
     pub repeat: Repeat,
+    #[serde(default)]
+    pub every: i64,
     pub days: u8,
     pub until: Option<String>,
     pub alert: Option<i64>,
@@ -178,6 +184,13 @@ impl Event {
         {
             return Err("The repetition ends before the event starts".to_string());
         }
+        if self.repeat == Repeat::Never {
+            self.every = 1;
+        }
+        if self.every > MAX_EVERY {
+            return Err(format!("The longest interval is {MAX_EVERY}"));
+        }
+        self.every = self.every.max(1);
         self.days = match self.repeat {
             Repeat::Weekly if self.days == 0 => 1 << self.first_day().weekday(),
             Repeat::Weekly => self.days,
@@ -240,14 +253,23 @@ impl Event {
         if day < first || over || skipped {
             return false;
         }
-        let (_, month, date): (i64, i64, i64) = day.date();
-        let (_, first_month, first_date): (i64, i64, i64) = first.date();
+        let (year, month, date): (i64, i64, i64) = day.date();
+        let (first_year, first_month, first_date): (i64, i64, i64) = first.date();
+        let monday = |of: Day| -> i64 { of.0 - i64::from(of.weekday()) };
+        let on_interval = |elapsed: i64| -> bool { elapsed % self.every.max(1) == 0 };
         match self.repeat {
             Repeat::Never => day == first,
-            Repeat::Daily => true,
-            Repeat::Weekly => self.days & (1 << day.weekday()) != 0,
-            Repeat::Monthly => date == first_date,
-            Repeat::Yearly => (month, date) == (first_month, first_date),
+            Repeat::Daily => on_interval(day.0 - first.0),
+            Repeat::Weekly => {
+                self.days & (1 << day.weekday()) != 0
+                    && on_interval((monday(day) - monday(first)) / 7)
+            }
+            Repeat::Monthly => {
+                date == first_date && on_interval((year - first_year) * 12 + month - first_month)
+            }
+            Repeat::Yearly => {
+                (month, date) == (first_month, first_date) && on_interval(year - first_year)
+            }
         }
     }
 
@@ -276,7 +298,7 @@ impl Event {
         self.alert?;
         let today: i64 = Day::parse(now)?.0;
         let from: i64 = today.max(self.first_day().0);
-        (from..from + SEARCH_DAYS)
+        (from..from + SEARCH_DAYS * self.every.max(1))
             .map(Day)
             .filter(|day: &Day| self.starts_on(*day))
             .map(|day: Day| self.alert_moment(day))

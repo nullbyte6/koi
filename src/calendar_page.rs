@@ -262,6 +262,7 @@ fn new_draft(day: Day) -> CalendarDraft {
         kind: AgendaKind::Event,
         date: day.text().into(),
         days: model(days.to_vec()),
+        every: "1".into(),
         alert: 2,
         ..Default::default()
     }
@@ -341,6 +342,7 @@ fn event_draft(event: &Event, blank: CalendarDraft) -> CalendarDraft {
         end_time: event.end_time().unwrap_or_default().into(),
         place: event.place.as_str().into(),
         repeat: repeat as i32,
+        every: event.every.max(1).to_string().into(),
         days: model(days),
         until: event.until.as_deref().unwrap_or_default().into(),
         alert: alert as i32,
@@ -419,8 +421,15 @@ fn save_event(store: &Store, draft: &CalendarDraft, starts: String) -> Result<()
         .map_err(database)?
         .map(|stored: Event| stored.skipped)
         .unwrap_or_default();
+    let every: i64 = match draft.every.trim() {
+        "" => 1,
+        written => written
+            .parse()
+            .map_err(|_: std::num::ParseIntError| "Write the interval as a number")?,
+    };
     let event: Event = Event {
         skipped,
+        every,
         id: draft.id.into(),
         title: draft.title.to_string(),
         place: draft.place.to_string(),

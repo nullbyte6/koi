@@ -1839,18 +1839,6 @@ msgstr "繰り返し"
 msgid "Does not repeat"
 msgstr "繰り返さない"
 
-msgid "Every day"
-msgstr "毎日"
-
-msgid "Every week"
-msgstr "毎週"
-
-msgid "Every month"
-msgstr "毎月"
-
-msgid "Every year"
-msgstr "毎年"
-
 msgid "Repeat until"
 msgstr "繰り返しの終了日"
 
@@ -1898,3 +1886,33 @@ msgstr "「{}」を検索するためのマスターパスワード"
 
 msgid "Delete all"
 msgstr "すべて削除"
+
+msgid "Daily"
+msgstr "毎日"
+
+msgid "Weekly"
+msgstr "毎週"
+
+msgid "Monthly"
+msgstr "毎月"
+
+msgid "Yearly"
+msgstr "毎年"
+
+msgid "Every"
+msgstr "間隔"
+
+msgid "Repeat every"
+msgstr "繰り返しの間隔"
+
+msgid "days"
+msgstr "日ごと"
+
+msgid "weeks"
+msgstr "週ごと"
+
+msgid "months"
+msgstr "か月ごと"
+
+msgid "years"
+msgstr "年ごと"

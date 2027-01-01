@@ -65,7 +65,7 @@ overdue tasks and those without a date. Press **Add** for an event, a task or a 
 an entry to edit or delete it.
 
 Events have a start and an end, or last all day, with an optional place and an alert before they
-start. They can repeat every day, week, month or year, until a date if you give one, and a single
+start. They can repeat every so many days, weeks, months or years, until a date if you give one, and a single
 repetition can be skipped. You can also ask Koi in the chat, as in "Dentist on Tuesday at 5".
 Everything stays on your computer; it does not sync with other calendars.
 

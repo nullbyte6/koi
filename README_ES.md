@@ -68,7 +68,7 @@ tareas atrasadas y las que no tienen fecha. Pulsa **Añadir** para crear un even
 recordatorio, y pulsa una entrada para editarla o eliminarla.
 
 Los eventos tienen inicio y fin, o duran todo el día, con lugar opcional y un aviso antes de
-empezar. Pueden repetirse cada día, semana, mes o año, hasta una fecha si la indicas, y se puede
+empezar. Pueden repetirse cada tantos días, semanas, meses o años, hasta una fecha si la indicas, y se puede
 saltar una sola repetición. También puedes pedírselo a Koi en el chat, como en «Dentista el martes
 a las 5». Todo se queda en tu equipo; no se sincroniza con otros calendarios.
 

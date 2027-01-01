@@ -1839,18 +1839,6 @@ msgstr "Répétition"
 msgid "Does not repeat"
 msgstr "Ne se répète pas"
 
-msgid "Every day"
-msgstr "Tous les jours"
-
-msgid "Every week"
-msgstr "Toutes les semaines"
-
-msgid "Every month"
-msgstr "Tous les mois"
-
-msgid "Every year"
-msgstr "Tous les ans"
-
 msgid "Repeat until"
 msgstr "Répéter jusqu’au"
 
@@ -1898,3 +1886,33 @@ msgstr "Mot de passe principal pour chercher « {} »"
 
 msgid "Delete all"
 msgstr "Tout supprimer"
+
+msgid "Daily"
+msgstr "Quotidienne"
+
+msgid "Weekly"
+msgstr "Hebdomadaire"
+
+msgid "Monthly"
+msgstr "Mensuelle"
+
+msgid "Yearly"
+msgstr "Annuelle"
+
+msgid "Every"
+msgstr "Tous les"
+
+msgid "Repeat every"
+msgstr "Répéter tous les"
+
+msgid "days"
+msgstr "jours"
+
+msgid "weeks"
+msgstr "semaines"
+
+msgid "months"
+msgstr "mois"
+
+msgid "years"
+msgstr "ans"

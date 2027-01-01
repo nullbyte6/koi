@@ -129,7 +129,8 @@ impl Store {
                 until TEXT,
                 alert INTEGER,
                 next_alert TEXT,
-                skipped TEXT NOT NULL DEFAULT ''
+                skipped TEXT NOT NULL DEFAULT '',
+                every INTEGER NOT NULL DEFAULT 1
             );
             CREATE TABLE IF NOT EXISTS routines (
                 id INTEGER PRIMARY KEY,
@@ -155,6 +156,7 @@ impl Store {
         add_chat_pins(&connection)?;
         add_routine_runs(&connection)?;
         add_event_skips(&connection)?;
+        add_event_intervals(&connection)?;
         Ok(Self {
             connection: Mutex::new(connection),
             deleted_chats: Mutex::new(Vec::new()),
@@ -392,8 +394,8 @@ impl Store {
         let connection: MutexGuard<'_, Connection> = self.lock();
         connection.execute(
             "INSERT INTO events
-                 (title, place, starts, ends, repeat, days, until, alert, next_alert, skipped)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                 (title, place, starts, ends, repeat, days, until, alert, next_alert, skipped, every)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 event.title,
                 event.place,
@@ -404,7 +406,8 @@ impl Store {
                 event.until,
                 event.alert,
                 next_alert,
-                event.skipped.join(",")
+                event.skipped.join(","),
+                event.every
             ],
         )?;
         Ok(connection.last_insert_rowid())
@@ -415,7 +418,8 @@ impl Store {
         let next_alert: Option<String> = event.next_alert(&self.time_after(0)?);
         self.lock().execute(
             "UPDATE events SET title = ?2, place = ?3, starts = ?4, ends = ?5, repeat = ?6,
-                 days = ?7, until = ?8, alert = ?9, next_alert = ?10, skipped = ?11
+                 days = ?7, until = ?8, alert = ?9, next_alert = ?10, skipped = ?11,
+                 every = ?12
              WHERE id = ?1",
             params![
                 event.id,
@@ -428,7 +432,8 @@ impl Store {
                 event.until,
                 event.alert,
                 next_alert,
-                event.skipped.join(",")
+                event.skipped.join(","),
+                event.every
             ],
         )?;
         Ok(())
@@ -448,7 +453,7 @@ impl Store {
     pub fn event(&self, id: i64) -> rusqlite::Result<Option<Event>> {
         self.lock()
             .query_row(
-                "SELECT id, title, place, starts, ends, repeat, days, until, alert, skipped
+                "SELECT id, title, place, starts, ends, repeat, days, until, alert, skipped, every
                  FROM events WHERE id = ?1",
                 params![id],
                 read_event,
@@ -460,7 +465,7 @@ impl Store {
     pub fn events(&self) -> rusqlite::Result<Vec<Event>> {
         let connection: MutexGuard<'_, Connection> = self.lock();
         let mut statement: rusqlite::Statement<'_> = connection.prepare(
-            "SELECT id, title, place, starts, ends, repeat, days, until, alert, skipped
+            "SELECT id, title, place, starts, ends, repeat, days, until, alert, skipped, every
              FROM events ORDER BY starts, id",
         )?;
         statement.query_map((), read_event)?.collect()
@@ -472,7 +477,7 @@ impl Store {
         let due: Vec<Event> = {
             let connection: MutexGuard<'_, Connection> = self.lock();
             let mut statement: rusqlite::Statement<'_> = connection.prepare(
-                "SELECT id, title, place, starts, ends, repeat, days, until, alert, skipped
+                "SELECT id, title, place, starts, ends, repeat, days, until, alert, skipped, every
                  FROM events WHERE next_alert <= ?1",
             )?;
             statement
@@ -1049,6 +1054,22 @@ fn add_event_skips(connection: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Adds the interval to a database created before events could repeat every so often.
+fn add_event_intervals(connection: &Connection) -> rusqlite::Result<()> {
+    let present: bool = connection.query_row(
+        "SELECT COUNT(*) > 0 FROM pragma_table_info('events') WHERE name = 'every'",
+        (),
+        |row: &Row<'_>| row.get(0),
+    )?;
+    if !present {
+        connection.execute(
+            "ALTER TABLE events ADD COLUMN every INTEGER NOT NULL DEFAULT 1",
+            (),
+        )?;
+    }
+    Ok(())
+}
+
 /// Builds a memory from a `rowid, content, pinned` row.
 fn read_memory(row: &Row<'_>) -> rusqlite::Result<Memory> {
     Ok(Memory {
@@ -1068,7 +1089,7 @@ fn read_reminder(row: &Row<'_>) -> rusqlite::Result<Reminder> {
 }
 
 /// Builds an event from an `id, title, place, starts, ends, repeat, days, until, alert,
-/// skipped` row.
+/// skipped, every` row.
 fn read_event(row: &Row<'_>) -> rusqlite::Result<Event> {
     let repeat: String = row.get(5)?;
     let skipped: String = row.get(9)?;
@@ -1079,6 +1100,7 @@ fn read_event(row: &Row<'_>) -> rusqlite::Result<Event> {
         starts: row.get(3)?,
         ends: row.get(4)?,
         repeat: Repeat::parse(&repeat).unwrap_or_default(),
+        every: row.get(10)?,
         days: row.get(6)?,
         until: row.get(7)?,
         alert: row.get(8)?,

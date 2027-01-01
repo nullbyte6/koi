@@ -55,6 +55,7 @@ export struct CalendarDraft {
     end-time: string,
     place: string,
     repeat: int,
+    every: string,
     days: [bool],
     until: string,
     alert: int,
@@ -459,6 +460,7 @@ component EntryForm inherits VerticalLayout {
     property <string> end-time: Calendar.draft.end-time;
     property <string> place: Calendar.draft.place;
     property <int> repeat: Calendar.draft.repeat;
+    property <string> every: Calendar.draft.every;
     property <[bool]> days: Calendar.draft.days;
     property <string> until: Calendar.draft.until;
     property <int> alert: Calendar.draft.alert;
@@ -524,14 +526,38 @@ component EntryForm inherits VerticalLayout {
         label: @tr("Repeat");
         options: [
             @tr("Does not repeat"),
-            @tr("Every day"),
-            @tr("Every week"),
-            @tr("Every month"),
-            @tr("Every year"),
+            @tr("Daily"),
+            @tr("Weekly"),
+            @tr("Monthly"),
+            @tr("Yearly"),
         ];
         selected: root.repeat;
         chosen(index) => {
             root.repeat = index;
+        }
+    }
+
+    if root.event && root.repeat != 0: HorizontalLayout {
+        spacing: 8px;
+
+        Text {
+            text: @tr("Every");
+            vertical-alignment: center;
+        }
+
+        Field {
+            width: 64px;
+            label: @tr("Repeat every");
+            placeholder: "1";
+            text <=> root.every;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.repeat == 1 ? @tr("days")
+                : root.repeat == 2 ? @tr("weeks")
+                : root.repeat == 3 ? @tr("months") : @tr("years");
+            vertical-alignment: center;
         }
     }
 
@@ -622,6 +648,7 @@ component EntryForm inherits VerticalLayout {
                     end-time: root.end-time,
                     place: root.place,
                     repeat: root.repeat,
+                    every: root.every,
                     days: root.days,
                     until: root.until,
                     alert: root.alert,

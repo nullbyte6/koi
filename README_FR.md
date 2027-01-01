@@ -74,7 +74,7 @@ choisi, les tâches en retard et celles sans date. Appuyez sur **Ajouter** pour 
 une tâche ou un rappel, et sur une entrée pour la modifier ou la supprimer.
 
 Les événements ont un début et une fin, ou durent toute la journée, avec un lieu facultatif et une
-alerte avant leur début. Ils peuvent se répéter chaque jour, semaine, mois ou année, jusqu'à une
+alerte avant leur début. Ils peuvent se répéter tous les N jours, semaines, mois ou années, jusqu'à une
 date si vous en donnez une, et une seule répétition peut être sautée. Vous pouvez aussi le demander
 à Koi dans la discussion, par exemple « Dentiste mardi à 17 h ». Tout reste sur votre ordinateur ;
 rien n'est synchronisé avec d'autres calendriers.
