@@ -154,6 +154,7 @@ impl Conversing {
         window.set_error_text(SharedString::new());
         window.set_busy(true);
         show_options(window, Vec::new());
+        vault_panel::ask::dismiss(window);
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
         state.turn += 1;
         state.turn_started = Some(Instant::now());
@@ -976,6 +977,13 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             show_options(window, request.question.options);
             session.question = Some(request.answer);
         }
+        ReplyEvent::Vault(request) => {
+            reveal_reply(window, session);
+            if session.routine.is_some() {
+                announce(window, "Koi has a question", &request.query);
+            }
+            vault_panel::ask::ask(window, request);
+        }
         ReplyEvent::Screen(change) => screen::present(window, change),
         ReplyEvent::StepAside(_) => {}
         ReplyEvent::ContextUsed(tokens) => {
@@ -1094,6 +1102,7 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.last_turn = Some(Instant::now());
     session.routine = None;
     show_confirmation(window, "");
+    vault_panel::ask::cancel(window);
     window.set_busy(false);
 }
 

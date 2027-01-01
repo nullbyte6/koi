@@ -37,9 +37,11 @@ import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGri
     from "desk.slint";
 import { VaultPanel } from "vault/panel.slint";
 import { Kura, VaultForm, VaultNotice, VaultRow } from "vault/state.slint";
+import { VaultAsk, VaultHit, VaultHitsCard, VaultPromptCard } from "vault/ask.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
 export { Kura, VaultForm, VaultNotice, VaultRow }
+export { VaultAsk, VaultHit }
 export { AboutKoi, AccentChoice, AgendaItem, AgendaKind, AttachedItem, Calendar, CalendarDay, CalendarDraft, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Find, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, Theme, Update, UpdateStage, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
@@ -281,7 +283,7 @@ export component AppWindow inherits Window {
     property <bool> recording-shortcut: Preferences.recording-shortcut && !prompt-box.focused;
 
     property <bool> awaits-answer: root.confirmation-action != ""
-        || root.question-options.length > 0;
+        || root.question-options.length > 0 || VaultAsk.asking;
 
     changed awaits-answer => {
         if (self.awaits-answer && Kura.open) {
@@ -476,7 +478,7 @@ export component AppWindow inherits Window {
     out property <length> video-width: viewer.frame-width;
     out property <length> video-height: viewer.frame-height;
     out property <bool> video-covered: root.palette-open || palette.presence > 0
-        || root.confirmation-action != ""
+        || root.confirmation-action != "" || VaultAsk.asking || VaultAsk.hits.length > 0
         || root.question-options.length > 0 || Git.offer != GitOffer.none;
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> koi-unit: max(0.75px, min(1.6px, root.height / 640))
@@ -863,6 +865,26 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                if VaultAsk.asking: Emerging {
+                    content-height: unlocking.height;
+                    edge: notices.box-edge;
+                    downwards: notices.below-box;
+
+                    unlocking := VaultPromptCard {
+                        width: root.column-width;
+                    }
+                }
+
+                if VaultAsk.hits.length > 0: Emerging {
+                    content-height: found.height;
+                    edge: notices.box-edge;
+                    downwards: notices.below-box;
+
+                    found := VaultHitsCard {
+                        width: root.column-width;
+                    }
+                }
+
                 if Git.offer != GitOffer.none: Emerging {
                     content-height: offer.height;
                     edge: notices.box-edge;
@@ -1127,7 +1149,8 @@ export component AppWindow inherits Window {
             width: root.content-width - sidebar.covered-left - sidebar.covered-right;
             height: main.height;
             visible: Screen.open >= 0 && root.confirmation-action == ""
-                && root.question-options.length == 0 && Git.offer == GitOffer.none;
+                && root.question-options.length == 0 && Git.offer == GitOffer.none
+                && !VaultAsk.asking && VaultAsk.hits.length == 0;
         }
 
         LiveView {
@@ -1140,7 +1163,7 @@ export component AppWindow inherits Window {
             state: root.live;
             hearing: root.live-hearing;
             error: root.live-error;
-            answering: root.confirmation-action != "" || root.question-options.length > 0;
+            answering: root.awaits-answer || VaultAsk.hits.length > 0;
             interrupt => {
                 root.interrupt-live();
             }

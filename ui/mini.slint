@@ -7,6 +7,7 @@ import { ScrollView, Palette } from "std-widgets.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
 import { PermissionCard, ChoiceButton, Emerging } from "permission.slint";
 import { QuestionCard } from "question.slint";
+import { VaultAsk, VaultHitsCard, VaultPromptCard } from "vault/ask.slint";
 import { Markdown, ReplyText } from "reply.slint";
 import { Theme } from "theme.slint";
 import { VoiceMode } from "desk.slint";
@@ -100,6 +101,24 @@ export component MiniWindow inherits Window {
                 isolate => {
                     root.isolate();
                 }
+            }
+        }
+
+        if VaultAsk.asking: Emerging {
+            content-height: unlocking.height;
+            edge: asking.absolute-position.y;
+
+            unlocking := VaultPromptCard {
+                width: root.width;
+            }
+        }
+
+        if VaultAsk.hits.length > 0: Emerging {
+            content-height: found.height;
+            edge: asking.absolute-position.y;
+
+            found := VaultHitsCard {
+                width: root.width;
             }
         }
 

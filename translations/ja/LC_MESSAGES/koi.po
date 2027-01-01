@@ -1782,8 +1782,11 @@ msgstr "終日"
 msgid "Repeats"
 msgstr "繰り返し"
 
-msgid "This deletes every repetition."
-msgstr "すべての繰り返しが削除されます。"
+msgid "Skip only this one, or delete every repetition?"
+msgstr "この回だけを飛ばしますか、すべての繰り返しを削除しますか？"
+
+msgid "Skip this one"
+msgstr "この回を飛ばす"
 
 msgid "Event"
 msgstr "予定"
@@ -1889,3 +1892,9 @@ msgstr "カレンダー"
 
 msgid "Until {}"
 msgstr "{}まで"
+
+msgid "Master password to look up “{}”"
+msgstr "「{}」を検索するためのマスターパスワード"
+
+msgid "Delete all"
+msgstr "すべて削除"

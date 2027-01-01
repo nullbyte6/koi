@@ -14,6 +14,7 @@ use crate::permissions::Approval;
 use crate::question::{self, Question};
 use crate::store::Memory;
 use crate::style::Style;
+use crate::vault_lookup::Lookup;
 
 /// Most characters that a fork takes from the earlier chat.
 const CARRIED_CHARS: usize = 16_000;
@@ -131,6 +132,7 @@ pub enum ReplyEvent {
     QueryResult(String),
     Confirm(ConfirmationRequest),
     Ask(QuestionRequest),
+    Vault(VaultRequest),
     Step(Vec<ChatMessage>),
     HandOver,
     Discarded,
@@ -147,6 +149,12 @@ pub enum ReplyEvent {
 pub struct QuestionRequest {
     pub question: Question,
     pub answer: oneshot::Sender<String>,
+}
+
+/// A saved account that waits for the user to unlock the vault.
+pub struct VaultRequest {
+    pub query: String,
+    pub answer: oneshot::Sender<Lookup>,
 }
 
 /// A tool call waiting for the user's approval.
@@ -223,6 +231,7 @@ impl Conversation {
              possible answers, call ask_user instead of writing them. Never say that you did or will do \
              something unless you call its tool now. \
              To open a program, folder or file anywhere on the PC, call open. \
+             When the user asks for a saved password or user name, call find_password. \
              To delete a file of the folder, call delete_file at once. \
              To move or rename files of the folder, call move_file. \
              For free or used disk space, call disk_usage, and delete nothing before the \

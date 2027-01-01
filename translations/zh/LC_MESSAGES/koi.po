@@ -1782,8 +1782,11 @@ msgstr "全天"
 msgid "Repeats"
 msgstr "重复"
 
-msgid "This deletes every repetition."
-msgstr "将删除所有重复项。"
+msgid "Skip only this one, or delete every repetition?"
+msgstr "只跳过这一次，还是删除所有重复项？"
+
+msgid "Skip this one"
+msgstr "跳过这次"
 
 msgid "Event"
 msgstr "日程"
@@ -1889,3 +1892,9 @@ msgstr "日历"
 
 msgid "Until {}"
 msgstr "至 {}"
+
+msgid "Master password to look up “{}”"
+msgstr "查找“{}”需要主密码"
+
+msgid "Delete all"
+msgstr "全部删除"

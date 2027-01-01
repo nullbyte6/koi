@@ -21,7 +21,7 @@ use tokio_stream::StreamExt;
 use crate::action_claims;
 use crate::audit::AuditLog;
 use crate::changes::{FileChange, Journal};
-use crate::chat::{self, ConfirmationRequest, QuestionRequest, ReplyEvent};
+use crate::chat::{self, ConfirmationRequest, QuestionRequest, ReplyEvent, VaultRequest};
 use crate::media::Screen;
 use crate::models::{self, Models};
 use crate::permissions::{Approval, Verdict, evaluate};
@@ -32,6 +32,7 @@ use crate::settings::{DEFAULT_CONTEXT_TOKENS, IDLE_MINUTES};
 use crate::sql;
 use crate::style::Mode;
 use crate::tools::{self, Action, Environment, Outcome};
+use crate::vault_lookup::{self, Lookup};
 
 /// Tool that only the small model has, to pass a demanding request to the large one.
 pub const HAND_OVER_TOOL: &str = "use_agent_mode";
@@ -42,7 +43,7 @@ const HAND_OVER_DESCRIPTION: &str = "Hand the request to agent mode. Call it, wi
     a memory, a reminder, a task or a routine, to know the Windows, hardware, memory or disks of this PC, to know where they left off, to read or quote a passage of a book or text, to be shown something or to see photos or \
     videos, to play, pause or close a video, to play music, to look something up on the web or know current \
     events, to look at their screen or something on it, to open a program, folder, \
-    file or web page, to use what they copied or copy something, to change the volume or \
+    file or web page, to get a saved password or user name, to use what they copied or copy something, to change the volume or \
     the dark mode, to see or close the open programs, or when the \
     task needs several steps, code, maths or a plan, and when the user wants options to choose from. Never call it for greetings, small talk, \
     jokes, opinions, feelings or general knowledge: answer those yourself.";
@@ -609,6 +610,9 @@ impl Agent {
         if name == question::TOOL {
             return self.ask(call, on_event).await;
         }
+        if name == vault_lookup::TOOL {
+            return self.look_up_account(call, on_event).await;
+        }
         let parsed: Result<Action, String> =
             Action::parse(name, &call.function.arguments, &self.environment);
         let action: Action = match parsed {
@@ -674,6 +678,30 @@ impl Agent {
             Ok(reply) => format!("the user answered: {reply}"),
             Err(_) => "the user did not answer".to_string(),
         };
+        self.log_result(entry, &text, on_event);
+        Outcome {
+            text,
+            picture: None,
+            shown: None,
+        }
+    }
+
+    /// Has Koi show a saved account to the user. The master password it asks for is the
+    /// approval, and only how the lookup ended comes back.
+    async fn look_up_account(&self, call: &ToolCall, on_event: &impl Fn(ReplyEvent)) -> Outcome {
+        let arguments: String = call.function.arguments.to_string();
+        let entry: Option<i64> = match self.log_call(vault_lookup::TOOL, &arguments, "allowed") {
+            Ok(entry) => entry,
+            Err(error) => return failure(format!("not run, the audit log failed: {error}")),
+        };
+        let query: String = match vault_lookup::parse(&call.function.arguments) {
+            Ok(query) => query,
+            Err(error) => return failure(error),
+        };
+        let (answer, reply): (oneshot::Sender<Lookup>, oneshot::Receiver<Lookup>) =
+            oneshot::channel();
+        on_event(ReplyEvent::Vault(VaultRequest { query, answer }));
+        let text: String = reply.await.unwrap_or(Lookup::Cancelled).report();
         self.log_result(entry, &text, on_event);
         Outcome {
             text,
@@ -846,6 +874,7 @@ impl Role {
             Self::Agent => {
                 let mut offered: Vec<ToolInfo> = tools::definitions();
                 offered.push(question::definition());
+                offered.push(vault_lookup::definition());
                 offered
             }
         }

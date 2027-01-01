@@ -1,6 +1,7 @@
 //! The panel of Kura: its password vault inside Koi, which needs no model. Nothing of it
 //! reaches the chat, the memories or the logs.
 
+pub mod ask;
 mod auto_lock;
 mod clipboard;
 mod danger;
@@ -36,6 +37,7 @@ pub fn connect(window: &AppWindow) -> Option<Timer> {
     danger::connect(window, &session);
     password::connect(window, &session);
     connect_panel(window, &session);
+    ask::connect(window);
     Some(auto_lock::watch(window, &session))
 }
 

@@ -1782,8 +1782,11 @@ msgstr "Toute la journée"
 msgid "Repeats"
 msgstr "Se répète"
 
-msgid "This deletes every repetition."
-msgstr "Toutes les répétitions sont supprimées."
+msgid "Skip only this one, or delete every repetition?"
+msgstr "Sauter seulement celle-ci ou supprimer toutes les répétitions ?"
+
+msgid "Skip this one"
+msgstr "Sauter celle-ci"
 
 msgid "Event"
 msgstr "Événement"
@@ -1889,3 +1892,9 @@ msgstr "Calendrier"
 
 msgid "Until {}"
 msgstr "Jusqu’à {}"
+
+msgid "Master password to look up “{}”"
+msgstr "Mot de passe principal pour chercher « {} »"
+
+msgid "Delete all"
+msgstr "Tout supprimer"

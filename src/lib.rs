@@ -56,6 +56,7 @@ pub mod translation;
 pub mod undo;
 pub mod user_command;
 pub mod vault;
+pub mod vault_lookup;
 pub mod voice_server;
 pub mod voice_setup;
 pub mod water;

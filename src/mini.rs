@@ -30,7 +30,7 @@ use crate::grab;
 use crate::key_hook::{self, Combination};
 use crate::{
     AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Preferences, Theme,
-    VoiceMode, appearance, reply_format, screen_edges, tray,
+    VaultAsk, VoiceMode, appearance, reply_format, screen_edges, tray,
 };
 
 /// Space left between the mini window and the right edge of the screen, in pixels.
@@ -204,6 +204,13 @@ impl Mini {
         self.window
             .set_question_options(main.get_question_options());
         self.window.set_busy(main.get_busy());
+        let asked: VaultAsk<'_> = main.global::<VaultAsk>();
+        let shown: VaultAsk<'_> = self.window.global::<VaultAsk>();
+        shown.set_asking(asked.get_asking());
+        shown.set_query(asked.get_query());
+        shown.set_busy(asked.get_busy());
+        shown.set_notice(asked.get_notice());
+        shown.set_hits(asked.get_hits());
         self.window.set_voice_mode(main.get_voice_mode());
         self.window.set_recording_time(main.get_recording_time());
         let theme: Theme<'_> = main.global::<Theme>();
@@ -463,8 +470,49 @@ fn connect_controls(mini: &Rc<Mini>) {
         }
     });
 
+    connect_vault(mini);
     connect_voice(mini);
     connect_history(mini);
+}
+
+/// Passes what is pressed on the cards of the vault to the main window.
+fn connect_vault(mini: &Mini) {
+    let cards: VaultAsk<'_> = mini.window.global::<VaultAsk>();
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    cards.on_unlock(move |password: SharedString| {
+        if let Some(main) = main.upgrade() {
+            main.global::<VaultAsk>().invoke_unlock(password);
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    cards.on_cancel(move || {
+        if let Some(main) = main.upgrade() {
+            main.global::<VaultAsk>().invoke_cancel();
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    cards.on_copy_username(move |index: i32| {
+        if let Some(main) = main.upgrade() {
+            main.global::<VaultAsk>().invoke_copy_username(index);
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    cards.on_copy_password(move |index: i32| {
+        if let Some(main) = main.upgrade() {
+            main.global::<VaultAsk>().invoke_copy_password(index);
+        }
+    });
+
+    let main: Weak<AppWindow> = mini.main.clone();
+    cards.on_close(move || {
+        if let Some(main) = main.upgrade() {
+            main.global::<VaultAsk>().invoke_close();
+        }
+    });
 }
 
 /// Draws the forms of the replies again and sends what their buttons say through the main

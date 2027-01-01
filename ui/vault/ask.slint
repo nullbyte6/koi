@@ -1,0 +1,183 @@
+//! The cards that show a saved account asked for in the chat: one asks for the master
+//! password and the other offers what was found to copy.
+
+import { VaultButton, VaultField } from "controls.slint";
+import { Kura, VaultNotice } from "state.slint";
+import { Gesture, Icon, IconButton } from "../icons.slint";
+import { Theme } from "../theme.slint";
+
+/// A saved account found by the lookup. Its password never reaches the interface.
+export struct VaultHit {
+    title: string,
+    username: string,
+}
+
+/// The lookup of the chat: whether it waits for the master password, the name looked for,
+/// what was found and the last message.
+export global VaultAsk {
+    in property <bool> asking;
+    in property <string> query;
+    in property <bool> busy;
+    in property <VaultNotice> notice;
+    in property <[VaultHit]> hits;
+
+    callback unlock(string);
+    callback cancel();
+    callback copy-username(int);
+    callback copy-password(int);
+    callback close();
+}
+
+/// A card above the prompt box, with an accent border.
+component AskSurface inherits Rectangle {
+    height: content.preferred-height;
+    border-radius: 18px * Theme.roundness;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.surface;
+
+    content := VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+
+        @children
+    }
+}
+
+/// A value with the button that copies it.
+component CopyRow inherits HorizontalLayout {
+    in property <string> value;
+    in property <string> label;
+
+    callback copy();
+
+    spacing: 8px;
+
+    Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    IconButton {
+        label: root.label;
+        gesture: Gesture.hop;
+        clicked => {
+            root.copy();
+        }
+
+        Icon {
+            color: Theme.foreground;
+            commands: "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+        }
+    }
+}
+
+/// Asks for the master password, which stays hidden while it is typed.
+export component VaultPromptCard inherits AskSurface {
+    function submit() {
+        if (!VaultAsk.busy && field.text != "") {
+            VaultAsk.unlock(field.text);
+            field.text = "";
+        }
+    }
+
+    Text {
+        text: @tr("Master password to look up “{}”", VaultAsk.query);
+        font-weight: 600;
+        wrap: word-wrap;
+    }
+
+    field := VaultField {
+        placeholder: @tr("Master password");
+        hidden: true;
+        accepted => {
+            root.submit();
+        }
+    }
+
+    if VaultAsk.notice != VaultNotice.none: Text {
+        text: VaultAsk.notice == VaultNotice.wrong-password
+            ? @tr("Wrong password, or the vault is damaged.")
+            : @tr("The vault file could not be saved or read.");
+        color: #e5484d;
+        font-size: 12px * Theme.text-scale;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 10px;
+
+        VaultButton {
+            text: @tr("Cancel");
+            clicked => {
+                VaultAsk.cancel();
+            }
+        }
+
+        VaultButton {
+            text: @tr("Unlock");
+            primary: true;
+            enabled: !VaultAsk.busy;
+            clicked => {
+                root.submit();
+            }
+        }
+    }
+
+    init => {
+        field.focus-input();
+    }
+}
+
+/// The accounts found, with the user name in sight and the password hidden.
+export component VaultHitsCard inherits AskSurface {
+    for hit[index] in VaultAsk.hits: VerticalLayout {
+        spacing: 2px;
+
+        Text {
+            text: hit.title;
+            font-weight: 600;
+            overflow: elide;
+        }
+
+        if hit.username != "": CopyRow {
+            value: hit.username;
+            label: @tr("Copy user name");
+            copy => {
+                VaultAsk.copy-username(index);
+            }
+        }
+
+        CopyRow {
+            value: "••••••••";
+            label: @tr("Copy password");
+            copy => {
+                VaultAsk.copy-password(index);
+            }
+        }
+    }
+
+    if VaultAsk.notice != VaultNotice.none: Text {
+        text: VaultAsk.notice == VaultNotice.user-copied ? @tr("User name copied for 30 seconds.")
+            : VaultAsk.notice == VaultNotice.password-copied
+                ? @tr("Password copied for 30 seconds.")
+            : @tr("Nothing was copied.");
+        color: Theme.gray;
+        font-size: 12px * Theme.text-scale;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        VaultButton {
+            text: @tr("Close");
+            clicked => {
+                VaultAsk.close();
+            }
+        }
+    }
+}
