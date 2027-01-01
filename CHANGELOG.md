@@ -2,7 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
-- Add a button that renames a chat in the history.
+- Add a button that renames a chat in the history and, while `Shift` is held over the chat,
+  one that slides in before its name and asks the model for another.
 - Add a history to the prompt box and the field of the mini window: while `Tab` is held, `Up`
   and `Down` browse the last 25 messages you sent in the chat and `Right` puts the one shown in
   the field.

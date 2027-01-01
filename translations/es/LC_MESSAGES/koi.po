@@ -328,6 +328,9 @@ msgstr "Renombrar chat"
 msgid "Save name"
 msgstr "Guardar nombre"
 
+msgid "Suggest another name"
+msgstr "Sugerir otro nombre"
+
 msgid "Delete chat"
 msgstr "Borrar chat"
 

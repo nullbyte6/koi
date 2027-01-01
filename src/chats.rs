@@ -95,23 +95,49 @@ impl Keeper {
         Ok(())
     }
 
-    /// Asks the model for a title in the background and puts it in place of the first one.
+    /// Asks for a title that takes the place of the one cut from the first message.
     fn name(&self, window: &AppWindow, id: i64, request: String) {
         let agent: Arc<Agent> = self.agent.clone();
         let store: Arc<Store> = self.store.clone();
-        let handle: Weak<AppWindow> = window.as_weak();
-        self.runtime.spawn(async move {
-            let Ok(title) = agent.title(&request).await else {
-                return;
-            };
-            if title.trim().is_empty() || store.rename_chat(id, &shorten(&title)).is_err() {
-                return;
-            }
-            let _ = handle.upgrade_in_event_loop(|window: AppWindow| {
-                window.global::<Chats>().invoke_refresh();
-            });
-        });
+        suggest_title(&self.runtime, agent, store, window, id, request);
     }
+}
+
+/// Asks the model for a title of a saved chat in the background and saves it. A failure is
+/// only shown when the user asked for the title.
+fn suggest_title(
+    runtime: &Handle,
+    agent: Arc<Agent>,
+    store: Arc<Store>,
+    window: &AppWindow,
+    id: i64,
+    request: String,
+) {
+    let handle: Weak<AppWindow> = window.as_weak();
+    runtime.spawn(async move {
+        let saved: Result<(), String> = agent.title(&request).await.and_then(|title: String| {
+            if title.trim().is_empty() {
+                return Err("the model gave no title".to_string());
+            }
+            store
+                .rename_chat(id, &shorten(&title))
+                .map_err(|error: rusqlite::Error| error.to_string())
+        });
+        let _ = handle.upgrade_in_event_loop(move |window: AppWindow| {
+            let chats: Chats<'_> = window.global::<Chats>();
+            let asked: bool = i64::from(chats.get_retitling()) == id;
+            if asked {
+                chats.set_retitling(-1);
+            }
+            match saved {
+                Ok(()) => chats.invoke_refresh(),
+                Err(error) if asked => {
+                    window.set_error_text(format!("Could not rename the chat: {error}").into());
+                }
+                Err(_) => {}
+            }
+        });
+    });
 }
 
 /// The first message of the user, or what names a chat that starts with only pictures.
@@ -315,6 +341,30 @@ impl History {
         self.list(window);
     }
 
+    /// Asks the model for a new title of a chat, one chat at a time.
+    fn retitle(&self, window: &AppWindow, id: i64) {
+        let chats: Chats<'_> = window.global::<Chats>();
+        if chats.get_retitling() >= 0 {
+            return;
+        }
+        let Some(request) = self
+            .transcript(id)
+            .and_then(|transcript: Transcript| first_request(&transcript.lines))
+        else {
+            window.set_error_text("Could not open the chat".into());
+            return;
+        };
+        chats.set_retitling(i32::try_from(id).unwrap_or(-1));
+        suggest_title(
+            &self.conversing.runtime,
+            self.conversing.agent.clone(),
+            self.conversing.store.clone(),
+            window,
+            id,
+            request,
+        );
+    }
+
     /// Puts a saved chat back on screen so that it can be continued.
     fn open(&self, window: &AppWindow, id: i64) {
         let Some(transcript) = self.transcript(id) else {
@@ -411,6 +461,14 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
     chats.on_rename(move |id: i32, title: SharedString| {
         if let Some(window) = handle.upgrade() {
             shared.rename(&window, i64::from(id), &title);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_retitle(move |id: i32| {
+        if let Some(window) = handle.upgrade() {
+            shared.retitle(&window, i64::from(id));
         }
     });
 

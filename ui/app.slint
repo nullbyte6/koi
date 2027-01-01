@@ -498,6 +498,9 @@ export component AppWindow inherits Window {
         height: root.height;
 
         capture-key-pressed(event) => {
+            if (event.text == Key.Shift || event.text == Key.ShiftR) {
+                Chats.shift-held = true;
+            }
             if (Setup.active) {
                 return accept;
             }
@@ -598,6 +601,9 @@ export component AppWindow inherits Window {
         }
 
         capture-key-released(event) => {
+            if (event.text == Key.Shift || event.text == Key.ShiftR) {
+                Chats.shift-held = false;
+            }
             if (event.text == Key.Alt) {
                 Desk.stop();
             }

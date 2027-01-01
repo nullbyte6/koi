@@ -328,6 +328,9 @@ msgstr "Renommer la discussion"
 msgid "Save name"
 msgstr "Enregistrer le nom"
 
+msgid "Suggest another name"
+msgstr "Proposer un autre nom"
+
 msgid "Delete chat"
 msgstr "Supprimer la discussion"
 

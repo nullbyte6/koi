@@ -328,6 +328,9 @@ msgstr "チャットの名前を変更"
 msgid "Save name"
 msgstr "名前を保存"
 
+msgid "Suggest another name"
+msgstr "別の名前を提案"
+
 msgid "Delete chat"
 msgstr "チャットを削除"
 

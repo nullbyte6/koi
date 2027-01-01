@@ -16,7 +16,8 @@ export struct ChatItem {
 
 /// Saved chats and what the user asks to do with them. `items` are those that match
 /// `query`, `current` is the chat on screen, `deleted` is the title of the chat that can
-/// still be put back, `renaming` is the chat whose title is being written in `draft`, and `leaving` is true while its messages slide away to make room for a new one.
+/// still be put back, `renaming` is the chat whose title is being written in `draft`, `retitling` is the chat the
+/// model is naming again, `shift-held` is true while Shift is down, and `leaving` is true while its messages slide away to make room for a new one.
 export global Chats {
     in property <[ChatItem]> items;
     in property <int> current: -1;
@@ -25,6 +26,8 @@ export global Chats {
     in property <string> deleted;
     in-out property <int> renaming: -1;
     in-out property <string> draft;
+    in property <int> retitling: -1;
+    in-out property <bool> shift-held;
 
     callback refresh();
     callback start();
@@ -32,6 +35,7 @@ export global Chats {
     callback remove(int);
     callback restore();
     callback rename(int, string);
+    callback retitle(int);
 }
 
 /// Field where the new title of a chat is written. Enter saves it and Escape leaves the
@@ -63,7 +67,8 @@ component TitleField inherits TextInput {
     }
 }
 
-/// Title of a saved chat with the buttons that rename and delete it.
+/// Title of a saved chat with the buttons that rename and delete it. While Shift is held
+/// over it, a button that asks the model for another title slides in before the title.
 component ChatRow inherits Rectangle {
     in property <ChatItem> chat;
 
@@ -80,6 +85,13 @@ component ChatRow inherits Rectangle {
 
     animate text-x {
         duration: 180ms;
+        easing: ease-out;
+    }
+
+    property <length> lead: touch.has-hover && Chats.shift-held && !root.renaming ? 30px : 0px;
+
+    animate lead {
+        duration: 220ms;
         easing: ease-out;
     }
 
@@ -117,12 +129,43 @@ component ChatRow inherits Rectangle {
         clicked => {
             root.open();
         }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.move) {
+                Chats.shift-held = event.modifiers.shift;
+            }
+        }
+
+        Rectangle {
+            x: 2px;
+            width: root.lead;
+            clip: true;
+
+            if root.lead > 0px: IconButton {
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
+                zoom: 0.85;
+                gesture: Gesture.rewind;
+                label: @tr("Suggest another name");
+                clicked => {
+                    Chats.retitle(root.chat.id);
+                }
+
+                Icon {
+                    width: 16px;
+                    height: 16px;
+                    commands: "M 20 12 A 8 8 0 1 1 17.7 6.3 M 18 2 L 18 7 L 13 7";
+                    color: Theme.gray;
+                    stroke-width: 1.5px;
+                }
+            }
+        }
 
         if !root.renaming: Text {
-            x: root.text-x;
+            x: root.lead + root.text-x;
             width: parent.width - self.x - 70px;
             height: parent.height;
             text: root.chat.title;
+            color: Chats.retitling == root.chat.id ? Theme.gray : Theme.foreground;
             overflow: elide;
             accessible-role: none;
             vertical-alignment: center;
