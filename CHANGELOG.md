@@ -3,8 +3,8 @@
 ## v27.01 - 2027-01-01
 
 - Add `Ctrl+F` to find in the chat on screen, without regard to case or accents.
-- Update the permission card and the offer to commit or push to slide out of the prompt box
-  when they appear.
+- Update the permission card, the card of questions and the offer to commit or push to slide
+  out of the prompt box when they appear.
 - Add a notice of a newer release of Koi, with a button that opens its download page. It is
   looked for on GitHub when Koi opens and once a day, which a switch in the settings turns
   off.

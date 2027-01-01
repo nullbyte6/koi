@@ -821,10 +821,12 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if root.question-options.length > 0: HorizontalLayout {
-                    alignment: center;
+                if root.question-options.length > 0: Emerging {
+                    content-height: question.height;
+                    edge: notices.box-edge;
+                    downwards: notices.below-box;
 
-                    QuestionCard {
+                    question := QuestionCard {
                         width: root.column-width;
                         options: root.question-options;
                         choose(option) => {
