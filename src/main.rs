@@ -8,6 +8,7 @@ mod arrange;
 mod attach;
 mod autostart;
 mod box_rows;
+mod calendar_page;
 mod change_card;
 mod chats;
 mod cli;
@@ -480,7 +481,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     attach::connect(&window, conversing.clone(), workspace.clone());
     folder_picker::connect(&window, workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
-    tasks_page::connect(&window, store.clone());
+    calendar_page::connect(&window, store.clone());
     player_panel::connect(&window);
     spotify_panel::connect(&window, runtime.handle().clone());
     let _routines: Timer = routines_page::connect(&window, conversing.clone());
@@ -1010,7 +1011,7 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             }
             finish_turn(window, session);
             show_options(window, options);
-            window.global::<Tasks>().invoke_refresh();
+            window.global::<Calendar>().invoke_refresh();
         }
         ReplyEvent::Failed(message) => {
             let text: String = format!("Could not complete the reply: {message}");

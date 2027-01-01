@@ -223,8 +223,8 @@ msgstr "ライセンス"
 msgid "Memories"
 msgstr "記憶"
 
-msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
-msgstr "記憶、リマインダー、タスク、ルーティン、ログ、ファイルのバックアップ、設定、チャット履歴が対象です。あなたのファイルとインストール済みのモデルは残ります。"
+msgid "Memories, reminders, tasks, events, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "記憶、リマインダー、タスク、予定、ルーティン、ログ、ファイルのバックアップ、設定、チャット履歴が対象です。あなたのファイルとインストール済みのモデルは残ります。"
 
 msgid "Memory"
 msgstr "記憶"
@@ -596,29 +596,8 @@ msgstr "ミニウィンドウ"
 msgid "Quit Koi"
 msgstr "Koiを終了"
 
-msgid "Tasks"
-msgstr "タスク"
-
 msgid "Task"
 msgstr "タスク"
-
-msgid "New task"
-msgstr "新しいタスク"
-
-msgid "Something to do"
-msgstr "やること"
-
-msgid "Due date (optional)"
-msgstr "期限（任意）"
-
-msgid "YYYY-MM-DD HH:MM (optional)"
-msgstr "YYYY-MM-DD HH:MM（任意）"
-
-msgid "Add task"
-msgstr "タスクを追加"
-
-msgid "No tasks yet"
-msgstr "タスクはまだありません"
 
 msgid "Accept"
 msgstr "OK"
@@ -928,8 +907,8 @@ msgid "Memories"
 msgstr "記憶"
 
 msgctxt "Command"
-msgid "Tasks"
-msgstr "タスク"
+msgid "Calendar"
+msgstr "カレンダー"
 
 msgctxt "Command"
 msgid "Routines"
@@ -1733,3 +1712,180 @@ msgstr "{} 件選択中"
 
 msgid "{} chats deleted"
 msgstr "{} 件のチャットを削除しました"
+
+msgid "January"
+msgstr "1月"
+
+msgid "February"
+msgstr "2月"
+
+msgid "March"
+msgstr "3月"
+
+msgid "April"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "June"
+msgstr "6月"
+
+msgid "July"
+msgstr "7月"
+
+msgid "August"
+msgstr "8月"
+
+msgid "September"
+msgstr "9月"
+
+msgid "October"
+msgstr "10月"
+
+msgid "November"
+msgstr "11月"
+
+msgid "December"
+msgstr "12月"
+
+msgid "Monday"
+msgstr "月曜日"
+
+msgid "Tuesday"
+msgstr "火曜日"
+
+msgid "Wednesday"
+msgstr "水曜日"
+
+msgid "Thursday"
+msgstr "木曜日"
+
+msgid "Friday"
+msgstr "金曜日"
+
+msgid "Saturday"
+msgstr "土曜日"
+
+msgid "Sunday"
+msgstr "日曜日"
+
+msgid "Previous month"
+msgstr "前の月"
+
+msgid "Next month"
+msgstr "次の月"
+
+msgid "All day"
+msgstr "終日"
+
+msgid "Repeats"
+msgstr "繰り返し"
+
+msgid "This deletes every repetition."
+msgstr "すべての繰り返しが削除されます。"
+
+msgid "Event"
+msgstr "予定"
+
+msgid "Starts on"
+msgstr "開始日"
+
+msgid "Date"
+msgstr "日付"
+
+msgid "Date (optional)"
+msgstr "日付（任意）"
+
+msgid "YYYY-MM-DD"
+msgstr "YYYY-MM-DD"
+
+msgid "Time"
+msgstr "時刻"
+
+msgid "HH:MM"
+msgstr "HH:MM"
+
+msgid "HH:MM (empty: all day)"
+msgstr "HH:MM（空欄は終日）"
+
+msgid "HH:MM (optional)"
+msgstr "HH:MM（任意）"
+
+msgid "Ends on"
+msgstr "終了日"
+
+msgid "End date (optional)"
+msgstr "終了日（任意）"
+
+msgid "End time"
+msgstr "終了時刻"
+
+msgid "End time (optional)"
+msgstr "終了時刻（任意）"
+
+msgid "Place"
+msgstr "場所"
+
+msgid "Place (optional)"
+msgstr "場所（任意）"
+
+msgid "Repeat"
+msgstr "繰り返し"
+
+msgid "Does not repeat"
+msgstr "繰り返さない"
+
+msgid "Every day"
+msgstr "毎日"
+
+msgid "Every week"
+msgstr "毎週"
+
+msgid "Every month"
+msgstr "毎月"
+
+msgid "Every year"
+msgstr "毎年"
+
+msgid "Repeat until"
+msgstr "繰り返しの終了日"
+
+msgid "Repeat until (optional)"
+msgstr "繰り返しの終了日（任意）"
+
+msgid "Alert"
+msgstr "通知"
+
+msgid "No alert"
+msgstr "通知なし"
+
+msgid "At the start"
+msgstr "開始時刻"
+
+msgid "10 minutes before"
+msgstr "10分前"
+
+msgid "1 hour before"
+msgstr "1時間前"
+
+msgid "1 day before"
+msgstr "1日前"
+
+msgid "Overdue"
+msgstr "期限切れ"
+
+msgid "Nothing this day"
+msgstr "この日の予定はありません"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "No date"
+msgstr "日付なし"
+
+msgid "Calendar"
+msgstr "カレンダー"
+
+msgid "Until {}"
+msgstr "{}まで"

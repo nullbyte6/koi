@@ -23,7 +23,7 @@ import { ModelChoice, Setup, SetupStage, SetupView, Splash } from "setup.slint";
 import { AboutKoi, Fact } from "about.slint";
 import { Memories, MemoryItem } from "memories.slint";
 import { RoutineItem, Routines } from "routines.slint";
-import { TaskItem, Tasks } from "tasks.slint";
+import { AgendaItem, AgendaKind, Calendar, CalendarDay, CalendarDraft } from "calendar.slint";
 import { CommandMatch, CommandPalette, Commands } from "command_palette.slint";
 import { Switch } from "sidebar.slint";
 import { Narrator } from "narrator.slint";
@@ -40,12 +40,13 @@ import { Kura, VaultForm, VaultNotice, VaultRow } from "vault/state.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
 export { Kura, VaultForm, VaultNotice, VaultRow }
-export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Find, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, Update, UpdateStage, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, AgendaItem, AgendaKind, AttachedItem, Calendar, CalendarDay, CalendarDraft, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Find, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, Theme, Update, UpdateStage, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
     reminder: string,
     task: string,
+    event: string,
     accept: string,
     snooze: string,
     delay: string,
@@ -169,6 +170,7 @@ export component AppWindow inherits Window {
     out property <NotificationLabels> notification-labels: {
         reminder: @tr("Reminder"),
         task: @tr("Task"),
+        event: @tr("Event"),
         accept: @tr("Accept"),
         snooze: @tr("Snooze"),
         delay: @tr("Delay"),

@@ -1,15 +1,16 @@
-//! Delivers the reminders and tasks that become due and carries out what the user answers
+//! Delivers the reminders, tasks and event alerts that become due and carries out what the user answers
 //! on their notifications.
 
 use std::sync::Arc;
 use std::time::Duration;
 
+use koi::calendar::Event;
 use koi::store::{Reminder, Store, Task};
 use slint::{ComponentHandle, Weak};
 use tokio::runtime::Handle;
 
 use crate::notify::{self, Labels, Response};
-use crate::{AppWindow, EntryKind, NotificationLabels, Tasks, push_entry};
+use crate::{AppWindow, Calendar, EntryKind, NotificationLabels, push_entry};
 
 /// Pause between checks for due reminders and tasks.
 const CHECK_INTERVAL: Duration = Duration::from_secs(10);
@@ -19,9 +20,10 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(10);
 enum Subject {
     Reminder(i64),
     Task(i64),
+    Event(i64),
 }
 
-/// A reminder or a task whose time has come.
+/// A reminder, a task or an event whose time has come.
 struct Alert {
     subject: Subject,
     content: String,
@@ -45,10 +47,24 @@ fn take_due(store: &Store) -> rusqlite::Result<Vec<Alert>> {
         content: task.content,
         due_at: task.due_at.unwrap_or_default(),
     }));
+    let events: Vec<Event> = store.take_due_events()?;
+    let now: String = store.time_after(0)?;
+    alerts.extend(events.into_iter().map(|event: Event| {
+        let start: String = event.announced_start(&now);
+        Alert {
+            subject: Subject::Event(event.id),
+            due_at: if event.place.is_empty() {
+                start
+            } else {
+                format!("{start} · {}", event.place)
+            },
+            content: event.title,
+        }
+    }));
     Ok(alerts)
 }
 
-/// Shows each reminder and task in the conversation and notifies it when it becomes due.
+/// Shows each reminder, task and event in the conversation and notifies it when it becomes due.
 ///
 /// Those that expired while the application was closed appear at startup.
 pub fn watch(window: &AppWindow, store: Arc<Store>, runtime: &Handle) {
@@ -85,6 +101,7 @@ fn deliver(window: &AppWindow, store: Arc<Store>, alert: Alert) {
     let title: &str = match alert.subject {
         Subject::Reminder(_) => &labels.reminder,
         Subject::Task(_) => &labels.task,
+        Subject::Event(_) => &labels.event,
     };
     let buttons: Labels<'_> = Labels {
         accept: &labels.accept,
@@ -108,21 +125,24 @@ fn deliver(window: &AppWindow, store: Arc<Store>, alert: Alert) {
     }
 }
 
-/// Carries out the button pressed on a notification and updates the list of tasks.
+/// Carries out the button pressed on a notification and updates the calendar.
 fn answer(store: &Store, window: &Weak<AppWindow>, subject: Subject, response: Response) {
     let result: rusqlite::Result<()> = apply(store, subject, response);
     let _ = window.upgrade_in_event_loop(move |window: AppWindow| {
         if let Err(error) = result {
             window.set_error_text(format!("Could not save the answer: {error}").into());
         }
-        window.global::<Tasks>().invoke_refresh();
+        window.global::<Calendar>().invoke_refresh();
     });
 }
 
-/// Saves the answer. A delivered reminder that is done needs no change.
+/// Saves the answer. A delivered reminder or event that is done needs no change.
 fn apply(store: &Store, subject: Subject, response: Response) -> rusqlite::Result<()> {
     match (subject, response) {
-        (Subject::Reminder(_), Response::Done) => Ok(()),
+        (Subject::Reminder(_) | Subject::Event(_), Response::Done) => Ok(()),
+        (Subject::Event(id), Response::Postpone(minutes)) => {
+            store.postpone_event(id, &store.time_after(minutes)?)
+        }
         (Subject::Reminder(id), Response::Postpone(minutes)) => {
             store.postpone_reminder(id, &store.time_after(minutes)?)
         }

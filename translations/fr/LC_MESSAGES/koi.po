@@ -223,8 +223,8 @@ msgstr "Licence"
 msgid "Memories"
 msgstr "Souvenirs"
 
-msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
-msgstr "Souvenirs, rappels, tâches, routines, journaux, copies de fichiers, réglages et historique des discussions. Vos fichiers et les modèles installés sont conservés."
+msgid "Memories, reminders, tasks, events, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "Souvenirs, rappels, tâches, événements, routines, journaux, copies de fichiers, réglages et historique des discussions. Vos fichiers et les modèles installés sont conservés."
 
 msgid "Memory"
 msgstr "Souvenir"
@@ -596,29 +596,8 @@ msgstr "Mini-fenêtre"
 msgid "Quit Koi"
 msgstr "Quitter Koi"
 
-msgid "Tasks"
-msgstr "Tâches"
-
 msgid "Task"
 msgstr "Tâche"
-
-msgid "New task"
-msgstr "Nouvelle tâche"
-
-msgid "Something to do"
-msgstr "Quelque chose à faire"
-
-msgid "Due date (optional)"
-msgstr "Échéance (facultative)"
-
-msgid "YYYY-MM-DD HH:MM (optional)"
-msgstr "AAAA-MM-JJ HH:MM (facultatif)"
-
-msgid "Add task"
-msgstr "Ajouter la tâche"
-
-msgid "No tasks yet"
-msgstr "Aucune tâche pour l'instant"
 
 msgid "Accept"
 msgstr "Accepter"
@@ -928,8 +907,8 @@ msgid "Memories"
 msgstr "Souvenirs"
 
 msgctxt "Command"
-msgid "Tasks"
-msgstr "Tâches"
+msgid "Calendar"
+msgstr "Calendrier"
 
 msgctxt "Command"
 msgid "Routines"
@@ -1733,3 +1712,180 @@ msgstr "Sélection : {}"
 
 msgid "{} chats deleted"
 msgstr "{} discussions supprimées"
+
+msgid "January"
+msgstr "Janvier"
+
+msgid "February"
+msgstr "Février"
+
+msgid "March"
+msgstr "Mars"
+
+msgid "April"
+msgstr "Avril"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juin"
+
+msgid "July"
+msgstr "Juillet"
+
+msgid "August"
+msgstr "Août"
+
+msgid "September"
+msgstr "Septembre"
+
+msgid "October"
+msgstr "Octobre"
+
+msgid "November"
+msgstr "Novembre"
+
+msgid "December"
+msgstr "Décembre"
+
+msgid "Monday"
+msgstr "lundi"
+
+msgid "Tuesday"
+msgstr "mardi"
+
+msgid "Wednesday"
+msgstr "mercredi"
+
+msgid "Thursday"
+msgstr "jeudi"
+
+msgid "Friday"
+msgstr "vendredi"
+
+msgid "Saturday"
+msgstr "samedi"
+
+msgid "Sunday"
+msgstr "dimanche"
+
+msgid "Previous month"
+msgstr "Mois précédent"
+
+msgid "Next month"
+msgstr "Mois suivant"
+
+msgid "All day"
+msgstr "Toute la journée"
+
+msgid "Repeats"
+msgstr "Se répète"
+
+msgid "This deletes every repetition."
+msgstr "Toutes les répétitions sont supprimées."
+
+msgid "Event"
+msgstr "Événement"
+
+msgid "Starts on"
+msgstr "Commence le"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Date (optional)"
+msgstr "Date (facultative)"
+
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-JJ"
+
+msgid "Time"
+msgstr "Heure"
+
+msgid "HH:MM"
+msgstr "HH:MM"
+
+msgid "HH:MM (empty: all day)"
+msgstr "HH:MM (vide : toute la journée)"
+
+msgid "HH:MM (optional)"
+msgstr "HH:MM (facultatif)"
+
+msgid "Ends on"
+msgstr "Se termine le"
+
+msgid "End date (optional)"
+msgstr "Date de fin (facultative)"
+
+msgid "End time"
+msgstr "Heure de fin"
+
+msgid "End time (optional)"
+msgstr "Heure de fin (facultative)"
+
+msgid "Place"
+msgstr "Lieu"
+
+msgid "Place (optional)"
+msgstr "Lieu (facultatif)"
+
+msgid "Repeat"
+msgstr "Répétition"
+
+msgid "Does not repeat"
+msgstr "Ne se répète pas"
+
+msgid "Every day"
+msgstr "Tous les jours"
+
+msgid "Every week"
+msgstr "Toutes les semaines"
+
+msgid "Every month"
+msgstr "Tous les mois"
+
+msgid "Every year"
+msgstr "Tous les ans"
+
+msgid "Repeat until"
+msgstr "Répéter jusqu’au"
+
+msgid "Repeat until (optional)"
+msgstr "Répéter jusqu’au (facultatif)"
+
+msgid "Alert"
+msgstr "Alerte"
+
+msgid "No alert"
+msgstr "Aucune alerte"
+
+msgid "At the start"
+msgstr "Au début"
+
+msgid "10 minutes before"
+msgstr "10 minutes avant"
+
+msgid "1 hour before"
+msgstr "1 heure avant"
+
+msgid "1 day before"
+msgstr "1 jour avant"
+
+msgid "Overdue"
+msgstr "En retard"
+
+msgid "Nothing this day"
+msgstr "Rien ce jour-là"
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "No date"
+msgstr "Sans date"
+
+msgid "Calendar"
+msgstr "Calendrier"
+
+msgid "Until {}"
+msgstr "Jusqu’à {}"

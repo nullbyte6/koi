@@ -223,8 +223,8 @@ msgstr "Licencia"
 msgid "Memories"
 msgstr "Recuerdos"
 
-msgid "Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
-msgstr "Recuerdos, recordatorios, tareas, rutinas, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
+msgid "Memories, reminders, tasks, events, routines, logs, file backups, settings and the chat history. Your files and the installed models stay."
+msgstr "Recuerdos, recordatorios, tareas, eventos, rutinas, registros, copias de archivos, ajustes y el historial de chats. Tus archivos y los modelos instalados se conservan."
 
 msgid "Memory"
 msgstr "Recuerdo"
@@ -596,29 +596,8 @@ msgstr "Mini ventana"
 msgid "Quit Koi"
 msgstr "Salir de Koi"
 
-msgid "Tasks"
-msgstr "Tareas"
-
 msgid "Task"
 msgstr "Tarea"
-
-msgid "New task"
-msgstr "Nueva tarea"
-
-msgid "Something to do"
-msgstr "Algo que hacer"
-
-msgid "Due date (optional)"
-msgstr "Fecha límite (opcional)"
-
-msgid "YYYY-MM-DD HH:MM (optional)"
-msgstr "AAAA-MM-DD HH:MM (opcional)"
-
-msgid "Add task"
-msgstr "Añadir tarea"
-
-msgid "No tasks yet"
-msgstr "Todavía no hay tareas"
 
 msgid "Accept"
 msgstr "Aceptar"
@@ -928,8 +907,8 @@ msgid "Memories"
 msgstr "Recuerdos"
 
 msgctxt "Command"
-msgid "Tasks"
-msgstr "Tareas"
+msgid "Calendar"
+msgstr "Calendario"
 
 msgctxt "Command"
 msgid "Routines"
@@ -1733,3 +1712,180 @@ msgstr "{} seleccionados"
 
 msgid "{} chats deleted"
 msgstr "{} chats borrados"
+
+msgid "January"
+msgstr "Enero"
+
+msgid "February"
+msgstr "Febrero"
+
+msgid "March"
+msgstr "Marzo"
+
+msgid "April"
+msgstr "Abril"
+
+msgid "May"
+msgstr "Mayo"
+
+msgid "June"
+msgstr "Junio"
+
+msgid "July"
+msgstr "Julio"
+
+msgid "August"
+msgstr "Agosto"
+
+msgid "September"
+msgstr "Septiembre"
+
+msgid "October"
+msgstr "Octubre"
+
+msgid "November"
+msgstr "Noviembre"
+
+msgid "December"
+msgstr "Diciembre"
+
+msgid "Monday"
+msgstr "lunes"
+
+msgid "Tuesday"
+msgstr "martes"
+
+msgid "Wednesday"
+msgstr "miércoles"
+
+msgid "Thursday"
+msgstr "jueves"
+
+msgid "Friday"
+msgstr "viernes"
+
+msgid "Saturday"
+msgstr "sábado"
+
+msgid "Sunday"
+msgstr "domingo"
+
+msgid "Previous month"
+msgstr "Mes anterior"
+
+msgid "Next month"
+msgstr "Mes siguiente"
+
+msgid "All day"
+msgstr "Todo el día"
+
+msgid "Repeats"
+msgstr "Se repite"
+
+msgid "This deletes every repetition."
+msgstr "Se borran todas las repeticiones."
+
+msgid "Event"
+msgstr "Evento"
+
+msgid "Starts on"
+msgstr "Empieza el"
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "Date (optional)"
+msgstr "Fecha (opcional)"
+
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-DD"
+
+msgid "Time"
+msgstr "Hora"
+
+msgid "HH:MM"
+msgstr "HH:MM"
+
+msgid "HH:MM (empty: all day)"
+msgstr "HH:MM (vacío: todo el día)"
+
+msgid "HH:MM (optional)"
+msgstr "HH:MM (opcional)"
+
+msgid "Ends on"
+msgstr "Termina el"
+
+msgid "End date (optional)"
+msgstr "Fecha final (opcional)"
+
+msgid "End time"
+msgstr "Hora final"
+
+msgid "End time (optional)"
+msgstr "Hora final (opcional)"
+
+msgid "Place"
+msgstr "Lugar"
+
+msgid "Place (optional)"
+msgstr "Lugar (opcional)"
+
+msgid "Repeat"
+msgstr "Repetición"
+
+msgid "Does not repeat"
+msgstr "No se repite"
+
+msgid "Every day"
+msgstr "Cada día"
+
+msgid "Every week"
+msgstr "Cada semana"
+
+msgid "Every month"
+msgstr "Cada mes"
+
+msgid "Every year"
+msgstr "Cada año"
+
+msgid "Repeat until"
+msgstr "Repetir hasta"
+
+msgid "Repeat until (optional)"
+msgstr "Repetir hasta (opcional)"
+
+msgid "Alert"
+msgstr "Aviso"
+
+msgid "No alert"
+msgstr "Sin aviso"
+
+msgid "At the start"
+msgstr "Al empezar"
+
+msgid "10 minutes before"
+msgstr "10 minutos antes"
+
+msgid "1 hour before"
+msgstr "1 hora antes"
+
+msgid "1 day before"
+msgstr "1 día antes"
+
+msgid "Overdue"
+msgstr "Atrasadas"
+
+msgid "Nothing this day"
+msgstr "Nada este día"
+
+msgid "Add"
+msgstr "Añadir"
+
+msgid "No date"
+msgstr "Sin fecha"
+
+msgid "Calendar"
+msgstr "Calendario"
+
+msgid "Until {}"
+msgstr "Hasta {}"

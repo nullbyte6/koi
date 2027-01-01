@@ -93,7 +93,7 @@ const COMMANDS: &[Command] = &[
     shortcut("Memories", "Ctrl + B, 2", |window, _| {
         window.invoke_open_section(2)
     }),
-    shortcut("Tasks", "Ctrl + B, 7", |window, _| {
+    shortcut("Calendar", "Ctrl + B, 7", |window, _| {
         window.invoke_open_section(7)
     }),
     shortcut("Routines", "Ctrl + B, 6", |window, _| {

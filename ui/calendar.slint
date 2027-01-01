@@ -1,0 +1,685 @@
+//! Page of the sidebar with the calendar: a month, what happens on the chosen day, the
+//! tasks without a date and the form that creates and edits events, tasks and reminders.
+
+import { Dropdown } from "dropdown.slint";
+import { Icon, Motion, Gesture } from "icons.slint";
+import { Field } from "memories.slint";
+import { Narrator } from "narrator.slint";
+import { ChoiceButton } from "permission.slint";
+import { CheckBox } from "tasks.slint";
+import { Theme } from "theme.slint";
+
+/// What an entry of the calendar is. Routines are only shown.
+export enum AgendaKind {
+    event,
+    task,
+    reminder,
+    routine,
+}
+
+/// One day of the month grid. `outside` ones belong to the months around it, and `marked`
+/// ones hold an event, an open task or a pending reminder.
+export struct CalendarDay {
+    date: string,
+    number: int,
+    month: int,
+    outside: bool,
+    today: bool,
+    selected: bool,
+    marked: bool,
+}
+
+/// One entry of a list. `time` is empty for what has none, and `end` is the time or the
+/// date on which an event ends. `done` ones are completed tasks and delivered reminders.
+export struct AgendaItem {
+    kind: AgendaKind,
+    id: int,
+    title: string,
+    time: string,
+    end: string,
+    place: string,
+    date: string,
+    repeats: bool,
+    done: bool,
+}
+
+/// What the form holds. An `id` of 0 is a new entry. `repeat` and `alert` are positions in
+/// their lists, and `days` are those of a weekly event, from Monday.
+export struct CalendarDraft {
+    kind: AgendaKind,
+    id: int,
+    title: string,
+    date: string,
+    time: string,
+    end-date: string,
+    end-time: string,
+    place: string,
+    repeat: int,
+    days: [bool],
+    until: string,
+    alert: int,
+}
+
+/// What the calendar shows and the changes that the user asks for. `error` says why the
+/// last one could not be made.
+export global Calendar {
+    in property <int> year;
+    in property <int> month;
+    in property <[CalendarDay]> days;
+    in property <int> selected-weekday;
+    in property <int> selected-day;
+    in property <int> selected-month;
+    in property <bool> selected-is-today;
+    in property <[AgendaItem]> overdue;
+    in property <[AgendaItem]> agenda;
+    in property <[AgendaItem]> undated;
+    in property <string> error;
+    in property <CalendarDraft> draft;
+    in-out property <bool> editing;
+
+    callback refresh();
+    callback shift-month(int);
+    callback go-to-today();
+    callback select(string);
+    callback add();
+    callback edit(AgendaKind, int);
+    callback save(CalendarDraft);
+    callback set-done(int, bool);
+    callback remove(AgendaKind, int);
+}
+
+/// Names of the months and days, in the language of the interface.
+global Names {
+    out property <[string]> months: [
+        @tr("January"),
+        @tr("February"),
+        @tr("March"),
+        @tr("April"),
+        @tr("May"),
+        @tr("June"),
+        @tr("July"),
+        @tr("August"),
+        @tr("September"),
+        @tr("October"),
+        @tr("November"),
+        @tr("December"),
+    ];
+    out property <[string]> weekdays: [
+        @tr("Monday"),
+        @tr("Tuesday"),
+        @tr("Wednesday"),
+        @tr("Thursday"),
+        @tr("Friday"),
+        @tr("Saturday"),
+        @tr("Sunday"),
+    ];
+    out property <[string]> initials: [
+        @tr("Mon" => "M"),
+        @tr("Tue" => "T"),
+        @tr("Wed" => "W"),
+        @tr("Thu" => "T"),
+        @tr("Fri" => "F"),
+        @tr("Sat" => "S"),
+        @tr("Sun" => "S"),
+    ];
+}
+
+/// Button with an arrow that moves to another month.
+component ArrowButton inherits Rectangle {
+    in property <string> label;
+    in property <string> commands;
+    in property <Gesture> gesture;
+
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    border-radius: 10px * Theme.roundness;
+    background: touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Motion {
+        gesture: root.gesture;
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            commands: root.commands;
+            color: Theme.foreground;
+            stroke-width: 1.5px;
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// Button of a day, with a dot when something is pending on it.
+component DayButton inherits Rectangle {
+    in property <CalendarDay> day;
+
+    property <string> label: root.day.number + " " + Names.months[root.day.month - 1];
+
+    border-radius: 10px * Theme.roundness;
+    border-width: root.day.today && !root.day.selected ? 1px : 0px;
+    border-color: Theme.accent;
+    background: root.day.selected ? Theme.accent
+        : touch.has-hover ? Theme.foreground.with-alpha(0.1) : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.day.selected;
+    accessible-action-default => {
+        Calendar.select(root.day.date);
+    }
+
+    Text {
+        y: 6px;
+        width: parent.width;
+        text: root.day.number;
+        color: root.day.selected ? Theme.accent-foreground
+            : root.day.outside ? Theme.gray : Theme.foreground;
+        horizontal-alignment: center;
+    }
+
+    if root.day.marked: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 8px;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: root.day.selected ? Theme.accent-foreground : Theme.accent;
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            Calendar.select(root.day.date);
+        }
+    }
+}
+
+/// The month shown, with the arrows that change it and the grid of its days.
+component MonthView inherits VerticalLayout {
+    spacing: 8px;
+
+    HorizontalLayout {
+        spacing: 4px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: Names.months[max(Calendar.month, 1) - 1] + " " + Calendar.year;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+
+        ArrowButton {
+            label: @tr("Previous month");
+            commands: "M 0 0 M 24 24 M 15 6 L 9 12 L 15 18";
+            gesture: Gesture.left;
+            clicked => {
+                Calendar.shift-month(-1);
+            }
+        }
+
+        ChoiceButton {
+            label: @tr("Today");
+            clicked => {
+                Calendar.go-to-today();
+            }
+        }
+
+        ArrowButton {
+            label: @tr("Next month");
+            commands: "M 0 0 M 24 24 M 9 6 L 15 12 L 9 18";
+            gesture: Gesture.right;
+            clicked => {
+                Calendar.shift-month(1);
+            }
+        }
+    }
+
+    Rectangle {
+        height: 18px * Theme.text-scale;
+
+        for initial[index] in Names.initials: Text {
+            x: index * parent.width / 7;
+            width: parent.width / 7;
+            text: initial;
+            color: Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            horizontal-alignment: center;
+        }
+    }
+
+    Rectangle {
+        height: Calendar.days.length / 7 * 40px;
+
+        for day[index] in Calendar.days: DayButton {
+            x: mod(index, 7) * parent.width / 7 + 1px;
+            y: floor(index / 7) * 40px + 1px;
+            width: parent.width / 7 - 2px;
+            height: 38px;
+            day: day;
+        }
+    }
+}
+
+/// An entry of a list, which opens on click the buttons that edit or delete it. Deleting
+/// asks for confirmation.
+component AgendaRow inherits Rectangle {
+    in property <AgendaItem> item;
+    in property <bool> dated;
+
+    property <bool> open;
+    property <bool> deleting;
+    property <string> when: root.dated ? root.item.date
+        : root.item.time != "" ? root.item.time
+        : root.item.kind == AgendaKind.event ? @tr("All day") : "";
+    property <string> detail: (root.item.end == "" ? "" : @tr("Until {}", root.item.end))
+        + (root.item.end != "" && root.item.place != "" ? " · " : "") + root.item.place;
+
+    height: layout.preferred-height;
+    border-radius: 10px * Theme.roundness;
+    border-width: root.open ? 1px : 0px;
+    border-color: Theme.border;
+    background: touch.has-hover && !root.open ? Theme.foreground.with-alpha(0.06) : transparent;
+
+    touch := TouchArea {
+        enabled: root.item.kind != AgendaKind.routine;
+        clicked => {
+            root.open = !root.open;
+            root.deleting = false;
+        }
+    }
+
+    layout := VerticalLayout {
+        padding: 6px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                width: 44px;
+                text: root.when;
+                color: Theme.gray;
+                font-size: 12px * Theme.text-scale;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                alignment: start;
+
+                if root.item.kind == AgendaKind.task: CheckBox {
+                    width: 18px;
+                    height: 18px;
+                    label: root.item.title;
+                    checked: root.item.done;
+                    toggled => {
+                        Calendar.set-done(root.item.id, !root.item.done);
+                    }
+                }
+
+                if root.item.kind != AgendaKind.task: Icon {
+                    commands: root.item.kind == AgendaKind.event
+                        ? "M 0 0 M 24 24 M 4 5 L 20 5 L 20 20 L 4 20 Z M 4 10 L 20 10 M 8 3 L 8 7 M 16 3 L 16 7"
+                        : root.item.kind == AgendaKind.reminder
+                        ? "M 0 0 M 24 24 M 6 17 L 18 17 C 16 15 17 9 15 7 C 13 5 11 5 9 7 C 7 9 8 15 6 17 M 10 20 L 14 20"
+                        : "M 0 0 M 24 24 M 5 12 C 5 5 16 4 19 9 M 19 4 L 19 9 L 14 9 M 19 12 C 19 19 8 20 5 15 M 5 20 L 5 15 L 10 15";
+                    color: Theme.gray;
+                    stroke-width: 1.4px;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+
+                Text {
+                    text: root.item.title;
+                    color: root.item.done ? Theme.gray : Theme.foreground;
+                    wrap: word-wrap;
+                }
+
+                if root.detail != "": Text {
+                    text: root.detail;
+                    color: Theme.gray;
+                    font-size: 12px * Theme.text-scale;
+                    wrap: word-wrap;
+                }
+
+                if root.item.repeats && root.item.kind == AgendaKind.event: Text {
+                    text: @tr("Repeats");
+                    color: Theme.gray;
+                    font-size: 12px * Theme.text-scale;
+                }
+            }
+        }
+
+        if root.open && !root.deleting: HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            ChoiceButton {
+                label: @tr("Edit");
+                clicked => {
+                    Calendar.edit(root.item.kind, root.item.id);
+                }
+            }
+
+            ChoiceButton {
+                label: @tr("Delete");
+                clicked => {
+                    root.deleting = true;
+                }
+            }
+        }
+
+        if root.open && root.deleting: VerticalLayout {
+            spacing: 8px;
+
+            if root.item.repeats: Text {
+                text: @tr("This deletes every repetition.");
+                color: Theme.gray;
+                font-size: 12px * Theme.text-scale;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+
+                ChoiceButton {
+                    label: @tr("Cancel");
+                    clicked => {
+                        root.deleting = false;
+                    }
+                }
+
+                ChoiceButton {
+                    label: @tr("Confirm");
+                    filled: true;
+                    clicked => {
+                        Calendar.remove(root.item.kind, root.item.id);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Small gray title of a list.
+component ListTitle inherits Text {
+    color: Theme.gray;
+    font-size: 12px * Theme.text-scale;
+    wrap: word-wrap;
+}
+
+/// Form for a new entry or for the changes to one.
+component EntryForm inherits VerticalLayout {
+    property <AgendaKind> kind: Calendar.draft.kind;
+    property <string> title: Calendar.draft.title;
+    property <string> date: Calendar.draft.date;
+    property <string> time: Calendar.draft.time;
+    property <string> end-date: Calendar.draft.end-date;
+    property <string> end-time: Calendar.draft.end-time;
+    property <string> place: Calendar.draft.place;
+    property <int> repeat: Calendar.draft.repeat;
+    property <[bool]> days: Calendar.draft.days;
+    property <string> until: Calendar.draft.until;
+    property <int> alert: Calendar.draft.alert;
+    property <bool> event: root.kind == AgendaKind.event;
+
+    spacing: 8px;
+
+    if Calendar.draft.id == 0: HorizontalLayout {
+        spacing: 6px;
+
+        for choice in [
+            { kind: AgendaKind.event, label: @tr("Event") },
+            { kind: AgendaKind.task, label: @tr("Task") },
+            { kind: AgendaKind.reminder, label: @tr("Reminder") },
+        ]: ChoiceButton {
+            horizontal-stretch: 1;
+            label: choice.label;
+            filled: root.kind == choice.kind;
+            clicked => {
+                root.kind = choice.kind;
+            }
+        }
+    }
+
+    Field {
+        label: @tr("Title");
+        placeholder: @tr("Title");
+        text <=> root.title;
+    }
+
+    Field {
+        label: root.event ? @tr("Starts on") : @tr("Date");
+        placeholder: root.kind == AgendaKind.task ? @tr("Date (optional)") : @tr("YYYY-MM-DD");
+        text <=> root.date;
+    }
+
+    Field {
+        label: @tr("Time");
+        placeholder: root.kind == AgendaKind.reminder ? @tr("HH:MM")
+            : root.event ? @tr("HH:MM (empty: all day)") : @tr("HH:MM (optional)");
+        text <=> root.time;
+    }
+
+    if root.event: Field {
+        label: @tr("Ends on");
+        placeholder: @tr("End date (optional)");
+        text <=> root.end-date;
+    }
+
+    if root.event: Field {
+        label: @tr("End time");
+        placeholder: @tr("End time (optional)");
+        text <=> root.end-time;
+    }
+
+    if root.event: Field {
+        label: @tr("Place");
+        placeholder: @tr("Place (optional)");
+        text <=> root.place;
+    }
+
+    if root.event: Dropdown {
+        label: @tr("Repeat");
+        options: [
+            @tr("Does not repeat"),
+            @tr("Every day"),
+            @tr("Every week"),
+            @tr("Every month"),
+            @tr("Every year"),
+        ];
+        selected: root.repeat;
+        chosen(index) => {
+            root.repeat = index;
+        }
+    }
+
+    if root.event && root.repeat == 2: HorizontalLayout {
+        alignment: start;
+        spacing: 4px;
+
+        for chosen[index] in root.days: Rectangle {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px * Theme.roundness;
+            border-width: chosen ? 0px : 1px;
+            border-color: Theme.outline;
+            background: chosen ? Theme.accent : transparent;
+
+            accessible-role: button;
+            accessible-label: Names.weekdays[index];
+            accessible-checkable: true;
+            accessible-checked: chosen;
+            accessible-action-default => {
+                root.days[index] = !chosen;
+            }
+
+            Text {
+                text: Names.initials[index];
+                color: chosen ? Theme.accent-foreground : Theme.gray;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            TouchArea {
+                clicked => {
+                    root.days[index] = !chosen;
+                }
+            }
+        }
+    }
+
+    if root.event && root.repeat != 0: Field {
+        label: @tr("Repeat until");
+        placeholder: @tr("Repeat until (optional)");
+        text <=> root.until;
+    }
+
+    if root.event: Dropdown {
+        label: @tr("Alert");
+        options: [
+            @tr("No alert"),
+            @tr("At the start"),
+            @tr("10 minutes before"),
+            @tr("1 hour before"),
+            @tr("1 day before"),
+        ];
+        selected: root.alert;
+        chosen(index) => {
+            root.alert = index;
+        }
+    }
+
+    if Calendar.error != "": Text {
+        text: Calendar.error;
+        color: Theme.accent;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        ChoiceButton {
+            label: @tr("Cancel");
+            clicked => {
+                Calendar.editing = false;
+            }
+        }
+
+        ChoiceButton {
+            label: @tr("Save");
+            filled: true;
+            clicked => {
+                Calendar.save({
+                    kind: root.kind,
+                    id: Calendar.draft.id,
+                    title: root.title,
+                    date: root.date,
+                    time: root.time,
+                    end-date: root.end-date,
+                    end-time: root.end-time,
+                    place: root.place,
+                    repeat: root.repeat,
+                    days: root.days,
+                    until: root.until,
+                    alert: root.alert,
+                });
+            }
+        }
+    }
+}
+
+/// The calendar, or the form while an entry is being written.
+export component CalendarPage inherits VerticalLayout {
+    spacing: 8px;
+
+    if Calendar.editing: EntryForm { }
+
+    if !Calendar.editing: MonthView { }
+
+    if !Calendar.editing && Calendar.overdue.length > 0: ListTitle {
+        text: @tr("Overdue");
+    }
+
+    if !Calendar.editing: VerticalLayout {
+        for item in Calendar.overdue: AgendaRow {
+            item: item;
+            dated: true;
+        }
+    }
+
+    if !Calendar.editing: ListTitle {
+        text: (Calendar.selected-is-today ? @tr("Today") + " · " : "")
+            + Names.weekdays[Calendar.selected-weekday] + " " + Calendar.selected-day + " "
+            + Names.months[max(Calendar.selected-month, 1) - 1];
+    }
+
+    if !Calendar.editing && Calendar.agenda.length == 0: Text {
+        text: @tr("Nothing this day");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    if !Calendar.editing: VerticalLayout {
+        for item in Calendar.agenda: AgendaRow {
+            item: item;
+        }
+    }
+
+    if !Calendar.editing: HorizontalLayout {
+        alignment: end;
+
+        ChoiceButton {
+            label: @tr("Add");
+            filled: true;
+            clicked => {
+                Calendar.add();
+            }
+        }
+    }
+
+    if !Calendar.editing && Calendar.error != "": Text {
+        text: Calendar.error;
+        color: Theme.accent;
+        wrap: word-wrap;
+    }
+
+    if !Calendar.editing && Calendar.undated.length > 0: ListTitle {
+        text: @tr("No date");
+    }
+
+    if !Calendar.editing: VerticalLayout {
+        for item in Calendar.undated: AgendaRow {
+            item: item;
+        }
+    }
+}

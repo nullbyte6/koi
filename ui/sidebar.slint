@@ -16,7 +16,7 @@ import { Desk, DragHandle, Widget } from "desk.slint";
 import { SearchField } from "search.slint";
 import { Chats, HistoryPage } from "history.slint";
 import { Routines, RoutinesPage } from "routines.slint";
-import { Tasks, TasksPage } from "tasks.slint";
+import { Calendar, CalendarPage } from "calendar.slint";
 
 /// Accent color that can replace the one of Windows.
 export struct AccentChoice {
@@ -240,7 +240,7 @@ enum Section {
 /// Subsection of the home section.
 enum HomeTab {
     memories,
-    tasks,
+    calendar,
     routines,
 }
 
@@ -1568,7 +1568,7 @@ component DangerPage inherits VerticalLayout {
 
     ErasureCard {
         label: @tr("Delete everything");
-        explanation: @tr("Memories, reminders, tasks, routines, logs, file backups, settings and the chat history. Your files and the installed models stay.");
+        explanation: @tr("Memories, reminders, tasks, events, routines, logs, file backups, settings and the chat history. Your files and the installed models stay.");
         locked: root.locked;
         confirmed => {
             Preferences.erase(Erasure.everything);
@@ -1740,7 +1740,7 @@ export component Sidebar inherits Rectangle {
     }
 
     /// Picks the section of the keyboard shortcut `number`. 2, 6 and 7 open the home
-    /// section at its memories, its routines and its tasks.
+    /// section at its memories, its routines and its calendar.
     public function pick-section(number: int) {
         if (number == 1) {
             root.toggle-section(Section.settings);
@@ -1755,7 +1755,7 @@ export component Sidebar inherits Rectangle {
         } else if (number == 6) {
             root.toggle-home(HomeTab.routines);
         } else if (number == 7) {
-            root.toggle-home(HomeTab.tasks);
+            root.toggle-home(HomeTab.calendar);
         }
     }
 
@@ -1766,7 +1766,7 @@ export component Sidebar inherits Rectangle {
 
     function refresh-home() {
         Memories.refresh();
-        Tasks.refresh();
+        Calendar.refresh();
         Routines.refresh();
     }
 
@@ -1876,11 +1876,11 @@ export component Sidebar inherits Rectangle {
 
                 OptionRow {
                     horizontal-stretch: 1;
-                    label: @tr("Tasks");
+                    label: @tr("Calendar");
                     text-alignment: center;
-                    selected: root.home-tab == HomeTab.tasks;
+                    selected: root.home-tab == HomeTab.calendar;
                     clicked => {
-                        root.show-home-tab(HomeTab.tasks);
+                        root.show-home-tab(HomeTab.calendar);
                     }
                 }
 
@@ -1907,8 +1907,8 @@ export component Sidebar inherits Rectangle {
                     if root.section == Section.home && root.home-tab == HomeTab.memories:
                         MemoriesPage { }
 
-                    if root.section == Section.home && root.home-tab == HomeTab.tasks:
-                        TasksPage { }
+                    if root.section == Section.home && root.home-tab == HomeTab.calendar:
+                        CalendarPage { }
 
                     if root.section == Section.home && root.home-tab == HomeTab.routines:
                         RoutinesPage { }
