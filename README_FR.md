@@ -44,6 +44,7 @@ Kokoro, bien plus petit et sur le processeur, sur tout autre ordinateur.
   élément, en anglais, espagnol, français, japonais ou chinois simplifié.
 - **L'avoir sous la main :** une mini-fenêtre, une palette de commandes et une icône dans la zone
   de notification.
+- **Garder des mots de passe** dans Kura, un coffre intégré à Koi qui fonctionne sans modèle.
 
 ## Autorisations
 
@@ -64,6 +65,19 @@ avoir lu un contenu externe. Chaque utilisation d'un outil est journalisée.
 
 Vos discussions, souvenirs et réglages se trouvent dans `%USERPROFILE%\.koi`, et la zone de danger
 de la barre latérale les efface.
+
+## Kura
+
+Le bouton au cadenas de la zone de saisie ouvre Kura, un coffre de mots de passe : rechercher,
+ajouter, générer et copier des mots de passe, importer le CSV d'un navigateur, déverrouiller avec
+Windows Hello et changer le mot de passe principal.
+
+Tout ce qu'il conserve tient dans un seul fichier chiffré, `%USERPROFILE%\.koi\db\vault.kura`
+(Argon2id et XChaCha20-Poly1305). Sans le mot de passe principal, il est irrécupérable : sauvegardez
+ce fichier. Les modèles ne peuvent pas l'ouvrir : tant que Kura est affiché, la fenêtre est exclue
+des captures d'écran, et tant qu'il est affiché ou qu'un mot de passe est dans le presse-papiers,
+ils ne peuvent ni regarder l'écran, ni lire le presse-papiers, ni exécuter des commandes. La zone
+de danger de la barre latérale n'efface pas le coffre ; les paramètres de Kura le font.
 
 ## Raccourcis clavier
 

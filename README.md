@@ -38,6 +38,7 @@ smaller Kokoro, on the processor, on any other computer.
   English, Spanish, French, Japanese or Simplified Chinese (the last three are machine
   translations).
 - **Keep it at hand:** a mini window, a command palette and an icon in the notification area.
+- **Keep passwords** in Kura, a vault built into Koi that works without any model.
 
 ## Permissions
 
@@ -55,6 +56,17 @@ reading external content. Every tool call is logged.
 
 Your chats, memories and settings are in `%USERPROFILE%\.koi`, and the danger zone of the sidebar
 erases them.
+
+## Kura
+
+The lock button of the prompt box opens Kura, a password vault: search, add, generate and copy
+passwords, import the CSV of a browser, unlock with Windows Hello and change the master password.
+
+Everything it keeps is in one encrypted file, `%USERPROFILE%\.koi\db\vault.kura` (Argon2id and
+XChaCha20-Poly1305). Without the master password it cannot be recovered, so back that file up. The
+models cannot open it: while Kura is up the window is left out of screen captures, and while it is
+up or a password is on the clipboard they cannot look at the screen, read the clipboard or run
+commands. The danger zone of the sidebar does not erase the vault; the settings of Kura do.
 
 ## Keyboard shortcuts
 

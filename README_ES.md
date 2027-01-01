@@ -39,6 +39,7 @@ más pequeño y en el procesador, en cualquier otro equipo.
   inglés, francés, japonés o chino simplificado (los tres últimos, con traducción automática).
 - **Tenerlo a mano:** una mini ventana, una paleta de comandos y un icono en el área de
   notificaciones.
+- **Guardar contraseñas** en Kura, una bóveda integrada en Koi que funciona sin ningún modelo.
 
 ## Permisos
 
@@ -58,6 +59,19 @@ una herramienta queda registrado.
 
 Tus chats, recuerdos y ajustes están en `%USERPROFILE%\.koi`, y la zona de peligro de la barra
 lateral los borra.
+
+## Kura
+
+El botón del candado del cuadro de texto abre Kura, una bóveda de contraseñas: buscar, añadir,
+generar y copiar contraseñas, importar el CSV de un navegador, desbloquear con Windows Hello y
+cambiar la contraseña maestra.
+
+Todo lo que guarda está en un solo archivo cifrado, `%USERPROFILE%\.koi\db\vault.kura` (Argon2id
+y XChaCha20-Poly1305). Sin la contraseña maestra no se puede recuperar, así que haz copia de ese
+archivo. Los modelos no pueden abrirlo: con Kura abierta la ventana no sale en las capturas de
+pantalla, y mientras esté abierta o haya una contraseña en el portapapeles no pueden mirar la
+pantalla, leer el portapapeles ni ejecutar comandos. La zona de peligro de la barra lateral no
+borra la bóveda; lo hacen los ajustes de Kura.
 
 ## Atajos de teclado
 
