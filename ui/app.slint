@@ -455,7 +455,8 @@ export component AppWindow inherits Window {
     out property <length> video-y: viewer.absolute-position.y + viewer.frame-y;
     out property <length> video-width: viewer.frame-width;
     out property <length> video-height: viewer.frame-height;
-    out property <bool> video-covered: root.palette-open || root.confirmation-action != ""
+    out property <bool> video-covered: root.palette-open || palette.presence > 0
+        || root.confirmation-action != ""
         || root.question-options.length > 0 || Git.offer != GitOffer.none;
     property <length> prompt-width: max(root.content-width / 3, 420px);
     property <length> koi-unit: max(0.75px, min(1.6px, root.height / 640))
@@ -1210,7 +1211,7 @@ export component AppWindow inherits Window {
         }
 
         palette := CommandPalette {
-            visible: root.palette-open;
+            shown: root.palette-open;
             x: 0px;
             y: 0px;
             width: parent.width;

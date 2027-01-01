@@ -16,13 +16,17 @@ export global Commands {
     callback run(int);
 }
 
-/// Dimmed layer with the search box and the matching commands. Escape closes it.
+/// Dimmed layer with the search box and the matching commands. It fades and slides in and
+/// out as `shown` changes. Escape closes it.
 export component CommandPalette inherits Rectangle {
+    in property <bool> shown;
+    out property <float> presence: root.shown ? 1 : 0;
+
     callback closed();
 
     property <int> selected;
-    property <length> row-height: 34px;
-    property <length> row-space: 4px;
+    property <length> row-height: 28px * max(1, Theme.text-scale);
+    property <length> row-space: 1px;
 
     /// Scrolls the list just enough to show the selected command.
     function reveal() {
@@ -41,15 +45,23 @@ export component CommandPalette inherits Rectangle {
     }
 
     function run-selected() {
-        if (root.selected < Commands.matches.length) {
+        if (root.shown && root.selected < Commands.matches.length) {
             Commands.run(root.selected);
             root.closed();
         }
     }
 
     background: black.with-alpha(0.45);
+    opacity: root.presence;
+    visible: root.shown || root.presence > 0;
+
+    animate presence {
+        duration: 160ms;
+        easing: ease-out;
+    }
 
     TouchArea {
+        enabled: root.shown;
         clicked => {
             root.closed();
         }
@@ -57,10 +69,10 @@ export component CommandPalette inherits Rectangle {
 
     Rectangle {
         x: (parent.width - self.width) / 2;
-        y: parent.height * 0.18;
+        y: parent.height * 0.18 - 12px * (1 - root.presence);
         width: min(560px, parent.width - 32px);
         height: layout.preferred-height;
-        border-radius: 14px * Theme.roundness;
+        border-radius: 12px * Theme.roundness;
         border-width: 1px;
         border-color: Theme.border;
         background: Theme.surface;
@@ -68,11 +80,11 @@ export component CommandPalette inherits Rectangle {
         TouchArea { }
 
         layout := VerticalLayout {
-            padding: 12px;
-            spacing: 8px;
+            padding: 8px;
+            spacing: 6px;
 
             Rectangle {
-                height: 36px;
+                height: 30px * max(1, Theme.text-scale);
 
                 if query.text == "": Text {
                     x: 4px;
@@ -142,7 +154,7 @@ export component CommandPalette inherits Rectangle {
 
                     for command[index] in Commands.matches: Rectangle {
                         height: root.row-height;
-                        border-radius: 8px * Theme.roundness;
+                        border-radius: 6px * Theme.roundness;
                         border-width: index == root.selected ? 1px : 0px;
                         border-color: Theme.accent;
 
