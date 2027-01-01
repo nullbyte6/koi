@@ -285,6 +285,7 @@ export component AppWindow inherits Window {
 
     property <bool> awaits-answer: root.confirmation-action != ""
         || root.question-options.length > 0 || VaultAsk.asking;
+    out property <bool> answering: root.awaits-answer || VaultAsk.hits.length > 0;
 
     changed awaits-answer => {
         if (self.awaits-answer && Kura.open) {
@@ -1164,7 +1165,8 @@ export component AppWindow inherits Window {
             state: root.live;
             hearing: root.live-hearing;
             error: root.live-error;
-            answering: root.awaits-answer || VaultAsk.hits.length > 0;
+            answering: root.answering;
+            push-to-talk: Preferences.push-to-talk;
             interrupt => {
                 root.interrupt-live();
             }

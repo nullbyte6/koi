@@ -1,6 +1,7 @@
 //! Live mode: a spoken conversation that goes on until it is closed. It listens, transcribes,
 //! sends what was said as a message of the chat and speaks the reply, which the user can cut
-//! short by speaking over it.
+//! short by speaking over it. With push to talk, the microphone is only open while a key is
+//! held, which also cuts the reply short, and letting go of it ends the turn.
 
 use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
@@ -15,7 +16,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, Vec
 
 use super::echo::EchoGate;
 use super::{LOUD_LEVEL, MIN_SECONDS, Voice};
-use crate::{AppWindow, EntryKind, LiveState, VoiceMode, push_entry};
+use crate::{AppWindow, EntryKind, LiveState, Preferences, VoiceMode, key_hook, push_entry};
 
 /// Pause between looks at the microphone and at the reply.
 const TICK: Duration = Duration::from_millis(50);
@@ -111,6 +112,8 @@ pub(super) struct Live {
     loud: Cell<u32>,
     quiet: Cell<u32>,
     called: Cell<bool>,
+    push_to_talk: Cell<bool>,
+    spent: Cell<bool>,
     timer: Timer,
 }
 
@@ -128,11 +131,16 @@ impl Live {
         window.set_live_error(SharedString::new());
         self.language.set(None);
         self.called.set(false);
+        self.push_to_talk
+            .set(window.global::<Preferences>().get_push_to_talk());
+        self.spent.set(false);
         self.listen(window);
         if window.get_live() == LiveState::Off {
             return;
         }
-        self.echo.borrow_mut().open();
+        if !self.push_to_talk.get() {
+            self.echo.borrow_mut().open();
+        }
         self.warm_up();
         let handle: Weak<AppWindow> = window.as_weak();
         let live: Rc<Self> = self.clone();
@@ -196,18 +204,27 @@ impl Live {
         }
     }
 
-    /// Opens the microphone for the next turn of the user, closing the mode if it cannot.
+    /// Waits for the next turn of the user, with the microphone open unless a key has to be
+    /// held to talk.
     fn listen(&self, window: &AppWindow) {
         self.forget_speech();
+        window.set_live(LiveState::Listening);
+        if !self.push_to_talk.get() {
+            self.open_microphone(window);
+        }
+    }
+
+    /// Opens the microphone, closing the mode if it cannot. Tells whether it is open.
+    fn open_microphone(&self, window: &AppWindow) -> bool {
         match Recorder::start() {
             Ok(recorder) => {
                 self.recorder.replace(Some(recorder));
-                window.set_live(LiveState::Listening);
+                true
             }
             Err(message) => {
-                window.set_live(LiveState::Listening);
                 self.end(window);
                 window.set_error_text(format!("Could not listen: {message}").into());
+                false
             }
         }
     }
@@ -228,11 +245,17 @@ impl Live {
 
     /// Advances whatever the current state is waiting for.
     fn tick(&self, window: &AppWindow) {
+        if self.push_to_talk.get() {
+            self.follow_key(window);
+            if window.get_live() == LiveState::Off {
+                return;
+            }
+        }
         if window.get_live() == LiveState::Listening {
             let answered: bool = self.turn.borrow().active && !is_asking(window);
             if answered {
                 self.stop_listening(window, LiveState::Thinking);
-            } else {
+            } else if !self.push_to_talk.get() {
                 self.examine(window);
             }
             return;
@@ -250,6 +273,66 @@ impl Live {
             self.watch_for_cut_in(window);
         }
         self.follow(window);
+    }
+
+    /// Opens the microphone when the key to talk is pressed and sends what was said once it
+    /// is let go, or once the turn is as long as it can be.
+    fn follow_key(&self, window: &AppWindow) {
+        let held: bool = key_hook::is_talk_key_held();
+        if !held {
+            self.spent.set(false);
+        }
+        let recorded: Option<(f32, f32)> = self
+            .recorder
+            .borrow()
+            .as_ref()
+            .map(|recorder: &Recorder| (recorder.level(), recorder.seconds()));
+        match recorded {
+            Some((level, seconds)) if held && seconds < LONGEST => {
+                window.set_levels(ModelRc::new(VecModel::from(vec![level])));
+            }
+            Some(_) => {
+                self.spent.set(held);
+                self.release(window);
+            }
+            None if held && !self.spent.get() && self.can_talk(window) => self.press(window),
+            None => self.wait_for_key(window),
+        }
+    }
+
+    /// Whether pressing the key can start a turn: not while the last one is still being
+    /// transcribed, nor while a card that cannot be answered by voice is waiting.
+    fn can_talk(&self, window: &AppWindow) -> bool {
+        self.turn.borrow().heard.is_none() && (is_asking(window) || !window.get_answering())
+    }
+
+    /// Cuts short whatever Koi is doing and listens for as long as the key is held.
+    fn press(&self, window: &AppWindow) {
+        self.cut_in(window);
+        if self.open_microphone(window) {
+            window.set_live_hearing(true);
+        }
+    }
+
+    /// Closes the microphone and sends what was said while the key was held.
+    fn release(&self, window: &AppWindow) {
+        let Some(recorder) = self.recorder.take() else {
+            return;
+        };
+        window.set_live_hearing(false);
+        self.forget_speech();
+        self.start_draft(recorder.finish());
+        self.finish_turn(window);
+    }
+
+    /// Closes a conversation opened by name when the key is left alone for too long.
+    fn wait_for_key(&self, window: &AppWindow) {
+        if self.called.get() && window.get_live() == LiveState::Listening {
+            self.quiet.set(self.quiet.get() + 1);
+            if self.quiet.get() >= CALLED_WAIT_TICKS {
+                self.end(window);
+            }
+        }
     }
 
     /// Stops Koi as soon as the user speaks over its voice. While it works in silence, noise
@@ -464,7 +547,7 @@ impl Live {
         self.voice.conversing.speaker.say(sentence);
         turn.queued += 1;
         turn.progress();
-        if self.recorder.borrow().is_none() {
+        if !self.push_to_talk.get() && self.recorder.borrow().is_none() {
             self.recorder.replace(Recorder::start().ok());
         }
         window.set_live_hearing(false);
@@ -532,6 +615,8 @@ pub(super) fn connect(window: &AppWindow, voice: Rc<Voice>) -> Rc<Live> {
         loud: Cell::new(0),
         quiet: Cell::new(0),
         called: Cell::new(false),
+        push_to_talk: Cell::new(false),
+        spent: Cell::new(false),
         timer: Timer::default(),
     });
 

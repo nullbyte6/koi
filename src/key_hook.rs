@@ -1,5 +1,6 @@
 //! Keyboard hook with which Koi takes over shortcuts of Windows that cannot be registered,
-//! such as Win+X, leaving alone the ones that Windows or the other applications need.
+//! such as Win+X, leaving alone the ones that Windows or the other applications need. It also
+//! tells whether the key to talk is held.
 
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError, mpsc};
 use std::thread;
@@ -264,6 +265,12 @@ fn release(key: u16) -> bool {
         state.swallowed = None;
     }
     taken
+}
+
+/// Whether the key that is held to talk is down with Koi in front. Along with Ctrl it is part
+/// of a shortcut instead.
+pub fn is_talk_key_held() -> bool {
+    is_down(VK_SHIFT) && !is_down(VK_CONTROL) && is_in_front()
 }
 
 /// Whether a key is held down.

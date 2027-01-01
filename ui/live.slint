@@ -1,5 +1,6 @@
 //! View of the live mode, laid over the koi while the spoken conversation goes on: a single
-//! button that shows what is happening, closes the mode and can be arranged.
+//! button that shows what is happening, closes the mode and can be arranged, with a line that
+//! tells how to talk when a key has to be held for it.
 
 import { Desk, DragHandle, Widget } from "desk.slint";
 import { Icon, Motion, Gesture } from "icons.slint";
@@ -92,14 +93,19 @@ component LiveButton inherits Rectangle {
 }
 
 /// The button in its cell of a grid of three by three. While a reply is on its way, pressing
-/// anywhere else cuts it short, unless a card is waiting for an answer. `shown` goes from 0 to 1 as the view comes in.
+/// anywhere else cuts it short, unless a card is waiting for an answer. `shown` goes from 0 to 1
+/// as the view comes in. With `push-to-talk`, `hearing` means that the key is held.
 export component LiveView inherits Rectangle {
     in property <LiveState> state;
     in property <bool> hearing;
     in property <string> error;
     in property <float> shown;
     in property <bool> answering;
+    in property <bool> push-to-talk;
 
+    property <string> hint: !root.push-to-talk
+            || (root.answering && root.state != LiveState.listening) ? ""
+        : root.hearing ? @tr("Listening: release Shift to send") : @tr("Hold Shift to talk");
     property <bool> held: Desk.dragging && Desk.dragged == Widget.live;
     property <length> margin: 32px;
     property <float> across: Desk.live-column / 2;
@@ -150,13 +156,26 @@ export component LiveView inherits Rectangle {
         }
     }
 
-    if root.error != "": Text {
+    if root.error != "" || root.hint != "": VerticalLayout {
         x: 16px;
-        y: Desk.live-row == 0 ? button.y + button.height + 24px : button.y - self.height - 24px;
+        y: Desk.live-row == 0 ? button.y + button.height * 1.6
+            : button.y - self.preferred-height - button.height * 0.6;
         width: root.width - 32px;
-        text: root.error;
-        color: #e5484d;
-        wrap: word-wrap;
-        horizontal-alignment: center;
+        height: self.preferred-height;
+        spacing: 8px;
+
+        if root.error != "": Text {
+            text: root.error;
+            color: #e5484d;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+
+        if root.hint != "": Text {
+            text: root.hint;
+            color: root.hearing ? Theme.accent : Theme.gray;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
     }
 }

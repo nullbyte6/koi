@@ -47,6 +47,7 @@ export enum Switch {
     fish-memory,
     koi-bubbles,
     ctrl-enter-sends,
+    push-to-talk,
 }
 
 /// A command of the user as the settings edit it.
@@ -209,6 +210,7 @@ export global Preferences {
     callback connect-spotify(string);
     callback disconnect-spotify();
     in property <bool> listening;
+    in property <bool> push-to-talk;
 
     in property <[bool]> saved-profiles;
     callback load-profile(int);
@@ -859,6 +861,14 @@ component VoiceSettings inherits VerticalLayout {
             Preferences.flip(Switch.listen-for-name, on);
         }
     }
+
+    if Preferences.shows(root.title + "|" + @tr("Hold Shift to talk in live mode")): Toggle {
+        label: @tr("Hold Shift to talk in live mode");
+        checked: Preferences.push-to-talk;
+        toggled(on) => {
+            Preferences.flip(Switch.push-to-talk, on);
+        }
+    }
 }
 
 /// The account of Spotify that plays the music.
@@ -1447,7 +1457,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Unload idle models after") + "|" + @tr("Free video memory for games") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work") + "|" + @tr("Check for new versions");
     property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("What should I call you?") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
-    property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");
+    property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi") + "|" + @tr("Hold Shift to talk in live mode");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
     property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Header") + "|" + @tr("Header font") + "|" + @tr("Header size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");

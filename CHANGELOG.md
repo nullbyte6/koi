@@ -83,6 +83,8 @@
   wishes you a happy New Year, Christmas and Halloween on their dates.
 - Update the version of Koi to `v27.01`.
 - Update the audio of the voices 01, 02 and 04.
+- Add holding `Shift` to talk in the live mode, as an option of the voice settings: the
+  microphone is only open while the key is held, and letting go of it sends what was said.
 
 ## v26.12 - 2026-12-31
 
