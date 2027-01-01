@@ -4,7 +4,7 @@
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
-import { PermissionCard, ChoiceButton } from "permission.slint";
+import { PermissionCard, ChoiceButton, Emerging } from "permission.slint";
 import { QuestionCard } from "question.slint";
 import { Markdown, ReplyText } from "reply.slint";
 import { Theme } from "theme.slint";
@@ -70,28 +70,39 @@ export component MiniWindow inherits Window {
     column := VerticalLayout {
         opacity: root.presence;
 
-        if root.question-options.length > 0: QuestionCard {
-            width: root.width;
-            options: root.question-options;
-            choose(option) => {
-                root.choose(option);
+        if root.question-options.length > 0: Emerging {
+            content-height: question.height;
+            edge: asking.absolute-position.y;
+
+            question := QuestionCard {
+                width: root.width;
+                options: root.question-options;
+                choose(option) => {
+                    root.choose(option);
+                }
             }
         }
 
-        if root.confirmation-action != "": PermissionCard {
-            action: root.confirmation-action;
-            detail: root.confirmation;
-            can-isolate: root.can-isolate;
-            shares-folder: root.shares-folder;
-            answer(approved) => {
-                root.answer(approved);
-            }
-            isolate => {
-                root.isolate();
+        if root.confirmation-action != "": Emerging {
+            content-height: permission.height;
+            edge: asking.absolute-position.y;
+
+            permission := PermissionCard {
+                width: root.width;
+                action: root.confirmation-action;
+                detail: root.confirmation;
+                can-isolate: root.can-isolate;
+                shares-folder: root.shares-folder;
+                answer(approved) => {
+                    root.answer(approved);
+                }
+                isolate => {
+                    root.isolate();
+                }
             }
         }
 
-        Rectangle {
+        asking := Rectangle {
             border-radius: 18px * Theme.roundness;
             border-width: 1px;
             border-color: Theme.border;
