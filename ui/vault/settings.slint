@@ -1,0 +1,117 @@
+//! The settings of the panel: the master password and the deletion of what the vault keeps.
+
+import { ScrollView } from "std-widgets.slint";
+import { VaultButton, VaultField } from "controls.slint";
+import { Kura } from "state.slint";
+import { Theme } from "../theme.slint";
+
+/// Changes the master password and offers two deletions, which work once `DELETE` is typed.
+export component VaultSettings inherits ScrollView {
+    property <bool> confirmed: Kura.confirmation == "DELETE";
+    property <bool> waiting: Kura.busy;
+    property <bool> shown: Kura.settings;
+
+    function send() {
+        if (!Kura.busy) {
+            Kura.change-password(current.text, fresh.text, repeated.text);
+        }
+    }
+
+    function forget() {
+        current.text = "";
+        fresh.text = "";
+        repeated.text = "";
+    }
+
+    changed waiting => {
+        if (!self.waiting) {
+            root.forget();
+        }
+    }
+
+    changed shown => {
+        root.forget();
+    }
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 14px * Theme.density;
+        alignment: start;
+
+        Text {
+            text: @tr("Change master password");
+            color: Theme.foreground;
+            font-size: 20px * Theme.text-scale;
+            font-weight: 700;
+        }
+
+        current := VaultField {
+            placeholder: @tr("Current master password");
+            hidden: true;
+            accepted => {
+                fresh.focus-input();
+            }
+        }
+
+        fresh := VaultField {
+            placeholder: @tr("New master password");
+            hidden: true;
+            accepted => {
+                repeated.focus-input();
+            }
+        }
+
+        repeated := VaultField {
+            placeholder: @tr("Repeat the password");
+            hidden: true;
+            accepted => {
+                root.send();
+            }
+        }
+
+        VaultButton {
+            text: Kura.busy ? @tr("Working…") : @tr("Change password");
+            primary: true;
+            enabled: !Kura.busy;
+            clicked => {
+                root.send();
+            }
+        }
+
+        Text {
+            text: @tr("Delete data");
+            color: Theme.foreground;
+            font-size: 20px * Theme.text-scale;
+            font-weight: 700;
+        }
+
+        Text {
+            text: @tr("Neither deletion can be undone. Type DELETE to enable the buttons.");
+            color: Theme.gray;
+            wrap: word-wrap;
+        }
+
+        VaultField {
+            placeholder: @tr("Type DELETE");
+            text <=> Kura.confirmation;
+        }
+
+        VaultButton {
+            text: @tr("Delete all passwords");
+            tip: @tr("Keeps the vault and its master password");
+            enabled: root.confirmed && !Kura.busy;
+            clicked => {
+                Kura.delete-entries();
+            }
+        }
+
+        VaultButton {
+            text: @tr("Delete the vault");
+            tip: @tr("Removes the passwords, the master password and Windows Hello");
+            enabled: root.confirmed && !Kura.busy;
+            clicked => {
+                Kura.delete-vault();
+            }
+        }
+    }
+}

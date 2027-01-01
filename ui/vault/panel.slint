@@ -1,9 +1,9 @@
 //! The panel of Kura, which slides up over the conversation.
 
-import { VaultData } from "data.slint";
 import { VaultList } from "entries.slint";
 import { VaultEditor } from "form.slint";
 import { VaultGate } from "gate.slint";
+import { VaultSettings } from "settings.slint";
 import { Slide } from "slide.slint";
 import { Kura, VaultForm, VaultNotice } from "state.slint";
 import { Gesture, Icon, IconButton } from "../icons.slint";
@@ -14,7 +14,7 @@ import { Theme } from "../theme.slint";
 export component VaultPanel inherits Rectangle {
     property <bool> open: Kura.open;
     property <int> gate: Kura.unlocked ? 1 : 0;
-    property <int> page: VaultForm.open ? 1 : Kura.deleting ? 2 : 0;
+    property <int> page: VaultForm.open ? 1 : Kura.settings ? 2 : 0;
 
     function message(notice: VaultNotice) -> string {
         notice == VaultNotice.mismatch ? @tr("The passwords do not match.")
@@ -47,6 +47,9 @@ export component VaultPanel inherits Rectangle {
             : notice == VaultNotice.hello-failed ? @tr("Windows Hello failed.")
             : notice == VaultNotice.entries-deleted ? @tr("All passwords were deleted.")
             : notice == VaultNotice.vault-deleted ? @tr("The vault was deleted.")
+            : notice == VaultNotice.password-changed ? @tr("The master password was changed.")
+            : notice == VaultNotice.password-changed-hello-off
+                ? @tr("The master password was changed. Turn Windows Hello on again.")
             : ""
     }
 
@@ -66,8 +69,8 @@ export component VaultPanel inherits Rectangle {
             if (event.text == Key.Escape) {
                 if (VaultForm.open) {
                     VaultForm.cancel();
-                } else if (Kura.deleting) {
-                    Kura.deleting = false;
+                } else if (Kura.settings) {
+                    Kura.settings = false;
                 } else {
                     Kura.close();
                 }
@@ -101,7 +104,7 @@ export component VaultPanel inherits Rectangle {
                         label: @tr("New entry");
                         gesture: Gesture.turn;
                         clicked => {
-                            Kura.deleting = false;
+                            Kura.settings = false;
                             Kura.add();
                         }
 
@@ -142,16 +145,16 @@ export component VaultPanel inherits Rectangle {
                     }
 
                     if Kura.unlocked: IconButton {
-                        label: @tr("Delete data");
-                        gesture: Gesture.shake;
+                        label: @tr("Kura settings");
+                        gesture: Gesture.turn;
                         clicked => {
                             VaultForm.cancel();
-                            Kura.deleting = !Kura.deleting;
+                            Kura.settings = !Kura.settings;
                         }
 
                         Icon {
                             color: Theme.foreground;
-                            commands: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
+                            commands: "M 4 7 L 14 7 M 18 7 L 20 7 M 4 17 L 6 17 M 10 17 L 20 17 M 14 7 A 2 2 0 1 1 18 7 A 2 2 0 1 1 14 7 Z M 6 17 A 2 2 0 1 1 10 17 A 2 2 0 1 1 6 17 Z";
                         }
                     }
 
@@ -231,7 +234,7 @@ export component VaultPanel inherits Rectangle {
                             current: root.page;
                             span: pages.width;
 
-                            VaultData {
+                            VaultSettings {
                                 width: min(parent.width, 680px);
                             }
                         }

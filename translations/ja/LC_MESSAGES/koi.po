@@ -1700,3 +1700,27 @@ msgstr "保管庫はロックされています。"
 
 msgid "Open Kura - Password Vault"
 msgstr "Kura を開く - パスワード保管庫"
+
+msgid "Edit entry"
+msgstr "項目を編集"
+
+msgid "Change master password"
+msgstr "マスターパスワードを変更"
+
+msgid "Current master password"
+msgstr "現在のマスターパスワード"
+
+msgid "New master password"
+msgstr "新しいマスターパスワード"
+
+msgid "Change password"
+msgstr "パスワードを変更"
+
+msgid "Kura settings"
+msgstr "Kura の設定"
+
+msgid "The master password was changed."
+msgstr "マスターパスワードを変更しました。"
+
+msgid "The master password was changed. Turn Windows Hello on again."
+msgstr "マスターパスワードを変更しました。Windows Hello をもう一度オンにしてください。"

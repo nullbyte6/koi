@@ -1700,3 +1700,27 @@ msgstr "Votre coffre est verrouillé."
 
 msgid "Open Kura - Password Vault"
 msgstr "Ouvrir Kura - Coffre de mots de passe"
+
+msgid "Edit entry"
+msgstr "Modifier l'entrée"
+
+msgid "Change master password"
+msgstr "Changer le mot de passe principal"
+
+msgid "Current master password"
+msgstr "Mot de passe principal actuel"
+
+msgid "New master password"
+msgstr "Nouveau mot de passe principal"
+
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+msgid "Kura settings"
+msgstr "Paramètres de Kura"
+
+msgid "The master password was changed."
+msgstr "Le mot de passe principal a été changé."
+
+msgid "The master password was changed. Turn Windows Hello on again."
+msgstr "Le mot de passe principal a été changé. Réactivez Windows Hello."

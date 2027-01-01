@@ -14,7 +14,7 @@ export component VaultEditor inherits ScrollView {
         alignment: start;
 
         Text {
-            text: VaultForm.index < 0 ? "New entry" : "Edit entry";
+            text: VaultForm.index < 0 ? @tr("New entry") : @tr("Edit entry");
             color: Theme.foreground;
             font-size: 20px * Theme.text-scale;
             font-weight: 700;

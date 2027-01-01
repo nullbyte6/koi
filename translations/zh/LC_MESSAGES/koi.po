@@ -1700,3 +1700,27 @@ msgstr "保险库已锁定。"
 
 msgid "Open Kura - Password Vault"
 msgstr "打开 Kura - 密码保险库"
+
+msgid "Edit entry"
+msgstr "编辑条目"
+
+msgid "Change master password"
+msgstr "更改主密码"
+
+msgid "Current master password"
+msgstr "当前主密码"
+
+msgid "New master password"
+msgstr "新主密码"
+
+msgid "Change password"
+msgstr "更改密码"
+
+msgid "Kura settings"
+msgstr "Kura 设置"
+
+msgid "The master password was changed."
+msgstr "主密码已更改。"
+
+msgid "The master password was changed. Turn Windows Hello on again."
+msgstr "主密码已更改。请重新开启 Windows Hello。"

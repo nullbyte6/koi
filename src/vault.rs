@@ -175,6 +175,20 @@ impl Vault {
         })
     }
 
+    /// Encrypts the key of the vault with a new master password and saves, leaving the vault
+    /// as it was if the current one is wrong or saving fails.
+    pub fn change_password(&mut self, current: &str, new: &str) -> Result<(), VaultError> {
+        if new.chars().count() < SHORTEST_PASSWORD {
+            return Err(VaultError::ShortPassword);
+        }
+        unwrap_key(&self.header, current)?;
+        let header: Vec<u8> = new_header(new, &self.key)?;
+        let previous: Vec<u8> = std::mem::replace(&mut self.header, header);
+        self.save().inspect_err(|_: &VaultError| {
+            self.header = previous;
+        })
+    }
+
     /// Removes every entry and saves, leaving the vault as it was if saving fails.
     pub fn delete_entries(&mut self) -> Result<(), VaultError> {
         let removed: Vec<Entry> = std::mem::take(&mut self.entries);

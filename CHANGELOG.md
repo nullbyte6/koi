@@ -7,6 +7,7 @@
   generate passwords without any model.
 - Update Kura to keep the passwords in a single encrypted file, `.koi/db/vault.kura`, moving
   there the vault of the Kura application.
+- Add Kura settings with the change of the master password.
 - Add to the Kura panel importing the CSV of a browser, unlocking with Windows Hello and
   deleting all passwords or the whole vault.
 - Update Koi to leave its window out of screen captures while the Kura panel is up, and to

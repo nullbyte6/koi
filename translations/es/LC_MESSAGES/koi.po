@@ -1700,3 +1700,27 @@ msgstr "Tu bóveda está bloqueada."
 
 msgid "Open Kura - Password Vault"
 msgstr "Abrir Kura - Bóveda de contraseñas"
+
+msgid "Edit entry"
+msgstr "Editar entrada"
+
+msgid "Change master password"
+msgstr "Cambiar la contraseña maestra"
+
+msgid "Current master password"
+msgstr "Contraseña maestra actual"
+
+msgid "New master password"
+msgstr "Nueva contraseña maestra"
+
+msgid "Change password"
+msgstr "Cambiar contraseña"
+
+msgid "Kura settings"
+msgstr "Ajustes de Kura"
+
+msgid "The master password was changed."
+msgstr "Se ha cambiado la contraseña maestra."
+
+msgid "The master password was changed. Turn Windows Hello on again."
+msgstr "Se ha cambiado la contraseña maestra. Vuelve a activar Windows Hello."

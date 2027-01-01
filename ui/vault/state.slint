@@ -26,6 +26,8 @@ export enum VaultNotice {
     hello-failed,
     entries-deleted,
     vault-deleted,
+    password-changed,
+    password-changed-hello-off,
 }
 
 /// An entry as the list shows it. `index` is its place in the vault.
@@ -49,7 +51,7 @@ export global Kura {
     in property <bool> hello-supported;
     in property <bool> hello-enabled;
     in property <bool> hello-busy;
-    in-out property <bool> deleting;
+    in-out property <bool> settings;
     in-out property <string> confirmation;
     in-out property <string> query;
 
@@ -67,6 +69,7 @@ export global Kura {
     callback toggle-hello();
     callback delete-entries();
     callback delete-vault();
+    callback change-password(string, string, string);
 }
 
 /// The entry being written. An `index` of -1 is a new one. While `keeps-password` is set,

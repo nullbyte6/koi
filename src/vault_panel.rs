@@ -8,6 +8,7 @@ mod entries;
 mod gate;
 mod hello_switch;
 mod import;
+mod password;
 mod session;
 
 use std::path::PathBuf;
@@ -33,6 +34,7 @@ pub fn connect(window: &AppWindow) -> Option<Timer> {
     import::connect(window, &session);
     hello_switch::connect(window, &session);
     danger::connect(window, &session);
+    password::connect(window, &session);
     connect_panel(window, &session);
     Some(auto_lock::watch(window, &session))
 }
