@@ -1,5 +1,6 @@
 //! Square icon buttons and line icons shared by the interface.
 
+import { Hint } from "tooltip.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
@@ -81,6 +82,7 @@ export component IconButton inherits Rectangle {
     in property <bool> filled;
     in property <float> zoom: 1;
     in property <Gesture> gesture;
+    in property <string> shortcut;
 
     callback clicked();
 
@@ -103,6 +105,13 @@ export component IconButton inherits Rectangle {
         pressed: touch.pressed;
 
         @children
+    }
+
+    if root.label != "": Tooltip {
+        Hint {
+            text: root.label;
+            shortcut: root.shortcut;
+        }
     }
 
     touch := TouchArea {

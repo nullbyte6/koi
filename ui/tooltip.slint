@@ -1,0 +1,60 @@
+//! Card that names a button under the pointer, with the keys that do the same.
+
+import { Theme } from "theme.slint";
+
+/// The name of a button and, if it has one, its shortcut.
+export component Hint inherits Rectangle {
+    in property <string> text;
+    in property <string> shortcut;
+
+    property <bool> arrived;
+
+    width: layout.preferred-width;
+    height: layout.preferred-height;
+    border-radius: 10px * Theme.roundness;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.surface;
+    opacity: root.arrived ? 1 : 0;
+
+    animate opacity {
+        duration: 150ms;
+        easing: ease-out;
+    }
+
+    Timer {
+        interval: 16ms;
+        running: !root.arrived;
+        triggered => {
+            root.arrived = true;
+        }
+    }
+
+    layout := HorizontalLayout {
+        padding: 6px;
+        padding-left: 10px;
+        padding-right: root.shortcut == "" ? 10px : 6px;
+        spacing: 8px;
+
+        Text {
+            text: root.text;
+            color: Theme.foreground;
+            font-size: 12px * Theme.text-scale;
+            vertical-alignment: center;
+        }
+
+        if root.shortcut != "": Rectangle {
+            width: keys.preferred-width + 10px;
+            border-radius: 6px * Theme.roundness;
+            background: Theme.foreground.with-alpha(0.08);
+
+            keys := Text {
+                text: root.shortcut;
+                color: Theme.gray;
+                font-size: 11px * Theme.text-scale;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
