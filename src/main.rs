@@ -652,6 +652,11 @@ fn watch_window_events(
     window
         .window()
         .on_winit_window_event(move |_: &slint::Window, event: &WinitEvent| {
+            if matches!(event, WinitEvent::Focused(true))
+                && let Some(window) = window_handle.upgrade()
+            {
+                appearance::dress(&window);
+            }
             if matches!(event, WinitEvent::Focused(false))
                 && let Some(window) = window_handle.upgrade()
             {
