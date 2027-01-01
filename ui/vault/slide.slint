@@ -1,0 +1,20 @@
+//! A screen that slides in and out sideways.
+
+/// Fills `span` while `current` is its `order`, and waits at the side of it otherwise: on the
+/// left if it comes before the current one and on the right if after.
+export component Slide inherits Rectangle {
+    in property <int> order;
+    in property <int> current;
+    in property <length> span;
+
+    x: root.order == root.current ? 0px : root.order < root.current ? -root.span : root.span;
+    width: root.span;
+    visible: self.x > -root.span && self.x < root.span;
+
+    animate x {
+        duration: 280ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @children
+}

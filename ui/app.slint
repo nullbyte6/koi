@@ -35,8 +35,11 @@ import { ChatItem, Chats } from "history.slint";
 import { CardColumns, MediaCard, Screen, Viewer } from "screen.slint";
 import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGrid, WidgetGroup, WidgetState, WidgetView }
     from "desk.slint";
+import { VaultPanel } from "vault/panel.slint";
+import { Kura, VaultForm, VaultNotice, VaultRow } from "vault/state.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
+export { Kura, VaultForm, VaultNotice, VaultRow }
 export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Find, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, Update, UpdateStage, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
@@ -275,6 +278,15 @@ export component AppWindow inherits Window {
     property <bool> composer-shown: root.immersion < 1;
     property <bool> recording-shortcut: Preferences.recording-shortcut && !prompt-box.focused;
 
+    property <bool> awaits-answer: root.confirmation-action != ""
+        || root.question-options.length > 0;
+
+    changed awaits-answer => {
+        if (self.awaits-answer && Kura.open) {
+            Kura.close();
+        }
+    }
+
     changed recording-shortcut => {
         if (!self.recording-shortcut) {
             Preferences.recording-shortcut = false;
@@ -357,6 +369,12 @@ export component AppWindow inherits Window {
             Preferences.flip(Switch.automatic, !Preferences.automatic);
         } else if (widget == Widget.incognito) {
             root.toggle-incognito();
+        } else if (widget == Widget.vault) {
+            if (Kura.open) {
+                Kura.close();
+            } else {
+                Kura.show();
+            }
         } else if (widget == Widget.dictate) {
             root.dictate();
         } else if (widget == Widget.folder) {
@@ -1184,6 +1202,21 @@ export component AppWindow inherits Window {
                 duration: 200ms;
                 easing: ease-out;
             }
+        }
+
+        VaultPanel {
+            property <float> rise: Kura.open ? 1 : 0;
+
+            animate rise {
+                duration: 380ms;
+                easing: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            x: main.x + sidebar.covered-left;
+            y: main.y + (1 - self.rise) * main.height;
+            width: root.content-width - sidebar.covered-left - sidebar.covered-right;
+            height: main.height;
+            visible: self.rise > 0;
         }
 
         find-bar := FindBar {

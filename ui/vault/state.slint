@@ -1,0 +1,73 @@
+//! What the panel of Kura shows and asks for.
+
+/// A message of the panel, which the interface words in its language.
+export enum VaultNotice {
+    none,
+    mismatch,
+    short-password,
+    already-exists,
+    not-a-vault,
+    unknown-version,
+    wrong-password,
+    damaged,
+    failed,
+    in-use,
+    user-copied,
+    password-copied,
+    copy-failed,
+    need-title,
+    not-generated,
+}
+
+/// An entry as the list shows it. `index` is its place in the vault.
+export struct VaultRow {
+    index: int,
+    title: string,
+    username: string,
+}
+
+/// The panel: whether it is up, whether the vault is unlocked and the last message.
+export global Kura {
+    in property <bool> open;
+    in property <bool> unlocked;
+    in property <bool> creating;
+    in property <bool> busy;
+    in property <VaultNotice> notice;
+    in property <[VaultRow]> rows;
+    in property <int> total;
+    in-out property <string> query;
+
+    callback show();
+    callback close();
+    callback submit(string, string);
+    callback lock();
+    callback search();
+    callback add();
+    callback edit(int);
+    callback copy-username(int);
+    callback copy-password(int);
+}
+
+/// The entry being written. An `index` of -1 is a new one. While `keeps-password` is set,
+/// an empty password field leaves the saved password as it is.
+export global VaultForm {
+    in-out property <bool> open;
+    in-out property <int> index: -1;
+    in-out property <string> title;
+    in-out property <string> username;
+    in-out property <string> password;
+    in-out property <string> url;
+    in-out property <string> notes;
+    in-out property <bool> keeps-password;
+    in-out property <bool> revealed;
+    in-out property <bool> confirming-removal;
+    in-out property <int> length: 20;
+    in-out property <bool> digits: true;
+    in-out property <bool> symbols: true;
+
+    callback save();
+    callback cancel();
+    callback remove();
+    callback reveal();
+    callback generate();
+}

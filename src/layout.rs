@@ -180,6 +180,7 @@ pub struct Layout {
     pub rail: u8,
     pub theme: Placement,
     pub history: Placement,
+    pub vault: Placement,
 }
 
 impl Default for Layout {
@@ -210,6 +211,7 @@ impl Default for Layout {
             rail: 0,
             theme: Placement::at(2, 0),
             history: Placement::at(1, 1),
+            vault: Placement::at(1, 1),
         }
     }
 }
@@ -241,6 +243,7 @@ impl Layout {
             &mut self.live,
             &mut self.theme,
             &mut self.history,
+            &mut self.vault,
         ] {
             placement.move_to(placement.column, placement.row);
             placement.size = placement.size.clamp(MIN_SIZE, MAX_SIZE);

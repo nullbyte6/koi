@@ -56,6 +56,7 @@ mod thumbnail;
 mod training_export;
 mod tray;
 mod update;
+mod vault_panel;
 mod voice;
 mod welcome;
 
@@ -524,6 +525,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let speaker: Speaker = conversing.speaker.clone();
     mini::connect(&window, settings.clone())?;
     let _tray: Option<TrayIcon> = tray::connect(&window);
+    let _vault: Option<Timer> = vault_panel::connect(&window);
     appearance::dress(&window);
     if let Some(server) = pipe {
         instance::serve(&window, server, runtime.handle(), workspace.clone());
@@ -557,6 +559,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     });
     slint::run_event_loop_until_quit()?;
+    vault_panel::forget_copies();
     Ok(())
 }
 

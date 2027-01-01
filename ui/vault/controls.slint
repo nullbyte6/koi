@@ -1,0 +1,120 @@
+//! Fields and buttons of the panel of Kura.
+
+import { Gesture, Motion } from "../icons.slint";
+import { Theme } from "../theme.slint";
+import { Tip } from "../tooltip.slint";
+
+/// A line of text, which can hide what is typed in it.
+export component VaultField inherits Rectangle {
+    in property <string> placeholder;
+    in property <bool> hidden;
+    in-out property <string> text <=> input.text;
+
+    callback accepted();
+    callback edited(string);
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    height: self.visible ? 40px * Theme.density : 0px;
+    border-radius: 12px * Theme.roundness;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+    background: Theme.surface;
+    horizontal-stretch: 1;
+
+    Text {
+        x: 12px;
+        visible: input.text == "";
+        text: root.placeholder;
+        color: Theme.gray;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+
+    input := TextInput {
+        x: 12px;
+        width: parent.width - 24px;
+        input-type: root.hidden ? InputType.password : InputType.text;
+        color: Theme.foreground;
+        single-line: true;
+        vertical-alignment: center;
+        accessible-label: root.placeholder;
+        accepted => {
+            root.accepted();
+        }
+        edited => {
+            root.edited(self.text);
+        }
+    }
+}
+
+/// A button with a name, filled with the accent color when it is the main one.
+export component VaultButton inherits Rectangle {
+    in property <string> text;
+    in property <string> tip;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+
+    callback clicked();
+
+    height: 40px * Theme.density;
+    min-width: label.preferred-width + 24px;
+    border-radius: 12px * Theme.roundness;
+    border-width: focus.has-focus ? 2px : root.primary ? 0px : 1px;
+    border-color: focus.has-focus ? Theme.foreground : Theme.border;
+    background: root.primary ? Theme.accent : Theme.surface;
+    opacity: !root.enabled ? 0.5 : touch.has-hover ? 0.85 : 1;
+
+    animate background, opacity {
+        duration: 150ms;
+        easing: ease-out;
+    }
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Motion {
+        gesture: Gesture.pop;
+        active: touch.has-hover;
+        pressed: touch.pressed;
+
+        label := Text {
+            text: root.text;
+            color: root.primary ? Theme.accent-foreground : Theme.foreground;
+            font-weight: root.primary ? 600 : 400;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Tip {
+        text: root.tip;
+        hovered: touch.has-hover && !touch.pressed;
+    }
+
+    focus := FocusScope {
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

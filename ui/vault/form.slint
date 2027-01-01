@@ -1,0 +1,176 @@
+//! The form that adds or edits an entry, with the password generator.
+
+import { ScrollView, TextEdit } from "std-widgets.slint";
+import { VaultButton, VaultField } from "controls.slint";
+import { VaultForm } from "state.slint";
+import { Gesture, Icon, IconButton } from "../icons.slint";
+import { Theme } from "../theme.slint";
+
+/// The fields of the entry, the generator and the buttons that end the edit.
+export component VaultEditor inherits ScrollView {
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px * Theme.density;
+        alignment: start;
+
+        Text {
+            text: VaultForm.index < 0 ? "New entry" : "Edit entry";
+            color: Theme.foreground;
+            font-size: 20px * Theme.text-scale;
+            font-weight: 700;
+        }
+
+        VaultField {
+            placeholder: @tr("Title");
+            text <=> VaultForm.title;
+        }
+
+        VaultField {
+            placeholder: @tr("User name");
+            text <=> VaultForm.username;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            VaultField {
+                placeholder: VaultForm.keeps-password ? @tr("Password (unchanged)") : @tr("Password");
+                hidden: !VaultForm.revealed;
+                text <=> VaultForm.password;
+            }
+
+            IconButton {
+                label: VaultForm.revealed ? @tr("Hide password") : @tr("Show password");
+                gesture: Gesture.pop;
+                clicked => {
+                    VaultForm.reveal();
+                }
+
+                Icon {
+                    color: Theme.foreground;
+                    commands: VaultForm.revealed ? "M 2 12 C 7 4 17 4 22 12 C 17 20 7 20 2 12 Z M 4 20 L 20 4" : "M 2 12 C 7 4 17 4 22 12 C 17 20 7 20 2 12 Z M 15 12 A 3 3 0 1 1 9 12 A 3 3 0 1 1 15 12 Z";
+                }
+            }
+
+            IconButton {
+                label: @tr("Generate password");
+                gesture: Gesture.turn;
+                clicked => {
+                    VaultForm.generate();
+                }
+
+                Icon {
+                    color: Theme.foreground;
+                    commands: "M 20 12 A 8 8 0 1 1 17 5.8 M 17 2 L 17 6 L 13 6";
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: @tr("Length");
+                color: Theme.gray;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+
+            IconButton {
+                label: @tr("Shorter");
+                gesture: Gesture.left;
+                clicked => {
+                    VaultForm.length = max(8, VaultForm.length - 1);
+                }
+
+                Icon {
+                    color: Theme.foreground;
+                    commands: "M 5 12 L 19 12";
+                }
+            }
+
+            Text {
+                text: VaultForm.length;
+                color: Theme.foreground;
+                min-width: 24px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            IconButton {
+                label: @tr("Longer");
+                gesture: Gesture.right;
+                clicked => {
+                    VaultForm.length = min(64, VaultForm.length + 1);
+                }
+
+                Icon {
+                    color: Theme.foreground;
+                    commands: "M 12 5 L 12 19 M 5 12 L 19 12";
+                }
+            }
+
+            VaultButton {
+                text: "0-9";
+                tip: @tr("Use digits");
+                primary: VaultForm.digits;
+                clicked => {
+                    VaultForm.digits = !VaultForm.digits;
+                }
+            }
+
+            VaultButton {
+                text: "#$&";
+                tip: @tr("Use symbols");
+                primary: VaultForm.symbols;
+                clicked => {
+                    VaultForm.symbols = !VaultForm.symbols;
+                }
+            }
+        }
+
+        VaultField {
+            placeholder: @tr("Address");
+            text <=> VaultForm.url;
+        }
+
+        Text {
+            text: @tr("Notes");
+            color: Theme.gray;
+        }
+
+        TextEdit {
+            height: 90px;
+            wrap: word-wrap;
+            text <=> VaultForm.notes;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            VaultButton {
+                text: @tr("Cancel");
+                horizontal-stretch: 1;
+                clicked => {
+                    VaultForm.cancel();
+                }
+            }
+
+            VaultButton {
+                text: @tr("Save");
+                primary: true;
+                horizontal-stretch: 1;
+                clicked => {
+                    VaultForm.save();
+                }
+            }
+        }
+
+        if VaultForm.index >= 0: VaultButton {
+            text: VaultForm.confirming-removal ? @tr("Press again to delete") : @tr("Delete");
+            clicked => {
+                VaultForm.remove();
+            }
+        }
+    }
+}

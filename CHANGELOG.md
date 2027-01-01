@@ -3,6 +3,8 @@
 ## v27.01 - 2027-01-01
 
 - Add the core of Kura, a password vault kept encrypted on this computer.
+- Add the Kura panel, opened from a button of the prompt box, to keep, search, copy and
+  generate passwords without any model.
 - Update the command palette with a more compact list that fades and slides in and out.
 - Fix the square frame around the rounded tooltips.
 - Add tooltips to the buttons that show only an icon, with their keyboard shortcut.

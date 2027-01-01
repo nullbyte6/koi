@@ -22,6 +22,7 @@ use zeroize::Zeroizing;
 pub mod csv_import;
 pub mod entry;
 pub mod generator;
+pub mod guard;
 pub mod hello;
 pub mod search;
 

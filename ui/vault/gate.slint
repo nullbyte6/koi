@@ -1,0 +1,76 @@
+//! The screen of the panel that creates or unlocks the vault.
+
+import { VaultButton, VaultField } from "controls.slint";
+import { Kura } from "state.slint";
+import { Theme } from "../theme.slint";
+
+/// Asks for the master password, twice for a new vault.
+export component VaultGate inherits VerticalLayout {
+    alignment: center;
+    padding: 32px;
+    spacing: 12px * Theme.density;
+
+    public function focus-password() {
+        password.focus-input();
+    }
+
+    function send() {
+        if (!Kura.busy) {
+            Kura.submit(password.text, repeated.text);
+        }
+    }
+
+    property <bool> waiting: Kura.busy;
+    property <bool> unlocked: Kura.unlocked;
+
+    changed waiting => {
+        if (!self.waiting) {
+            password.text = "";
+            repeated.text = "";
+        }
+    }
+
+    changed unlocked => {
+        password.text = "";
+        repeated.text = "";
+    }
+
+    Text {
+        text: Kura.creating
+            ? @tr("Choose a master password. Without it, what you save cannot be recovered.")
+            : @tr("Your vault is locked.");
+        color: Theme.gray;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+
+    password := VaultField {
+        placeholder: @tr("Master password");
+        hidden: true;
+        accepted => {
+            if (Kura.creating) {
+                repeated.focus-input();
+            } else {
+                root.send();
+            }
+        }
+    }
+
+    repeated := VaultField {
+        visible: Kura.creating;
+        placeholder: @tr("Repeat the password");
+        hidden: true;
+        accepted => {
+            root.send();
+        }
+    }
+
+    VaultButton {
+        text: Kura.busy ? @tr("Working…") : Kura.creating ? @tr("Create vault") : @tr("Unlock");
+        primary: true;
+        enabled: !Kura.busy;
+        clicked => {
+            root.send();
+        }
+    }
+}

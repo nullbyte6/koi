@@ -1,0 +1,134 @@
+//! The list of entries of the vault with its search.
+
+import { ListView } from "std-widgets.slint";
+import { VaultField } from "controls.slint";
+import { Kura, VaultRow } from "state.slint";
+import { Gesture, Icon, IconButton } from "../icons.slint";
+import { Theme } from "../theme.slint";
+
+/// The name and user of an entry, which opens it when pressed.
+component VaultEntry inherits Rectangle {
+    in property <VaultRow> entry;
+
+    height: 56px * Theme.density;
+
+    Rectangle {
+        height: parent.height - 6px;
+        border-radius: 12px * Theme.roundness;
+        background: touch.has-hover || focus.has-focus ? Theme.bubble : Theme.surface;
+        border-width: focus.has-focus ? 1px : 0px;
+        border-color: Theme.accent;
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Kura.edit(root.entry.index);
+            }
+        }
+
+        HorizontalLayout {
+            padding-right: 6px;
+            spacing: 6px;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                padding-left: 12px;
+
+                Text {
+                    text: root.entry.title;
+                    color: Theme.foreground;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: root.entry.username;
+                    color: Theme.gray;
+                    font-size: 12px * Theme.text-scale;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                IconButton {
+                    label: @tr("Copy user name");
+                    gesture: Gesture.hop;
+                    clicked => {
+                        Kura.copy-username(root.entry.index);
+                    }
+
+                    Icon {
+                        color: Theme.foreground;
+                        commands: "M 16 8 A 4 4 0 1 1 8 8 A 4 4 0 1 1 16 8 Z M 4 21 C 4 13 20 13 20 21";
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                IconButton {
+                    label: @tr("Copy password");
+                    gesture: Gesture.shake;
+                    clicked => {
+                        Kura.copy-password(root.entry.index);
+                    }
+
+                    Icon {
+                        color: Theme.foreground;
+                        commands: "M 14 15 A 5 5 0 1 1 13.9 15 Z M 10.5 11.5 L 20 2 M 17 5 L 20 8";
+                    }
+                }
+            }
+        }
+
+        focus := FocusScope {
+            width: 0px;
+            key-pressed(event) => {
+                if (event.text == Key.Return) {
+                    Kura.edit(root.entry.index);
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.entry.title + ", " + root.entry.username;
+    accessible-action-default => {
+        Kura.edit(root.entry.index);
+    }
+}
+
+/// The search, the entries that answer it and the buttons of the vault.
+export component VaultList inherits VerticalLayout {
+    padding: 16px;
+    spacing: 10px * Theme.density;
+
+    search := VaultField {
+        placeholder: @tr("Search");
+        text <=> Kura.query;
+        edited => {
+            Kura.search();
+        }
+    }
+
+    if Kura.rows.length == 0: Text {
+        vertical-stretch: 1;
+        text: Kura.total == 0 ? @tr("No entries yet.") : @tr("Nothing matches.");
+        color: Theme.gray;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if Kura.rows.length > 0: ListView {
+        vertical-stretch: 1;
+
+        for row in Kura.rows: VaultEntry {
+            entry: row;
+        }
+    }
+}

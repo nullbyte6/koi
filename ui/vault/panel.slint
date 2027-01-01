@@ -1,0 +1,179 @@
+//! The panel of Kura, which slides up over the conversation.
+
+import { VaultList } from "entries.slint";
+import { VaultEditor } from "form.slint";
+import { VaultGate } from "gate.slint";
+import { Slide } from "slide.slint";
+import { Kura, VaultForm, VaultNotice } from "state.slint";
+import { Gesture, Icon, IconButton } from "../icons.slint";
+import { Theme } from "../theme.slint";
+
+/// The header with the buttons of the vault, the screen that fits its state and the last
+/// message.
+export component VaultPanel inherits Rectangle {
+    property <bool> open: Kura.open;
+    property <int> gate: Kura.unlocked ? 1 : 0;
+    property <int> page: VaultForm.open ? 1 : 0;
+
+    function message(notice: VaultNotice) -> string {
+        notice == VaultNotice.mismatch ? @tr("The passwords do not match.")
+            : notice == VaultNotice.short-password
+                ? @tr("Use at least 8 characters for the master password.")
+            : notice == VaultNotice.already-exists ? @tr("There is already a vault.")
+            : notice == VaultNotice.not-a-vault ? @tr("The file is not a Kura vault.")
+            : notice == VaultNotice.unknown-version
+                ? @tr("The vault was saved by a newer version of Kura.")
+            : notice == VaultNotice.wrong-password
+                ? @tr("Wrong password, or the vault is damaged.")
+            : notice == VaultNotice.damaged ? @tr("The vault is damaged.")
+            : notice == VaultNotice.failed ? @tr("The vault file could not be saved or read.")
+            : notice == VaultNotice.in-use ? @tr("Quit the Kura application to use the vault here.")
+            : notice == VaultNotice.user-copied ? @tr("User name copied for 30 seconds.")
+            : notice == VaultNotice.password-copied ? @tr("Password copied for 30 seconds.")
+            : notice == VaultNotice.copy-failed ? @tr("Nothing was copied.")
+            : notice == VaultNotice.need-title ? @tr("Give the entry a title.")
+            : notice == VaultNotice.not-generated ? @tr("No password was generated.")
+            : ""
+    }
+
+    background: Theme.background;
+    clip: true;
+
+    changed open => {
+        if (self.open) {
+            lock-screen.focus-password();
+        }
+    }
+
+    TouchArea { }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (VaultForm.open) {
+                    VaultForm.cancel();
+                } else {
+                    Kura.close();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 8px;
+
+            HorizontalLayout {
+                alignment: center;
+
+                HorizontalLayout {
+                    width: min(root.width - 32px, 680px);
+                    spacing: 6px;
+
+                    Text {
+                        text: "Kura";
+                        color: Theme.foreground;
+                        font-size: 22px * Theme.text-scale;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+
+                    if Kura.unlocked: IconButton {
+                        label: @tr("New entry");
+                        gesture: Gesture.turn;
+                        clicked => {
+                            Kura.add();
+                        }
+
+                        Icon {
+                            color: Theme.foreground;
+                            commands: "M 12 5 L 12 19 M 5 12 L 19 12";
+                        }
+                    }
+
+                    if Kura.unlocked: IconButton {
+                        label: @tr("Lock");
+                        gesture: Gesture.shake;
+                        clicked => {
+                            Kura.lock();
+                        }
+
+                        Icon {
+                            color: Theme.foreground;
+                            commands: "M 5 11 L 19 11 L 19 21 L 5 21 Z M 8 11 L 8 7 C 8 1.5 16 1.5 16 7 L 16 11";
+                        }
+                    }
+
+                    IconButton {
+                        label: @tr("Close Kura");
+                        shortcut: "Esc";
+                        gesture: Gesture.down;
+                        clicked => {
+                            Kura.close();
+                        }
+
+                        Icon {
+                            color: Theme.foreground;
+                            commands: "M 6 9 L 12 15 L 18 9";
+                        }
+                    }
+                }
+            }
+
+            area := Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+
+                Slide {
+                    order: 0;
+                    current: root.gate;
+                    span: area.width;
+
+                    lock-screen := VaultGate {
+                        width: min(parent.width, 420px);
+                    }
+                }
+
+                Slide {
+                    order: 1;
+                    current: root.gate;
+                    span: area.width;
+
+                    pages := Rectangle {
+                        clip: true;
+
+                        Slide {
+                            order: 0;
+                            current: root.page;
+                            span: pages.width;
+
+                            VaultList {
+                                width: min(parent.width, 680px);
+                            }
+                        }
+
+                        Slide {
+                            order: 1;
+                            current: root.page;
+                            span: pages.width;
+
+                            VaultEditor {
+                                width: min(parent.width, 680px);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if Kura.notice != VaultNotice.none: Text {
+                text: root.message(Kura.notice);
+                color: Theme.foreground;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}
