@@ -1380,8 +1380,8 @@ msgid "Export training examples"
 msgstr "导出训练样本"
 
 msgctxt "Detection"
-msgid "task|reminder|routine|remind me|http://|https://|www."
-msgstr "任务|提醒|例行|提醒我|http://|https://|www."
+msgid "task|reminder|routine|appointment|calendar|remind me|http://|https://|www."
+msgstr "日程|日历|任务|提醒|例行|提醒我|http://|https://|www."
 
 msgctxt "Detection"
 msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"

@@ -231,6 +231,8 @@ impl Conversation {
              shutdown at once: Windows waits for the delay, so never use a reminder for it. \
              Use remember only when the user asks you to remember something or states a lasting fact about themselves, including how they want something done from now on, \
              search_memory to retrieve it and create_reminder to notify them later. \
+             For appointments, meetings and anything else that takes place at a time, use \
+             create_event. \
              For things to do, with or without a date, use create_task, and complete_task \
              once the user says one is done. \
              When the user wants to be notified of something repeatedly at a set time, call create_routine. \

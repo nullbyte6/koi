@@ -6,7 +6,7 @@ use crate::translation::variants;
 
 /// Parts of a message about something that only the tools can see or change, written
 /// without accents.
-const REQUESTS: &str = "task|reminder|routine|remind me|http://|https://|www.";
+const REQUESTS: &str = "task|reminder|routine|appointment|calendar|remind me|http://|https://|www.";
 
 /// Parts of a reply that says something was done, or is about to be, written without
 /// accents.

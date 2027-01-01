@@ -15,6 +15,7 @@ use ollama_rs::generation::tools::{ToolFunctionInfo, ToolInfo, ToolType};
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
+use crate::calendar::{Event, Repeat};
 use crate::capture;
 use crate::catch_up;
 use crate::desktop_control;
@@ -156,6 +157,13 @@ pub enum Action {
         id: i64,
     },
     DeleteTask {
+        id: i64,
+    },
+    ListEvents,
+    CreateEvent {
+        event: Event,
+    },
+    DeleteEvent {
         id: i64,
     },
     ListRoutines,
@@ -311,6 +319,13 @@ impl Action {
             "delete_task" => Ok(Self::DeleteTask {
                 id: integer_argument(arguments, "id")?,
             }),
+            "list_events" => Ok(Self::ListEvents),
+            "create_event" => Ok(Self::CreateEvent {
+                event: event_argument(arguments)?,
+            }),
+            "delete_event" => Ok(Self::DeleteEvent {
+                id: integer_argument(arguments, "id")?,
+            }),
             "list_routines" => Ok(Self::ListRoutines),
             "create_routine" => Ok(Self::CreateRoutine {
                 prompt: text_argument(arguments, "prompt")?,
@@ -413,6 +428,7 @@ impl Action {
             | Self::SearchMemory { .. }
             | Self::ListReminders
             | Self::ListTasks
+            | Self::ListEvents
             | Self::ListRoutines
             | Self::ShowFiles { .. }
             | Self::ControlVideo { .. }
@@ -437,6 +453,8 @@ impl Action {
             | Self::CreateTask { .. }
             | Self::CompleteTask { .. }
             | Self::DeleteTask { .. }
+            | Self::CreateEvent { .. }
+            | Self::DeleteEvent { .. }
             | Self::CancelRoutine { .. }
             | Self::UndoLastChange
             | Self::ReadClipboard
@@ -536,6 +554,12 @@ impl Action {
             Self::DeleteTask { id } => match environment.store.task(*id) {
                 Ok(Some(task)) => format!("Delete the task: {}", task.content),
                 _ => format!("Delete task #{id}"),
+            },
+            Self::ListEvents => "List the events".to_string(),
+            Self::CreateEvent { event } => format!("Event {}", describe_event(event)),
+            Self::DeleteEvent { id } => match environment.store.event(*id) {
+                Ok(Some(event)) => format!("Delete the event: {}", describe_event(&event)),
+                _ => format!("Delete event #{id}"),
             },
             Self::ListRoutines => "List the routines".to_string(),
             Self::CreateRoutine { prompt, time, days } => format!(
@@ -660,6 +684,9 @@ impl Action {
             Self::CreateTask { content, due_at } => create_task(store, content, due_at.as_deref()),
             Self::CompleteTask { id } => complete_task(store, *id),
             Self::DeleteTask { id } => delete_task(store, *id),
+            Self::ListEvents => list_events(store),
+            Self::CreateEvent { event } => create_event(store, event),
+            Self::DeleteEvent { id } => delete_event(store, *id),
             Self::ListRoutines => list_routines(store),
             Self::CreateRoutine { prompt, time, days } => {
                 create_routine(store, prompt, time, *days)
@@ -902,6 +929,33 @@ pub fn definitions() -> Vec<ToolInfo> {
             &["id"],
         ),
         definition(
+            "create_event",
+            "Add an event to the user's calendar: an appointment, meeting, class, trip or birthday, which takes place at a time. start and end are 'YYYY-MM-DD HH:MM' in local time, or 'YYYY-MM-DD' for all day. repeat is 'daily', 'weekly', 'monthly' or 'yearly', only if the user says it happens again; with 'weekly', days is a list such as 'mon,fri'; until is the last date of the repetition. alert_minutes is how long before it to notify.",
+            &[
+                ("title", "string"),
+                ("start", "string"),
+                ("end", "string"),
+                ("place", "string"),
+                ("repeat", "string"),
+                ("days", "string"),
+                ("until", "string"),
+                ("alert_minutes", "integer"),
+            ],
+            &["title", "start"],
+        ),
+        definition(
+            "list_events",
+            "List the events of the calendar with their ids.",
+            &[],
+            &[],
+        ),
+        definition(
+            "delete_event",
+            "Delete an event and all its repetitions by its id.",
+            &[("id", "integer")],
+            &["id"],
+        ),
+        definition(
             "create_routine",
             "Schedule a notification that repeats, such as every morning or every Friday, or that shows when something happens. It only shows the text to the user and you do nothing then, unless the user turns on in the Routines page that you carry it out. prompt is the text of the notification. time is 'HH:MM' in local time, or 'startup' when Koi starts, 'download' when a file is downloaded or 'low disk' when the disk runs low on space. days is 'daily', 'weekdays', 'weekends' or a list such as 'mon,fri'. For a single time use create_reminder instead.",
             &[("prompt", "string"), ("time", "string"), ("days", "string")],
@@ -916,7 +970,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "undo_last_change",
-            "Revert the last file, memory, reminder, task or routine change. Commands cannot be undone.",
+            "Revert the last file, memory, reminder, task, event or routine change. Commands cannot be undone.",
             &[],
             &[],
         ),
@@ -1104,6 +1158,55 @@ fn optional_due_time(arguments: &Value, store: &Store) -> Result<Option<String>,
     } else {
         Ok(None)
     }
+}
+
+/// Reads the event that the arguments describe. One notifies 10 minutes before unless
+/// they say otherwise.
+fn event_argument(arguments: &Value) -> Result<Event, String> {
+    let optional = |key: &str| -> String { text_argument(arguments, key).unwrap_or_default() };
+    let days: String = optional("days");
+    Event {
+        id: 0,
+        title: text_argument(arguments, "title")?,
+        place: optional("place"),
+        starts: text_argument(arguments, "start")?,
+        ends: optional("end"),
+        repeat: Repeat::parse(&optional("repeat"))?,
+        days: if days.trim().is_empty() {
+            0
+        } else {
+            routine::parse_days(&days)?
+        },
+        until: Some(optional("until")),
+        alert: Some(
+            integer_argument(arguments, "alert_minutes").map_or(10, |minutes: i64| minutes.max(0)),
+        ),
+    }
+    .checked()
+}
+
+/// An event in one line: when it is, what it is, where and how often.
+fn describe_event(event: &Event) -> String {
+    let mut text: String = event.starts.clone();
+    if event.ends != event.starts {
+        text.push_str(&format!(" to {}", event.ends));
+    }
+    text.push_str(&format!(": {}", event.title));
+    if !event.place.is_empty() {
+        text.push_str(&format!(", at {}", event.place));
+    }
+    match event.repeat {
+        Repeat::Never => {}
+        Repeat::Weekly => {
+            let days: String = routine::describe_days(event.days);
+            text.push_str(&format!(" (weekly, {days})"));
+        }
+        repeat => text.push_str(&format!(" ({})", repeat.as_str())),
+    }
+    if let Some(until) = &event.until {
+        text.push_str(&format!(" until {until}"));
+    }
+    text
 }
 
 /// Path without the verbatim prefix that canonicalization adds on Windows.
@@ -1699,6 +1802,42 @@ fn delete_task(store: &Store, id: i64) -> Result<String, String> {
         .ok_or_else(|| format!("there is no task with id {id}"))?;
     store.delete_task(id).map_err(database)?;
     let change: Change = Change::TaskRemoved { task };
+    Ok(journaled(store, &change, format!("deleted: {id}")))
+}
+
+/// Adds an event.
+fn create_event(store: &Store, event: &Event) -> Result<String, String> {
+    let id: i64 = store
+        .add_event(event)
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let summary: String = format!("event {id} added: {}", describe_event(event));
+    Ok(journaled(store, &Change::EventAdded { id }, summary))
+}
+
+/// Lists the events.
+fn list_events(store: &Store) -> Result<String, String> {
+    let events: Vec<Event> = store
+        .events()
+        .map_err(|error: rusqlite::Error| error.to_string())?;
+    if events.is_empty() {
+        return Ok("no events".to_string());
+    }
+    let lines: Vec<String> = events
+        .iter()
+        .map(|event: &Event| format!("{}: {}", event.id, describe_event(event)))
+        .collect();
+    Ok(truncate(lines.join("\n")))
+}
+
+/// Deletes an event, keeping it in the journal.
+fn delete_event(store: &Store, id: i64) -> Result<String, String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    let event: Event = store
+        .event(id)
+        .map_err(database)?
+        .ok_or_else(|| format!("there is no event with id {id}"))?;
+    store.delete_event(id).map_err(database)?;
+    let change: Change = Change::EventRemoved { event };
     Ok(journaled(store, &change, format!("deleted: {id}")))
 }
 

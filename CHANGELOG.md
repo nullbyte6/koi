@@ -6,6 +6,7 @@
   and reminders.
 - Add a calendar to Home, in place of the tasks page, with the month, what happens each day
   (events, tasks, reminders and routines), the tasks without a date and a form to add and edit.
+- Add creating, listing and deleting events from the chat, which can be undone.
 - Update the chat history to keep its rows clean: holding `Shift` offers organizing, which
   pins, renames or deletes several chats at once, with undo.
 - Add asking which repositories of the computer have changes to commit, push or pull, when
