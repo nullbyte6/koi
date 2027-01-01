@@ -112,6 +112,9 @@ const FAILED_COMMAND_NOTE: &str = "[The last command failed and you called no to
 const ANNOUNCED_NOTE: &str = "[You called no tool, so nothing was read or done. Call the tool \
     now instead of saying that you will.]";
 
+/// Closing tag of the reasoning that the model sometimes writes in its answer.
+const STRAY_THINKING_TAG: &str = "</think>";
+
 /// What the model is told when it says nothing again.
 const SILENT_STEP_NOTE: &str = "[You said nothing and you cannot call tools now. Tell the \
     user, in their language, what you did and what you could not do.]";
@@ -1062,9 +1065,10 @@ async fn request_answer(
         {
             on_event(ReplyEvent::Thinking);
         }
-        if !part.message.content.is_empty() {
-            answer.content.push_str(&part.message.content);
-            on_event(ReplyEvent::Chunk(part.message.content));
+        let content: String = part.message.content.replace(STRAY_THINKING_TAG, "");
+        if !content.is_empty() {
+            answer.content.push_str(&content);
+            on_event(ReplyEvent::Chunk(content));
         }
     }
     if let Some(tokens) = context_tokens {

@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Fix a stray </think> showing in some replies.
 - Fix Koi saying that it will look at your calendar without looking: asking about events now
   goes to agent mode, and an answer that only announces a check is asked to carry it out.
 - Fix Koi getting the weekdays and dates of the calendar wrong: it now reads the next events
