@@ -2,6 +2,9 @@
 
 ## v27.01 - 2027-01-01
 
+- Add **Let Koi do it** to routines: when due, Koi carries out the request in a new chat with
+  the usual permissions, once the window is free, and notifies when it starts, asks or ends.
+- Fix texts of the routines page shown in English in the other languages.
 - Add pinning chats, which stay at the top of the history.
 - Add `Ctrl+F` to find in the chat on screen, without regard to case or accents.
 - Update the permission card, the card of questions and the offer to commit or push to slide

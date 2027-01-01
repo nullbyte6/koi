@@ -541,8 +541,8 @@ msgstr "时间（HH:MM）"
 msgid "Add routine"
 msgstr "添加例行事项"
 
-msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
-msgstr "例行事项在 Koi 打开时运行。关闭期间错过的会在下次启动时运行。"
+msgid "Routines work while Koi is open. One missed while it was closed comes on the next start."
+msgstr "例行任务在 Koi 打开时运行。关闭期间错过的会在下次启动时补上。"
 
 msgid "No routines yet"
 msgstr "还没有例行事项"
@@ -697,6 +697,21 @@ msgstr "置顶对话"
 
 msgid "Unpin chat"
 msgstr "取消置顶"
+
+msgid "Let Koi do it"
+msgstr "让 Koi 执行"
+
+msgid "What Koi should do"
+msgstr "Koi 要做什么"
+
+msgid "Notify now"
+msgstr "立即通知"
+
+msgid "What to remind"
+msgstr "提醒内容"
+
+msgid "Check my pending tasks"
+msgstr "查看我的待办任务"
 
 msgid "Not now"
 msgstr "暂时不要"

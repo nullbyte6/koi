@@ -239,6 +239,11 @@ impl Conversing {
         {
             message.content.push_str(chat::SPOKEN_NOTE);
         }
+        if state.routine.is_some()
+            && let Some(message) = messages.last_mut()
+        {
+            message.content.push_str(chat::ROUTINE_NOTE);
+        }
         let calculation: bool = chat::holds_calculation(&messages);
         let action: bool = asks_for_action(&attachments::without_contents(prompt));
         if mode == Mode::Automatic && (calculation || action) {
@@ -311,6 +316,7 @@ struct Session {
     fish_memory: bool,
     home_folder: bool,
     last_turn: Option<Instant>,
+    routine: Option<String>,
     turn_started: Option<Instant>,
 }
 
@@ -390,6 +396,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         home_folder: dirs::home_dir()
             .is_some_and(|home: PathBuf| recall::folder_key(&home).eq_ignore_ascii_case(&folder)),
         last_turn: None,
+        routine: None,
         turn_started: None,
     }));
 
@@ -475,7 +482,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     tasks_page::connect(&window, store.clone());
     player_panel::connect(&window);
     spotify_panel::connect(&window, runtime.handle().clone());
-    let _routines: Timer = routines_page::connect(&window, store.clone());
+    let _routines: Timer = routines_page::connect(&window, conversing.clone());
     let _gaming: Timer = gaming::watch(
         &window,
         agent.clone(),
@@ -949,8 +956,14 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
             window.set_can_isolate(request.shares_folder.is_some());
             window.set_shares_folder(request.shares_folder.unwrap_or(false));
             show_confirmation(window, &request.description);
+            if session.routine.is_some() {
+                announce(window, "Koi asks for permission", &request.description);
+            }
         }
         ReplyEvent::Ask(request) => {
+            if session.routine.is_some() {
+                announce(window, "Koi has a question", &request.question.text);
+            }
             window.invoke_reply_chunk(format!("{}\n", request.question.text).into());
             reveal_reply(window, session);
             push_entry(window, EntryKind::Assistant, request.question.text.into());
@@ -988,16 +1001,43 @@ fn apply_event(window: &AppWindow, session: &mut Session, turn: u64, event: Repl
         ReplyEvent::Finished => {
             reveal_reply(window, session);
             let options: Vec<String> = written_options(window, session.wants_options);
+            if let Some(routine) = &session.routine {
+                announce(window, "Routine finished", &reply_or(window, routine));
+            }
             finish_turn(window, session);
             show_options(window, options);
             window.global::<Tasks>().invoke_refresh();
         }
         ReplyEvent::Failed(message) => {
             let text: String = format!("Could not complete the reply: {message}");
+            if let Some(routine) = &session.routine {
+                announce(window, "Routine failed", routine);
+            }
             window.set_error_text(text.into());
             finish_turn(window, session);
         }
     }
+}
+
+/// Shows a notification, reporting in the window if it could not.
+fn announce(window: &AppWindow, title: &str, text: &str) {
+    if let Err(message) = notify::show(title, text) {
+        window.set_error_text(message.into());
+    }
+}
+
+/// The reply at the end of the conversation, or `otherwise` if there is none.
+fn reply_or(window: &AppWindow, otherwise: &str) -> String {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    entries
+        .row_count()
+        .checked_sub(1)
+        .and_then(|row: usize| entries.row_data(row))
+        .filter(|entry: &ChatEntry| entry.kind == EntryKind::Assistant)
+        .map_or_else(
+            || otherwise.to_string(),
+            |entry: ChatEntry| entry.content.into(),
+        )
 }
 
 /// Takes back what has arrived of the reply in progress.
@@ -1047,6 +1087,7 @@ fn finish_turn(window: &AppWindow, session: &mut Session) {
     session.question = None;
     show_options(window, Vec::new());
     session.last_turn = Some(Instant::now());
+    session.routine = None;
     show_confirmation(window, "");
     window.set_busy(false);
 }

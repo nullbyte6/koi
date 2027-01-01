@@ -541,8 +541,8 @@ msgstr "Heure (HH:MM)"
 msgid "Add routine"
 msgstr "Ajouter une routine"
 
-msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
-msgstr "Les routines s'exécutent quand Koi est ouvert. Celle manquée pendant qu'il était fermé s'exécute au prochain démarrage."
+msgid "Routines work while Koi is open. One missed while it was closed comes on the next start."
+msgstr "Les routines fonctionnent tant que Koi est ouvert. Celle manquée pendant qu’il était fermé arrive au démarrage suivant."
 
 msgid "No routines yet"
 msgstr "Aucune routine pour l'instant"
@@ -697,6 +697,21 @@ msgstr "Épingler la discussion"
 
 msgid "Unpin chat"
 msgstr "Désépingler la discussion"
+
+msgid "Let Koi do it"
+msgstr "Laisser Koi le faire"
+
+msgid "What Koi should do"
+msgstr "Ce que Koi doit faire"
+
+msgid "Notify now"
+msgstr "Notifier maintenant"
+
+msgid "What to remind"
+msgstr "Quoi rappeler"
+
+msgid "Check my pending tasks"
+msgstr "Vérifier mes tâches en attente"
 
 msgid "Not now"
 msgstr "Pas maintenant"

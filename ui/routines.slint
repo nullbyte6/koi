@@ -1,4 +1,5 @@
-//! Page of the sidebar where the user schedules the notifications that repeat.
+//! Page of the sidebar where the user schedules what repeats: notifications or requests that
+//! Koi carries out.
 
 import { Motion } from "icons.slint";
 import { ChoiceButton } from "permission.slint";
@@ -13,6 +14,7 @@ export struct RoutineItem {
     time: string,
     days: [bool],
     enabled: bool,
+    runs: bool,
 }
 
 /// The routines shown and the changes that the user asks for. `error` says why the last
@@ -22,9 +24,10 @@ export global Routines {
     in property <string> error;
 
     callback refresh();
-    callback create(string, string, [bool]);
+    callback create(string, string, [bool], bool);
     callback set-enabled(int, bool);
-    callback notify-now(int);
+    callback set-runs(int, bool);
+    callback try-now(int);
     callback remove(int);
 }
 
@@ -102,7 +105,7 @@ component DayRow inherits HorizontalLayout {
     }
 }
 
-/// A routine with its switch and the buttons that notify or delete it.
+/// A routine with its switches and the buttons that try or delete it.
 component RoutineCard inherits Rectangle {
     in property <RoutineItem> item;
 
@@ -144,14 +147,22 @@ component RoutineCard inherits Rectangle {
             }
         }
 
+        Toggle {
+            label: @tr("Let Koi do it");
+            checked: root.item.runs;
+            toggled(on) => {
+                Routines.set-runs(root.item.id, on);
+            }
+        }
+
         if !root.deleting: HorizontalLayout {
             alignment: end;
             spacing: 8px;
 
             ChoiceButton {
-                label: @tr("Notify now");
+                label: root.item.runs ? @tr("Run now") : @tr("Notify now");
                 clicked => {
-                    Routines.notify-now(root.item.id);
+                    Routines.try-now(root.item.id);
                 }
             }
 
@@ -191,6 +202,7 @@ export component RoutinesPage inherits VerticalLayout {
     property <string> time: "09:00";
     property <[bool]> days: [true, true, true, true, true, true, true];
     property <string> trigger;
+    property <bool> runs;
 
     property <[{ value: string, label: string }]> triggers: [
         { value: "", label: @tr("At a time") },
@@ -202,7 +214,7 @@ export component RoutinesPage inherits VerticalLayout {
     spacing: 8px;
 
     Field {
-        label: @tr("What to remind");
+        label: root.runs ? @tr("What Koi should do") : @tr("What to remind");
         placeholder: @tr("Check my pending tasks");
         text <=> root.prompt;
     }
@@ -229,6 +241,14 @@ export component RoutinesPage inherits VerticalLayout {
         }
     }
 
+    Toggle {
+        label: @tr("Let Koi do it");
+        checked: root.runs;
+        toggled(on) => {
+            root.runs = on;
+        }
+    }
+
     HorizontalLayout {
         alignment: end;
 
@@ -236,7 +256,7 @@ export component RoutinesPage inherits VerticalLayout {
             label: @tr("Add routine");
             filled: true;
             clicked => {
-                Routines.create(root.prompt, root.trigger == "" ? root.time : root.trigger, root.days);
+                Routines.create(root.prompt, root.trigger == "" ? root.time : root.trigger, root.days, root.runs);
                 if (Routines.error == "") {
                     root.prompt = "";
                 }
@@ -251,7 +271,7 @@ export component RoutinesPage inherits VerticalLayout {
     }
 
     Text {
-        text: @tr("Routines notify while Koi is open. One missed while it was closed notifies on the next start.");
+        text: @tr("Routines work while Koi is open. One missed while it was closed comes on the next start.");
         color: Theme.gray;
         font-size: 12px * Theme.text-scale;
         wrap: word-wrap;

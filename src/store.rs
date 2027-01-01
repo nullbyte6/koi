@@ -139,6 +139,7 @@ impl Store {
         )?;
         add_chat_folders(&connection)?;
         add_chat_pins(&connection)?;
+        add_routine_runs(&connection)?;
         Ok(Self {
             connection: Mutex::new(connection),
             deleted_chat: Mutex::new(None),
@@ -447,12 +448,19 @@ impl Store {
     }
 
     /// Schedules a routine from its next occurrence and returns its identifier.
-    pub fn add_routine(&self, prompt: &str, time: &str, days: u8) -> rusqlite::Result<i64> {
+    pub fn add_routine(
+        &self,
+        prompt: &str,
+        time: &str,
+        days: u8,
+        runs: bool,
+    ) -> rusqlite::Result<i64> {
         let next_run: String = self.next_run(time, days)?;
         let connection: MutexGuard<'_, Connection> = self.lock();
         connection.execute(
-            "INSERT INTO routines (prompt, time, days, next_run) VALUES (?1, ?2, ?3, ?4)",
-            params![prompt, time, days, next_run],
+            "INSERT INTO routines (prompt, time, days, next_run, runs)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![prompt, time, days, next_run, runs],
         )?;
         Ok(connection.last_insert_rowid())
     }
@@ -460,15 +468,16 @@ impl Store {
     /// Puts back a deleted routine under its previous identifier.
     pub fn restore_routine(&self, routine: &Routine) -> rusqlite::Result<()> {
         self.lock().execute(
-            "INSERT INTO routines (id, prompt, time, days, next_run, enabled)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO routines (id, prompt, time, days, next_run, enabled, runs)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 routine.id,
                 routine.prompt,
                 routine.time,
                 routine.days,
                 routine.next_run,
-                routine.enabled
+                routine.enabled,
+                routine.runs
             ],
         )?;
         Ok(())
@@ -478,18 +487,27 @@ impl Store {
     pub fn routine(&self, id: i64) -> rusqlite::Result<Option<Routine>> {
         self.lock()
             .query_row(
-                "SELECT id, prompt, time, days, next_run, enabled FROM routines WHERE id = ?1",
+                "SELECT id, prompt, time, days, next_run, enabled, runs FROM routines WHERE id = ?1",
                 params![id],
                 read_routine,
             )
             .optional()
     }
 
+    /// Sets whether a routine is carried out or only shown.
+    pub fn set_routine_runs(&self, id: i64, runs: bool) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE routines SET runs = ?2 WHERE id = ?1",
+            params![id, runs],
+        )?;
+        Ok(())
+    }
+
     /// Returns every routine, ordered by its time of day.
     pub fn routines(&self) -> rusqlite::Result<Vec<Routine>> {
         let connection: MutexGuard<'_, Connection> = self.lock();
         let mut statement: rusqlite::Statement<'_> = connection.prepare(
-            "SELECT id, prompt, time, days, next_run, enabled FROM routines ORDER BY time, id",
+            "SELECT id, prompt, time, days, next_run, enabled, runs FROM routines ORDER BY time, id",
         )?;
         statement.query_map((), read_routine)?.collect()
     }
@@ -498,7 +516,7 @@ impl Store {
     pub fn due_routine(&self) -> rusqlite::Result<Option<Routine>> {
         self.lock()
             .query_row(
-                "SELECT id, prompt, time, days, next_run, enabled FROM routines
+                "SELECT id, prompt, time, days, next_run, enabled, runs FROM routines
                  WHERE enabled AND next_run <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
                  ORDER BY next_run LIMIT 1",
                 (),
@@ -812,6 +830,22 @@ fn add_chat_pins(connection: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Adds whether each routine is carried out to a database created when they only notified.
+fn add_routine_runs(connection: &Connection) -> rusqlite::Result<()> {
+    let present: bool = connection.query_row(
+        "SELECT COUNT(*) > 0 FROM pragma_table_info('routines') WHERE name = 'runs'",
+        (),
+        |row: &Row<'_>| row.get(0),
+    )?;
+    if !present {
+        connection.execute(
+            "ALTER TABLE routines ADD COLUMN runs INTEGER NOT NULL DEFAULT 0",
+            (),
+        )?;
+    }
+    Ok(())
+}
+
 /// Builds a memory from a `rowid, content, pinned` row.
 fn read_memory(row: &Row<'_>) -> rusqlite::Result<Memory> {
     Ok(Memory {
@@ -840,7 +874,7 @@ fn read_task(row: &Row<'_>) -> rusqlite::Result<Task> {
     })
 }
 
-/// Builds a routine from an `id, prompt, time, days, next_run, enabled` row.
+/// Builds a routine from an `id, prompt, time, days, next_run, enabled, runs` row.
 fn read_routine(row: &Row<'_>) -> rusqlite::Result<Routine> {
     Ok(Routine {
         id: row.get(0)?,
@@ -849,6 +883,7 @@ fn read_routine(row: &Row<'_>) -> rusqlite::Result<Routine> {
         days: row.get(3)?,
         next_run: row.get(4)?,
         enabled: row.get(5)?,
+        runs: row.get(6)?,
     })
 }
 

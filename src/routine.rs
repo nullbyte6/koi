@@ -1,5 +1,5 @@
 //! Routines: notifications that Koi shows at a time of the chosen days or when something
-//! happens.
+//! happens, or requests that it carries out then.
 
 use serde::{Deserialize, Serialize};
 
@@ -31,7 +31,8 @@ pub const NEVER: &str = "9999-12-31 00:00";
 pub const EVENTS: [&str; 3] = [ON_START, ON_DOWNLOAD, ON_LOW_DISK];
 
 /// One routine. `time` is one of [`EVENTS`] or a time written as `HH:MM`, and `next_run` is
-/// written as `YYYY-MM-DD HH:MM`, both times being local.
+/// written as `YYYY-MM-DD HH:MM`, both times being local. One that `runs` is sent to the
+/// model instead of only being shown.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Routine {
     pub id: i64,
@@ -40,6 +41,8 @@ pub struct Routine {
     pub days: u8,
     pub next_run: String,
     pub enabled: bool,
+    #[serde(default)]
+    pub runs: bool,
 }
 
 /// Reads what makes a routine run: one of [`EVENTS`] or a time.

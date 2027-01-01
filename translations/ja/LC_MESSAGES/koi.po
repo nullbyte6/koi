@@ -541,8 +541,8 @@ msgstr "時刻（HH:MM）"
 msgid "Add routine"
 msgstr "ルーティンを追加"
 
-msgid "Routines run while Koi is open. One missed while it was closed runs on the next start."
-msgstr "ルーティンはKoiの起動中に実行されます。終了中に逃したものは次の起動時に実行されます。"
+msgid "Routines work while Koi is open. One missed while it was closed comes on the next start."
+msgstr "ルーチンはKoiを開いている間に動作します。閉じている間に逃したものは次回の起動時に届きます。"
 
 msgid "No routines yet"
 msgstr "ルーティンはまだありません"
@@ -697,6 +697,21 @@ msgstr "チャットをピン留め"
 
 msgid "Unpin chat"
 msgstr "ピン留めを外す"
+
+msgid "Let Koi do it"
+msgstr "Koiに実行させる"
+
+msgid "What Koi should do"
+msgstr "Koiがすること"
+
+msgid "Notify now"
+msgstr "今すぐ通知"
+
+msgid "What to remind"
+msgstr "リマインドする内容"
+
+msgid "Check my pending tasks"
+msgstr "未完了のタスクを確認"
 
 msgid "Not now"
 msgstr "今はしない"

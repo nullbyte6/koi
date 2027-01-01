@@ -163,6 +163,10 @@ pub struct ConfirmationRequest {
 pub const SPOKEN_NOTE: &str = "\n\n[This was said aloud and your reply will be read aloud: \
     answer in short, natural sentences, without Markdown, lists, code or links unless asked.]";
 
+/// Sent along with the request of a routine that is due.
+pub const ROUTINE_NOTE: &str = "\n\n[This is a routine the user scheduled earlier: carry it out \
+    now. Do not create another routine or reminder for it.]";
+
 /// Sent along with a prompt about a text selected in another application, whose reply can be
 /// pasted over it.
 pub const SELECTION_NOTE: &str = "\n\n[If you are asked to fix, rewrite or translate the \
