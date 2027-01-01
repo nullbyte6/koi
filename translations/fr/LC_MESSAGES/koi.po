@@ -689,6 +689,15 @@ msgstr "Résultat suivant"
 msgid "Close search"
 msgstr "Fermer la recherche"
 
+msgid "Pinned"
+msgstr "Épinglées"
+
+msgid "Pin chat"
+msgstr "Épingler la discussion"
+
+msgid "Unpin chat"
+msgstr "Désépingler la discussion"
+
 msgid "Not now"
 msgstr "Pas maintenant"
 

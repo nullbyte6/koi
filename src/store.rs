@@ -71,6 +71,7 @@ pub struct ChatSummary {
     pub title: String,
     pub date: String,
     pub age: i64,
+    pub pinned: bool,
 }
 
 /// A saved chat as fish memory reads it.
@@ -86,6 +87,7 @@ struct DeletedChat {
     content: String,
     updated_at: String,
     folder: Option<String>,
+    pinned: bool,
 }
 
 /// Handle to the assistant database.
@@ -136,6 +138,7 @@ impl Store {
             );",
         )?;
         add_chat_folders(&connection)?;
+        add_chat_pins(&connection)?;
         Ok(Self {
             connection: Mutex::new(connection),
             deleted_chat: Mutex::new(None),
@@ -639,12 +642,22 @@ impl Store {
             .map(|count: i64| usize::try_from(count).unwrap_or_default())
     }
 
+    /// Keeps a chat at the top of the history, or lets it back to its place.
+    pub fn set_chat_pinned(&self, id: i64, pinned: bool) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE chats SET pinned = ?2 WHERE id = ?1",
+            params![id, pinned],
+        )?;
+        Ok(())
+    }
+
     /// Returns every saved chat, the latest used first.
     pub fn chats(&self) -> rusqlite::Result<Vec<ChatSummary>> {
         let connection: MutexGuard<'_, Connection> = self.lock();
         let mut statement: rusqlite::Statement<'_> = connection.prepare(
             "SELECT id, title, date(updated_at),
-                    CAST(julianday(date('now', 'localtime')) - julianday(date(updated_at)) AS INTEGER)
+                    CAST(julianday(date('now', 'localtime')) - julianday(date(updated_at)) AS INTEGER),
+                    pinned
              FROM chats ORDER BY updated_at DESC, id DESC",
         )?;
         statement
@@ -654,13 +667,15 @@ impl Store {
                     title: row.get(1)?,
                     date: row.get(2)?,
                     age: row.get(3)?,
+                    pinned: row.get(4)?,
                 })
             })?
             .collect()
     }
 
     /// Returns the saved chats whose title or messages contain `query`, without regard to
-    /// case or accents, the latest used first. An empty query returns all of them.
+    /// case or accents, the pinned ones and then the latest used first. An empty query returns
+    /// all of them.
     pub fn search_chats(&self, query: &str) -> rusqlite::Result<Vec<ChatSummary>> {
         let needle: String = fold(query.trim());
         let mut found: Vec<ChatSummary> = Vec::new();
@@ -674,6 +689,7 @@ impl Store {
                 found.push(chat);
             }
         }
+        found.sort_by_key(|chat: &ChatSummary| !chat.pinned);
         Ok(found)
     }
 
@@ -682,7 +698,7 @@ impl Store {
         let connection: MutexGuard<'_, Connection> = self.lock();
         let deleted: Option<DeletedChat> = connection
             .query_row(
-                "SELECT title, content, updated_at, folder FROM chats WHERE id = ?1",
+                "SELECT title, content, updated_at, folder, pinned FROM chats WHERE id = ?1",
                 params![id],
                 |row: &Row<'_>| {
                     Ok(DeletedChat {
@@ -690,6 +706,7 @@ impl Store {
                         content: row.get(1)?,
                         updated_at: row.get(2)?,
                         folder: row.get(3)?,
+                        pinned: row.get(4)?,
                     })
                 },
             )
@@ -711,8 +728,15 @@ impl Store {
         let mut deleted: MutexGuard<'_, Option<DeletedChat>> = self.lock_deleted();
         if let Some(chat) = deleted.as_ref() {
             self.lock().execute(
-                "INSERT INTO chats (title, content, updated_at, folder) VALUES (?1, ?2, ?3, ?4)",
-                params![chat.title, chat.content, chat.updated_at, chat.folder],
+                "INSERT INTO chats (title, content, updated_at, folder, pinned)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    chat.title,
+                    chat.content,
+                    chat.updated_at,
+                    chat.folder,
+                    chat.pinned
+                ],
             )?;
             *deleted = None;
         }
@@ -768,6 +792,22 @@ fn add_chat_folders(connection: &Connection) -> rusqlite::Result<()> {
     )?;
     if !present {
         connection.execute("ALTER TABLE chats ADD COLUMN folder TEXT", ())?;
+    }
+    Ok(())
+}
+
+/// Adds the pin of each chat to a database created before chats could be pinned.
+fn add_chat_pins(connection: &Connection) -> rusqlite::Result<()> {
+    let present: bool = connection.query_row(
+        "SELECT COUNT(*) > 0 FROM pragma_table_info('chats') WHERE name = 'pinned'",
+        (),
+        |row: &Row<'_>| row.get(0),
+    )?;
+    if !present {
+        connection.execute(
+            "ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0",
+            (),
+        )?;
     }
     Ok(())
 }

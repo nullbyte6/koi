@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Add pinning chats, which stay at the top of the history.
 - Add `Ctrl+F` to find in the chat on screen, without regard to case or accents.
 - Update the permission card, the card of questions and the offer to commit or push to slide
   out of the prompt box when they appear. In the mini window, the cards of permission and

@@ -689,6 +689,15 @@ msgstr "Coincidencia siguiente"
 msgid "Close search"
 msgstr "Cerrar la búsqueda"
 
+msgid "Pinned"
+msgstr "Fijados"
+
+msgid "Pin chat"
+msgstr "Fijar chat"
+
+msgid "Unpin chat"
+msgstr "Desfijar chat"
+
 msgid "Not now"
 msgstr "Ahora no"
 

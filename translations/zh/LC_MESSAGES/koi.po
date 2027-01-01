@@ -689,6 +689,15 @@ msgstr "下一个匹配项"
 msgid "Close search"
 msgstr "关闭搜索"
 
+msgid "Pinned"
+msgstr "已置顶"
+
+msgid "Pin chat"
+msgstr "置顶对话"
+
+msgid "Unpin chat"
+msgstr "取消置顶"
+
 msgid "Not now"
 msgstr "暂时不要"
 

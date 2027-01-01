@@ -287,18 +287,24 @@ impl History {
         self.grow_koi(window);
         match self.conversing.store.search_chats(&query) {
             Ok(chats) => {
-                let mut previous: Option<String> = None;
+                let mut previous: Option<(bool, String)> = None;
                 let items: Vec<ChatItem> = chats
                     .into_iter()
                     .map(|chat: ChatSummary| {
-                        let first_of_day: bool = previous.as_ref() != Some(&chat.date);
-                        previous = Some(chat.date.clone());
+                        let group: (bool, String) = if chat.pinned {
+                            (true, String::new())
+                        } else {
+                            (false, chat.date.clone())
+                        };
+                        let first_of_group: bool = previous.as_ref() != Some(&group);
+                        previous = Some(group);
                         ChatItem {
                             id: i32::try_from(chat.id).unwrap_or(-1),
                             title: chat.title.into(),
                             date: chat.date.into(),
                             age: i32::try_from(chat.age).unwrap_or_default(),
-                            first_of_day,
+                            first_of_group,
+                            pinned: chat.pinned,
                         }
                     })
                     .collect();
@@ -338,6 +344,14 @@ impl History {
         }
         if let Err(error) = self.conversing.store.rename_chat(id, &cut(title)) {
             window.set_error_text(format!("Could not rename the chat: {error}").into());
+        }
+        self.list(window);
+    }
+
+    /// Pins a chat to the top of the history or unpins it.
+    fn pin(&self, window: &AppWindow, id: i64, pinned: bool) {
+        if let Err(error) = self.conversing.store.set_chat_pinned(id, pinned) {
+            window.set_error_text(format!("Could not pin the chat: {error}").into());
         }
         self.list(window);
     }
@@ -462,6 +476,14 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
     chats.on_rename(move |id: i32, title: SharedString| {
         if let Some(window) = handle.upgrade() {
             shared.rename(&window, i64::from(id), &title);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_pin(move |id: i32, pinned: bool| {
+        if let Some(window) = handle.upgrade() {
+            shared.pin(&window, i64::from(id), pinned);
         }
     });
 

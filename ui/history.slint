@@ -1,4 +1,5 @@
-//! History page of the sidebar: the saved chats, which can be searched, reopened, renamed or deleted.
+//! History page of the sidebar: the saved chats, which can be searched, reopened, pinned,
+//! renamed or deleted.
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
@@ -11,7 +12,8 @@ export struct ChatItem {
     title: string,
     date: string,
     age: int,
-    first-of-day: bool,
+    first-of-group: bool,
+    pinned: bool,
 }
 
 /// Saved chats and what the user asks to do with them. `items` are those that match
@@ -36,6 +38,7 @@ export global Chats {
     callback restore();
     callback rename(int, string);
     callback retitle(int);
+    callback pin(int, bool);
 }
 
 /// Field where the new title of a chat is written. Enter saves it and Escape leaves the
@@ -67,7 +70,7 @@ component TitleField inherits TextInput {
     }
 }
 
-/// Title of a saved chat with the buttons that rename and delete it. While Shift is held
+/// Title of a saved chat with the buttons that pin, rename and delete it. While Shift is held
 /// over it, a button that asks the model for another title slides in before the title.
 component ChatRow inherits Rectangle {
     in property <ChatItem> chat;
@@ -162,7 +165,7 @@ component ChatRow inherits Rectangle {
 
         if !root.renaming: Text {
             x: root.lead + root.text-x;
-            width: parent.width - self.x - 70px;
+            width: parent.width - self.x - 100px;
             height: parent.height;
             text: root.chat.title;
             color: Chats.retitling == root.chat.id ? Theme.gray : Theme.foreground;
@@ -173,10 +176,27 @@ component ChatRow inherits Rectangle {
 
         if root.renaming: TitleField {
             x: root.text-x;
-            width: parent.width - self.x - 70px;
+            width: parent.width - self.x - 100px;
             height: parent.height;
             save => {
                 root.save();
+            }
+        }
+
+        IconButton {
+            x: parent.width - 3 * self.width - 2px;
+            y: (parent.height - self.height) / 2;
+            gesture: Gesture.up;
+            label: root.chat.pinned ? @tr("Unpin chat") : @tr("Pin chat");
+            clicked => {
+                Chats.renaming = -1;
+                Chats.pin(root.chat.id, !root.chat.pinned);
+            }
+
+            Icon {
+                commands: "M 9 3 L 15 3 L 14 10 L 18 14 L 6 14 L 10 10 Z M 12 14 L 12 21";
+                color: root.chat.pinned ? Theme.accent : Theme.gray;
+                stroke-width: 1.5px;
             }
         }
 
@@ -267,7 +287,7 @@ component DeletedNotice inherits Rectangle {
     }
 }
 
-/// Saved chats, newest first and grouped by day.
+/// Saved chats: the pinned ones first, then the rest grouped by day, newest first.
 export component HistoryPage inherits VerticalLayout {
     spacing: 4px;
 
@@ -289,8 +309,8 @@ export component HistoryPage inherits VerticalLayout {
     for chat in Chats.items: VerticalLayout {
         spacing: 4px;
 
-        if chat.first-of-day: Text {
-            text: chat.age == 0 ? @tr("Today") : chat.age == 1 ? @tr("Yesterday") : chat.date;
+        if chat.first-of-group: Text {
+            text: chat.pinned ? @tr("Pinned") : chat.age == 0 ? @tr("Today") : chat.age == 1 ? @tr("Yesterday") : chat.date;
             color: Theme.gray;
             font-size: 12px * Theme.text-scale;
             font-weight: 600;

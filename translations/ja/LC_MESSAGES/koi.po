@@ -689,6 +689,15 @@ msgstr "次の一致"
 msgid "Close search"
 msgstr "検索を閉じる"
 
+msgid "Pinned"
+msgstr "ピン留め"
+
+msgid "Pin chat"
+msgstr "チャットをピン留め"
+
+msgid "Unpin chat"
+msgstr "ピン留めを外す"
+
 msgid "Not now"
 msgstr "今はしない"
 
