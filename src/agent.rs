@@ -31,6 +31,7 @@ use crate::server::OllamaServer;
 use crate::settings::{DEFAULT_CONTEXT_TOKENS, IDLE_MINUTES};
 use crate::sql;
 use crate::style::Mode;
+use crate::summary::Activity;
 use crate::tools::{self, Action, Environment, Outcome};
 use crate::vault_lookup::{self, Lookup};
 
@@ -508,6 +509,11 @@ impl Agent {
         tools::remember_once(&self.environment.store, &note)?;
         self.audit.finish(entry, "saved").map_err(database)?;
         Ok(note)
+    }
+
+    /// What the tools did over the last `days` days.
+    pub fn activity(&self, days: u32) -> Result<Activity, String> {
+        Activity::read(&self.audit, days)
     }
 
     /// Erases the record of every tool call.

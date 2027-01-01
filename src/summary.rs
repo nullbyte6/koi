@@ -1,7 +1,9 @@
-//! What the summary page shows: what is due today and the repositories Koi has worked in.
+//! What the summary page shows: what is due today, the repositories Koi has worked in and
+//! what its tools did lately.
 
 use std::path::{Path, PathBuf};
 
+use crate::audit::{AuditLog, Call};
 use crate::calendar::{Day, Event};
 use crate::catch_up;
 use crate::folder;
@@ -11,6 +13,33 @@ use crate::store::{Reminder, Store, Task};
 
 /// Most repositories looked at.
 const MAX_REPOSITORIES: usize = 20;
+
+/// What the tools did over some days: the calls of each day and every call, newest first.
+pub struct Activity {
+    pub days: Vec<(String, usize)>,
+    pub calls: Vec<Call>,
+}
+
+impl Activity {
+    /// Reads the last `days` days of the audit log.
+    pub fn read(audit: &AuditLog, days: u32) -> Result<Self, String> {
+        let database = |error: rusqlite::Error| -> String { error.to_string() };
+        let calls: Vec<Call> = audit.recent(days).map_err(database)?;
+        let days: Vec<(String, usize)> = audit
+            .days(days)
+            .map_err(database)?
+            .into_iter()
+            .map(|day: String| {
+                let count: usize = calls
+                    .iter()
+                    .filter(|call: &&Call| call.time.starts_with(&day))
+                    .count();
+                (day, count)
+            })
+            .collect();
+        Ok(Self { days, calls })
+    }
+}
 
 /// One thing due today or overdue.
 pub struct DueItem {

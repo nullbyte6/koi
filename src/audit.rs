@@ -3,7 +3,18 @@
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Row, params};
+
+use crate::vault_lookup;
+
+/// One recorded call, with its time in local time.
+pub struct Call {
+    pub time: String,
+    pub tool: String,
+    pub arguments: String,
+    pub decision: String,
+    pub result: String,
+}
 
 /// Handle to the audit database.
 pub struct AuditLog {
@@ -47,6 +58,47 @@ impl AuditLog {
             params![result, entry],
         )?;
         Ok(())
+    }
+
+    /// Returns the calls of the last `days` days, today included, newest first. Those that
+    /// looked into the password vault are left out.
+    pub fn recent(&self, days: u32) -> rusqlite::Result<Vec<Call>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT strftime('%Y-%m-%d %H:%M', created_at, 'localtime'),
+                    tool, arguments, decision, result
+             FROM tool_calls
+             WHERE date(created_at, 'localtime') > date('now', 'localtime', ?1) AND tool != ?2
+             ORDER BY id DESC",
+        )?;
+        statement
+            .query_map(
+                params![format!("-{days} days"), vault_lookup::TOOL],
+                |row: &Row<'_>| {
+                    Ok(Call {
+                        time: row.get(0)?,
+                        tool: row.get(1)?,
+                        arguments: row.get(2)?,
+                        decision: row.get(3)?,
+                        result: row.get(4)?,
+                    })
+                },
+            )?
+            .collect()
+    }
+
+    /// Returns each of the last `days` days, oldest first, as `YYYY-MM-DD`.
+    pub fn days(&self, days: u32) -> rusqlite::Result<Vec<String>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "WITH RECURSIVE back(offset) AS (
+                 SELECT ?1 - 1 UNION ALL SELECT offset - 1 FROM back WHERE offset > 0
+             )
+             SELECT date('now', 'localtime', '-' || offset || ' days') FROM back",
+        )?;
+        statement
+            .query_map(params![days], |row: &Row<'_>| row.get(0))?
+            .collect()
     }
 
     /// Erases every entry.

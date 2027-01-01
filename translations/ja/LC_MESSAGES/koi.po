@@ -1940,3 +1940,18 @@ msgstr "プッシュ待ちのコミット: {0}"
 
 msgid "{0} files to commit, {1} commits to push"
 msgstr "コミット待ちのファイル: {0}、プッシュ待ちのコミット: {1}"
+
+msgid "Last 7 days"
+msgstr "過去7日間"
+
+msgid "Koi has not used any tool"
+msgstr "Koiはツールを使っていません"
+
+msgid "Denied"
+msgstr "拒否"
+
+msgid "Invalid"
+msgstr "無効"
+
+msgid "You allowed it"
+msgstr "許可済み"

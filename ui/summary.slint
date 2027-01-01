@@ -1,4 +1,5 @@
-//! Page of the sidebar that sums up what is due and what the repositories have pending.
+//! Page of the sidebar that sums up what is due, what the repositories have pending and
+//! what the tools did lately.
 
 import { Git } from "git.slint";
 import { Icon } from "icons.slint";
@@ -22,6 +23,21 @@ export struct RepositoryRow {
     error: string,
 }
 
+/// Calls of one day. `share` is its part of the busiest day shown.
+export struct DayBar {
+    label: string,
+    count: int,
+    share: float,
+}
+
+/// One call of a tool. `detail` holds what it was asked and what it answered.
+export struct CallRow {
+    time: string,
+    tool: string,
+    decision: string,
+    detail: string,
+}
+
 /// What the page shows and which of its panels are open.
 export global Summary {
     in property <[DueRow]> due;
@@ -29,10 +45,15 @@ export global Summary {
     in property <bool> loading;
     in property <bool> show-due: true;
     in property <bool> show-repositories: true;
+    in property <[DayBar]> days;
+    in property <[CallRow]> calls;
+    in property <int> total;
+    in property <bool> show-activity: true;
 
     callback refresh();
     callback toggle-due();
     callback toggle-repositories();
+    callback toggle-activity();
 }
 
 /// Title of a panel, which opens or closes it when clicked.
@@ -137,6 +158,104 @@ component RepositoryCard inherits Rectangle {
     }
 }
 
+/// A call with its time, which shows its detail when clicked.
+component CallEntry inherits Rectangle {
+    in property <CallRow> call;
+
+    property <bool> open;
+
+    height: layout.preferred-height;
+
+    accessible-role: button;
+    accessible-label: root.call.time + " " + root.call.tool;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => {
+        root.open = !root.open;
+    }
+
+    layout := VerticalLayout {
+        spacing: 4px;
+        padding-top: 3px;
+        padding-bottom: 3px;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: root.call.time;
+                color: Theme.gray;
+                font-size: 12px * Theme.text-scale;
+            }
+
+            Text {
+                text: root.call.tool;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            Text {
+                text: root.call.decision == "denied" ? @tr("Denied")
+                    : root.call.decision == "invalid" ? @tr("Invalid")
+                    : root.call.decision == "approved" || root.call.decision == "approved isolated"
+                        ? @tr("You allowed it") : "";
+                color: Theme.gray;
+                font-size: 12px * Theme.text-scale;
+            }
+        }
+
+        if root.open: Text {
+            text: root.call.detail;
+            color: Theme.gray;
+            font-family: Theme.code-font;
+            font-size: 12px * Theme.text-scale;
+            wrap: word-wrap;
+        }
+    }
+
+    TouchArea {
+        clicked => {
+            root.open = !root.open;
+        }
+    }
+}
+
+/// The calls of each day as bars.
+component DayBars inherits HorizontalLayout {
+    spacing: 6px;
+
+    for day in Summary.days: VerticalLayout {
+        spacing: 4px;
+        accessible-role: text;
+        accessible-label: day.label + ": " + day.count;
+
+        Text {
+            text: day.count;
+            color: Theme.gray;
+            font-size: 11px * Theme.text-scale;
+            horizontal-alignment: center;
+        }
+
+        Rectangle {
+            height: 60px;
+
+            Rectangle {
+                y: parent.height - self.height;
+                height: max(2px, parent.height * day.share);
+                border-radius: 4px * Theme.roundness;
+                background: day.count > 0 ? Theme.accent : Theme.outline;
+            }
+        }
+
+        Text {
+            text: day.label;
+            color: Theme.gray;
+            font-size: 11px * Theme.text-scale;
+            horizontal-alignment: center;
+        }
+    }
+}
+
 /// The panels, one below the other.
 export component SummaryPage inherits VerticalLayout {
     spacing: 8px;
@@ -194,6 +313,28 @@ export component SummaryPage inherits VerticalLayout {
 
         for row in Summary.repositories: RepositoryCard {
             repository: row;
+        }
+    }
+
+    PanelTitle {
+        label: @tr("Last 7 days");
+        open: Summary.show-activity;
+        clicked => {
+            Summary.toggle-activity();
+        }
+    }
+
+    if Summary.show-activity && Summary.total == 0: Text {
+        text: @tr("Koi has not used any tool");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    if Summary.show-activity && Summary.total > 0: DayBars { }
+
+    if Summary.show-activity: VerticalLayout {
+        for call in Summary.calls: CallEntry {
+            call: call;
         }
     }
 }

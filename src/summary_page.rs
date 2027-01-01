@@ -5,18 +5,30 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use koi::agent::Agent;
+use koi::audit::Call;
 use koi::folder;
 use koi::settings::Settings;
 use koi::store::Store;
-use koi::summary::{self, DueItem, Repository};
+use koi::summary::{self, Activity, DueItem, Repository};
 use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 use tokio::runtime::Handle;
 
-use crate::{AppWindow, DueRow, RepositoryRow, Summary};
+use crate::{AppWindow, CallRow, DayBar, DueRow, RepositoryRow, Summary};
+
+/// Days of activity shown.
+const ACTIVITY_DAYS: u32 = 7;
+
+/// Most calls listed.
+const LISTED_CALLS: usize = 15;
+
+/// Most characters shown of what a call was asked and of what it answered.
+const DETAIL_CHARS: usize = 300;
 
 /// What the page reads from and where it remembers its panels.
 pub struct Context {
     pub store: Arc<Store>,
+    pub agent: Arc<Agent>,
     pub runtime: Handle,
     pub workspace: PathBuf,
     pub project_file: PathBuf,
@@ -33,6 +45,10 @@ impl Context {
                 let rows: Vec<DueRow> = items.iter().map(due_row).collect();
                 page.set_due(ModelRc::new(VecModel::from(rows)));
             }
+            Err(error) => window.set_error_text(format!("Could not sum up: {error}").into()),
+        }
+        match self.agent.activity(ACTIVITY_DAYS) {
+            Ok(activity) => show_activity(&page, &activity),
             Err(error) => window.set_error_text(format!("Could not sum up: {error}").into()),
         }
         page.set_loading(true);
@@ -75,6 +91,7 @@ impl Context {
         let page: Summary<'_> = window.global::<Summary>();
         page.set_show_due(settings.summary_today);
         page.set_show_repositories(settings.summary_repositories);
+        page.set_show_activity(settings.summary_activity);
     }
 }
 
@@ -103,6 +120,16 @@ pub fn connect(window: &AppWindow, context: Context) {
     });
 
     let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Context> = context.clone();
+    page.on_toggle_activity(move || {
+        if let Some(window) = handle.upgrade() {
+            shared.choose(&window, |settings: &mut Settings| {
+                settings.summary_activity = !settings.summary_activity;
+            });
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
     page.on_toggle_repositories(move || {
         if let Some(window) = handle.upgrade() {
             context.choose(&window, |settings: &mut Settings| {
@@ -110,6 +137,51 @@ pub fn connect(window: &AppWindow, context: Context) {
             });
         }
     });
+}
+
+/// Draws the bars of each day and lists the latest calls.
+fn show_activity(page: &Summary<'_>, activity: &Activity) {
+    let busiest: usize = activity
+        .days
+        .iter()
+        .map(|(_, count): &(String, usize)| *count)
+        .max()
+        .unwrap_or_default()
+        .max(1);
+    let days: Vec<DayBar> = activity
+        .days
+        .iter()
+        .map(|(day, count): &(String, usize)| DayBar {
+            label: day.get(8..).unwrap_or(day).into(),
+            count: i32::try_from(*count).unwrap_or(i32::MAX),
+            share: *count as f32 / busiest as f32,
+        })
+        .collect();
+    let calls: Vec<CallRow> = activity
+        .calls
+        .iter()
+        .take(LISTED_CALLS)
+        .map(call_row)
+        .collect();
+    page.set_total(i32::try_from(activity.calls.len()).unwrap_or(i32::MAX));
+    page.set_days(ModelRc::new(VecModel::from(days)));
+    page.set_calls(ModelRc::new(VecModel::from(calls)));
+}
+
+/// A call as the interface understands it, with its date as month and day.
+fn call_row(call: &Call) -> CallRow {
+    let shortened = |text: &str| -> String { text.chars().take(DETAIL_CHARS).collect::<String>() };
+    CallRow {
+        time: call.time.get(5..).unwrap_or(&call.time).into(),
+        tool: call.tool.as_str().into(),
+        decision: call.decision.as_str().into(),
+        detail: format!(
+            "{}\n{}",
+            shortened(&call.arguments),
+            shortened(&call.result)
+        )
+        .into(),
+    }
 }
 
 /// A due thing as the interface understands it.

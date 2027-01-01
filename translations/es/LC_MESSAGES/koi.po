@@ -1940,3 +1940,18 @@ msgstr "{0} commits por subir"
 
 msgid "{0} files to commit, {1} commits to push"
 msgstr "{0} archivos por confirmar, {1} commits por subir"
+
+msgid "Last 7 days"
+msgstr "Últimos 7 días"
+
+msgid "Koi has not used any tool"
+msgstr "Koi no ha usado ninguna herramienta"
+
+msgid "Denied"
+msgstr "Denegado"
+
+msgid "Invalid"
+msgstr "No válido"
+
+msgid "You allowed it"
+msgstr "Lo permitiste"

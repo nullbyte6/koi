@@ -509,6 +509,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &window,
         summary_page::Context {
             store: store.clone(),
+            agent: agent.clone(),
             runtime: runtime.handle().clone(),
             workspace: workspace.clone(),
             project_file: project_file.clone(),
