@@ -7,6 +7,7 @@ import { QuestionCard } from "question.slint";
 import { Working } from "working.slint";
 import { DiffLine, FileChange, FileStatus } from "changes.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
+import { Update, UpdateCard } from "update.slint";
 import { LiveState, LiveView } from "live.slint";
 import { PromptBox, AttachedItem } from "prompt_box.slint";
 import { Mentions } from "mentions.slint";
@@ -34,7 +35,7 @@ import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGri
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, Update, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -798,6 +799,14 @@ export component AppWindow inherits Window {
                     alignment: center;
 
                     GitCard {
+                        width: root.column-width;
+                    }
+                }
+
+                if Update.version != "": HorizontalLayout {
+                    alignment: center;
+
+                    UpdateCard {
                         width: root.column-width;
                     }
                 }

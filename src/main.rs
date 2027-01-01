@@ -54,6 +54,7 @@ mod tasks_page;
 mod thumbnail;
 mod training_export;
 mod tray;
+mod update;
 mod voice;
 mod welcome;
 
@@ -487,6 +488,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         project_file.clone(),
         settings.clone(),
     );
+    let _updates: Timer = update::connect(&window, runtime.handle().clone());
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
     mention_box::connect(&window, &workspace);

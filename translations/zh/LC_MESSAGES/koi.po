@@ -668,6 +668,12 @@ msgstr "提交说明"
 msgid "Working…"
 msgstr "处理中…"
 
+msgid "Koi {} is available"
+msgstr "Koi {} 已发布"
+
+msgid "Download"
+msgstr "下载"
+
 msgid "Not now"
 msgstr "暂时不要"
 

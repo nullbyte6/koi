@@ -668,6 +668,12 @@ msgstr "コミットメッセージ"
 msgid "Working…"
 msgstr "処理中…"
 
+msgid "Koi {} is available"
+msgstr "Koi {} が利用できます"
+
+msgid "Download"
+msgstr "ダウンロード"
+
 msgid "Not now"
 msgstr "今はしない"
 

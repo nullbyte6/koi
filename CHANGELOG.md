@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add a notice of a newer release of Koi, with a button that opens its download page. It is
+  looked for on GitHub when Koi opens and once a day.
 - Update the card of changed files to leave more space between it and the reply.
 - Add a tool that moves and renames files of the working folder without replacing others,
   which can be undone.

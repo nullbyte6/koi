@@ -668,6 +668,12 @@ msgstr "Message du commit"
 msgid "Working…"
 msgstr "En cours…"
 
+msgid "Koi {} is available"
+msgstr "Koi {} est disponible"
+
+msgid "Download"
+msgstr "Télécharger"
+
 msgid "Not now"
 msgstr "Pas maintenant"
 
