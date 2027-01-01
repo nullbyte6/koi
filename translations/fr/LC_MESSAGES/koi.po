@@ -713,6 +713,9 @@ msgstr "Quoi rappeler"
 msgid "Check my pending tasks"
 msgstr "Vérifier mes tâches en attente"
 
+msgid "A newer build of Koi {} is available"
+msgstr "Une version plus récente de Koi {} est disponible"
+
 msgid "Not now"
 msgstr "Pas maintenant"
 

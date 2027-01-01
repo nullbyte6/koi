@@ -713,6 +713,9 @@ msgstr "Qué recordar"
 msgid "Check my pending tasks"
 msgstr "Revisar mis tareas pendientes"
 
+msgid "A newer build of Koi {} is available"
+msgstr "Hay una compilación más nueva de Koi {}"
+
 msgid "Not now"
 msgstr "Ahora no"
 

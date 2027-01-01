@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Fix the notice of a newer release missing a new build published under the same version.
 - Add **Let Koi do it** to routines: when due, Koi carries out the request in a new chat with
   the usual permissions, once the window is free, and notifies when it starts, asks or ends.
 - Fix texts of the routines page shown in English in the other languages.

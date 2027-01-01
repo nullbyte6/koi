@@ -713,6 +713,9 @@ msgstr "リマインドする内容"
 msgid "Check my pending tasks"
 msgstr "未完了のタスクを確認"
 
+msgid "A newer build of Koi {} is available"
+msgstr "Koi {} の新しいビルドがあります"
+
 msgid "Not now"
 msgstr "今はしない"
 

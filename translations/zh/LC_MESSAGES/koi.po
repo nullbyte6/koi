@@ -713,6 +713,9 @@ msgstr "提醒内容"
 msgid "Check my pending tasks"
 msgstr "查看我的待办任务"
 
+msgid "A newer build of Koi {} is available"
+msgstr "Koi {} 有更新的版本构建"
+
 msgid "Not now"
 msgstr "暂时不要"
 

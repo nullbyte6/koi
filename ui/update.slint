@@ -3,9 +3,11 @@
 import { ChoiceButton } from "permission.slint";
 import { Theme } from "theme.slint";
 
-/// The newer release, if there is one, and the way to get it.
+/// The newer release, if there is one, and the way to get it. `rebuilt` tells that it has the
+/// version in use and another build.
 export global Update {
     in-out property <string> version;
+    in property <bool> rebuilt;
 
     callback download();
 }
@@ -23,7 +25,8 @@ export component UpdateCard inherits Rectangle {
         spacing: 10px;
 
         Text {
-            text: @tr("Koi {} is available", Update.version);
+            text: Update.rebuilt ? @tr("A newer build of Koi {} is available", Update.version)
+                : @tr("Koi {} is available", Update.version);
             color: Theme.foreground;
             font-weight: 600;
             wrap: word-wrap;
