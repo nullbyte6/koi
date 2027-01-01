@@ -376,6 +376,10 @@ impl Agent {
             Action::WriteFile { path, .. }
             | Action::EditFile { path, .. }
             | Action::DeleteFile { path } => self.journal().watch_file(path),
+            Action::MoveFile { from, to } => {
+                self.journal().watch_file(from);
+                self.journal().watch_file(to);
+            }
             Action::RunCommand { .. } | Action::UndoLastChange => {
                 self.journal().watch_folder(&self.environment.workspace);
             }

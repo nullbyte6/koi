@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add a tool that moves and renames files of the working folder without replacing others,
+  which can be undone.
 - Add **Replace selection** to the mini window: after asking about a selected text with
   `Ctrl+Alt+K`, it pastes the reply over it in its application.
 - Add fixing the spelling and grammar to the questions suggested about a selected text, and

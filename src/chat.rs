@@ -220,6 +220,7 @@ impl Conversation {
              something unless you call its tool now. \
              To open a program, folder or file anywhere on the PC, call open. \
              To delete a file of the folder, call delete_file at once. \
+             To move or rename files of the folder, call move_file. \
              For free or used disk space, call disk_usage, and delete nothing before the \
              user agrees. \
              To shut down or restart the PC, now or after a delay, call run_command with \

@@ -1,5 +1,6 @@
 //! Tools offered to the model: their definitions, validation and execution.
 
+use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::Read;
 use std::os::windows::fs::MetadataExt;
@@ -114,6 +115,10 @@ pub enum Action {
     },
     DeleteFile {
         path: PathBuf,
+    },
+    MoveFile {
+        from: PathBuf,
+        to: PathBuf,
     },
     RunCommand {
         command: String,
@@ -255,6 +260,15 @@ impl Action {
             "delete_file" => Ok(Self::DeleteFile {
                 path: path("path")?,
             }),
+            "move_file" => {
+                let from: PathBuf = path("from")?;
+                let to: PathBuf = move_destination(
+                    &environment.workspace,
+                    &from,
+                    &text_argument(arguments, "to")?,
+                )?;
+                Ok(Self::MoveFile { from, to })
+            }
             "run_sql" => Ok(Self::RunSql {
                 script: text_argument(arguments, "sql")?,
             }),
@@ -406,6 +420,7 @@ impl Action {
             Self::WriteFile { .. }
             | Self::EditFile { .. }
             | Self::DeleteFile { .. }
+            | Self::MoveFile { .. }
             | Self::Remember { .. }
             | Self::Forget { .. }
             | Self::CreateReminder { .. }
@@ -477,6 +492,9 @@ impl Action {
                 display_path(path)
             ),
             Self::DeleteFile { path } => format!("Delete {}", display_path(path)),
+            Self::MoveFile { from, to } => {
+                format!("Move {}\n\nTo {}", display_path(from), display_path(to))
+            }
             Self::RunCommand { command } => format!("Run in PowerShell\n\n{command}"),
             Self::RunSql { .. } => "Run SQL in a temporary database".to_string(),
             Self::SearchMemory { query } => format!("Search memory: “{query}”"),
@@ -610,6 +628,7 @@ impl Action {
                 new_text,
             } => edit_file(path, old_text, new_text, environment),
             Self::DeleteFile { path } => delete_file(path, environment),
+            Self::MoveFile { from, to } => move_file(from, to, environment),
             Self::RunCommand { command } => run_command(command, &environment.workspace).await,
             Self::RunSql { script } => sql::run(script).await.map(truncate),
             Self::SearchMemory { query } => search_memory(store, query),
@@ -781,6 +800,12 @@ pub fn definitions() -> Vec<ToolInfo> {
             "Delete one file of the workspace, not a folder. Use it instead of run_command to delete a file: a copy is kept, so it can be undone. Call it as soon as the user asks, since the app itself asks for approval when needed.",
             &[("path", "string")],
             &["path"],
+        ),
+        definition(
+            "move_file",
+            "Move or rename one file of the workspace, not a folder. from is the file. to is its new path with its name, or an existing folder to move it into. Use it instead of run_command to move or rename files, once for each file: it never replaces another file and it can be undone.",
+            &[("from", "string"), ("to", "string")],
+            &["from", "to"],
         ),
         definition(
             "run_command",
@@ -1433,6 +1458,34 @@ fn delete_file(path: &Path, environment: &Environment) -> Result<String, String>
     };
     undo::record(&environment.store, &change)?;
     Ok(format!("Deleted {}", display_path(path)))
+}
+
+/// Where a file ends up when it is moved to `requested`, which is a folder to move it into or
+/// its new path. The name keeps the case in which it is requested.
+fn move_destination(workspace: &Path, from: &Path, requested: &str) -> Result<PathBuf, String> {
+    let resolved: PathBuf = resolve_in_workspace(workspace, requested)?;
+    if resolved.is_dir() || requested.ends_with(['/', '\\']) {
+        let name: &OsStr = from.file_name().ok_or("the file has no name")?;
+        return Ok(resolved.join(name));
+    }
+    let name: &OsStr = Path::new(requested)
+        .file_name()
+        .ok_or("the new path has no file name")?;
+    Ok(resolved.with_file_name(name))
+}
+
+/// Moves or renames a file.
+fn move_file(from: &Path, to: &Path, environment: &Environment) -> Result<String, String> {
+    if !from.is_file() {
+        return Err(format!("{} is not a file", display_path(from)));
+    }
+    undo::move_without_replacing(from, to)?;
+    let change: Change = Change::FileMoved {
+        from: from.to_path_buf(),
+        to: to.to_path_buf(),
+    };
+    let summary: String = format!("Moved {} to {}", display_path(from), display_path(to));
+    Ok(journaled(&environment.store, &change, summary))
 }
 
 /// Writes a file, keeping a copy of the previous version when there is one.

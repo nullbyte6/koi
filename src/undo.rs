@@ -21,6 +21,10 @@ pub enum Change {
         path: PathBuf,
         backup: PathBuf,
     },
+    FileMoved {
+        from: PathBuf,
+        to: PathBuf,
+    },
     MemoryAdded {
         id: i64,
     },
@@ -105,6 +109,7 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
             content,
         } => revert_file(&path, backup.as_deref(), &content, backups),
         Change::FileDeleted { path, backup } => restore_file(&path, &backup),
+        Change::FileMoved { from, to } => move_back(&from, &to),
         Change::MemoryAdded { id } => {
             store.delete_memory(id).map_err(database)?;
             Ok(format!("Memory #{id} deleted"))
@@ -176,6 +181,39 @@ fn restore_file(path: &Path, backup: &Path) -> Result<String, String> {
     }
     fs::copy(backup, path).map_err(|error: std::io::Error| error.to_string())?;
     Ok(format!("Restored {name}"))
+}
+
+/// Moves a file without replacing another one, creating the folders that are missing. A new
+/// name that only differs in case is not another file.
+pub fn move_without_replacing(from: &Path, to: &Path) -> Result<(), String> {
+    let io = |error: std::io::Error| -> String { error.to_string() };
+    let same_file: bool = fs::canonicalize(from).ok() == fs::canonicalize(to).ok();
+    if to.exists() && !same_file {
+        return Err("there is already a file with that name".to_string());
+    }
+    if let Some(parent) = to.parent() {
+        fs::create_dir_all(parent).map_err(io)?;
+    }
+    fs::rename(from, to).map_err(io)
+}
+
+/// Returns a moved file to where it was, unless it is gone or another one has taken its
+/// place.
+fn move_back(from: &Path, to: &Path) -> Result<String, String> {
+    let name: String = from
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    if !to.is_file() {
+        return Ok(format!(
+            "{name} was not moved back: it is no longer where it was left"
+        ));
+    }
+    match move_without_replacing(to, from) {
+        Ok(()) => Ok(format!("Moved {name} back")),
+        Err(error) => Ok(format!("{name} was not moved back: {error}")),
+    }
 }
 
 /// Restores the previous version of a file, or removes it if it did not exist.
