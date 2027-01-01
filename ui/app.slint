@@ -1,5 +1,6 @@
 //! Main chat window of Koi.
 
+import { TipLayer } from "tooltip.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard, Emerging } from "permission.slint";
@@ -1287,5 +1288,12 @@ export component AppWindow inherits Window {
 
     init => {
         prompt-box.focus-input();
+    }
+
+    TipLayer {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
     }
 }

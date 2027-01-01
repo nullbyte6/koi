@@ -1,6 +1,6 @@
 //! Rail of sections that its menu button expands, and the panel that shows the chosen one.
 
-import { Hint } from "tooltip.slint";
+import { Tip } from "tooltip.slint";
 import { ScrollView } from "std-widgets.slint";
 import { ColorPicker } from "color_picker.slint";
 import { IconButton, Icon, Gesture, Motion } from "icons.slint";
@@ -324,11 +324,10 @@ component SectionRow inherits Rectangle {
         }
     }
 
-    if root.shortcut != "" || root.label-opacity < 0.5: Tooltip {
-        Hint {
-            text: root.label;
-            shortcut: root.shortcut;
-        }
+    Tip {
+        text: root.shortcut != "" || root.label-opacity < 0.5 ? root.label : "";
+        shortcut: root.shortcut;
+        hovered: touch.has-hover && !touch.pressed;
     }
 }
 
@@ -429,10 +428,9 @@ component Swatch inherits Rectangle {
         }
     }
 
-    if true: Tooltip {
-        Hint {
-            text: root.label;
-        }
+    Tip {
+        text: root.label;
+        hovered: touch.has-hover && !touch.pressed;
     }
 }
 

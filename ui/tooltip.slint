@@ -1,9 +1,9 @@
-//! Card that names a button under the pointer, with the keys that do the same.
+//! Tooltips that name the button under the pointer, with the keys that do the same.
 
 import { Theme } from "theme.slint";
 
 /// The name of a button and, if it has one, its shortcut.
-export component Hint inherits Rectangle {
+component Hint inherits Rectangle {
     in property <string> text;
     in property <string> shortcut;
 
@@ -56,5 +56,58 @@ export component Hint inherits Rectangle {
                 vertical-alignment: center;
             }
         }
+    }
+}
+
+/// The tooltip of the window and the button that it names: the middle of its top side and its
+/// height, in the window.
+global Tips {
+    in-out property <bool> shown;
+    in-out property <string> text;
+    in-out property <string> shortcut;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <length> height;
+}
+
+/// Placed over a button, asks for its tooltip once the pointer has rested on it and takes it
+/// away when `hovered` ends. It takes no input, and shows nothing without a `text`.
+export component Tip inherits Rectangle {
+    in property <string> text;
+    in property <string> shortcut;
+    in property <bool> hovered;
+
+    property <bool> asked;
+
+    changed hovered => {
+        if (!self.hovered) {
+            self.asked = false;
+            Tips.shown = false;
+        }
+    }
+
+    Timer {
+        interval: 500ms;
+        running: root.hovered && !root.asked && root.text != "";
+        triggered => {
+            root.asked = true;
+            Tips.text = root.text;
+            Tips.shortcut = root.shortcut;
+            Tips.x = root.absolute-position.x + root.width / 2;
+            Tips.y = root.absolute-position.y;
+            Tips.height = root.height;
+            Tips.shown = true;
+        }
+    }
+}
+
+/// Covers a window to draw its tooltip above the button, or below it when there is no room,
+/// without leaving the window.
+export component TipLayer inherits Rectangle {
+    if Tips.shown: Hint {
+        x: max(4px, min(Tips.x - self.width / 2, root.width - self.width - 4px));
+        y: Tips.y >= self.height + 10px ? Tips.y - self.height - 6px : Tips.y + Tips.height + 6px;
+        text: Tips.text;
+        shortcut: Tips.shortcut;
     }
 }

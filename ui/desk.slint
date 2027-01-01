@@ -1,7 +1,7 @@
 //! Widgets that can be arranged while Alt is held: their shared state, the groups that
 //! show them, their drag handles and the grids.
 
-import { Hint } from "tooltip.slint";
+import { Tip } from "tooltip.slint";
 import { ContextRing, Pill } from "context_bar.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
@@ -282,10 +282,9 @@ component PermissionSwitch inherits Rectangle {
         }
     }
 
-    if true: Tooltip {
-        Hint {
-            text: root.label;
-        }
+    Tip {
+        text: root.label;
+        hovered: touch.has-hover && !touch.pressed;
     }
 }
 

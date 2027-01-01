@@ -1,6 +1,6 @@
 //! Prompt field that grows with its text and holds the widgets placed inside it.
 
-import { Hint } from "tooltip.slint";
+import { Tip } from "tooltip.slint";
 import { MentionHighlight, MentionList, Mentions } from "mentions.slint";
 import { Theme } from "theme.slint";
 import { IconButton, Icon, Gesture } from "icons.slint";
@@ -79,10 +79,9 @@ component AttachedPicture inherits Rectangle {
             }
         }
 
-        if true: Tooltip {
-            Hint {
-                text: root.label;
-            }
+        Tip {
+            text: root.label;
+            hovered: cross.has-hover && !cross.pressed;
         }
     }
 }

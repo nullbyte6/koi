@@ -1,6 +1,6 @@
 //! Square icon buttons and line icons shared by the interface.
 
-import { Hint } from "tooltip.slint";
+import { Tip } from "tooltip.slint";
 import { Narrator } from "narrator.slint";
 import { Theme } from "theme.slint";
 
@@ -118,10 +118,9 @@ export component IconButton inherits Rectangle {
         }
     }
 
-    if root.label != "": Tooltip {
-        Hint {
-            text: root.label;
-            shortcut: root.shortcut;
-        }
+    Tip {
+        text: root.label;
+        shortcut: root.shortcut;
+        hovered: touch.has-hover && !touch.pressed;
     }
 }
