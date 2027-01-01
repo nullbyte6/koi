@@ -25,7 +25,7 @@ use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::music;
 use crate::oxide;
-use crate::permissions::{Risk, resolve_in_workspace};
+use crate::permissions::{Risk, is_network_path, resolve_in_workspace};
 use crate::routine::{self, Routine};
 use crate::sql;
 use crate::store::{Memory, Reminder, ReminderState, Store, Task};
@@ -389,6 +389,9 @@ impl Action {
             }),
             "disk_usage" => Ok(Self::DiskUsage {
                 path: match text_argument(arguments, "path") {
+                    Ok(given) if is_network_path(Path::new(given.trim())) => {
+                        return Err("network paths are not allowed".to_string());
+                    }
                     Ok(given) if !given.trim().is_empty() => {
                         environment.workspace.join(given.trim())
                     }

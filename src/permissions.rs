@@ -1,7 +1,7 @@
 //! Rules that decide what a tool call may do, independently from the model.
 
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 /// How much harm a tool call can cause.
 #[derive(Clone, Copy)]
@@ -42,10 +42,24 @@ pub fn evaluate(risk: Risk, tainted: bool, automatic: bool) -> Verdict {
     }
 }
 
+/// Whether a path names a share of another computer or a device. Merely looking at a share
+/// makes Windows contact its computer and offer it the credentials of the user.
+pub fn is_network_path(path: &Path) -> bool {
+    matches!(
+        path.components().next(),
+        Some(Component::Prefix(prefix))
+            if !matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+    )
+}
+
 /// Resolves a path requested by the model and rejects it if it leaves the workspace.
 ///
 /// `workspace` must already be canonical. Links are followed before the check.
 pub fn resolve_in_workspace(workspace: &Path, requested: &str) -> Result<PathBuf, String> {
+    let asked: &Path = Path::new(requested);
+    if is_network_path(asked) && !asked.starts_with(workspace) {
+        return Err("network paths are not allowed".to_string());
+    }
     let joined: PathBuf = workspace.join(requested);
     let has_parent_reference: bool = joined
         .components()
