@@ -47,9 +47,9 @@ más pequeño y en el procesador, en cualquier otro equipo.
 Los modelos y la voz se ejecutan en tu equipo. Koi sale a internet para instalar lo que necesita,
 para buscar, leer páginas y mostrar fotos y vídeos, y a través de los comandos que le dejes
 ejecutar. De serie, pide permiso antes de hacer algo más que leer. Con **Actuar sin preguntar**
-actúa por su cuenta, pero sigue preguntando antes de mirar la pantalla, o antes de ejecutar
-comandos, abrir cosas y leer páginas web después de haber leído contenido externo. Cada uso de
-una herramienta queda registrado.
+actúa por su cuenta, pero sigue preguntando antes de mirar la pantalla y, después de haber
+leído contenido externo, antes de hacer algo más que leer. Cada uso de una herramienta queda
+registrado.
 
 > [!NOTE]
 > Los comandos ya se pueden ejecutar en un entorno aislado: pulsa **Permitir aislado** cuando

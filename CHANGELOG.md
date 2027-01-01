@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Update acting without asking to still ask before writing files, saving memories or using the
+  network once Koi has read external content.
 - Fix reading a network path contacting another computer, which could receive the Windows
   credentials of the user.
 - Add asking Koi in the chat for a saved password or user name: a card asks for the master

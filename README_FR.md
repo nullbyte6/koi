@@ -53,8 +53,8 @@ Les modèles et la voix s'exécutent sur votre machine. Koi se connecte à inter
 ce dont il a besoin, pour chercher, lire des pages et afficher des médias, et à travers les
 commandes que vous le laissez exécuter. Par défaut, il demande l'autorisation avant de faire plus
 que lire. Avec **Agir sans demander**, il agit seul, mais demande toujours avant de regarder
-l'écran, ou avant d'exécuter des commandes, d'ouvrir des éléments et de lire des pages web après
-avoir lu un contenu externe. Chaque utilisation d'un outil est journalisée.
+l'écran et, après avoir lu un contenu externe, avant de faire plus que lire. Chaque utilisation
+d'un outil est journalisée.
 
 > [!NOTE]
 > Les commandes peuvent désormais s’exécuter dans un bac à sable : choisissez **Autoriser isolé**

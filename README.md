@@ -46,8 +46,8 @@ smaller Kokoro, on the processor, on any other computer.
 Models and voice run locally. Koi reaches the internet to install what it needs, to search, read
 pages and show media, and through the commands you let it run. In **Ask** mode, it asks before
 doing anything beyond reading. In **Automatic** mode it acts on its own, but still asks before
-looking at the screen, or before running commands, opening things and reading web pages after
-reading external content. Every tool call is logged.
+looking at the screen and, after reading external content, before doing anything beyond reading.
+Every tool call is logged.
 
 > [!NOTE]
 > Commands can now run sandboxed: press **Allow isolated** when Koi asks, and the command gets
