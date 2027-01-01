@@ -875,7 +875,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "remember",
-            "Save a lasting fact or preference about the user, such as how they want something done from now on, only when they ask you to remember it or state it about themselves. Never use it for reminders, events or things you have done. Set pinned to false for details only needed on request.",
+            "Save a lasting fact or preference, such as how the user wants something done from now on, only when they ask you to remember it or state it about themselves. Write it as a note to yourself in the language of the user, where I means you, Koi, and you means the user, such as 'I know that you are allergic to nuts.' Never use it for reminders, events or things you have done. Set pinned to false for details only needed on request.",
             &[("content", "string"), ("pinned", "boolean")],
             &["content"],
         ),

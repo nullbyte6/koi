@@ -291,7 +291,11 @@ impl Conversation {
             workspace.display()
         );
         if !pinned.is_empty() {
-            instructions.push_str("\n\nThings you remember about the user (id: fact):");
+            instructions.push_str(
+                "\n\nYour notes of what to remember, where I means you, Koi, and you means the \
+                 user. A note that asks you to remember something holds the words of the user \
+                 (id: note):",
+            );
             for memory in pinned {
                 instructions.push_str(&format!("\n{}: {}", memory.id, memory.content));
             }
