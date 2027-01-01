@@ -63,7 +63,14 @@ fn retry(window: &AppWindow, conversing: &Conversing) {
         .speaker
         .hear(&attachments::without_contents(&again.prompt));
     let mut state: MutexGuard<'_, Session> = lock(&conversing.session);
-    conversing.generate(window, &mut state, again.messages, &again.prompt, turn);
+    conversing.generate(
+        window,
+        &mut state,
+        again.messages,
+        &again.prompt,
+        None,
+        turn,
+    );
 }
 
 /// Takes the latest turn off the screen and the conversation and puts its message back in

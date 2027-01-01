@@ -88,7 +88,7 @@ use koi::style::Mode;
 use koi::tools::Environment;
 use koi::transcribe::Transcriber;
 use koi::user_command;
-use ollama_rs::generation::chat::ChatMessage;
+use ollama_rs::generation::chat::{ChatMessage, MessageRole};
 use ollama_rs::generation::images::Image;
 use ripples::Ripples;
 use sidebar::Folders;
@@ -98,7 +98,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, Vec
 use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::oneshot;
-use tokio::task::JoinHandle;
+use tokio::task::{JoinError, JoinHandle};
 use tray_icon::TrayIcon;
 
 slint::include_modules!();
@@ -119,6 +119,9 @@ struct Application {
     settings_path: PathBuf,
     model_path: PathBuf,
 }
+
+/// A request to remember that is being saved, which ends with the note that was kept.
+type Saving = JoinHandle<Result<String, String>>;
 
 /// What a turn needs to reach the model, shared by typed and spoken messages.
 #[derive(Clone)]
@@ -169,23 +172,25 @@ impl Conversing {
         self.reply_with_pictures(window, prompt, Vec::new(), turn);
     }
 
-    /// Saves the prompt to memory if it asks for that, shows it in the chat and tells
-    /// whether it was saved.
-    fn save_if_asked(&self, window: &AppWindow, prompt: &str) -> bool {
+    /// Starts saving the prompt to memory in the background if it asks for that. The
+    /// saving goes on even if the reply is stopped.
+    fn save_if_asked(&self, prompt: &str, earlier: &[ChatMessage]) -> Option<Saving> {
         let typed: String = attachments::without_contents(prompt).to_string();
-        if window.get_incognito() || !memory_request::asks_to_remember(&typed) {
-            return false;
+        if !memory_request::asks_to_remember(&typed) {
+            return None;
         }
-        match self.agent.remember_request(&typed) {
-            Ok(()) => {
-                push_entry(window, EntryKind::Tool, format!("Remember: {typed}").into());
-                true
-            }
-            Err(error) => {
-                window.set_error_text(format!("Could not save the memory: {error}").into());
-                false
-            }
-        }
+        let spoken: Vec<ChatMessage> = earlier
+            .iter()
+            .filter(|message: &&ChatMessage| {
+                matches!(message.role, MessageRole::User | MessageRole::Assistant)
+            })
+            .cloned()
+            .collect();
+        let agent: Arc<Agent> = self.agent.clone();
+        Some(
+            self.runtime
+                .spawn(async move { agent.remember_request(&typed, &spoken).await }),
+        )
     }
 
     /// Sends `prompt` and the pictures attached to it to the model.
@@ -200,12 +205,18 @@ impl Conversing {
             Ok(now) => now,
             Err(error) => format!("unknown ({error})"),
         };
-        let saved: bool = self.save_if_asked(window, prompt);
         self.speaker.hear(&attachments::without_contents(prompt));
         let mut state: MutexGuard<'_, Session> = lock(&self.session);
+        let saving: Option<Saving> = if window.get_incognito() {
+            None
+        } else {
+            self.save_if_asked(prompt, state.conversation.turns())
+        };
         let messages: Vec<ChatMessage> =
-            state.conversation.begin_turn(prompt, &now, saved, pictures);
-        self.generate(window, &mut state, messages, prompt, turn);
+            state
+                .conversation
+                .begin_turn(prompt, &now, saving.is_some(), pictures);
+        self.generate(window, &mut state, messages, prompt, saving, turn);
     }
 
     /// Asks the model to answer `messages`, the last of which holds `prompt`.
@@ -215,6 +226,7 @@ impl Conversing {
         state: &mut Session,
         mut messages: Vec<ChatMessage>,
         prompt: &str,
+        saving: Option<Saving>,
         turn: u64,
     ) {
         state.wants_options = choices::asks_for_options(&attachments::without_contents(prompt));
@@ -272,6 +284,15 @@ impl Conversing {
                     apply_event(&window, &mut lock(&session), turn, event);
                 });
             };
+            if let Some(saving) = saving {
+                let outcome: Result<String, String> = saving
+                    .await
+                    .unwrap_or_else(|error: JoinError| Err(error.to_string()));
+                on_event(ReplyEvent::Activity(match outcome {
+                    Ok(note) => format!("Remember: {note}"),
+                    Err(error) => format!("Could not save the memory: {error}"),
+                }));
+            }
             if full {
                 let end: usize = chat::summary_end(&messages).unwrap_or_default();
                 messages = agent.compact(messages, end, &on_event).await;

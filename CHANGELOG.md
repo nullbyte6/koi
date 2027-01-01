@@ -11,6 +11,8 @@
 - Add creating, listing and deleting events from the chat, which can be undone.
 - Add skipping a single repetition of an event, from the calendar or the chat.
 - Update the READMEs with the calendar.
+- Update what you ask Koi to remember to be kept as a note in its own words, which tells
+  whom it is about, instead of your message as it was.
 - Add repeating events every so many days, weeks, months or years.
 - Fix events from 00:00 to 23:59 being kept with those times instead of all day, which
   announced them the night before. Those already saved are corrected.
