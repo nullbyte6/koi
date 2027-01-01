@@ -1596,9 +1596,6 @@ msgstr "密码（未更改）"
 msgid "Password copied for 30 seconds."
 msgstr "密码已复制，保留 30 秒。"
 
-msgid "Password vault"
-msgstr "密码保险库"
-
 msgid "Password"
 msgstr "密码"
 
@@ -1703,3 +1700,6 @@ msgstr "密码错误，或保险库已损坏。"
 
 msgid "Your vault is locked."
 msgstr "保险库已锁定。"
+
+msgid "Open Kura - Password Vault"
+msgstr "打开 Kura - 密码保险库"

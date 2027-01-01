@@ -1596,9 +1596,6 @@ msgstr "パスワード（変更なし）"
 msgid "Password copied for 30 seconds."
 msgstr "パスワードを 30 秒間コピーしました。"
 
-msgid "Password vault"
-msgstr "パスワード保管庫"
-
 msgid "Password"
 msgstr "パスワード"
 
@@ -1703,3 +1700,6 @@ msgstr "パスワードが違うか、保管庫が破損しています。"
 
 msgid "Your vault is locked."
 msgstr "保管庫はロックされています。"
+
+msgid "Open Kura - Password Vault"
+msgstr "Kura を開く - パスワード保管庫"

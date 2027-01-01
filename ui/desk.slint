@@ -433,7 +433,7 @@ export component WidgetView inherits Rectangle {
         if root.shown && root.idle && root.widget == Widget.vault: IconButton {
             zoom: root.zoom;
             gesture: Gesture.shake;
-            label: @tr("Password vault");
+            label: @tr("Open Kura - Password Vault");
             clicked => {
                 root.activated(root.widget);
             }

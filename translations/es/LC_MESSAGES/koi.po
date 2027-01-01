@@ -1596,9 +1596,6 @@ msgstr "Contraseña (sin cambios)"
 msgid "Password copied for 30 seconds."
 msgstr "Contraseña copiada durante 30 segundos."
 
-msgid "Password vault"
-msgstr "Bóveda de contraseñas"
-
 msgid "Password"
 msgstr "Contraseña"
 
@@ -1703,3 +1700,6 @@ msgstr "Contraseña incorrecta, o la bóveda está dañada."
 
 msgid "Your vault is locked."
 msgstr "Tu bóveda está bloqueada."
+
+msgid "Open Kura - Password Vault"
+msgstr "Abrir Kura - Bóveda de contraseñas"

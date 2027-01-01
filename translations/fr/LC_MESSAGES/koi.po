@@ -1596,9 +1596,6 @@ msgstr "Mot de passe (inchangé)"
 msgid "Password copied for 30 seconds."
 msgstr "Mot de passe copié pour 30 secondes."
 
-msgid "Password vault"
-msgstr "Coffre de mots de passe"
-
 msgid "Password"
 msgstr "Mot de passe"
 
@@ -1703,3 +1700,6 @@ msgstr "Mot de passe incorrect ou coffre endommagé."
 
 msgid "Your vault is locked."
 msgstr "Votre coffre est verrouillé."
+
+msgid "Open Kura - Password Vault"
+msgstr "Ouvrir Kura - Coffre de mots de passe"
