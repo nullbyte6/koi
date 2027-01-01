@@ -30,6 +30,7 @@ pub mod mentions;
 pub mod model_download;
 pub mod models;
 pub mod music;
+pub mod oxide;
 pub mod permissions;
 pub mod player;
 pub mod profile;

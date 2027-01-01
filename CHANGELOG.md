@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add asking which repositories of the computer have changes to commit, push or pull, when
+  Oxide is installed.
 - Add the core of Kura, a password vault kept encrypted on this computer.
 - Add the Kura panel, opened from a button of the prompt box, to keep, search, copy and
   generate passwords without any model.

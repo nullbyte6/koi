@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use koi::git::{self, State};
 use koi::settings::Settings;
-use koi::{catch_up, folder};
+use koi::{catch_up, folder, oxide};
 use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
 
 use crate::{
@@ -198,7 +198,7 @@ fn show(window: &AppWindow, state: &State, message: &str) {
     card.set_changed(i32::try_from(state.changes.len()).unwrap_or(i32::MAX));
     card.set_ahead(i32::try_from(state.ahead).unwrap_or(i32::MAX));
     card.set_upstream(state.upstream);
-    card.set_oxide(oxide().is_some());
+    card.set_oxide(oxide::program().is_some());
     card.set_message(message.into());
     card.set_offer(if state.changes.is_empty() {
         GitOffer::Push
@@ -231,16 +231,9 @@ fn report(window: &Weak<AppWindow>, error: String) {
     });
 }
 
-/// Where Oxide is installed, if it is in the path of programs.
-fn oxide() -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|folder: PathBuf| folder.join("oxide.exe"))
-        .find(|program: &PathBuf| program.is_file())
-}
-
 /// Opens Oxide on the repository, in a console of its own.
 fn open_oxide(root: &Path) -> std::io::Result<()> {
-    let program: PathBuf = oxide().ok_or(std::io::ErrorKind::NotFound)?;
+    let program: PathBuf = oxide::program().ok_or(std::io::ErrorKind::NotFound)?;
     Command::new(program)
         .arg(root)
         .creation_flags(CREATE_NEW_CONSOLE)

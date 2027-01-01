@@ -23,6 +23,7 @@ use crate::documents;
 use crate::launch::{self, Target};
 use crate::media::{self, Screen};
 use crate::music;
+use crate::oxide;
 use crate::permissions::{Risk, resolve_in_workspace};
 use crate::routine::{self, Routine};
 use crate::sql;
@@ -190,6 +191,7 @@ pub enum Action {
     LookAtScreen,
     SystemInfo,
     ReadClipboard,
+    PendingRepositories,
     WriteClipboard {
         text: String,
     },
@@ -351,6 +353,7 @@ impl Action {
             }),
             "look_at_screen" => Ok(Self::LookAtScreen),
             "system_info" => Ok(Self::SystemInfo),
+            "pending_repositories" => Ok(Self::PendingRepositories),
             "read_clipboard" => Ok(Self::ReadClipboard),
             "write_clipboard" => Ok(Self::WriteClipboard {
                 text: text_argument(arguments, "text")?,
@@ -415,6 +418,7 @@ impl Action {
             | Self::ControlVideo { .. }
             | Self::DiskUsage { .. }
             | Self::SystemInfo
+            | Self::PendingRepositories
             | Self::ListPrograms
             | Self::CatchUp { .. }
             | Self::RunSql { .. }
@@ -476,6 +480,7 @@ impl Action {
                 | Self::ReadClipboard
                 | Self::DiskUsage { .. }
                 | Self::CatchUp { .. }
+                | Self::PendingRepositories
         )
     }
 
@@ -560,6 +565,7 @@ impl Action {
                 the main screen and gives it to the local model. The picture is not saved."
                 .to_string(),
             Self::SystemInfo => "Look up the facts of this computer".to_string(),
+            Self::PendingRepositories => "Look for repositories with pending work".to_string(),
             Self::ReadClipboard => "Read what you have copied".to_string(),
             Self::WriteClipboard { text } => format!("Copy to the clipboard\n\n{text}"),
             Self::SetVolume { level, mute } => match (level, mute) {
@@ -621,6 +627,7 @@ impl Action {
         match self {
             Self::ListDirectory { path } => list_directory(path),
             Self::SystemInfo => describe_computer().await,
+            Self::PendingRepositories => oxide::pending_repositories().await.map(truncate),
             Self::ReadClipboard => desktop_control::read_clipboard().map(truncate),
             Self::WriteClipboard { text } => desktop_control::write_clipboard(text),
             Self::SetVolume { level, mute } => desktop_control::set_volume(*level, *mute),
@@ -718,7 +725,7 @@ impl Drop for ProcessTreeGuard {
 
 /// Definitions sent to the model with every request.
 pub fn definitions() -> Vec<ToolInfo> {
-    vec![
+    let mut definitions: Vec<ToolInfo> = vec![
         definition(
             "list_directory",
             "List a folder of the workspace. Use '.' for its root.",
@@ -995,7 +1002,18 @@ pub fn definitions() -> Vec<ToolInfo> {
             &[],
             &[],
         ),
-    ]
+    ];
+    if oxide::program().is_some() {
+        definitions.push(definition(
+            "pending_repositories",
+            "Check every git repository on this PC for uncommitted changes and commits to push \
+             or pull. Use it when the user asks what is pending in their repositories or \
+             projects, never run_command.",
+            &[],
+            &[],
+        ));
+    }
+    definitions
 }
 
 /// Builds one function definition from its `(name, type)` parameters.
