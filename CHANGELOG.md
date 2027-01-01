@@ -42,6 +42,8 @@
   a button to commit or push each one.
 - Add to the Summary tab the activity of the last 7 days, read from the log of tool calls,
   leaving out the password vault. Each panel can be closed.
+- Add asking in the chat what Koi did over the last days, which answers with figures and
+  charts from the same log and the repositories of the Summary tab.
 - Fix the square frame around the rounded tooltips.
 - Add tooltips to the buttons that show only an icon, with their keyboard shortcut.
 - Add installing a new release from inside Koi: it downloads it, replaces itself and starts again.

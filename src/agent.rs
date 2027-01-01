@@ -1,7 +1,7 @@
 //! Agent loop: asks the model, applies the permission rules and runs its tools.
 
-use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, RwLock};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -204,7 +204,7 @@ const SUMMARIZED_CHARS_PER_TOKEN: u64 = 2;
 /// user lets tools run without asking.
 pub struct Agent {
     environment: Environment,
-    audit: AuditLog,
+    audit: Arc<AuditLog>,
     server: OllamaServer,
     models: RwLock<Models>,
     context: AtomicU64,
@@ -218,10 +218,10 @@ pub struct Agent {
 
 impl Agent {
     /// Creates an agent limited to the folders of `environment`.
-    pub fn new(environment: Environment, audit: AuditLog) -> Self {
+    pub fn new(environment: Environment) -> Self {
         Self {
+            audit: environment.audit.clone(),
             environment,
-            audit,
             server: OllamaServer::default(),
             models: RwLock::default(),
             context: AtomicU64::new(DEFAULT_CONTEXT_TOKENS),

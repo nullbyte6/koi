@@ -741,16 +741,17 @@ fn create_application(argument: Option<PathBuf>) -> Result<Application, Box<dyn 
         eprintln!("Could not remember the project: {error}");
     }
 
-    let audit: AuditLog = AuditLog::open(&logs.join("audit.sqlite3"))?;
+    let audit: Arc<AuditLog> = Arc::new(AuditLog::open(&logs.join("audit.sqlite3"))?);
     let store: Arc<Store> = Arc::new(Store::open(&databases.join("memory.sqlite3"))?);
     let environment: Environment = Environment {
         workspace: fs::canonicalize(&workspace)?,
         backups: data.join("backups"),
         apps_cache: apps_cache(&data),
         store: store.clone(),
+        audit,
     };
     Ok(Application {
-        agent: Arc::new(Agent::new(environment, audit)),
+        agent: Arc::new(Agent::new(environment)),
         store,
         workspace,
         folder_error,

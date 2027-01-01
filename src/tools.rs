@@ -15,6 +15,7 @@ use ollama_rs::generation::tools::{ToolFunctionInfo, ToolInfo, ToolType};
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
+use crate::audit::AuditLog;
 use crate::calendar::{Day, Event, Repeat};
 use crate::capture;
 use crate::catch_up;
@@ -29,6 +30,7 @@ use crate::permissions::{Risk, is_network_path, resolve_in_workspace};
 use crate::routine::{self, Routine};
 use crate::sql;
 use crate::store::{Memory, Reminder, ReminderState, Store, Task};
+use crate::summary;
 use crate::system_info;
 use crate::undo::{self, Change};
 use crate::vault::guard;
@@ -43,6 +45,12 @@ const MAX_OUTPUT_BYTES: usize = 16_000;
 
 /// Largest file whose content is searched, in bytes.
 const MAX_SEARCHED_FILE_BYTES: u64 = 1_000_000;
+
+/// Days of activity reported when none are asked for.
+const DEFAULT_ACTIVITY_DAYS: u32 = 7;
+
+/// Most days of activity that can be asked for.
+const MAX_ACTIVITY_DAYS: i64 = 31;
 
 /// Most matches returned by a search.
 const MAX_SEARCH_MATCHES: usize = 50;
@@ -88,6 +96,7 @@ pub struct Environment {
     pub backups: PathBuf,
     pub apps_cache: PathBuf,
     pub store: Arc<Store>,
+    pub audit: Arc<AuditLog>,
 }
 
 /// Where a passage is copied from.
@@ -221,6 +230,9 @@ pub enum Action {
     },
     CatchUp {
         project: Option<PathBuf>,
+    },
+    Activity {
+        days: u32,
     },
     Open {
         target: Target,
@@ -410,6 +422,12 @@ impl Action {
                         .with_file_name(catch_up::PROJECT_FILE),
                 ),
             }),
+            "activity" => Ok(Self::Activity {
+                days: integer_argument(arguments, "days")
+                    .map_or(DEFAULT_ACTIVITY_DAYS, |days: i64| {
+                        days.clamp(1, MAX_ACTIVITY_DAYS) as u32
+                    }),
+            }),
             "open" => Ok(Self::Open {
                 target: launch::resolve(
                     &text_argument(arguments, "name")?,
@@ -442,6 +460,7 @@ impl Action {
             | Self::PendingRepositories
             | Self::ListPrograms
             | Self::CatchUp { .. }
+            | Self::Activity { .. }
             | Self::RunSql { .. }
             | Self::ReadPassage {
                 source: Source::File(_),
@@ -503,6 +522,7 @@ impl Action {
                 | Self::ReadClipboard
                 | Self::DiskUsage { .. }
                 | Self::CatchUp { .. }
+                | Self::Activity { .. }
                 | Self::PendingRepositories
         )
     }
@@ -618,6 +638,7 @@ impl Action {
                 Some(project) => format!("Catch up on {}", display_path(project)),
                 None => "Catch up on your tasks and chats".to_string(),
             },
+            Self::Activity { days } => format!("Look up the activity of the last {days} days"),
             Self::Open { target } => format!("Open\n\n{}", target.label()),
             Self::PlayMusic { query, .. } => format!("Play in Spotify: “{query}”"),
         }
@@ -723,6 +744,17 @@ impl Action {
             }
             Self::LookAtScreen => Ok("The picture of the screen is attached.".to_string()),
             Self::CatchUp { project } => catch_up::gather(store, project.as_deref()).map(truncate),
+            Self::Activity { days } => summary::report(
+                store,
+                &environment.audit,
+                &environment.workspace,
+                &environment
+                    .apps_cache
+                    .with_file_name(catch_up::PROJECT_FILE),
+                *days,
+            )
+            .await
+            .map(truncate),
             Self::Open { target } => launch::open(target),
             Self::PlayMusic { query, kind } => music::play(query, *kind).await,
         }
@@ -1059,6 +1091,15 @@ pub fn definitions() -> Vec<ToolInfo> {
              tasks and reminders and the latest chats. path is a folder of the workspace and \
              defaults to its root. Outside a git repository, the last project opened is used.",
             &[("path", "string")],
+            &[],
+        ),
+        definition(
+            "activity",
+            "Figures of what you did with your tools over the last days: calls per day and per \
+             tool, the latest calls and what the repositories the user works in have pending. \
+             Use it when the user asks what you did, how much, or for a summary or chart of it. \
+             days counts back from today and is 7 unless given.",
+            &[("days", "integer")],
             &[],
         ),
         definition(

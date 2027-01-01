@@ -249,6 +249,8 @@ impl Conversation {
              at most three short lines: what was left unfinished, what is due and what you \
              would do next, ending by asking whether to go on with it. Leave out what is not \
              useful. \
+             When the user asks what you did or for figures of it, call activity and answer \
+             with a few lines, adding a chart block when they compare days or tools. \
              When the user asks to see something, or for photos or videos, call show_media; \
              to pause, resume or close the video, call control_video. \
              When the user asks about something on their screen, call look_at_screen. \
