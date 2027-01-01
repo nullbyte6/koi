@@ -847,6 +847,18 @@ impl Store {
             .collect()
     }
 
+    /// Returns the folders where chats were saved, the latest used first.
+    pub fn chat_folders(&self) -> rusqlite::Result<Vec<String>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT folder FROM chats WHERE folder IS NOT NULL
+             GROUP BY folder ORDER BY MAX(updated_at) DESC",
+        )?;
+        statement
+            .query_map((), |row: &Row<'_>| row.get(0))?
+            .collect()
+    }
+
     /// Number of saved chats.
     pub fn chat_count(&self) -> rusqlite::Result<usize> {
         self.lock()

@@ -1916,3 +1916,27 @@ msgstr "个月"
 
 msgid "years"
 msgstr "年"
+
+msgid "Summary"
+msgstr "概览"
+
+msgid "Repositories"
+msgstr "仓库"
+
+msgid "Nothing due today"
+msgstr "今天没有待办事项"
+
+msgid "No repositories yet"
+msgstr "还没有仓库"
+
+msgid "Nothing pending"
+msgstr "没有待处理的内容"
+
+msgid "{0} files to commit"
+msgstr "{0} 个文件待提交"
+
+msgid "{0} commits to push"
+msgstr "{0} 个提交待推送"
+
+msgid "{0} files to commit, {1} commits to push"
+msgstr "{0} 个文件待提交，{1} 个提交待推送"

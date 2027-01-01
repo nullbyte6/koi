@@ -14,7 +14,8 @@ use koi::{catch_up, folder, oxide};
 use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
 
 use crate::{
-    AppWindow, Conversing, EntryKind, Git, GitAction, GitOffer, VoiceMode, notify, push_entry, tray,
+    AppWindow, Conversing, EntryKind, Git, GitAction, GitOffer, Summary, VoiceMode, notify,
+    push_entry, tray,
 };
 
 /// Time between looks at the repository.
@@ -54,13 +55,18 @@ impl Helper {
     /// Looks at the repository and shows what can be offered. When the user did not ask,
     /// only settled work that was not turned down is offered.
     fn check(&self, window: &AppWindow, asked: bool) {
+        self.check_in(window, None, asked);
+    }
+
+    /// Looks at the repository of the folder, or at that of the project without one.
+    fn check_in(&self, window: &AppWindow, folder: Option<PathBuf>, asked: bool) {
         if std::mem::replace(&mut self.offer().checking, true) {
             return;
         }
         let helper: Helper = self.clone();
         let window: Weak<AppWindow> = window.as_weak();
         self.conversing.runtime().spawn(async move {
-            if let Err(error) = helper.look(&window, asked).await
+            if let Err(error) = helper.look(&window, folder, asked).await
                 && asked
             {
                 report(&window, error);
@@ -70,8 +76,14 @@ impl Helper {
     }
 
     /// Reads the repository, writes the message of the commit and shows the card.
-    async fn look(&self, window: &Weak<AppWindow>, asked: bool) -> Result<(), String> {
-        let project: PathBuf = catch_up::project(&self.workspace, &self.project_file)
+    async fn look(
+        &self,
+        window: &Weak<AppWindow>,
+        folder: Option<PathBuf>,
+        asked: bool,
+    ) -> Result<(), String> {
+        let project: PathBuf = folder
+            .or_else(|| catch_up::project(&self.workspace, &self.project_file))
             .ok_or("no git repository to work with")?;
         let state: State = git::state(&project).await?;
         let pushable: bool = state.upstream && state.ahead > 0;
@@ -130,7 +142,7 @@ impl Helper {
                 }
                 let then_push: bool = action == GitAction::CommitAndPush;
                 let handle: Weak<AppWindow> = window.as_weak();
-                self.run(window, async move {
+                self.run(window, root.clone(), async move {
                     let commit: String = git::commit(&root, &message, staged).await?;
                     note(&handle, format!("Committed: {commit}"));
                     if then_push {
@@ -142,7 +154,7 @@ impl Helper {
             }
             GitAction::Push => {
                 let handle: Weak<AppWindow> = window.as_weak();
-                self.run(window, async move {
+                self.run(window, root.clone(), async move {
                     git::push(&root).await?;
                     note(&handle, "Pushed".to_string());
                     Ok(())
@@ -156,6 +168,7 @@ impl Helper {
     fn run(
         &self,
         window: &AppWindow,
+        root: PathBuf,
         work: impl Future<Output = Result<(), String>> + Send + 'static,
     ) {
         window.global::<Git>().set_working(true);
@@ -169,7 +182,8 @@ impl Helper {
                 match done {
                     Ok(()) => {
                         window.global::<Git>().set_offer(GitOffer::None);
-                        helper.check(&window, false);
+                        window.global::<Summary>().invoke_refresh();
+                        helper.check_in(&window, Some(root), false);
                     }
                     Err(error) => window.set_error_text(format!("Git: {error}").into()),
                 }
@@ -261,6 +275,15 @@ pub fn connect(
     window.global::<Git>().on_act(move |action: GitAction| {
         if let Some(window) = handle.upgrade() {
             shared.act(&window, action);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Helper = helper.clone();
+    window.global::<Git>().on_check(move |root: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            push_entry(&window, EntryKind::Tool, "Looking at the repository".into());
+            shared.check_in(&window, Some(PathBuf::from(root.as_str())), true);
         }
     });
 

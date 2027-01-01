@@ -38,6 +38,8 @@
   in use.
 - Add the Spanish, French, Japanese and Chinese texts of the Kura panel.
 - Update the command palette with a more compact list that fades and slides in and out.
+- Add a Summary tab to Home with what is due today and the repositories of your chats, with
+  a button to commit or push each one.
 - Fix the square frame around the rounded tooltips.
 - Add tooltips to the buttons that show only an icon, with their keyboard shortcut.
 - Add installing a new release from inside Koi: it downloads it, replaces itself and starts again.

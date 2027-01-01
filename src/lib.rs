@@ -47,6 +47,7 @@ pub mod spotify;
 pub mod sql;
 pub mod store;
 pub mod style;
+pub mod summary;
 pub mod system;
 pub mod system_info;
 pub mod tools;

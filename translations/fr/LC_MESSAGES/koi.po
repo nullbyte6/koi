@@ -1916,3 +1916,27 @@ msgstr "mois"
 
 msgid "years"
 msgstr "ans"
+
+msgid "Summary"
+msgstr "Résumé"
+
+msgid "Repositories"
+msgstr "Dépôts"
+
+msgid "Nothing due today"
+msgstr "Rien pour aujourd'hui"
+
+msgid "No repositories yet"
+msgstr "Aucun dépôt pour l'instant"
+
+msgid "Nothing pending"
+msgstr "Rien en attente"
+
+msgid "{0} files to commit"
+msgstr "{0} fichiers à valider"
+
+msgid "{0} commits to push"
+msgstr "{0} commits à pousser"
+
+msgid "{0} files to commit, {1} commits to push"
+msgstr "{0} fichiers à valider, {1} commits à pousser"

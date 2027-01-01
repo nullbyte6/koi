@@ -17,6 +17,7 @@ import { SearchField } from "search.slint";
 import { Chats, HistoryPage } from "history.slint";
 import { Routines, RoutinesPage } from "routines.slint";
 import { Calendar, CalendarPage } from "calendar.slint";
+import { Summary, SummaryPage } from "summary.slint";
 
 /// Accent color that can replace the one of Windows.
 export struct AccentChoice {
@@ -239,6 +240,7 @@ enum Section {
 
 /// Subsection of the home section.
 enum HomeTab {
+    summary,
     memories,
     calendar,
     routines,
@@ -1617,7 +1619,7 @@ export component Sidebar inherits Rectangle {
     property <bool> expanded;
     property <bool> panel-open;
     property <Section> section;
-    property <HomeTab> home-tab: HomeTab.memories;
+    property <HomeTab> home-tab: HomeTab.summary;
     property <length> width-shown: root.expanded && !root.flat ? 190px : root.thickness;
     property <float> label-opacity: root.expanded ? 1 : 0;
     property <float> reveal: root.panel-open ? 1 : 0;
@@ -1740,7 +1742,7 @@ export component Sidebar inherits Rectangle {
     }
 
     /// Picks the section of the keyboard shortcut `number`. 2, 6 and 7 open the home
-    /// section at its memories, its routines and its calendar.
+    /// section at its memories, its routines and its calendar, and 8 at its summary.
     public function pick-section(number: int) {
         if (number == 1) {
             root.toggle-section(Section.settings);
@@ -1756,6 +1758,8 @@ export component Sidebar inherits Rectangle {
             root.toggle-home(HomeTab.routines);
         } else if (number == 7) {
             root.toggle-home(HomeTab.calendar);
+        } else if (number == 8) {
+            root.toggle-home(HomeTab.summary);
         }
     }
 
@@ -1765,6 +1769,7 @@ export component Sidebar inherits Rectangle {
     }
 
     function refresh-home() {
+        Summary.refresh();
         Memories.refresh();
         Calendar.refresh();
         Routines.refresh();
@@ -1866,6 +1871,16 @@ export component Sidebar inherits Rectangle {
 
                 OptionRow {
                     horizontal-stretch: 1;
+                    label: @tr("Summary");
+                    text-alignment: center;
+                    selected: root.home-tab == HomeTab.summary;
+                    clicked => {
+                        root.show-home-tab(HomeTab.summary);
+                    }
+                }
+
+                OptionRow {
+                    horizontal-stretch: 1;
                     label: @tr("Memories");
                     text-alignment: center;
                     selected: root.home-tab == HomeTab.memories;
@@ -1903,6 +1918,9 @@ export component Sidebar inherits Rectangle {
                     padding: 16px;
 
                     if root.section == Section.settings: SettingsPage { }
+
+                    if root.section == Section.home && root.home-tab == HomeTab.summary:
+                        SummaryPage { }
 
                     if root.section == Section.home && root.home-tab == HomeTab.memories:
                         MemoriesPage { }

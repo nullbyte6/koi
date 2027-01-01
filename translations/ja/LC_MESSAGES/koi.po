@@ -1916,3 +1916,27 @@ msgstr "か月ごと"
 
 msgid "years"
 msgstr "年ごと"
+
+msgid "Summary"
+msgstr "概要"
+
+msgid "Repositories"
+msgstr "リポジトリ"
+
+msgid "Nothing due today"
+msgstr "今日の予定はありません"
+
+msgid "No repositories yet"
+msgstr "リポジトリはまだありません"
+
+msgid "Nothing pending"
+msgstr "保留中の作業はありません"
+
+msgid "{0} files to commit"
+msgstr "コミット待ちのファイル: {0}"
+
+msgid "{0} commits to push"
+msgstr "プッシュ待ちのコミット: {0}"
+
+msgid "{0} files to commit, {1} commits to push"
+msgstr "コミット待ちのファイル: {0}、プッシュ待ちのコミット: {1}"

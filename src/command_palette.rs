@@ -90,6 +90,7 @@ const COMMANDS: &[Command] = &[
     shortcut("Settings", "Ctrl + B, 1", |window, _| {
         window.invoke_open_section(1)
     }),
+    command("Summary", |window, _| window.invoke_open_section(8)),
     shortcut("Memories", "Ctrl + B, 2", |window, _| {
         window.invoke_open_section(2)
     }),

@@ -33,6 +33,7 @@ export global Git {
     in-out property <string> message;
 
     callback act(GitAction);
+    callback check(string);
 }
 
 /// The files to commit and their message, or the commits to push.

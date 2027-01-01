@@ -52,6 +52,7 @@ mod shell;
 mod sidebar;
 mod spotify_panel;
 mod summarize;
+mod summary_page;
 mod tasks_page;
 mod thumbnail;
 mod training_export;
@@ -504,6 +505,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     folder_picker::connect(&window, workspace.clone());
     fork::connect(&window, conversing.clone(), workspace.clone());
     calendar_page::connect(&window, store.clone());
+    summary_page::connect(
+        &window,
+        summary_page::Context {
+            store: store.clone(),
+            runtime: runtime.handle().clone(),
+            workspace: workspace.clone(),
+            project_file: project_file.clone(),
+            settings: settings.clone(),
+            settings_path: settings_path.clone(),
+        },
+    );
     player_panel::connect(&window);
     spotify_panel::connect(&window, runtime.handle().clone());
     let _routines: Timer = routines_page::connect(&window, conversing.clone());

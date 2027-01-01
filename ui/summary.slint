@@ -1,0 +1,199 @@
+//! Page of the sidebar that sums up what is due and what the repositories have pending.
+
+import { Git } from "git.slint";
+import { Icon } from "icons.slint";
+import { Narrator } from "narrator.slint";
+import { ChoiceButton } from "permission.slint";
+import { Theme } from "theme.slint";
+
+/// One thing due today or overdue.
+export struct DueRow {
+    title: string,
+    when: string,
+}
+
+/// A repository and what it has pending. `error` says why it could not be read.
+export struct RepositoryRow {
+    path: string,
+    name: string,
+    branch: string,
+    changed: int,
+    ahead: int,
+    error: string,
+}
+
+/// What the page shows and which of its panels are open.
+export global Summary {
+    in property <[DueRow]> due;
+    in property <[RepositoryRow]> repositories;
+    in property <bool> loading;
+    in property <bool> show-due: true;
+    in property <bool> show-repositories: true;
+
+    callback refresh();
+    callback toggle-due();
+    callback toggle-repositories();
+}
+
+/// Title of a panel, which opens or closes it when clicked.
+component PanelTitle inherits Rectangle {
+    in property <string> label;
+    in property <bool> open;
+
+    callback clicked();
+
+    height: 30px;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Text {
+            text: root.label;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Icon {
+                width: 16px;
+                height: 16px;
+                commands: root.open ? "M 6 15 L 12 9 L 18 15" : "M 6 9 L 12 15 L 18 9";
+                color: Theme.gray;
+                stroke-width: 2px;
+            }
+        }
+    }
+
+    TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Narrator.announce(root.label);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// A repository with its branch, what is pending and the button that offers to commit or
+/// push it.
+component RepositoryCard inherits Rectangle {
+    in property <RepositoryRow> repository;
+
+    property <bool> pending: root.repository.changed > 0 || root.repository.ahead > 0;
+
+    height: layout.preferred-height;
+    border-radius: 12px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.pending ? Theme.accent : Theme.border;
+
+    layout := HorizontalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 4px;
+
+            Text {
+                text: root.repository.name + (root.repository.branch == "" ? "" : " · " + root.repository.branch);
+                overflow: elide;
+            }
+
+            Text {
+                text: root.repository.error != "" ? root.repository.error
+                    : !root.pending ? @tr("Nothing pending")
+                    : root.repository.ahead == 0 ? @tr("{0} files to commit", root.repository.changed)
+                    : root.repository.changed == 0 ? @tr("{0} commits to push", root.repository.ahead)
+                    : @tr("{0} files to commit, {1} commits to push", root.repository.changed, root.repository.ahead);
+                color: Theme.gray;
+                font-size: 12px * Theme.text-scale;
+                wrap: word-wrap;
+            }
+        }
+
+        if root.pending: VerticalLayout {
+            alignment: center;
+
+            ChoiceButton {
+                label: root.repository.changed > 0 ? @tr("Commit") : @tr("Push");
+                clicked => {
+                    Git.check(root.repository.path);
+                }
+            }
+        }
+    }
+}
+
+/// The panels, one below the other.
+export component SummaryPage inherits VerticalLayout {
+    spacing: 8px;
+
+    PanelTitle {
+        label: @tr("Today");
+        open: Summary.show-due;
+        clicked => {
+            Summary.toggle-due();
+        }
+    }
+
+    if Summary.show-due && Summary.due.length == 0: Text {
+        text: @tr("Nothing due today");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    if Summary.show-due: VerticalLayout {
+        spacing: 6px;
+
+        for item in Summary.due: HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: item.title;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+
+            Text {
+                text: item.when;
+                color: Theme.gray;
+                font-size: 12px * Theme.text-scale;
+            }
+        }
+    }
+
+    PanelTitle {
+        label: @tr("Repositories");
+        open: Summary.show-repositories;
+        clicked => {
+            Summary.toggle-repositories();
+        }
+    }
+
+    if Summary.show-repositories && Summary.repositories.length == 0: Text {
+        text: Summary.loading ? @tr("Working…") : @tr("No repositories yet");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    if Summary.show-repositories: VerticalLayout {
+        spacing: 8px;
+
+        for row in Summary.repositories: RepositoryCard {
+            repository: row;
+        }
+    }
+}
