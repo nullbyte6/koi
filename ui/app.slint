@@ -803,7 +803,7 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if Update.version != "": HorizontalLayout {
+                if Update.version != "" && Preferences.check-updates: HorizontalLayout {
                     alignment: center;
 
                     UpdateCard {

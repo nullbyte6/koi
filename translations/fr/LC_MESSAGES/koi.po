@@ -671,6 +671,9 @@ msgstr "En cours…"
 msgid "Koi {} is available"
 msgstr "Koi {} est disponible"
 
+msgid "Check for new versions"
+msgstr "Rechercher de nouvelles versions"
+
 msgid "Download"
 msgstr "Télécharger"
 

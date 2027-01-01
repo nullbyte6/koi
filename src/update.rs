@@ -8,7 +8,7 @@ use serde_json::Value;
 use slint::{ComponentHandle, Timer, TimerMode, Weak};
 use tokio::runtime::Handle;
 
-use crate::{AppWindow, Update};
+use crate::{AppWindow, Preferences, Update};
 
 /// Address that describes the latest release.
 const LATEST_RELEASE: &str = "https://api.github.com/repos/nullbyte6/koi/releases/latest";
@@ -37,18 +37,24 @@ pub fn connect(window: &AppWindow, runtime: Handle) -> Timer {
         }
     });
 
-    look(window.as_weak(), &runtime);
+    look(window, &runtime);
     let handle: Weak<AppWindow> = window.as_weak();
     let timer: Timer = Timer::default();
     timer.start(TimerMode::Repeated, CHECK_INTERVAL, move || {
-        look(handle.clone(), &runtime);
+        if let Some(window) = handle.upgrade() {
+            look(&window, &runtime);
+        }
     });
     timer
 }
 
-/// Shows the card if the latest release is newer than this Koi. A look that fails, as it
-/// does without a connection, is left for the next one.
-fn look(window: Weak<AppWindow>, runtime: &Handle) {
+/// Shows the card if the latest release is newer than this Koi, unless the settings turn
+/// the look off. A look that fails, as it does without a connection, is left for the next one.
+fn look(window: &AppWindow, runtime: &Handle) {
+    if !window.global::<Preferences>().get_check_updates() {
+        return;
+    }
+    let window: Weak<AppWindow> = window.as_weak();
     runtime.spawn(async move {
         let Ok(release) = latest_release().await else {
             return;

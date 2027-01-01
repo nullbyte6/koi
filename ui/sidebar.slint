@@ -40,6 +40,7 @@ export enum Switch {
     welcome-back,
     start-with-windows,
     git-suggestions,
+    check-updates,
     free-for-games,
     fish-memory,
     koi-bubbles,
@@ -155,6 +156,7 @@ export global Preferences {
     in property <bool> ripples;
     in property <bool> welcome-back;
     in property <bool> git-suggestions;
+    in property <bool> check-updates;
     in property <bool> free-for-games;
     in property <SliderLimits> idle-limits;
     in-out property <int> idle-minutes;
@@ -657,6 +659,14 @@ component GeneralSettings inherits VerticalLayout {
         checked: Preferences.git-suggestions;
         toggled(on) => {
             Preferences.flip(Switch.git-suggestions, on);
+        }
+    }
+
+    if Preferences.shows(root.title + "|" + @tr("Check for new versions")): Toggle {
+        label: @tr("Check for new versions");
+        checked: Preferences.check-updates;
+        toggled(on) => {
+            Preferences.flip(Switch.check-updates, on);
         }
     }
 
@@ -1419,7 +1429,7 @@ component AccessibilitySettings inherits VerticalLayout {
 component SettingsPage inherits VerticalLayout {
     spacing: 24px * Theme.density;
 
-    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Unload idle models after") + "|" + @tr("Free video memory for games") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
+    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Unload idle models after") + "|" + @tr("Free video memory for games") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work") + "|" + @tr("Check for new versions");
     property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("What should I call you?") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi");

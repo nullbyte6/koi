@@ -118,6 +118,7 @@ impl Sidebar {
         preferences.set_automatic(settings.automatic_permissions);
         preferences.set_welcome_back(settings.welcome_back);
         preferences.set_git_suggestions(settings.git_suggestions);
+        preferences.set_check_updates(settings.check_updates);
         preferences.set_free_for_games(settings.free_for_games);
         preferences.set_idle_minutes(settings.idle_minutes);
         preferences.set_fish_memory(settings.fish_memory);
@@ -789,6 +790,7 @@ pub fn connect(
                 Switch::Automatic => settings.automatic_permissions = on,
                 Switch::WelcomeBack => settings.welcome_back = on,
                 Switch::GitSuggestions => settings.git_suggestions = on,
+                Switch::CheckUpdates => settings.check_updates = on,
                 Switch::FreeForGames => settings.free_for_games = on,
                 Switch::FishMemory => settings.fish_memory = on,
                 Switch::KoiBubbles => settings.koi.bubbles = on,

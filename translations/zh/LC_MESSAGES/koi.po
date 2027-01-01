@@ -671,6 +671,9 @@ msgstr "处理中…"
 msgid "Koi {} is available"
 msgstr "Koi {} 已发布"
 
+msgid "Check for new versions"
+msgstr "检查新版本"
+
 msgid "Download"
 msgstr "下载"
 
