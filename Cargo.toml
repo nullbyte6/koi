@@ -5,10 +5,14 @@ edition = "2024"
 
 [dependencies]
 arboard = "3.7"
+argon2 = { version = "0.6", features = ["zeroize"] }
 base64 = "0.23.1"
 calamine = "0.41"
+chacha20poly1305 = "0.11"
 cpal = "0.18.2"
+csv = "1"
 dirs = "7.0.0"
+getrandom = "0.4"
 global-hotkey = "0.11.0"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 ollama-rs = { version = "0.3.7", features = ["stream"] }
@@ -20,6 +24,7 @@ rusqlite = { version = "0.44.0", features = ["bundled", "limits"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
+sha2 = "0.11"
 slint = { version = "1.19.1", features = ["unstable-fontique-012", "unstable-winit-030"] }
 syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-onig"] }
 tokio = { version = "1.55.0", features = ["fs", "io-util", "net", "process", "rt-multi-thread", "sync", "time"] }
@@ -31,6 +36,8 @@ windows = { version = "0.62", features = [
     "Data_Xml_Dom",
     "Foundation_Collections",
     "Media_Control",
+    "Security_Credentials",
+    "Security_Cryptography",
     "Storage_Streams",
     "UI_Notifications",
     "Win32_Foundation",
@@ -45,6 +52,7 @@ windows = { version = "0.62", features = [
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_LibraryLoader",
+    "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
@@ -54,6 +62,7 @@ windows = { version = "0.62", features = [
 winreg = "0.56.0"
 wry = { version = "0.58.2", default-features = false }
 xcap = "0.11.0"
+zeroize = { version = "1.9", features = ["zeroize_derive"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
 [build-dependencies]
