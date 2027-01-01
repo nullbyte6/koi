@@ -161,8 +161,8 @@ pub struct Event {
 
 impl Event {
     /// Checks and completes an event as written. An empty end means the start, an end that
-    /// is only a time belongs to the day of the start, and a weekly event without days
-    /// happens on that of its start.
+    /// is only a time belongs to the day of the start, times from midnight to 23:59 mean
+    /// that it lasts all day, and a weekly event without days happens on that of its start.
     pub fn checked(mut self) -> Result<Self, String> {
         self.title = self.title.trim().to_string();
         self.place = self.place.trim().to_string();
@@ -171,6 +171,10 @@ impl Event {
         }
         self.starts = parse_when(&self.starts)?;
         self.ends = self.checked_end()?;
+        if self.start_time() == Some("00:00") && self.end_time() == Some("23:59") {
+            self.starts.truncate(10);
+            self.ends.truncate(10);
+        }
         self.until = match self.until.as_deref().map(str::trim) {
             Some(until) if !until.is_empty() && self.repeat != Repeat::Never => {
                 Some(parse_when(until)?)

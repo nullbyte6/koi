@@ -12,6 +12,8 @@
 - Add skipping a single repetition of an event, from the calendar or the chat.
 - Update the READMEs with the calendar.
 - Add repeating events every so many days, weeks, months or years.
+- Fix events from 00:00 to 23:59 being kept with those times instead of all day, which
+  announced them the night before. Those already saved are corrected.
 - Update the chat history to keep its rows clean: holding `Shift` offers organizing, which
   pins, renames or deletes several chats at once, with undo.
 - Add asking which repositories of the computer have changes to commit, push or pull, when

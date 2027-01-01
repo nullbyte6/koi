@@ -157,10 +157,25 @@ impl Store {
         add_routine_runs(&connection)?;
         add_event_skips(&connection)?;
         add_event_intervals(&connection)?;
-        Ok(Self {
+        let store: Self = Self {
             connection: Mutex::new(connection),
             deleted_chats: Mutex::new(Vec::new()),
-        })
+        };
+        store.make_whole_days()?;
+        Ok(store)
+    }
+
+    /// Rewrites the events saved from midnight to 23:59 as lasting all day, so that they
+    /// are not announced the night before.
+    fn make_whole_days(&self) -> rusqlite::Result<()> {
+        for event in self.events()? {
+            let whole: bool =
+                event.start_time() == Some("00:00") && event.end_time() == Some("23:59");
+            if whole && let Ok(event) = event.checked() {
+                self.update_event(&event)?;
+            }
+        }
+        Ok(())
     }
 
     /// Current local date and time, with the day of the week.
