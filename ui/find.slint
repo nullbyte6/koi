@@ -1,0 +1,151 @@
+//! Bar that finds what is written in the messages of the chat on screen.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Gesture } from "icons.slint";
+
+/// The search of the chat and the message it is at.
+export global Find {
+    in-out property <bool> open;
+    in-out property <string> query;
+    in-out property <int> row: -1;
+    in-out property <int> position;
+    in-out property <int> total;
+    in-out property <int> visit: 1;
+
+    callback search();
+    callback step(int);
+
+    public function close() {
+        self.open = false;
+        self.query = "";
+        self.row = -1;
+        self.position = 0;
+        self.total = 0;
+    }
+}
+
+/// Field of the search with the number of matches and the buttons to go through them. Enter
+/// goes to an older match, and with Shift to a newer one.
+export component FindBar inherits Rectangle {
+    public function focus-input() {
+        input.focus();
+        input.select-all();
+    }
+
+    width: 340px;
+    height: 44px;
+    border-radius: 14px * Theme.roundness;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.surface;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        spacing: 4px;
+
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+
+            if Find.query == "": Text {
+                x: 0px;
+                height: parent.height;
+                text: @tr("Find in this chat");
+                color: Theme.gray;
+                accessible-role: none;
+                vertical-alignment: center;
+            }
+
+            input := TextInput {
+                width: parent.width;
+                height: parent.height;
+                text <=> Find.query;
+                color: Theme.foreground;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.accent-foreground;
+                single-line: true;
+                vertical-alignment: center;
+                accessible-label: @tr("Find in this chat");
+
+                edited => {
+                    Find.search();
+                }
+
+                key-pressed(event) => {
+                    if (event.text == Key.Return) {
+                        Find.step(event.modifiers.shift ? -1 : 1);
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+        }
+
+        if Find.query != "": Text {
+            text: Find.position + "/" + Find.total;
+            color: Theme.gray;
+            font-size: 12px * Theme.text-scale;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            IconButton {
+                gesture: Gesture.up;
+                label: @tr("Previous match");
+                clicked => {
+                    Find.step(1);
+                }
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    commands: "M 6 15 L 12 9 L 18 15";
+                    color: Theme.foreground;
+                    stroke-width: 1.5px;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            IconButton {
+                label: @tr("Next match");
+                clicked => {
+                    Find.step(-1);
+                }
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    commands: "M 6 9 L 12 15 L 18 9";
+                    color: Theme.foreground;
+                    stroke-width: 1.5px;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            IconButton {
+                gesture: Gesture.turn;
+                label: @tr("Close search");
+                clicked => {
+                    Find.close();
+                }
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+                    color: Theme.gray;
+                    stroke-width: 1.5px;
+                }
+            }
+        }
+    }
+}

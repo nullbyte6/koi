@@ -15,6 +15,7 @@ mod command_palette;
 mod copy_chat;
 mod display;
 mod due;
+mod find;
 mod fish;
 mod folder_picker;
 mod fonts;
@@ -508,6 +509,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     summarize::connect(&window, conversing.clone());
     rating::connect(&window, conversing.clone());
     copy_chat::connect(&window);
+    find::connect(&window);
     grab::connect(&window, conversing.clone());
     let _reading: Timer = read_aloud::connect(&window, conversing.speaker.clone());
     connect_stop(&window, conversing.clone());

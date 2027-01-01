@@ -677,6 +677,18 @@ msgstr "检查新版本"
 msgid "Download"
 msgstr "下载"
 
+msgid "Find in this chat"
+msgstr "在此对话中查找"
+
+msgid "Previous match"
+msgstr "上一个匹配项"
+
+msgid "Next match"
+msgstr "下一个匹配项"
+
+msgid "Close search"
+msgstr "关闭搜索"
+
 msgid "Not now"
 msgstr "暂时不要"
 

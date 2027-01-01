@@ -677,6 +677,18 @@ msgstr "Rechercher de nouvelles versions"
 msgid "Download"
 msgstr "Télécharger"
 
+msgid "Find in this chat"
+msgstr "Rechercher dans cette discussion"
+
+msgid "Previous match"
+msgstr "Résultat précédent"
+
+msgid "Next match"
+msgstr "Résultat suivant"
+
+msgid "Close search"
+msgstr "Fermer la recherche"
+
 msgid "Not now"
 msgstr "Pas maintenant"
 

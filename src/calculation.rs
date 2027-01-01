@@ -27,7 +27,7 @@ pub fn asks_for_calculation(message: &str) -> bool {
 }
 
 /// The vowel without its accent, so that a word is found however it is written.
-pub(crate) fn unaccented(letter: char) -> char {
+pub fn unaccented(letter: char) -> char {
     match letter {
         'á' => 'a',
         'é' => 'e',

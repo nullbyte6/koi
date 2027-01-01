@@ -5,6 +5,7 @@ import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
 import { PermissionCard, Emerging } from "permission.slint";
 import { QuestionCard } from "question.slint";
 import { Working } from "working.slint";
+import { Find, FindBar } from "find.slint";
 import { DiffLine, FileChange, FileStatus } from "changes.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
 import { Update, UpdateCard } from "update.slint";
@@ -35,7 +36,7 @@ import { BranchPopup, Desk, DragHandle, LayoutGrid, VoiceMode, Widget, WidgetGri
     from "desk.slint";
 import "../assets/fonts/Inter-VariableFont.ttf";
 
-export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, Update, VoiceMode, Widget }
+export { AboutKoi, AccentChoice, AttachedItem, ChatEntry, ChatItem, Chats, CommandMatch, Charts, Commands, Desk, Diagram, DiagramLink, DiagramNode, DiffLine, EntryKind, Erasure, Fact, FileChange, FileStatus, Find, Form, FormInput, FormResult, Forms, Git, GitAction, GitOffer, KoiShape, KoiTone, KoiWave, LiveState, Markdown, Memories, MemoryItem, MediaCard, Mentions, MiniWindow, ModelChoice, Narrator, NowPlaying, OwnCommand, Playback, Plot, PlotMark, PlotParameter, PlotSeries, Preferences, Reply, ReplyBlock, RoutineItem, Routines, Screen, Setup, SetupStage, SliderLimits, Switch, TableCell, TableRow, TaskItem, Tasks, Theme, Update, VoiceMode, Widget }
 
 /// Texts of the due notifications in the language of the interface.
 export struct NotificationLabels {
@@ -487,6 +488,13 @@ export component AppWindow inherits Window {
     icon: root.app-icon;
     default-font-family: Theme.font;
     default-font-size: Theme.text-size;
+    property <int> entry-count: root.entries.length;
+    changed entry-count => {
+        if (Find.open) {
+            Find.search();
+        }
+    }
+
     preferred-width: 1280px;
     preferred-height: 800px;
     min-width: 640px;
@@ -515,6 +523,11 @@ export component AppWindow inherits Window {
             Narrator.announce-key(event.text, event.modifiers.control);
             if (event.text == Key.Escape && Enlarged.open) {
                 Enlarged.open = false;
+                return accept;
+            }
+            if (event.text == Key.Escape && Find.open && !root.palette-open) {
+                Find.close();
+                prompt-box.focus-input();
                 return accept;
             }
             if (root.live != LiveState.off) {
@@ -569,6 +582,13 @@ export component AppWindow inherits Window {
             if (event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift
                     && (event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5" || event.text == "6" || event.text == "7" || event.text == "8" || event.text == "9")) {
                 root.run-command(event.text.to-float() - 1);
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "f" || event.text == "F")
+                    && root.entries.length > 0) {
+                root.messages-hidden = false;
+                Find.open = true;
+                find-bar.focus-input();
                 return accept;
             }
             if (event.modifiers.control && (event.text == "h" || event.text == "H")) {
@@ -733,6 +753,18 @@ export component AppWindow inherits Window {
                                         root.read-aloud(index);
                                     }
                                     column-width: root.column-width;
+                                    found: index == Find.row;
+
+                                    property <int> visited: self.found ? Find.visit : 0;
+
+                                    changed visited => {
+                                        if (self.visited > 0) {
+                                            conversation.held = true;
+                                            conversation.content-y = min(0px, max(-self.y,
+                                                conversation.visible-height
+                                                    - conversation.content-height));
+                                        }
+                                    }
                                 }
 
                                 if root.busy: Working {
@@ -1141,6 +1173,12 @@ export component AppWindow inherits Window {
                 duration: 200ms;
                 easing: ease-out;
             }
+        }
+
+        find-bar := FindBar {
+            x: main.x + (main.width - self.width) / 2;
+            y: main.y + 12px;
+            visible: Find.open;
         }
 
         sidebar := Sidebar {
