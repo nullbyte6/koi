@@ -219,6 +219,10 @@ impl Mini {
         own.set_chosen_accent(theme.get_chosen_accent());
         own.set_high_contrast(theme.get_high_contrast());
         own.set_appearance(theme.get_appearance());
+        own.set_themed(theme.get_themed());
+        own.set_theme_background(theme.get_theme_background());
+        own.set_theme_surface(theme.get_theme_surface());
+        own.set_theme_foreground(theme.get_theme_foreground());
         own.set_font(theme.get_font());
         own.set_code_font(theme.get_code_font());
         own.set_text_size(theme.get_text_size());

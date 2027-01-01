@@ -214,7 +214,8 @@ impl Header {
 /// The accent is the name of a color chosen in the application, or `None` to follow
 /// the accent color of Windows. With [`CUSTOM_ACCENT`] it is `custom_accent`, which is
 /// kept while another accent is in use. The `last_dark` level is the one that the button of
-/// the theme goes back to. An empty `font` or `code_font` is the one that
+/// the theme goes back to. The `color_theme` is the name of one that replaces the colors of
+/// the appearance, or empty for none. An empty `font` or `code_font` is the one that
 /// comes with Koi, and an empty `fact_font` is the one of the interface. An empty
 /// `placeholder` is the text that comes with Koi. `fun_facts` is only read, from files that
 /// predate `header`.
@@ -227,6 +228,7 @@ pub struct Settings {
     pub gain: i32,
     pub appearance: Appearance,
     pub last_dark: Appearance,
+    pub color_theme: String,
     pub font: String,
     pub code_font: String,
     pub text_size: i32,
@@ -285,6 +287,7 @@ impl Default for Settings {
             gain: GAIN.default,
             appearance: Appearance::default(),
             last_dark: Appearance::Dark,
+            color_theme: String::new(),
             font: String::new(),
             code_font: String::new(),
             text_size: TEXT_SIZE.default,
@@ -371,9 +374,11 @@ impl Settings {
         }
     }
 
-    /// Takes the chosen appearance, remembering it if it is a dark level.
+    /// Takes the chosen appearance, remembering it if it is a dark level, and leaves any
+    /// color theme.
     pub fn choose_appearance(&mut self, appearance: Appearance) {
         self.appearance = appearance;
+        self.color_theme.clear();
         if appearance.is_dark() {
             self.last_dark = appearance;
         }

@@ -68,6 +68,8 @@ export global Preferences {
     in property <int> voice-index;
     in property <int> appearance-index;
     in property <int> last-dark-index;
+    in property <[string]> color-themes;
+    in property <int> color-theme-index;
     in property <[string]> fonts;
     in property <[string]> code-fonts;
     in property <int> font-index;
@@ -149,6 +151,8 @@ export global Preferences {
     callback choose-language(int);
     callback choose-voice(int);
     callback choose-appearance(int);
+    callback choose-color-theme(int);
+    callback step-color-theme(int);
     callback choose-accent(int);
     callback choose-custom-accent(color);
     callback change-volume(int);
@@ -1051,6 +1055,15 @@ component AppearanceSettings inherits VerticalLayout {
 
     if Preferences.shows(root.title + "|" + @tr("Theme") + "|" + @tr("Follow Windows")): FollowWindowsToggle { }
 
+    if Preferences.shows(root.title + "|" + @tr("Theme") + "|" + @tr("Color theme")): NamedDropdown {
+        label: @tr("Color theme");
+        options: Preferences.color-themes;
+        selected: Preferences.color-theme-index;
+        chosen(index) => {
+            Preferences.choose-color-theme(index);
+        }
+    }
+
     if Preferences.shows(root.title + "|" + @tr("Font")): NamedDropdown {
         label: @tr("Font");
         options: Preferences.fonts;
@@ -1459,7 +1472,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi") + "|" + @tr("Hold Shift to talk in live mode");
     property <string> spotify-words: "Spotify|Client ID|" + @tr("Connect") + "|" + @tr("Disconnect");
-    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Header") + "|" + @tr("Header font") + "|" + @tr("Header size");
+    property <string> appearance-words: @tr("Appearance") + "|" + @tr("Theme") + "|" + @tr("Light") + "|" + @tr("Dark") + "|" + @tr("Follow Windows") + "|" + @tr("Color theme") + "|" + @tr("Font") + "|" + @tr("Text size") + "|" + @tr("Code font") + "|" + @tr("Code size") + "|" + @tr("Open the fonts folder") + "|" + @tr("Accent color") + "|" + @tr("Water ripples") + "|" + @tr("Corner roundness") + "|" + @tr("Spacing") + "|" + @tr("Prompt box width") + "|" + @tr("Conversation width") + "|" + @tr("Header") + "|" + @tr("Header font") + "|" + @tr("Header size");
     property <string> koi-words: @tr("Your koi") + "|" + @tr("Size") + "|" + @tr("Speed") + "|" + @tr("Chubbiness") + "|" + @tr("Fins") + "|" + @tr("Tail") + "|" + @tr("Whiskers") + "|" + @tr("Eyes") + "|" + @tr("Spots") + "|" + @tr("Swimming") + "|" + @tr("Where it swims") + "|" + @tr("Speech bubbles") + "|" + @tr("Its phrases");
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does") + "|" + @tr("Button in the prompt box");
     property <string> profile-words: @tr("Profiles") + "|" + @tr("Load") + "|" + @tr("Save");

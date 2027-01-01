@@ -21,9 +21,10 @@ const LAYOUT_FILE: &str = "layout.json";
 
 /// Fields of the settings that belong to a profile. The rest, such as the language, the
 /// models, the permissions or the memory, are shared by all of them.
-const PROFILE_FIELDS: [&str; 20] = [
+const PROFILE_FIELDS: [&str; 21] = [
     "appearance",
     "last_dark",
+    "color_theme",
     "accent",
     "custom_accent",
     "font",

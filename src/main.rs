@@ -54,6 +54,7 @@ mod spotify_panel;
 mod summarize;
 mod summary_page;
 mod tasks_page;
+mod themes;
 mod thumbnail;
 mod training_export;
 mod tray;

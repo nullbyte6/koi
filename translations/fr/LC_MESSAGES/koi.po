@@ -1972,3 +1972,18 @@ msgstr "Maintenez Shift pour parler"
 
 msgid "Listening: release Shift to send"
 msgstr "Écoute en cours : relâchez Shift pour envoyer"
+
+msgid "Color theme"
+msgstr "Thème de couleur"
+
+msgctxt "ColorTheme"
+msgid "None"
+msgstr "Aucun"
+
+msgctxt "Command"
+msgid "Next color theme"
+msgstr "Thème de couleur suivant"
+
+msgctxt "Command"
+msgid "Previous color theme"
+msgstr "Thème de couleur précédent"

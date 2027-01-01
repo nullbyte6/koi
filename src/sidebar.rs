@@ -20,11 +20,13 @@ use koi::slider::SliderRange;
 use koi::speech::VoiceOutput;
 use koi::store;
 use koi::style::{Length, Mode, Personality, Tone};
+use koi::translation::translate;
 use koi::user_command::UserCommand;
 use koi::voice_server;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 use crate::fonts::Fonts;
+use crate::themes::{self, Theme as ColorTheme};
 use crate::{
     AccentChoice, AppWindow, Chats, Conversing, Erasure, OwnCommand, Preferences, Session,
     SliderLimits, Switch, Theme, about, appearance, autostart, chats, display, lock, show_context,
@@ -53,6 +55,7 @@ struct Sidebar {
     context_limit: Cell<Option<u64>>,
     fonts: RefCell<Fonts>,
     profiles: Profiles,
+    themes: Vec<ColorTheme>,
 }
 
 impl Sidebar {
@@ -153,7 +156,7 @@ impl Sidebar {
         preferences.set_custom_accent(color(settings.custom_accent));
         preferences.set_appearance_index(position(&Appearance::ALL, settings.appearance));
         preferences.set_last_dark_index(position(&Appearance::ALL, settings.last_dark));
-        appearance::apply(window, settings.appearance, settings.high_contrast);
+        self.show_themes(window, settings);
         let theme: Theme<'_> = window.global::<Theme>();
         theme.set_custom_accent(accent_index.is_some());
         if let Some(index) = accent_index {
@@ -166,6 +169,31 @@ impl Sidebar {
 }
 
 impl Sidebar {
+    /// Lists the color themes and dresses the window with the appearance and the chosen one.
+    fn show_themes(&self, window: &AppWindow, settings: &Settings) {
+        let preferences: Preferences<'_> = window.global::<Preferences>();
+        let chosen: Option<usize> = self
+            .themes
+            .iter()
+            .position(|theme: &ColorTheme| theme.name == settings.color_theme);
+        let none: SharedString = translate(&settings.language, "ColorTheme", "None").into();
+        let names: Vec<SharedString> = std::iter::once(none)
+            .chain(
+                self.themes
+                    .iter()
+                    .map(|theme: &ColorTheme| theme.name.as_str().into()),
+            )
+            .collect();
+        preferences.set_color_themes(ModelRc::new(VecModel::from(names)));
+        preferences.set_color_theme_index(chosen.map_or(0, |index: usize| index as i32 + 1));
+        appearance::apply(
+            window,
+            settings.appearance,
+            settings.high_contrast,
+            chosen.map(|index: usize| &self.themes[index]),
+        );
+    }
+
     /// Lists the typefaces that can be chosen and draws the window with the chosen ones.
     fn show_fonts(&self, window: &AppWindow, settings: &Settings) {
         let added: Vec<String> = self.fonts.borrow().families();
@@ -695,7 +723,9 @@ pub fn connect(
 ) {
     let fonts_folder: PathBuf = folders.data.join("fonts");
     let profiles: Profiles = Profiles::new(folders.data.join("json"));
+    let themes: Vec<ColorTheme> = themes::load(&folders.data);
     let sidebar: Rc<Sidebar> = Rc::new(Sidebar {
+        themes,
         settings,
         settings_path,
         voices: voice_server::voices(&folders.data),
@@ -901,6 +931,8 @@ fn connect_profiles(window: &AppWindow, sidebar: &Rc<Sidebar>) {
 fn connect_choices(window: &AppWindow, sidebar: &Rc<Sidebar>) {
     let preferences: Preferences<'_> = window.global::<Preferences>();
     preferences.on_choose_appearance(choose_appearance(window, sidebar));
+    preferences.on_choose_color_theme(choose_color_theme(window, sidebar));
+    preferences.on_step_color_theme(step_color_theme(window, sidebar));
     preferences.on_choose_personality(choose(window, sidebar, &Personality::ALL, |settings| {
         &mut settings.personality
     }));
@@ -930,6 +962,37 @@ fn choose_appearance(window: &AppWindow, sidebar: &Rc<Sidebar>) -> impl FnMut(i3
             shared.change(&window, |settings: &mut Settings| {
                 settings.choose_appearance(*choice)
             });
+        }
+    }
+}
+
+/// Stores the color theme at `index` of the list, where the first entry stands for none.
+fn choose_color_theme(window: &AppWindow, sidebar: &Rc<Sidebar>) -> impl FnMut(i32) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<Sidebar> = sidebar.clone();
+    move |index: i32| {
+        if let Some(window) = handle.upgrade() {
+            let name: String = usize::try_from(index - 1)
+                .ok()
+                .and_then(|index: usize| shared.themes.get(index))
+                .map(|theme: &ColorTheme| theme.name.clone())
+                .unwrap_or_default();
+            shared.change(&window, |settings: &mut Settings| {
+                settings.color_theme = name;
+            });
+        }
+    }
+}
+
+/// Moves some places along the list of color themes, going around the ends.
+fn step_color_theme(window: &AppWindow, sidebar: &Rc<Sidebar>) -> impl FnMut(i32) + 'static {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let mut choose = choose_color_theme(window, sidebar);
+    let count: i32 = sidebar.themes.len() as i32 + 1;
+    move |places: i32| {
+        if let Some(window) = handle.upgrade() {
+            let current: i32 = window.global::<Preferences>().get_color_theme_index();
+            choose((current + places).rem_euclid(count));
         }
     }
 }

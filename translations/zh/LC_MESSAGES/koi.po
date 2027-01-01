@@ -1968,3 +1968,18 @@ msgstr "按住 Shift 说话"
 
 msgid "Listening: release Shift to send"
 msgstr "正在聆听：松开 Shift 发送"
+
+msgid "Color theme"
+msgstr "颜色主题"
+
+msgctxt "ColorTheme"
+msgid "None"
+msgstr "无"
+
+msgctxt "Command"
+msgid "Next color theme"
+msgstr "下一个颜色主题"
+
+msgctxt "Command"
+msgid "Previous color theme"
+msgstr "上一个颜色主题"

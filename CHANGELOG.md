@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add color themes, such as Catppuccin, Nord or Tokyo Night, and your own from the
+  `themes` folder, chosen in Appearance or stepped through in the command palette.
 - Fix a stray </think> showing in some replies.
 - Fix Koi saying that it will look at your calendar without looking: asking about events now
   goes to agent mode, and an answer that only announces a check is asked to carry it out.

@@ -1,5 +1,5 @@
-//! Levels of darkness: applies the chosen one to the window and to what Windows draws
-//! around it, fading from the previous colors to the new ones.
+//! Levels of darkness and color themes: applies the chosen one to the window and to what
+//! Windows draws around it, fading from the previous colors to the new ones.
 
 use std::time::{Duration, Instant};
 
@@ -11,6 +11,7 @@ use slint::{ComponentHandle, Image, Timer, TimerMode, Weak};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::core::{PCSTR, w};
 
+use crate::themes::{Rgb, Theme as ColorTheme};
 use crate::{AppWindow, Theme, screen, tray};
 
 /// Time that the previous colors take to fade away.
@@ -29,20 +30,47 @@ thread_local! {
     static FADING: Timer = Timer::default();
 }
 
-/// Switches the window to an appearance and contrast, if they are not the ones it has.
-pub fn apply(window: &AppWindow, appearance: Appearance, high_contrast: bool) {
+/// Switches the window to an appearance, contrast and color theme, if they are not the ones
+/// it has.
+pub fn apply(
+    window: &AppWindow,
+    appearance: Appearance,
+    high_contrast: bool,
+    colors: Option<&ColorTheme>,
+) {
     let theme: Theme<'_> = window.global::<Theme>();
     let index: i32 = Appearance::ALL
         .iter()
         .position(|each: &Appearance| *each == appearance)
         .map_or(0, |index: usize| index as i32);
-    if theme.get_appearance() == index && theme.get_high_contrast() == high_contrast {
+    let same_colors: bool = match colors {
+        Some(colors) => {
+            theme.get_themed()
+                && theme.get_theme_background() == color(colors.background)
+                && theme.get_theme_surface() == color(colors.surface)
+                && theme.get_theme_foreground() == color(colors.foreground)
+        }
+        None => !theme.get_themed(),
+    };
+    if theme.get_appearance() == index && theme.get_high_contrast() == high_contrast && same_colors
+    {
         return;
     }
     fade(window);
     theme.set_appearance(index);
     theme.set_high_contrast(high_contrast);
+    theme.set_themed(colors.is_some());
+    if let Some(colors) = colors {
+        theme.set_theme_background(color(colors.background));
+        theme.set_theme_surface(color(colors.surface));
+        theme.set_theme_foreground(color(colors.foreground));
+    }
     dress(window);
+}
+
+/// A color as Slint takes it.
+fn color([red, green, blue]: Rgb) -> slint::Color {
+    slint::Color::from_rgb_u8(red, green, blue)
 }
 
 /// Reacts to Windows changing between light and dark, before the window takes its colors.
@@ -72,10 +100,13 @@ pub fn dress(window: &AppWindow) {
     screen::set_dark(dark);
 }
 
-/// Whether the user or high contrast make the window dark or light, or `None` while it
-/// follows Windows.
+/// Whether the user, a color theme or high contrast make the window dark or light, or `None`
+/// while it follows Windows.
 fn forced_dark(window: &AppWindow) -> Option<bool> {
     let theme: Theme<'_> = window.global::<Theme>();
+    if theme.get_themed() && !theme.get_high_contrast() {
+        return Some(theme.get_dark());
+    }
     match (theme.get_high_contrast(), theme.get_appearance()) {
         (true, _) | (_, 3..) => Some(true),
         (_, 1 | 2) => Some(false),

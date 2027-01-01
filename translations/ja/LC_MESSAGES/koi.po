@@ -1968,3 +1968,18 @@ msgstr "Shift を押しながら話してください"
 
 msgid "Listening: release Shift to send"
 msgstr "聞いています：Shift を離すと送信します"
+
+msgid "Color theme"
+msgstr "カラーテーマ"
+
+msgctxt "ColorTheme"
+msgid "None"
+msgstr "なし"
+
+msgctxt "Command"
+msgid "Next color theme"
+msgstr "次のカラーテーマ"
+
+msgctxt "Command"
+msgid "Previous color theme"
+msgstr "前のカラーテーマ"
