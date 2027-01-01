@@ -635,12 +635,6 @@ msgstr "Piste précédente"
 msgid "Position in the track"
 msgstr "Position dans la piste"
 
-msgid "{0} · {1}: {2} commits to push"
-msgstr "{0} · {1} : {2} commits à envoyer"
-
-msgid "{0} · {1}: {2} files to commit"
-msgstr "{0} · {1} : {2} fichiers à valider"
-
 msgid "Commit message"
 msgstr "Message du commit"
 
@@ -1932,15 +1926,6 @@ msgstr "Aucun dépôt pour l'instant"
 msgid "Nothing pending"
 msgstr "Rien en attente"
 
-msgid "{0} files to commit"
-msgstr "{0} fichiers à valider"
-
-msgid "{0} commits to push"
-msgstr "{0} commits à pousser"
-
-msgid "{0} files to commit, {1} commits to push"
-msgstr "{0} fichiers à valider, {1} commits à pousser"
-
 msgid "Last 7 days"
 msgstr "7 derniers jours"
 
@@ -1955,3 +1940,26 @@ msgstr "Non valide"
 
 msgid "You allowed it"
 msgstr "Autorisé par vous"
+
+msgid "{n} file to commit"
+msgid_plural "{n} files to commit"
+msgstr[0] "{n} fichier à valider"
+msgstr[1] "{n} fichiers à valider"
+
+msgid "{n} commit to push"
+msgid_plural "{n} commits to push"
+msgstr[0] "{n} commit à pousser"
+msgstr[1] "{n} commits à pousser"
+
+msgid "{0} · {1}: {n} file to commit"
+msgid_plural "{0} · {1}: {n} files to commit"
+msgstr[0] "{0} · {1}: {n} fichier à valider"
+msgstr[1] "{0} · {1}: {n} fichiers à valider"
+
+msgid "{0} · {1}: {n} commit to push"
+msgid_plural "{0} · {1}: {n} commits to push"
+msgstr[0] "{0} · {1}: {n} commit à pousser"
+msgstr[1] "{0} · {1}: {n} commits à pousser"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1}"

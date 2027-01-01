@@ -635,12 +635,6 @@ msgstr "Pista anterior"
 msgid "Position in the track"
 msgstr "Posición en la pista"
 
-msgid "{0} · {1}: {2} commits to push"
-msgstr "{0} · {1}: {2} commits por subir"
-
-msgid "{0} · {1}: {2} files to commit"
-msgstr "{0} · {1}: {2} archivos por confirmar"
-
 msgid "Commit message"
 msgstr "Mensaje del commit"
 
@@ -1932,15 +1926,6 @@ msgstr "Aún no hay repositorios"
 msgid "Nothing pending"
 msgstr "Nada pendiente"
 
-msgid "{0} files to commit"
-msgstr "{0} archivos por confirmar"
-
-msgid "{0} commits to push"
-msgstr "{0} commits por subir"
-
-msgid "{0} files to commit, {1} commits to push"
-msgstr "{0} archivos por confirmar, {1} commits por subir"
-
 msgid "Last 7 days"
 msgstr "Últimos 7 días"
 
@@ -1955,3 +1940,26 @@ msgstr "No válido"
 
 msgid "You allowed it"
 msgstr "Lo permitiste"
+
+msgid "{n} file to commit"
+msgid_plural "{n} files to commit"
+msgstr[0] "{n} archivo por confirmar"
+msgstr[1] "{n} archivos por confirmar"
+
+msgid "{n} commit to push"
+msgid_plural "{n} commits to push"
+msgstr[0] "{n} commit por subir"
+msgstr[1] "{n} commits por subir"
+
+msgid "{0} · {1}: {n} file to commit"
+msgid_plural "{0} · {1}: {n} files to commit"
+msgstr[0] "{0} · {1}: {n} archivo por confirmar"
+msgstr[1] "{0} · {1}: {n} archivos por confirmar"
+
+msgid "{0} · {1}: {n} commit to push"
+msgid_plural "{0} · {1}: {n} commits to push"
+msgstr[0] "{0} · {1}: {n} commit por subir"
+msgstr[1] "{0} · {1}: {n} commits por subir"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1}"

@@ -635,12 +635,6 @@ msgstr "前の曲"
 msgid "Position in the track"
 msgstr "再生位置"
 
-msgid "{0} · {1}: {2} commits to push"
-msgstr "{0} · {1}：プッシュ待ちのコミット {2} 件"
-
-msgid "{0} · {1}: {2} files to commit"
-msgstr "{0} · {1}：コミット待ちのファイル {2} 件"
-
 msgid "Commit message"
 msgstr "コミットメッセージ"
 
@@ -1932,15 +1926,6 @@ msgstr "リポジトリはまだありません"
 msgid "Nothing pending"
 msgstr "保留中の作業はありません"
 
-msgid "{0} files to commit"
-msgstr "コミット待ちのファイル: {0}"
-
-msgid "{0} commits to push"
-msgstr "プッシュ待ちのコミット: {0}"
-
-msgid "{0} files to commit, {1} commits to push"
-msgstr "コミット待ちのファイル: {0}、プッシュ待ちのコミット: {1}"
-
 msgid "Last 7 days"
 msgstr "過去7日間"
 
@@ -1955,3 +1940,22 @@ msgstr "無効"
 
 msgid "You allowed it"
 msgstr "許可済み"
+
+msgid "{n} file to commit"
+msgid_plural "{n} files to commit"
+msgstr[0] "コミット待ちのファイル: {n}"
+
+msgid "{n} commit to push"
+msgid_plural "{n} commits to push"
+msgstr[0] "プッシュ待ちのコミット: {n}"
+
+msgid "{0} · {1}: {n} file to commit"
+msgid_plural "{0} · {1}: {n} files to commit"
+msgstr[0] "{0} · {1}: コミット待ちのファイル: {n}"
+
+msgid "{0} · {1}: {n} commit to push"
+msgid_plural "{0} · {1}: {n} commits to push"
+msgstr[0] "{0} · {1}: プッシュ待ちのコミット: {n}"
+
+msgid "{0}, {1}"
+msgstr "{0}、{1}"

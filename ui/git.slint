@@ -50,8 +50,8 @@ export component GitCard inherits Rectangle {
 
         Text {
             text: Git.offer == GitOffer.push
-                ? @tr("{0} · {1}: {2} commits to push", Git.repository, Git.branch, Git.ahead)
-                : @tr("{0} · {1}: {2} files to commit", Git.repository, Git.branch, Git.changed);
+                ? @tr("{0} · {1}: {n} commit to push" | "{0} · {1}: {n} commits to push" % Git.ahead, Git.repository, Git.branch)
+                : @tr("{0} · {1}: {n} file to commit" | "{0} · {1}: {n} files to commit" % Git.changed, Git.repository, Git.branch);
             color: Theme.foreground;
             font-weight: 600;
             wrap: word-wrap;

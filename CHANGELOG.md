@@ -44,6 +44,7 @@
   leaving out the password vault. Each panel can be closed.
 - Add asking in the chat what Koi did over the last days, which answers with figures and
   charts from the same log and the repositories of the Summary tab.
+- Fix the counts of files and commits reading "1 files" and "1 commits".
 - Fix the square frame around the rounded tooltips.
 - Add tooltips to the buttons that show only an icon, with their keyboard shortcut.
 - Add installing a new release from inside Koi: it downloads it, replaces itself and starts again.

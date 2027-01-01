@@ -114,6 +114,8 @@ component RepositoryCard inherits Rectangle {
     in property <RepositoryRow> repository;
 
     property <bool> pending: root.repository.changed > 0 || root.repository.ahead > 0;
+    property <string> files: @tr("{n} file to commit" | "{n} files to commit" % root.repository.changed);
+    property <string> commits: @tr("{n} commit to push" | "{n} commits to push" % root.repository.ahead);
 
     height: layout.preferred-height;
     border-radius: 12px * Theme.roundness;
@@ -136,9 +138,9 @@ component RepositoryCard inherits Rectangle {
             Text {
                 text: root.repository.error != "" ? root.repository.error
                     : !root.pending ? @tr("Nothing pending")
-                    : root.repository.ahead == 0 ? @tr("{0} files to commit", root.repository.changed)
-                    : root.repository.changed == 0 ? @tr("{0} commits to push", root.repository.ahead)
-                    : @tr("{0} files to commit, {1} commits to push", root.repository.changed, root.repository.ahead);
+                    : root.repository.ahead == 0 ? root.files
+                    : root.repository.changed == 0 ? root.commits
+                    : @tr("{0}, {1}", root.files, root.commits);
                 color: Theme.gray;
                 font-size: 12px * Theme.text-scale;
                 wrap: word-wrap;

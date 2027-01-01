@@ -635,12 +635,6 @@ msgstr "上一曲"
 msgid "Position in the track"
 msgstr "播放位置"
 
-msgid "{0} · {1}: {2} commits to push"
-msgstr "{0} · {1}：{2} 个提交待推送"
-
-msgid "{0} · {1}: {2} files to commit"
-msgstr "{0} · {1}：{2} 个文件待提交"
-
 msgid "Commit message"
 msgstr "提交说明"
 
@@ -1932,15 +1926,6 @@ msgstr "还没有仓库"
 msgid "Nothing pending"
 msgstr "没有待处理的内容"
 
-msgid "{0} files to commit"
-msgstr "{0} 个文件待提交"
-
-msgid "{0} commits to push"
-msgstr "{0} 个提交待推送"
-
-msgid "{0} files to commit, {1} commits to push"
-msgstr "{0} 个文件待提交，{1} 个提交待推送"
-
 msgid "Last 7 days"
 msgstr "最近 7 天"
 
@@ -1955,3 +1940,22 @@ msgstr "无效"
 
 msgid "You allowed it"
 msgstr "你已允许"
+
+msgid "{n} file to commit"
+msgid_plural "{n} files to commit"
+msgstr[0] "{n} 个文件待提交"
+
+msgid "{n} commit to push"
+msgid_plural "{n} commits to push"
+msgstr[0] "{n} 个提交待推送"
+
+msgid "{0} · {1}: {n} file to commit"
+msgid_plural "{0} · {1}: {n} files to commit"
+msgstr[0] "{0} · {1}: {n} 个文件待提交"
+
+msgid "{0} · {1}: {n} commit to push"
+msgid_plural "{0} · {1}: {n} commits to push"
+msgstr[0] "{0} · {1}: {n} 个提交待推送"
+
+msgid "{0}, {1}"
+msgstr "{0}，{1}"
