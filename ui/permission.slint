@@ -1,4 +1,4 @@
-//! Card that asks the user to approve a tool call.
+//! Card that asks the user to approve a tool call, and the way cards come out of the prompt box.
 
 import { Motion, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
@@ -53,6 +53,50 @@ export component ChoiceButton inherits Rectangle {
         }
         clicked => {
             root.clicked();
+        }
+    }
+}
+
+/// Slides its card out of the prompt box when it appears. The card stays hidden past `edge`,
+/// the height in the window of the side of the box it comes out of, which is its bottom one
+/// when it goes `downwards`.
+export component Emerging inherits Rectangle {
+    in property <length> content-height;
+    in property <length> edge;
+    in property <bool> downwards;
+
+    property <length> gap: max(0px, root.downwards
+        ? root.absolute-position.y - root.edge
+        : root.edge - root.absolute-position.y - root.content-height);
+    property <bool> arrived;
+    property <float> presence: root.arrived ? 1 : 0;
+
+    height: root.content-height;
+
+    animate presence {
+        duration: 350ms;
+        easing: ease-out;
+    }
+
+    Timer {
+        interval: 16ms;
+        running: !root.arrived;
+        triggered => {
+            root.arrived = true;
+        }
+    }
+
+    Rectangle {
+        y: root.downwards ? -root.gap : 0px;
+        height: root.content-height + root.gap;
+        clip: true;
+
+        Rectangle {
+            y: (root.downwards ? root.gap : 0px)
+                + (root.downwards ? -1 : 1) * (1 - root.presence) * parent.height;
+            height: root.content-height;
+
+            @children
         }
     }
 }

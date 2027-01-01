@@ -2,7 +2,7 @@
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Fish, KoiShape, KoiTone, KoiWave } from "fish.slint";
-import { PermissionCard } from "permission.slint";
+import { PermissionCard, Emerging } from "permission.slint";
 import { QuestionCard } from "question.slint";
 import { Working } from "working.slint";
 import { DiffLine, FileChange, FileStatus } from "changes.slint";
@@ -751,6 +751,10 @@ export component AppWindow inherits Window {
             }
 
             notices := VerticalLayout {
+                property <bool> below-box: composer.upper > 0.5;
+                property <length> box-edge: prompt-box.absolute-position.y
+                    + (self.below-box ? prompt-box.height : 0px);
+
                 x: 16px;
                 y: composer.home-y - self.height - 12px
                     + (composer.height + self.height + 24px) * composer.upper;
@@ -765,10 +769,12 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
 
-                if root.confirmation-action != "": HorizontalLayout {
-                    alignment: center;
+                if root.confirmation-action != "": Emerging {
+                    content-height: permission.height;
+                    edge: notices.box-edge;
+                    downwards: notices.below-box;
 
-                    PermissionCard {
+                    permission := PermissionCard {
                         width: root.column-width;
                         action: root.confirmation-action;
                         detail: root.confirmation;
@@ -795,10 +801,12 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if Git.offer != GitOffer.none: HorizontalLayout {
-                    alignment: center;
+                if Git.offer != GitOffer.none: Emerging {
+                    content-height: offer.height;
+                    edge: notices.box-edge;
+                    downwards: notices.below-box;
 
-                    GitCard {
+                    offer := GitCard {
                         width: root.column-width;
                     }
                 }
