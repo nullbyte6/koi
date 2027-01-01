@@ -36,6 +36,17 @@ use crate::undo::{self, Change};
 use crate::vault::guard;
 use crate::web;
 
+/// Names of the weekdays, from Monday as [`Day::weekday`] counts them.
+const WEEKDAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
 /// Answer of the tools that could read the vault while it is in use.
 const VAULT_OPEN: &str =
     "The password vault of the user is in use, so this is not available until it is closed.";
@@ -989,7 +1000,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "list_events",
-            "List the events of the calendar with their ids.",
+            "List the events of the calendar with their ids, the next ones first. Each says its weekday and how far it is: repeat them as written, never work them out.",
             &[],
             &[],
         ),
@@ -1900,19 +1911,44 @@ fn create_event(store: &Store, event: &Event) -> Result<String, String> {
     Ok(journaled(store, &Change::EventAdded { id }, summary))
 }
 
-/// Lists the events.
+/// Lists the events, the next ones by date and then the past ones.
 fn list_events(store: &Store) -> Result<String, String> {
-    let events: Vec<Event> = store
-        .events()
-        .map_err(|error: rusqlite::Error| error.to_string())?;
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    let mut events: Vec<Event> = store.events().map_err(database)?;
     if events.is_empty() {
         return Ok("no events".to_string());
     }
+    let now: String = store.time_after(0).map_err(database)?;
+    let today: Day = Day::parse(&now).ok_or("the current date cannot be read")?;
+    events.sort_by_cached_key(|event: &Event| {
+        let next: Option<Day> = event.upcoming_from(today);
+        (next.is_none(), next, event.starts.clone())
+    });
     let lines: Vec<String> = events
         .iter()
-        .map(|event: &Event| format!("{}: {}", event.id, describe_event(event)))
+        .map(|event: &Event| format!("{}: {}", event.id, describe_upcoming(event, today)))
         .collect();
     Ok(truncate(lines.join("\n")))
+}
+
+/// An event with the dates of its next occurrence, its weekday and how far it is from
+/// `today`, so that the model does not have to work them out.
+fn describe_upcoming(event: &Event, today: Day) -> String {
+    let Some(day) = event.upcoming_from(today) else {
+        return format!("past, {}", describe_event(event));
+    };
+    let mut next: Event = event.clone();
+    next.starts.replace_range(..10, &day.text());
+    next.ends
+        .replace_range(..10, &Day(day.0 + event.length()).text());
+    let distance: String = match day.0 - today.0 {
+        ..0 => "going on".to_string(),
+        0 => "today".to_string(),
+        1 => "tomorrow".to_string(),
+        days => format!("in {days} days"),
+    };
+    let weekday: &str = WEEKDAYS[usize::from(day.weekday())];
+    format!("{weekday}, {distance}, {}", describe_event(&next))
 }
 
 /// Deletes an event, or only the repetition of a date, keeping it in the journal.

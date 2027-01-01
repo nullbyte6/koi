@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Fix Koi getting the weekdays and dates of the calendar wrong: it now reads the next events
+  first, each with its weekday and how many days are left.
 - Fix the git suggestions running programs named in the settings of a repository.
 - Update acting without asking to still ask before writing files, saving memories or using the
   network once Koi has read external content.

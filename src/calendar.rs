@@ -289,6 +289,13 @@ impl Event {
         Ok(())
     }
 
+    /// Start day of the first occurrence that has not ended before `today`, if there is one.
+    pub fn upcoming_from(&self, today: Day) -> Option<Day> {
+        (today.0 - self.length()..today.0 + SEARCH_DAYS * self.every.max(1))
+            .map(Day)
+            .find(|day: &Day| self.starts_on(*day))
+    }
+
     /// Day on which the occurrence that takes place on `day` started, if there is one.
     pub fn occurrence_on(&self, day: Day) -> Option<Day> {
         (0..=self.length())
