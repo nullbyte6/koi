@@ -1602,9 +1602,6 @@ msgstr "パスワード"
 msgid "Press again to delete"
 msgstr "もう一度押すと削除します"
 
-msgid "Quit the Kura application to use the vault here."
-msgstr "ここで保管庫を使うには Kura アプリを終了してください。"
-
 msgid "Removes the passwords, the master password and Windows Hello"
 msgstr "パスワード、マスターパスワード、Windows Hello を削除します"
 

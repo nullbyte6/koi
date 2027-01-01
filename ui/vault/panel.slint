@@ -28,7 +28,6 @@ export component VaultPanel inherits Rectangle {
                 ? @tr("Wrong password, or the vault is damaged.")
             : notice == VaultNotice.damaged ? @tr("The vault is damaged.")
             : notice == VaultNotice.failed ? @tr("The vault file could not be saved or read.")
-            : notice == VaultNotice.in-use ? @tr("Quit the Kura application to use the vault here.")
             : notice == VaultNotice.user-copied ? @tr("User name copied for 30 seconds.")
             : notice == VaultNotice.password-copied ? @tr("Password copied for 30 seconds.")
             : notice == VaultNotice.copy-failed ? @tr("Nothing was copied.")

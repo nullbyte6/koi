@@ -10,6 +10,8 @@ mod hello_switch;
 mod import;
 mod session;
 
+use std::path::PathBuf;
+
 use koi::vault::guard;
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::window::Window as WinitWindow;
@@ -21,7 +23,11 @@ use self::session::Session;
 
 /// Answers the panel for as long as the returned timer lives.
 pub fn connect(window: &AppWindow) -> Option<Timer> {
-    let session: Session = Session::new(koi::vault::default_path()?);
+    let path: PathBuf = koi::vault::default_path()?;
+    if let Err(error) = koi::vault::move_from_kura_app(&path) {
+        eprintln!("Could not move the vault of the Kura application: {error}");
+    }
+    let session: Session = Session::new(path);
     gate::connect(window, &session);
     entries::connect(window, &session);
     import::connect(window, &session);

@@ -87,10 +87,6 @@ pub fn open_away(
     open: impl FnOnce() -> Result<Vault, VaultNotice> + Send + 'static,
 ) {
     let kura: Kura<'_> = window.global::<Kura>();
-    if !session.claim() {
-        kura.set_notice(VaultNotice::InUse);
-        return;
-    }
     kura.set_busy(true);
     kura.set_notice(VaultNotice::None);
     let handle: Weak<AppWindow> = window.as_weak();
@@ -101,10 +97,7 @@ pub fn open_away(
             window.global::<Kura>().set_busy(false);
             match result {
                 Ok(vault) => session.unlock(&window, vault),
-                Err(notice) => {
-                    session.release();
-                    window.global::<Kura>().set_notice(notice);
-                }
+                Err(notice) => window.global::<Kura>().set_notice(notice),
             }
         });
     });

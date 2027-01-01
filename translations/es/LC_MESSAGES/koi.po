@@ -1602,9 +1602,6 @@ msgstr "Contraseña"
 msgid "Press again to delete"
 msgstr "Pulsa otra vez para borrar"
 
-msgid "Quit the Kura application to use the vault here."
-msgstr "Cierra la aplicación Kura para usar la bóveda aquí."
-
 msgid "Removes the passwords, the master password and Windows Hello"
 msgstr "Elimina las contraseñas, la contraseña maestra y Windows Hello"
 

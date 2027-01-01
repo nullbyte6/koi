@@ -5,6 +5,8 @@
 - Add the core of Kura, a password vault kept encrypted on this computer.
 - Add the Kura panel, opened from a button of the prompt box, to keep, search, copy and
   generate passwords without any model.
+- Update Kura to keep the passwords in a single encrypted file, `.koi/db/vault.kura`, moving
+  there the vault of the Kura application.
 - Add to the Kura panel importing the CSV of a browser, unlocking with Windows Hello and
   deleting all passwords or the whole vault.
 - Update Koi to leave its window out of screen captures while the Kura panel is up, and to

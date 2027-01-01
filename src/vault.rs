@@ -175,14 +175,13 @@ impl Vault {
         })
     }
 
-    /// Removes every entry, saves and removes the backup, which would still hold them.
+    /// Removes every entry and saves, leaving the vault as it was if saving fails.
     pub fn delete_entries(&mut self) -> Result<(), VaultError> {
         let removed: Vec<Entry> = std::mem::take(&mut self.entries);
         if let Err(error) = self.save() {
             self.entries = removed;
             return Err(error);
         }
-        remove_if_there(&self.path.with_extension("bak"))?;
         Ok(())
     }
 
@@ -228,7 +227,7 @@ impl Vault {
         })
     }
 
-    /// Encrypts the entries and replaces the file, keeping the previous one as a backup.
+    /// Encrypts the entries and replaces the file.
     pub fn save(&self) -> Result<(), VaultError> {
         let content: Zeroizing<Vec<u8>> = Zeroizing::new(
             serde_json::to_vec(&self.entries)
@@ -260,13 +259,9 @@ fn key_from(bytes: &[u8]) -> Result<Key, VaultError> {
     Ok(key)
 }
 
-/// Removes the vault at `path`, with its backup and its temporary file.
+/// Removes the vault at `path`, with its temporary file.
 pub fn delete(path: &Path) -> Result<(), VaultError> {
-    for file in [
-        path.with_extension("tmp"),
-        path.with_extension("bak"),
-        path.to_path_buf(),
-    ] {
+    for file in [path.with_extension("tmp"), path.to_path_buf()] {
         remove_if_there(&file)?;
     }
     Ok(())
@@ -280,9 +275,28 @@ fn remove_if_there(path: &Path) -> io::Result<()> {
     }
 }
 
-/// Where the vault of the current user is, outside the folders that Windows synchronizes.
+/// Where the vault of the current user is, with the databases of Koi.
 pub fn default_path() -> Option<PathBuf> {
-    dirs::data_local_dir().map(|folder: PathBuf| folder.join("Kura").join("vault.kura"))
+    dirs::home_dir().map(|home: PathBuf| home.join(".koi").join("db").join("vault.kura"))
+}
+
+/// Moves the vault of the Kura application, with its Windows Hello file, to `path`, unless
+/// there is already a vault there.
+pub fn move_from_kura_app(path: &Path) -> io::Result<()> {
+    let Some(old) = dirs::data_local_dir().map(|folder: PathBuf| folder.join("Kura")) else {
+        return Ok(());
+    };
+    if path.exists() || !old.join("vault.kura").exists() {
+        return Ok(());
+    }
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    fs::rename(old.join("vault.kura"), path)?;
+    if old.join("hello.kura").exists() {
+        fs::rename(old.join("hello.kura"), path.with_file_name("hello.kura"))?;
+    }
+    Ok(())
 }
 
 /// Random bytes from the system.
@@ -382,7 +396,7 @@ fn decrypt(key: &Key, nonce: &[u8], data: &[u8], context: &[u8]) -> Option<Zeroi
     cipher.decrypt(nonce, payload).ok().map(Zeroizing::new)
 }
 
-/// Writes a temporary file and renames it over the old one, after copying the old one aside.
+/// Writes a temporary file and renames it over the old one, so that only one file is kept.
 fn replace_file(path: &Path, content: &[u8]) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
@@ -392,8 +406,5 @@ fn replace_file(path: &Path, content: &[u8]) -> io::Result<()> {
     file.write_all(content)?;
     file.sync_all()?;
     drop(file);
-    if path.exists() {
-        fs::copy(path, path.with_extension("bak"))?;
-    }
     fs::rename(&temporary, path)
 }
