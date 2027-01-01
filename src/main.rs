@@ -221,6 +221,11 @@ impl Conversing {
             message.content.push_str(choices::NOTE);
             mode = Mode::Agent;
         }
+        if prompt.contains(grab::SELECTION_NAME)
+            && let Some(message) = messages.last_mut()
+        {
+            message.content.push_str(chat::SELECTION_NOTE);
+        }
         if holds_link(&attachments::without_contents(prompt))
             && let Some(message) = messages.last_mut()
             && !message.content.contains(LINK_NOTE)

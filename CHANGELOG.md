@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add fixing the spelling and grammar to the questions suggested about a selected text, and
+  answer it, like rewriting or translating, with only the resulting text.
 - Add a button that renames a chat in the history and, while `Shift` is held over the chat,
   one that slides in before its name and asks the model for another.
 - Add a history to the prompt box and the field of the mini window: while `Tab` is held, `Up`

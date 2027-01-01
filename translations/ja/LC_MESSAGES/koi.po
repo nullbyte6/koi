@@ -1407,6 +1407,10 @@ msgid "Ask about a part of the screen"
 msgstr "画面の一部について質問する"
 
 msgctxt "Grab"
+msgid "Fix the spelling and grammar"
+msgstr "スペルと文法を直して"
+
+msgctxt "Grab"
 msgid "Explain this"
 msgstr "これを説明して"
 

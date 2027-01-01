@@ -163,6 +163,11 @@ pub struct ConfirmationRequest {
 pub const SPOKEN_NOTE: &str = "\n\n[This was said aloud and your reply will be read aloud: \
     answer in short, natural sentences, without Markdown, lists, code or links unless asked.]";
 
+/// Sent along with a prompt about a text selected in another application, whose reply can be
+/// pasted over it.
+pub const SELECTION_NOTE: &str = "\n\n[If you are asked to fix, rewrite or translate the \
+    selected text, reply with only the resulting text, without quotes or comments.]";
+
 /// What a fork takes with it: the latest messages of the user and the model, without the
 /// contents of attached files or the calls and results of tools.
 pub fn carried(messages: &[ChatMessage]) -> Vec<ChatMessage> {

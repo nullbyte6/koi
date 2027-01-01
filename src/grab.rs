@@ -13,16 +13,19 @@ use koi::attachments::{Attachment, Content, MAX_ATTACHMENTS};
 use koi::settings::language_at;
 use koi::translation::translate;
 use slint::{ComponentHandle, Weak};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
     KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_C, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+    VK_V,
 };
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
 
 use crate::{AppWindow, Conversing, Preferences, Session, VoiceMode, attach, lock, show_options};
 
 /// Name of the attachment with the selected text.
-const SELECTION_NAME: &str = "Selected text";
+pub const SELECTION_NAME: &str = "Selected text";
 
 /// Name of the attachment with the part of the screen.
 const CLIP_NAME: &str = "Screen clip.png";
@@ -31,7 +34,8 @@ const CLIP_NAME: &str = "Screen clip.png";
 const SNIPPING_ADDRESS: &str = "ms-screenclip:";
 
 /// What the user is offered to ask about what was brought.
-const QUESTIONS: [&str; 3] = [
+const QUESTIONS: [&str; 4] = [
+    "Fix the spelling and grammar",
     "Explain this",
     "Summarize this",
     "Translate this into my language",
