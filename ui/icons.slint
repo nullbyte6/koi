@@ -107,13 +107,6 @@ export component IconButton inherits Rectangle {
         @children
     }
 
-    if root.label != "": Tooltip {
-        Hint {
-            text: root.label;
-            shortcut: root.shortcut;
-        }
-    }
-
     touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
@@ -122,6 +115,13 @@ export component IconButton inherits Rectangle {
         }
         clicked => {
             root.clicked();
+        }
+    }
+
+    if root.label != "": Tooltip {
+        Hint {
+            text: root.label;
+            shortcut: root.shortcut;
         }
     }
 }

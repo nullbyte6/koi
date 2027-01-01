@@ -271,12 +271,6 @@ component PermissionSwitch inherits Rectangle {
         }
     }
 
-    if true: Tooltip {
-        Hint {
-            text: root.label;
-        }
-    }
-
     touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
@@ -285,6 +279,12 @@ component PermissionSwitch inherits Rectangle {
         }
         clicked => {
             root.choose(!root.automatic);
+        }
+    }
+
+    if true: Tooltip {
+        Hint {
+            text: root.label;
         }
     }
 }

@@ -68,12 +68,6 @@ component AttachedPicture inherits Rectangle {
             commands: "M 6 6 L 18 18 M 18 6 L 6 18";
         }
 
-        if true: Tooltip {
-            Hint {
-                text: root.label;
-            }
-        }
-
         cross := TouchArea {
             changed has-hover => {
                 if (self.has-hover) {
@@ -82,6 +76,12 @@ component AttachedPicture inherits Rectangle {
             }
             clicked => {
                 root.clicked();
+            }
+        }
+
+        if true: Tooltip {
+            Hint {
+                text: root.label;
             }
         }
     }

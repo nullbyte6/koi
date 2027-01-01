@@ -313,13 +313,6 @@ component SectionRow inherits Rectangle {
         vertical-alignment: center;
     }
 
-    if root.shortcut != "" || root.label-opacity < 0.5: Tooltip {
-        Hint {
-            text: root.label;
-            shortcut: root.shortcut;
-        }
-    }
-
     touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
@@ -328,6 +321,13 @@ component SectionRow inherits Rectangle {
         }
         clicked => {
             root.clicked();
+        }
+    }
+
+    if root.shortcut != "" || root.label-opacity < 0.5: Tooltip {
+        Hint {
+            text: root.label;
+            shortcut: root.shortcut;
         }
     }
 }
@@ -418,12 +418,6 @@ component Swatch inherits Rectangle {
         }
     }
 
-    if true: Tooltip {
-        Hint {
-            text: root.label;
-        }
-    }
-
     touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
@@ -432,6 +426,12 @@ component Swatch inherits Rectangle {
         }
         clicked => {
             root.clicked();
+        }
+    }
+
+    if true: Tooltip {
+        Hint {
+            text: root.label;
         }
     }
 }
