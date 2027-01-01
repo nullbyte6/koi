@@ -715,7 +715,7 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "read_file",
-            "Read a text file, PDF or Word document (.docx) of the workspace. A long file comes in parts: to go on, give as line the number that the part ends with.",
+            "Read a text file, CSV, PDF, Word document (.docx) or spreadsheet (.xlsx, .xls, .ods) of the workspace. A long file comes in parts: to go on, give as line the number that the part ends with.",
             &[("path", "string"), ("line", "integer")],
             &["path"],
         ),

@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add reading spreadsheets of Excel and OpenDocument, attached or from the working folder.
+- Fix accented letters lost when reading CSV files saved by Excel.
 - Fix the notice of a newer release missing a new build published under the same version.
 - Add **Let Koi do it** to routines: when due, Koi carries out the request in a new chat with
   the usual permissions, once the window is free, and notifies when it starts, asks or ends.
