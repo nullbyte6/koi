@@ -20,6 +20,9 @@ const HELP: &str = "Usage: koi [folder] [options]
   -h, --help          Show this help
   -V, --version       Show the version";
 
+/// Argument of the Koi that an update starts, which waits for the replaced one to end.
+pub const UPDATED_ARGUMENT: &str = "--updated";
+
 /// What to do once Koi is open, also sent to the Koi that is already running.
 #[derive(Serialize, Deserialize, Default)]
 pub struct Request {
@@ -27,6 +30,8 @@ pub struct Request {
     pub ask: Option<String>,
     pub new_chat: bool,
     pub live: bool,
+    #[serde(default)]
+    pub updated: bool,
 }
 
 impl Request {
@@ -59,6 +64,7 @@ pub fn parse(mut arguments: impl Iterator<Item = OsString>) -> Command {
             Some("-n" | "--new") => request.new_chat = true,
             Some("-l" | "--live") => request.live = true,
             Some(autostart::BACKGROUND_ARGUMENT) => background = true,
+            Some(UPDATED_ARGUMENT) => request.updated = true,
             Some("-a" | "--ask") => match arguments.next() {
                 Some(text) => request.ask = Some(text.to_string_lossy().into_owned()),
                 None => return Command::Reject("--ask needs a text".to_string()),

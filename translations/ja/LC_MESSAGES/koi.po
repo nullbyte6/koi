@@ -674,8 +674,8 @@ msgstr "Koi {} が利用できます"
 msgid "Check for new versions"
 msgstr "新しいバージョンを確認する"
 
-msgid "Download"
-msgstr "ダウンロード"
+msgid "Update"
+msgstr "更新"
 
 msgid "Find in this chat"
 msgstr "このチャット内を検索"
@@ -715,6 +715,21 @@ msgstr "未完了のタスクを確認"
 
 msgid "A newer build of Koi {} is available"
 msgstr "Koi {} の新しいビルドがあります"
+
+msgid "Koi could not be updated"
+msgstr "Koiを更新できませんでした"
+
+msgid "Installing Koi {}"
+msgstr "Koi {} をインストール中"
+
+msgid "Downloading Koi {}"
+msgstr "Koi {} をダウンロード中"
+
+msgid "Koi will start again on its own."
+msgstr "Koiは自動的に再起動します。"
+
+msgid "Open the download page"
+msgstr "ダウンロードページを開く"
 
 msgid "Not now"
 msgstr "今はしない"

@@ -16,8 +16,8 @@ use koi::style::Mode;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
 
 use crate::{
-    AppWindow, Chats, Conversing, LiveState, RoutineItem, Routines, Session, Setup, VoiceMode,
-    lock, notify,
+    AppWindow, Chats, Conversing, LiveState, RoutineItem, Routines, Session, Setup, Update,
+    UpdateStage, VoiceMode, lock, notify,
 };
 
 /// Pause between checks for due routines.
@@ -250,6 +250,7 @@ fn is_free(window: &AppWindow) -> bool {
         && window.get_voice_mode() == VoiceMode::Idle
         && window.get_live() == LiveState::Off
         && !window.global::<Setup>().get_active()
+        && window.global::<Update>().get_stage() == UpdateStage::Idle
 }
 
 /// Shows a notification of a routine, reporting in the window if it could not.

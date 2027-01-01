@@ -496,7 +496,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         project_file.clone(),
         settings.clone(),
     );
-    let _updates: Timer = update::connect(&window, runtime.handle().clone());
+    update::remove_replaced();
+    let _updates: Timer = update::connect(&window, runtime.handle().clone(), workspace.clone());
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
     mention_box::connect(&window, &workspace);

@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Add installing a new release from inside Koi: it downloads it, replaces itself and starts again.
 - Update the card of a new release to slide out of the prompt box.
 - Add reading spreadsheets of Excel and OpenDocument, attached or from the working folder.
 - Fix accented letters lost when reading CSV files saved by Excel.

@@ -674,8 +674,8 @@ msgstr "Koi {} est disponible"
 msgid "Check for new versions"
 msgstr "Rechercher de nouvelles versions"
 
-msgid "Download"
-msgstr "Télécharger"
+msgid "Update"
+msgstr "Mettre à jour"
 
 msgid "Find in this chat"
 msgstr "Rechercher dans cette discussion"
@@ -715,6 +715,21 @@ msgstr "Vérifier mes tâches en attente"
 
 msgid "A newer build of Koi {} is available"
 msgstr "Une version plus récente de Koi {} est disponible"
+
+msgid "Koi could not be updated"
+msgstr "Impossible de mettre Koi à jour"
+
+msgid "Installing Koi {}"
+msgstr "Installation de Koi {}"
+
+msgid "Downloading Koi {}"
+msgstr "Téléchargement de Koi {}"
+
+msgid "Koi will start again on its own."
+msgstr "Koi redémarrera tout seul."
+
+msgid "Open the download page"
+msgstr "Ouvrir la page de téléchargement"
 
 msgid "Not now"
 msgstr "Pas maintenant"

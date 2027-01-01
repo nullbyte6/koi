@@ -1,7 +1,15 @@
-//! Card that tells that a newer version of Koi has been released.
+//! Card that tells that a newer version of Koi has been released, and screen that installs it.
 
 import { ChoiceButton } from "permission.slint";
 import { Theme } from "theme.slint";
+
+/// How far the update has got.
+export enum UpdateStage {
+    idle,
+    downloading,
+    installing,
+    failed,
+}
 
 /// The newer release, if there is one, and the way to get it. `rebuilt` tells that it has the
 /// version in use and another build.
@@ -9,7 +17,13 @@ export global Update {
     in-out property <string> version;
     in property <bool> rebuilt;
 
+    in-out property <UpdateStage> stage;
+    in property <float> fraction;
+    in property <string> error;
+
     callback download();
+    callback cancel();
+    callback browse();
 }
 
 /// The version that is out, with buttons to get it or to leave it for later.
@@ -44,10 +58,106 @@ export component UpdateCard inherits Rectangle {
             }
 
             ChoiceButton {
-                label: @tr("Download");
+                label: @tr("Update");
                 filled: true;
                 clicked => {
                     Update.download();
+                }
+            }
+        }
+    }
+}
+
+/// Covers the window while the release is downloaded and installed, holding the keyboard so
+/// that nothing is typed behind it.
+export component UpdateView inherits Rectangle {
+    background: Theme.background;
+    forward-focus: keys;
+
+    TouchArea { }
+
+    keys := FocusScope {
+        init => {
+            self.focus();
+        }
+        key-pressed => {
+            accept
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        padding: 24px;
+        spacing: 14px;
+
+        Text {
+            text: Update.stage == UpdateStage.failed ? @tr("Koi could not be updated")
+                : Update.stage == UpdateStage.installing ? @tr("Installing Koi {}", Update.version)
+                : @tr("Downloading Koi {}", Update.version);
+            color: Theme.foreground;
+            font-size: 22px * Theme.text-scale;
+            font-weight: 600;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: Update.stage == UpdateStage.failed ? Update.error
+                : @tr("Koi will start again on its own.");
+            color: Theme.gray;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        if Update.stage != UpdateStage.failed: HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: min(360px, root.width - 48px);
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.outline;
+                clip: true;
+                accessible-role: progress-indicator;
+                accessible-label: @tr("Download progress");
+                accessible-value: round(Update.fraction * 100) + "%";
+
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * Update.fraction;
+                    border-radius: parent.border-radius;
+                    background: Theme.accent;
+
+                    animate width {
+                        duration: 200ms;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+
+            if Update.stage == UpdateStage.downloading: ChoiceButton {
+                label: @tr("Cancel");
+                clicked => {
+                    Update.cancel();
+                }
+            }
+
+            if Update.stage == UpdateStage.failed: ChoiceButton {
+                label: @tr("Close");
+                clicked => {
+                    Update.stage = UpdateStage.idle;
+                }
+            }
+
+            if Update.stage == UpdateStage.failed: ChoiceButton {
+                label: @tr("Open the download page");
+                filled: true;
+                clicked => {
+                    Update.browse();
                 }
             }
         }

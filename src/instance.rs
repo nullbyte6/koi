@@ -57,10 +57,13 @@ fn listen() -> io::Result<NamedPipeServer> {
 }
 
 /// Takes the place of the only Koi, or passes the `request` of the command line to the
-/// running one, which shows itself.
+/// running one, which shows itself. After an update it waits for the replaced one instead.
 pub async fn claim(request: &Request) -> Claim {
     if let Ok(server) = listen() {
         return Claim::Only(server);
+    }
+    if request.updated {
+        return take_over().await;
     }
     match ask(request).await {
         Ok(answer) if answer == GIVING_WAY => take_over().await,

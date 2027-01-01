@@ -674,8 +674,8 @@ msgstr "Koi {} 已发布"
 msgid "Check for new versions"
 msgstr "检查新版本"
 
-msgid "Download"
-msgstr "下载"
+msgid "Update"
+msgstr "更新"
 
 msgid "Find in this chat"
 msgstr "在此对话中查找"
@@ -715,6 +715,21 @@ msgstr "查看我的待办任务"
 
 msgid "A newer build of Koi {} is available"
 msgstr "Koi {} 有更新的版本构建"
+
+msgid "Koi could not be updated"
+msgstr "无法更新 Koi"
+
+msgid "Installing Koi {}"
+msgstr "正在安装 Koi {}"
+
+msgid "Downloading Koi {}"
+msgstr "正在下载 Koi {}"
+
+msgid "Koi will start again on its own."
+msgstr "Koi 将自动重新启动。"
+
+msgid "Open the download page"
+msgstr "打开下载页面"
 
 msgid "Not now"
 msgstr "暂时不要"
