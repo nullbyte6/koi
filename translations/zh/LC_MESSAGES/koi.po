@@ -1959,3 +1959,12 @@ msgstr[0] "{0} · {1}: {n} 个提交待推送"
 
 msgid "{0}, {1}"
 msgstr "{0}，{1}"
+
+msgid "Hold Shift to talk in live mode"
+msgstr "实时模式中按住 Shift 说话"
+
+msgid "Hold Shift to talk"
+msgstr "按住 Shift 说话"
+
+msgid "Listening: release Shift to send"
+msgstr "正在聆听：松开 Shift 发送"

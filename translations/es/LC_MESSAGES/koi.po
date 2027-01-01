@@ -1963,3 +1963,12 @@ msgstr[1] "{0} · {1}: {n} commits por subir"
 
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
+
+msgid "Hold Shift to talk in live mode"
+msgstr "Mantener Shift para hablar en el modo live"
+
+msgid "Hold Shift to talk"
+msgstr "Mantén Shift para hablar"
+
+msgid "Listening: release Shift to send"
+msgstr "Escuchando: suelta Shift para enviar"

@@ -1959,3 +1959,12 @@ msgstr[0] "{0} · {1}: プッシュ待ちのコミット: {n}"
 
 msgid "{0}, {1}"
 msgstr "{0}、{1}"
+
+msgid "Hold Shift to talk in live mode"
+msgstr "ライブモードでは Shift を押しながら話す"
+
+msgid "Hold Shift to talk"
+msgstr "Shift を押しながら話してください"
+
+msgid "Listening: release Shift to send"
+msgstr "聞いています：Shift を離すと送信します"
