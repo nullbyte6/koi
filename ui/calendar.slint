@@ -190,12 +190,15 @@ component DayButton inherits Rectangle {
     }
 
     Text {
-        y: 6px;
+        x: 0px;
+        y: 0px;
         width: parent.width;
+        height: parent.height;
         text: root.day.number;
         color: root.day.selected ? Theme.accent-foreground
             : root.day.outside ? Theme.gray : Theme.foreground;
         horizontal-alignment: center;
+        vertical-alignment: center;
     }
 
     if root.day.marked: Rectangle {
