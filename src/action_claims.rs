@@ -14,6 +14,18 @@ const CLAIMS: &str = "i've created|i created|i have created|i'll create|task cre
     reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|\
     i've opened";
 
+/// Parts of a message that asks for a saved account, in the languages of Koi, written in
+/// lowercase and without the accents of vowels.
+const SECRETS: [&str; 7] = [
+    "password",
+    "contraseña",
+    "contrasena",
+    "mot de passe",
+    "usuario de",
+    "パスワード",
+    "密码",
+];
+
 /// What the model is told with a message that holds a link, since it tends to open it in the
 /// browser when asked what it says, above all when "resume", the Spanish for summarize, is
 /// read as the English word.
@@ -28,7 +40,7 @@ pub fn holds_link(message: &str) -> bool {
 
 /// Whether the message asks for something that needs tools.
 pub fn asks_for_action(message: &str) -> bool {
-    holds_any(message, variants("Detection", REQUESTS))
+    holds_any(message, variants("Detection", REQUESTS)) || holds_any(message, SECRETS.to_vec())
 }
 
 /// Whether the reply says that it acted or will act.
