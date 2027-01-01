@@ -48,17 +48,7 @@ impl Keeper {
             return;
         }
         let lines: Vec<Line> = window.get_entries().iter().map(line).collect();
-        let Some(request) = lines
-            .iter()
-            .find(|line: &&Line| line.author == Author::User)
-            .map(|line: &Line| {
-                if line.text.is_empty() {
-                    PICTURE_TITLE.to_string()
-                } else {
-                    line.text.clone()
-                }
-            })
-        else {
+        let Some(request) = first_request(&lines) else {
             return;
         };
         let transcript: Transcript = Transcript {
@@ -124,17 +114,36 @@ impl Keeper {
     }
 }
 
+/// The first message of the user, or what names a chat that starts with only pictures.
+fn first_request(lines: &[Line]) -> Option<String> {
+    lines
+        .iter()
+        .find(|line: &&Line| line.author == Author::User)
+        .map(|line: &Line| {
+            if line.text.is_empty() {
+                PICTURE_TITLE.to_string()
+            } else {
+                line.text.clone()
+            }
+        })
+}
+
 /// First line of `text` without quotes or a final period, cut to the length of a title.
 fn shorten(text: &str) -> String {
     let first: &str = text.trim().lines().next().unwrap_or_default();
     let clean: &str = first
         .trim_matches(|character: char| "\"'*#. ".contains(character))
         .trim();
-    if clean.chars().count() <= TITLE_LENGTH {
-        return clean.to_string();
+    cut(clean)
+}
+
+/// `title` cut to the length of a title, marked when something was left out.
+fn cut(title: &str) -> String {
+    if title.chars().count() <= TITLE_LENGTH {
+        return title.to_string();
     }
-    let cut: String = clean.chars().take(TITLE_LENGTH).collect();
-    format!("{}…", cut.trim_end())
+    let kept: String = title.chars().take(TITLE_LENGTH).collect();
+    format!("{}…", kept.trim_end())
 }
 
 /// A message of the window as it is saved.
@@ -284,16 +293,31 @@ impl History {
         preferences.set_koi_scale(look::size_factor(count));
     }
 
-    /// Puts a saved chat back on screen so that it can be continued.
-    fn open(&self, window: &AppWindow, id: i64) {
-        let found: Option<Transcript> = self
-            .conversing
+    /// Reads what was saved of a chat.
+    fn transcript(&self, id: i64) -> Option<Transcript> {
+        self.conversing
             .store
             .chat(id)
             .ok()
             .flatten()
-            .and_then(|content: String| serde_json::from_str(&content).ok());
-        let Some(transcript) = found else {
+            .and_then(|content: String| serde_json::from_str(&content).ok())
+    }
+
+    /// Gives a chat the title that the user wrote, unless it is blank.
+    fn rename(&self, window: &AppWindow, id: i64, title: &str) {
+        let title: &str = title.trim();
+        if title.is_empty() {
+            return;
+        }
+        if let Err(error) = self.conversing.store.rename_chat(id, &cut(title)) {
+            window.set_error_text(format!("Could not rename the chat: {error}").into());
+        }
+        self.list(window);
+    }
+
+    /// Puts a saved chat back on screen so that it can be continued.
+    fn open(&self, window: &AppWindow, id: i64) {
+        let Some(transcript) = self.transcript(id) else {
             window.set_error_text("Could not open the chat".into());
             return;
         };
@@ -379,6 +403,14 @@ pub fn connect(window: &AppWindow, conversing: Conversing, workspace: PathBuf) {
     chats.on_restore(move || {
         if let Some(window) = handle.upgrade() {
             shared.restore(&window);
+        }
+    });
+
+    let handle: Weak<AppWindow> = window.as_weak();
+    let shared: Rc<History> = history.clone();
+    chats.on_rename(move |id: i32, title: SharedString| {
+        if let Some(window) = handle.upgrade() {
+            shared.rename(&window, i64::from(id), &title);
         }
     });
 

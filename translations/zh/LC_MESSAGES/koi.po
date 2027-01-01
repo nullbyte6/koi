@@ -322,6 +322,12 @@ msgstr "昨天"
 msgid "No chats yet"
 msgstr "还没有聊天"
 
+msgid "Rename chat"
+msgstr "重命名聊天"
+
+msgid "Save name"
+msgstr "保存名称"
+
 msgid "Delete chat"
 msgstr "删除聊天"
 

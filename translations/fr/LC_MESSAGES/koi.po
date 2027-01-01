@@ -322,6 +322,12 @@ msgstr "Hier"
 msgid "No chats yet"
 msgstr "Aucune discussion pour l'instant"
 
+msgid "Rename chat"
+msgstr "Renommer la discussion"
+
+msgid "Save name"
+msgstr "Enregistrer le nom"
+
 msgid "Delete chat"
 msgstr "Supprimer la discussion"
 

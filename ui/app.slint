@@ -462,6 +462,13 @@ export component AppWindow inherits Window {
     }
 
     in property <image> app-icon;
+    property <int> renaming-chat: Chats.renaming;
+    changed renaming-chat => {
+        if (self.renaming-chat < 0) {
+            prompt-box.focus-input();
+        }
+    }
+
     property <ColorScheme> color-scheme: Theme.color-scheme;
     changed color-scheme => {
         Palette.color-scheme = self.color-scheme;

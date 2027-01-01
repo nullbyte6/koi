@@ -322,6 +322,12 @@ msgstr "Ayer"
 msgid "No chats yet"
 msgstr "Aún no hay chats"
 
+msgid "Rename chat"
+msgstr "Renombrar chat"
+
+msgid "Save name"
+msgstr "Guardar nombre"
+
 msgid "Delete chat"
 msgstr "Borrar chat"
 

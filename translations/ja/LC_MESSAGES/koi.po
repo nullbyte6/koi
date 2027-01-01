@@ -322,6 +322,12 @@ msgstr "昨日"
 msgid "No chats yet"
 msgstr "チャットはまだありません"
 
+msgid "Rename chat"
+msgstr "チャットの名前を変更"
+
+msgid "Save name"
+msgstr "名前を保存"
+
 msgid "Delete chat"
 msgstr "チャットを削除"
 
