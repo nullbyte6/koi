@@ -1508,3 +1508,198 @@ msgstr "Liberar memoria de vídeo para juegos"
 
 msgid "Unloads the models when a game or another application fills the screen."
 msgstr "Descarga los modelos cuando un juego u otra aplicación ocupa toda la pantalla."
+
+msgid "Address"
+msgstr "Dirección"
+
+msgid "All passwords were deleted."
+msgstr "Se han borrado todas las contraseñas."
+
+msgid "Choose a master password. Without it, what you save cannot be recovered."
+msgstr "Elige una contraseña maestra. Sin ella, lo que guardes no se puede recuperar."
+
+msgid "Close Kura"
+msgstr "Cerrar Kura"
+
+msgid "Copy password"
+msgstr "Copiar la contraseña"
+
+msgid "Copy user name"
+msgstr "Copiar el usuario"
+
+msgid "Create vault"
+msgstr "Crear la bóveda"
+
+msgid "Delete all passwords"
+msgstr "Borrar todas las contraseñas"
+
+msgid "Delete data"
+msgstr "Borrar datos"
+
+msgid "Delete the vault"
+msgstr "Borrar la bóveda"
+
+msgid "Generate password"
+msgstr "Generar contraseña"
+
+msgid "Give the entry a title."
+msgstr "Ponle un título a la entrada."
+
+msgid "Hide password"
+msgstr "Ocultar la contraseña"
+
+msgid "Import the CSV of a browser"
+msgstr "Importar el CSV de un navegador"
+
+msgid "Imported {}. Delete the CSV file: it is not encrypted."
+msgstr "Importadas: {}. Borra el archivo CSV: no está cifrado."
+
+msgid "Keeps the vault and its master password"
+msgstr "Conserva la bóveda y su contraseña maestra"
+
+msgid "Length"
+msgstr "Longitud"
+
+msgid "Lock"
+msgstr "Bloquear"
+
+msgid "Longer"
+msgstr "Más larga"
+
+msgid "Master password"
+msgstr "Contraseña maestra"
+
+msgid "Neither deletion can be undone. Type DELETE to enable the buttons."
+msgstr "Ningún borrado se puede deshacer. Escribe DELETE para activar los botones."
+
+msgid "New entry"
+msgstr "Nueva entrada"
+
+msgid "No entries yet."
+msgstr "Todavía no hay entradas."
+
+msgid "No password was generated."
+msgstr "No se ha generado la contraseña."
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "Nothing matches."
+msgstr "No hay coincidencias."
+
+msgid "Nothing was copied."
+msgstr "No se ha copiado nada."
+
+msgid "Password (unchanged)"
+msgstr "Contraseña (sin cambios)"
+
+msgid "Password copied for 30 seconds."
+msgstr "Contraseña copiada durante 30 segundos."
+
+msgid "Password vault"
+msgstr "Bóveda de contraseñas"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Press again to delete"
+msgstr "Pulsa otra vez para borrar"
+
+msgid "Quit the Kura application to use the vault here."
+msgstr "Cierra la aplicación Kura para usar la bóveda aquí."
+
+msgid "Removes the passwords, the master password and Windows Hello"
+msgstr "Elimina las contraseñas, la contraseña maestra y Windows Hello"
+
+msgid "Repeat the password"
+msgstr "Repite la contraseña"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Shorter"
+msgstr "Más corta"
+
+msgid "Show password"
+msgstr "Mostrar la contraseña"
+
+msgid "The file has no password column."
+msgstr "El archivo no tiene columna de contraseñas."
+
+msgid "The file is not a Kura vault."
+msgstr "El archivo no es una bóveda de Kura."
+
+msgid "The file is not a readable CSV."
+msgstr "El archivo no es un CSV legible."
+
+msgid "The passwords do not match."
+msgstr "Las contraseñas no coinciden."
+
+msgid "The vault file could not be saved or read."
+msgstr "No se ha podido guardar o leer el archivo de la bóveda."
+
+msgid "The vault is damaged."
+msgstr "La bóveda está dañada."
+
+msgid "The vault was deleted."
+msgstr "Se ha borrado la bóveda."
+
+msgid "The vault was saved by a newer version of Kura."
+msgstr "La bóveda se guardó con una versión más nueva de Kura."
+
+msgid "There is already a vault."
+msgstr "Ya hay una bóveda."
+
+msgid "Title"
+msgstr "Título"
+
+msgid "Turn off Windows Hello"
+msgstr "Desactivar Windows Hello"
+
+msgid "Turn on Windows Hello"
+msgstr "Activar Windows Hello"
+
+msgid "Type DELETE"
+msgstr "Escribe DELETE"
+
+msgid "Unlock with Windows Hello"
+msgstr "Desbloquear con Windows Hello"
+
+msgid "Unlock"
+msgstr "Desbloquear"
+
+msgid "Use at least 8 characters for the master password."
+msgstr "Usa al menos 8 caracteres en la contraseña maestra."
+
+msgid "Use digits"
+msgstr "Usar números"
+
+msgid "Use symbols"
+msgstr "Usar símbolos"
+
+msgid "User name copied for 30 seconds."
+msgstr "Usuario copiado durante 30 segundos."
+
+msgid "User name"
+msgstr "Usuario"
+
+msgid "Windows Hello did not confirm it is you."
+msgstr "Windows Hello no ha confirmado que seas tú."
+
+msgid "Windows Hello failed."
+msgstr "Windows Hello ha fallado."
+
+msgid "Windows Hello is off."
+msgstr "Windows Hello está desactivado."
+
+msgid "Windows Hello is on."
+msgstr "Windows Hello está activado."
+
+msgid "Windows Hello no longer opens this vault. Use the master password."
+msgstr "Windows Hello ya no abre esta bóveda. Usa la contraseña maestra."
+
+msgid "Wrong password, or the vault is damaged."
+msgstr "Contraseña incorrecta, o la bóveda está dañada."
+
+msgid "Your vault is locked."
+msgstr "Tu bóveda está bloqueada."

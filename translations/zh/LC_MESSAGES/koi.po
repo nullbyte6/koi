@@ -1508,3 +1508,198 @@ msgstr "为游戏释放显存"
 
 msgid "Unloads the models when a game or another application fills the screen."
 msgstr "当游戏或其他应用占满屏幕时卸载模型。"
+
+msgid "Address"
+msgstr "地址"
+
+msgid "All passwords were deleted."
+msgstr "已删除所有密码。"
+
+msgid "Choose a master password. Without it, what you save cannot be recovered."
+msgstr "请设置主密码。没有它，保存的内容将无法找回。"
+
+msgid "Close Kura"
+msgstr "关闭 Kura"
+
+msgid "Copy password"
+msgstr "复制密码"
+
+msgid "Copy user name"
+msgstr "复制用户名"
+
+msgid "Create vault"
+msgstr "创建保险库"
+
+msgid "Delete all passwords"
+msgstr "删除所有密码"
+
+msgid "Delete data"
+msgstr "删除数据"
+
+msgid "Delete the vault"
+msgstr "删除保险库"
+
+msgid "Generate password"
+msgstr "生成密码"
+
+msgid "Give the entry a title."
+msgstr "请为条目填写标题。"
+
+msgid "Hide password"
+msgstr "隐藏密码"
+
+msgid "Import the CSV of a browser"
+msgstr "导入浏览器的 CSV"
+
+msgid "Imported {}. Delete the CSV file: it is not encrypted."
+msgstr "已导入 {} 项。CSV 文件未加密，请将其删除。"
+
+msgid "Keeps the vault and its master password"
+msgstr "保留保险库及其主密码"
+
+msgid "Length"
+msgstr "长度"
+
+msgid "Lock"
+msgstr "锁定"
+
+msgid "Longer"
+msgstr "加长"
+
+msgid "Master password"
+msgstr "主密码"
+
+msgid "Neither deletion can be undone. Type DELETE to enable the buttons."
+msgstr "删除后无法撤销。输入 DELETE 后按钮才可用。"
+
+msgid "New entry"
+msgstr "新建条目"
+
+msgid "No entries yet."
+msgstr "还没有条目。"
+
+msgid "No password was generated."
+msgstr "未能生成密码。"
+
+msgid "Notes"
+msgstr "备注"
+
+msgid "Nothing matches."
+msgstr "没有匹配项。"
+
+msgid "Nothing was copied."
+msgstr "未复制任何内容。"
+
+msgid "Password (unchanged)"
+msgstr "密码（未更改）"
+
+msgid "Password copied for 30 seconds."
+msgstr "密码已复制，保留 30 秒。"
+
+msgid "Password vault"
+msgstr "密码保险库"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Press again to delete"
+msgstr "再按一次删除"
+
+msgid "Quit the Kura application to use the vault here."
+msgstr "请先退出 Kura 应用，再在此使用保险库。"
+
+msgid "Removes the passwords, the master password and Windows Hello"
+msgstr "删除密码、主密码和 Windows Hello"
+
+msgid "Repeat the password"
+msgstr "再次输入密码"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Shorter"
+msgstr "缩短"
+
+msgid "Show password"
+msgstr "显示密码"
+
+msgid "The file has no password column."
+msgstr "文件中没有密码列。"
+
+msgid "The file is not a Kura vault."
+msgstr "该文件不是 Kura 保险库。"
+
+msgid "The file is not a readable CSV."
+msgstr "该文件不是可读取的 CSV。"
+
+msgid "The passwords do not match."
+msgstr "两次输入的密码不一致。"
+
+msgid "The vault file could not be saved or read."
+msgstr "无法保存或读取保险库文件。"
+
+msgid "The vault is damaged."
+msgstr "保险库已损坏。"
+
+msgid "The vault was deleted."
+msgstr "保险库已删除。"
+
+msgid "The vault was saved by a newer version of Kura."
+msgstr "该保险库由更新版本的 Kura 保存。"
+
+msgid "There is already a vault."
+msgstr "已存在保险库。"
+
+msgid "Title"
+msgstr "标题"
+
+msgid "Turn off Windows Hello"
+msgstr "关闭 Windows Hello"
+
+msgid "Turn on Windows Hello"
+msgstr "开启 Windows Hello"
+
+msgid "Type DELETE"
+msgstr "输入 DELETE"
+
+msgid "Unlock with Windows Hello"
+msgstr "使用 Windows Hello 解锁"
+
+msgid "Unlock"
+msgstr "解锁"
+
+msgid "Use at least 8 characters for the master password."
+msgstr "主密码至少需要 8 个字符。"
+
+msgid "Use digits"
+msgstr "使用数字"
+
+msgid "Use symbols"
+msgstr "使用符号"
+
+msgid "User name copied for 30 seconds."
+msgstr "用户名已复制，保留 30 秒。"
+
+msgid "User name"
+msgstr "用户名"
+
+msgid "Windows Hello did not confirm it is you."
+msgstr "Windows Hello 未能确认您的身份。"
+
+msgid "Windows Hello failed."
+msgstr "Windows Hello 出错。"
+
+msgid "Windows Hello is off."
+msgstr "Windows Hello 已关闭。"
+
+msgid "Windows Hello is on."
+msgstr "Windows Hello 已开启。"
+
+msgid "Windows Hello no longer opens this vault. Use the master password."
+msgstr "Windows Hello 已无法打开此保险库。请使用主密码。"
+
+msgid "Wrong password, or the vault is damaged."
+msgstr "密码错误，或保险库已损坏。"
+
+msgid "Your vault is locked."
+msgstr "保险库已锁定。"

@@ -1508,3 +1508,198 @@ msgstr "Libérer la mémoire vidéo pour les jeux"
 
 msgid "Unloads the models when a game or another application fills the screen."
 msgstr "Décharge les modèles quand un jeu ou une autre application occupe tout l’écran."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "All passwords were deleted."
+msgstr "Tous les mots de passe ont été supprimés."
+
+msgid "Choose a master password. Without it, what you save cannot be recovered."
+msgstr "Choisissez un mot de passe principal. Sans lui, ce que vous enregistrez est irrécupérable."
+
+msgid "Close Kura"
+msgstr "Fermer Kura"
+
+msgid "Copy password"
+msgstr "Copier le mot de passe"
+
+msgid "Copy user name"
+msgstr "Copier le nom d'utilisateur"
+
+msgid "Create vault"
+msgstr "Créer le coffre"
+
+msgid "Delete all passwords"
+msgstr "Supprimer tous les mots de passe"
+
+msgid "Delete data"
+msgstr "Supprimer des données"
+
+msgid "Delete the vault"
+msgstr "Supprimer le coffre"
+
+msgid "Generate password"
+msgstr "Générer un mot de passe"
+
+msgid "Give the entry a title."
+msgstr "Donnez un titre à l'entrée."
+
+msgid "Hide password"
+msgstr "Masquer le mot de passe"
+
+msgid "Import the CSV of a browser"
+msgstr "Importer le CSV d'un navigateur"
+
+msgid "Imported {}. Delete the CSV file: it is not encrypted."
+msgstr "Importés : {}. Supprimez le fichier CSV : il n'est pas chiffré."
+
+msgid "Keeps the vault and its master password"
+msgstr "Conserve le coffre et son mot de passe principal"
+
+msgid "Length"
+msgstr "Longueur"
+
+msgid "Lock"
+msgstr "Verrouiller"
+
+msgid "Longer"
+msgstr "Plus long"
+
+msgid "Master password"
+msgstr "Mot de passe principal"
+
+msgid "Neither deletion can be undone. Type DELETE to enable the buttons."
+msgstr "Aucune suppression n'est réversible. Saisissez DELETE pour activer les boutons."
+
+msgid "New entry"
+msgstr "Nouvelle entrée"
+
+msgid "No entries yet."
+msgstr "Aucune entrée pour l'instant."
+
+msgid "No password was generated."
+msgstr "Aucun mot de passe n'a été généré."
+
+msgid "Notes"
+msgstr "Notes"
+
+msgid "Nothing matches."
+msgstr "Aucun résultat."
+
+msgid "Nothing was copied."
+msgstr "Rien n'a été copié."
+
+msgid "Password (unchanged)"
+msgstr "Mot de passe (inchangé)"
+
+msgid "Password copied for 30 seconds."
+msgstr "Mot de passe copié pour 30 secondes."
+
+msgid "Password vault"
+msgstr "Coffre de mots de passe"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Press again to delete"
+msgstr "Appuyez à nouveau pour supprimer"
+
+msgid "Quit the Kura application to use the vault here."
+msgstr "Quittez l'application Kura pour utiliser le coffre ici."
+
+msgid "Removes the passwords, the master password and Windows Hello"
+msgstr "Supprime les mots de passe, le mot de passe principal et Windows Hello"
+
+msgid "Repeat the password"
+msgstr "Répétez le mot de passe"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Shorter"
+msgstr "Plus court"
+
+msgid "Show password"
+msgstr "Afficher le mot de passe"
+
+msgid "The file has no password column."
+msgstr "Le fichier n'a pas de colonne de mots de passe."
+
+msgid "The file is not a Kura vault."
+msgstr "Le fichier n'est pas un coffre Kura."
+
+msgid "The file is not a readable CSV."
+msgstr "Le fichier n'est pas un CSV lisible."
+
+msgid "The passwords do not match."
+msgstr "Les mots de passe ne correspondent pas."
+
+msgid "The vault file could not be saved or read."
+msgstr "Impossible d'enregistrer ou de lire le fichier du coffre."
+
+msgid "The vault is damaged."
+msgstr "Le coffre est endommagé."
+
+msgid "The vault was deleted."
+msgstr "Le coffre a été supprimé."
+
+msgid "The vault was saved by a newer version of Kura."
+msgstr "Le coffre a été enregistré par une version plus récente de Kura."
+
+msgid "There is already a vault."
+msgstr "Il existe déjà un coffre."
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "Turn off Windows Hello"
+msgstr "Désactiver Windows Hello"
+
+msgid "Turn on Windows Hello"
+msgstr "Activer Windows Hello"
+
+msgid "Type DELETE"
+msgstr "Saisissez DELETE"
+
+msgid "Unlock with Windows Hello"
+msgstr "Déverrouiller avec Windows Hello"
+
+msgid "Unlock"
+msgstr "Déverrouiller"
+
+msgid "Use at least 8 characters for the master password."
+msgstr "Utilisez au moins 8 caractères pour le mot de passe principal."
+
+msgid "Use digits"
+msgstr "Utiliser des chiffres"
+
+msgid "Use symbols"
+msgstr "Utiliser des symboles"
+
+msgid "User name copied for 30 seconds."
+msgstr "Nom d'utilisateur copié pour 30 secondes."
+
+msgid "User name"
+msgstr "Nom d'utilisateur"
+
+msgid "Windows Hello did not confirm it is you."
+msgstr "Windows Hello n'a pas confirmé votre identité."
+
+msgid "Windows Hello failed."
+msgstr "Échec de Windows Hello."
+
+msgid "Windows Hello is off."
+msgstr "Windows Hello est désactivé."
+
+msgid "Windows Hello is on."
+msgstr "Windows Hello est activé."
+
+msgid "Windows Hello no longer opens this vault. Use the master password."
+msgstr "Windows Hello n'ouvre plus ce coffre. Utilisez le mot de passe principal."
+
+msgid "Wrong password, or the vault is damaged."
+msgstr "Mot de passe incorrect ou coffre endommagé."
+
+msgid "Your vault is locked."
+msgstr "Votre coffre est verrouillé."

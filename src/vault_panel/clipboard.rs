@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::time::Duration;
 
 use arboard::{Clipboard, SetExtWindows};
+use koi::vault::guard;
 use slint::{Timer, TimerMode};
 use zeroize::Zeroizing;
 
@@ -24,6 +25,7 @@ pub fn copy(text: &str) -> Result<(), arboard::Error> {
         .exclude_from_history()
         .exclude_from_cloud()
         .text(text)?;
+    guard::set_secret_copied(true);
     COPIED.with(|copied: &RefCell<Option<Zeroizing<String>>>| {
         copied.replace(Some(Zeroizing::new(text.to_string())));
     });
@@ -37,6 +39,7 @@ pub fn clear() {
     else {
         return;
     };
+    guard::set_secret_copied(false);
     if let Ok(mut clipboard) = Clipboard::new() {
         let holds_it: bool = clipboard
             .get_text()

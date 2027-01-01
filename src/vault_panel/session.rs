@@ -73,6 +73,7 @@ impl Session {
     pub fn close(&self, window: &AppWindow) {
         self.lock(window);
         window.global::<Kura>().set_open(false);
+        super::set_exposed(window, false);
         window.invoke_focus_prompt();
     }
 

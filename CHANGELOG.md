@@ -7,6 +7,10 @@
   generate passwords without any model.
 - Add to the Kura panel importing the CSV of a browser, unlocking with Windows Hello and
   deleting all passwords or the whole vault.
+- Update Koi to leave its window out of screen captures while the Kura panel is up, and to
+  refuse looking at the screen, reading the clipboard and running commands while the vault is
+  in use.
+- Add the Spanish, French, Japanese and Chinese texts of the Kura panel.
 - Update the command palette with a more compact list that fades and slides in and out.
 - Fix the square frame around the rounded tooltips.
 - Add tooltips to the buttons that show only an icon, with their keyboard shortcut.

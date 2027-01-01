@@ -1508,3 +1508,198 @@ msgstr "ゲームのためにビデオメモリを解放"
 
 msgid "Unloads the models when a game or another application fills the screen."
 msgstr "ゲームなどが全画面表示のときにモデルを解放します。"
+
+msgid "Address"
+msgstr "アドレス"
+
+msgid "All passwords were deleted."
+msgstr "すべてのパスワードを削除しました。"
+
+msgid "Choose a master password. Without it, what you save cannot be recovered."
+msgstr "マスターパスワードを決めてください。忘れると保存した内容は復元できません。"
+
+msgid "Close Kura"
+msgstr "Kura を閉じる"
+
+msgid "Copy password"
+msgstr "パスワードをコピー"
+
+msgid "Copy user name"
+msgstr "ユーザー名をコピー"
+
+msgid "Create vault"
+msgstr "保管庫を作成"
+
+msgid "Delete all passwords"
+msgstr "すべてのパスワードを削除"
+
+msgid "Delete data"
+msgstr "データを削除"
+
+msgid "Delete the vault"
+msgstr "保管庫を削除"
+
+msgid "Generate password"
+msgstr "パスワードを生成"
+
+msgid "Give the entry a title."
+msgstr "項目のタイトルを入力してください。"
+
+msgid "Hide password"
+msgstr "パスワードを隠す"
+
+msgid "Import the CSV of a browser"
+msgstr "ブラウザーの CSV を読み込む"
+
+msgid "Imported {}. Delete the CSV file: it is not encrypted."
+msgstr "{} 件を読み込みました。CSV ファイルは暗号化されていないので削除してください。"
+
+msgid "Keeps the vault and its master password"
+msgstr "保管庫とマスターパスワードは残ります"
+
+msgid "Length"
+msgstr "長さ"
+
+msgid "Lock"
+msgstr "ロック"
+
+msgid "Longer"
+msgstr "長くする"
+
+msgid "Master password"
+msgstr "マスターパスワード"
+
+msgid "Neither deletion can be undone. Type DELETE to enable the buttons."
+msgstr "削除は元に戻せません。DELETE と入力するとボタンが有効になります。"
+
+msgid "New entry"
+msgstr "新しい項目"
+
+msgid "No entries yet."
+msgstr "項目はまだありません。"
+
+msgid "No password was generated."
+msgstr "パスワードを生成できませんでした。"
+
+msgid "Notes"
+msgstr "メモ"
+
+msgid "Nothing matches."
+msgstr "一致する項目はありません。"
+
+msgid "Nothing was copied."
+msgstr "コピーできませんでした。"
+
+msgid "Password (unchanged)"
+msgstr "パスワード（変更なし）"
+
+msgid "Password copied for 30 seconds."
+msgstr "パスワードを 30 秒間コピーしました。"
+
+msgid "Password vault"
+msgstr "パスワード保管庫"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Press again to delete"
+msgstr "もう一度押すと削除します"
+
+msgid "Quit the Kura application to use the vault here."
+msgstr "ここで保管庫を使うには Kura アプリを終了してください。"
+
+msgid "Removes the passwords, the master password and Windows Hello"
+msgstr "パスワード、マスターパスワード、Windows Hello を削除します"
+
+msgid "Repeat the password"
+msgstr "パスワードをもう一度入力"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Shorter"
+msgstr "短くする"
+
+msgid "Show password"
+msgstr "パスワードを表示"
+
+msgid "The file has no password column."
+msgstr "ファイルにパスワードの列がありません。"
+
+msgid "The file is not a Kura vault."
+msgstr "このファイルは Kura の保管庫ではありません。"
+
+msgid "The file is not a readable CSV."
+msgstr "読み取れる CSV ファイルではありません。"
+
+msgid "The passwords do not match."
+msgstr "パスワードが一致しません。"
+
+msgid "The vault file could not be saved or read."
+msgstr "保管庫ファイルを保存または読み込みできませんでした。"
+
+msgid "The vault is damaged."
+msgstr "保管庫が破損しています。"
+
+msgid "The vault was deleted."
+msgstr "保管庫を削除しました。"
+
+msgid "The vault was saved by a newer version of Kura."
+msgstr "この保管庫は新しいバージョンの Kura で保存されています。"
+
+msgid "There is already a vault."
+msgstr "保管庫はすでにあります。"
+
+msgid "Title"
+msgstr "タイトル"
+
+msgid "Turn off Windows Hello"
+msgstr "Windows Hello をオフにする"
+
+msgid "Turn on Windows Hello"
+msgstr "Windows Hello をオンにする"
+
+msgid "Type DELETE"
+msgstr "DELETE と入力"
+
+msgid "Unlock with Windows Hello"
+msgstr "Windows Hello でロック解除"
+
+msgid "Unlock"
+msgstr "ロック解除"
+
+msgid "Use at least 8 characters for the master password."
+msgstr "マスターパスワードは 8 文字以上にしてください。"
+
+msgid "Use digits"
+msgstr "数字を使う"
+
+msgid "Use symbols"
+msgstr "記号を使う"
+
+msgid "User name copied for 30 seconds."
+msgstr "ユーザー名を 30 秒間コピーしました。"
+
+msgid "User name"
+msgstr "ユーザー名"
+
+msgid "Windows Hello did not confirm it is you."
+msgstr "Windows Hello で本人確認ができませんでした。"
+
+msgid "Windows Hello failed."
+msgstr "Windows Hello でエラーが発生しました。"
+
+msgid "Windows Hello is off."
+msgstr "Windows Hello はオフです。"
+
+msgid "Windows Hello is on."
+msgstr "Windows Hello はオンです。"
+
+msgid "Windows Hello no longer opens this vault. Use the master password."
+msgstr "Windows Hello ではこの保管庫を開けなくなりました。マスターパスワードを使ってください。"
+
+msgid "Wrong password, or the vault is damaged."
+msgstr "パスワードが違うか、保管庫が破損しています。"
+
+msgid "Your vault is locked."
+msgstr "保管庫はロックされています。"

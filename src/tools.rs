@@ -29,7 +29,12 @@ use crate::sql;
 use crate::store::{Memory, Reminder, ReminderState, Store, Task};
 use crate::system_info;
 use crate::undo::{self, Change};
+use crate::vault::guard;
 use crate::web;
+
+/// Answer of the tools that could read the vault while it is in use.
+const VAULT_OPEN: &str =
+    "The password vault of the user is in use, so this is not available until it is closed.";
 
 /// Longest text returned to the model by a single tool call, in bytes.
 const MAX_OUTPUT_BYTES: usize = 16_000;
@@ -583,6 +588,13 @@ impl Action {
         environment: &Environment,
         show: impl Fn(Screen),
     ) -> Result<Outcome, String> {
+        let reads_what_is_shown: bool = matches!(
+            self,
+            Self::LookAtScreen | Self::ReadClipboard | Self::RunCommand { .. }
+        );
+        if reads_what_is_shown && guard::is_exposed() {
+            return Err(VAULT_OPEN.to_string());
+        }
         let picture: Option<Image> = match self {
             Self::LookAtScreen => Some(capture::main_screen()?),
             _ => None,

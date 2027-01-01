@@ -10,6 +10,9 @@ mod hello_switch;
 mod import;
 mod session;
 
+use koi::vault::guard;
+use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::winit::window::Window as WinitWindow;
 use slint::{ComponentHandle, Timer, Weak};
 
 use crate::{AppWindow, Kura};
@@ -33,6 +36,15 @@ pub fn forget_copies() {
     clipboard::clear();
 }
 
+/// While the panel is up, leaves the window out of every screen capture and keeps the model
+/// from looking at the screen or the clipboard.
+fn set_exposed(window: &AppWindow, exposed: bool) {
+    guard::set_panel_open(exposed);
+    window
+        .window()
+        .with_winit_window(|native: &WinitWindow| native.set_content_protected(exposed));
+}
+
 /// Brings the panel up and takes it down, which locks the vault.
 fn connect_panel(window: &AppWindow, session: &Session) {
     let kura: Kura<'_> = window.global::<Kura>();
@@ -41,6 +53,7 @@ fn connect_panel(window: &AppWindow, session: &Session) {
     kura.on_show(move || {
         if let Some(window) = handle.upgrade() {
             session::show_gate(&window, &shared.path);
+            set_exposed(&window, true);
             window.global::<Kura>().set_open(true);
         }
     });
