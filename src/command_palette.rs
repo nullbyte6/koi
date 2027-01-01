@@ -134,6 +134,12 @@ const COMMANDS: &[Command] = &[
             flip(window, Switch::WelcomeBack, !on);
         },
     ),
+    command("Next color theme", |window, _| {
+        window.global::<Preferences>().invoke_step_color_theme(1)
+    }),
+    command("Previous color theme", |window, _| {
+        window.global::<Preferences>().invoke_step_color_theme(-1)
+    }),
     command("High contrast on or off", |window, _| {
         let on: bool = window.global::<Preferences>().get_high_contrast();
         flip(window, Switch::HighContrast, !on);
