@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Update the card of changed files to leave more space between it and the reply.
 - Add a tool that moves and renames files of the working folder without replacing others,
   which can be undone.
 - Add **Replace selection** to the mini window: after asking about a selected text with

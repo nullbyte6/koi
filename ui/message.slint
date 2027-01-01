@@ -559,9 +559,13 @@ export component Message inherits VerticalLayout {
                     border-top-left-radius: 6px;
                 }
 
-                if root.entry.changes.length > 0: ChangeCard {
-                    width: root.column-width - 80px;
-                    files: root.entry.changes;
+                if root.entry.changes.length > 0: VerticalLayout {
+                    padding-top: 8px * Theme.density;
+
+                    ChangeCard {
+                        width: root.column-width - 80px;
+                        files: root.entry.changes;
+                    }
                 }
 
                 if root.entry.kind == EntryKind.assistant: ReplyActions {
