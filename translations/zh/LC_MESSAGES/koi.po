@@ -1374,12 +1374,12 @@ msgid "Export training examples"
 msgstr "导出训练样本"
 
 msgctxt "Detection"
-msgid "task|reminder|routine|appointment|calendar|remind me|http://|https://|www."
-msgstr "日程|日历|任务|提醒|例行|提醒我|http://|https://|www."
+msgid "task|reminder|routine|appointment|calendar| events|remind me|http://|https://|www."
+msgstr "日程|日历|任务|提醒|例行|提醒我|http://|https://|www.|日程|活动"
 
 msgctxt "Detection"
-msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
-msgstr "已创建|我会创建|已保存|我保存了|已删除|已安排|已添加|已打开"
+msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened|i'll check|let me check|i'm going to check"
+msgstr "已创建|我会创建|已保存|我保存了|已删除|已安排|已添加|已打开|我查一下|我看一下"
 
 msgid "Incognito chat"
 msgstr "无痕聊天"

@@ -1374,12 +1374,12 @@ msgid "Export training examples"
 msgstr "学習用の例を書き出す"
 
 msgctxt "Detection"
-msgid "task|reminder|routine|appointment|calendar|remind me|http://|https://|www."
-msgstr "予定|カレンダー|タスク|リマインダー|ルーティン|思い出させて|http://|https://|www."
+msgid "task|reminder|routine|appointment|calendar| events|remind me|http://|https://|www."
+msgstr "予定|カレンダー|タスク|リマインダー|ルーティン|思い出させて|http://|https://|www.|イベント|予定"
 
 msgctxt "Detection"
-msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
-msgstr "作成しました|作成します|保存しました|削除しました|予定しました|追加しました|開きました"
+msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened|i'll check|let me check|i'm going to check"
+msgstr "作成しました|作成します|保存しました|削除しました|予定しました|追加しました|開きました|確認します"
 
 msgid "Incognito chat"
 msgstr "シークレットチャット"

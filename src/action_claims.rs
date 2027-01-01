@@ -6,13 +6,15 @@ use crate::translation::variants;
 
 /// Parts of a message about something that only the tools can see or change, written
 /// without accents.
-const REQUESTS: &str = "task|reminder|routine|appointment|calendar|remind me|http://|https://|www.";
+const REQUESTS: &str =
+    "task|reminder|routine|appointment|calendar| events|remind me|http://|https://|www.";
 
 /// Parts of a reply that says something was done, or is about to be, written without
 /// accents.
 const CLAIMS: &str = "i've created|i created|i have created|i'll create|task created|\
     reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|\
-    i've opened";
+    i've opened|\
+    i'll check|let me check|i'm going to check";
 
 /// Parts of a message that asks for a saved account, in the languages of Koi, written in
 /// lowercase and without the accents of vowels.

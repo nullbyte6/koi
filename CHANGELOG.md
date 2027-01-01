@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Fix Koi saying that it will look at your calendar without looking: asking about events now
+  goes to agent mode, and an answer that only announces a check is asked to carry it out.
 - Fix Koi getting the weekdays and dates of the calendar wrong: it now reads the next events
   first, each with its weekday and how many days are left.
 - Fix the git suggestions running programs named in the settings of a repository.

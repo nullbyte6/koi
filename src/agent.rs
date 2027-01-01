@@ -108,6 +108,10 @@ const FAILED_COMMAND_NOTE: &str = "[The last command failed and you called no to
     can fix it, do it now with a tool call instead of saying that you will. Otherwise tell \
     the user, in their language, what failed.]";
 
+/// What the model is told when it says that it will look or has acted without calling a tool.
+const ANNOUNCED_NOTE: &str = "[You called no tool, so nothing was read or done. Call the tool \
+    now instead of saying that you will.]";
+
 /// What the model is told when it says nothing again.
 const SILENT_STEP_NOTE: &str = "[You said nothing and you cannot call tools now. Tell the \
     user, in their language, what you did and what you could not do.]";
@@ -587,11 +591,19 @@ impl Agent {
             };
             let invented: bool =
                 matches!(role, Role::Router) && action_claims::claims_action(&answer.content);
-            if answer.tool_calls.is_empty() && command_failed && !insisted {
+            let announced: bool = matches!(role, Role::Agent)
+                && !acted
+                && action_claims::claims_action(&answer.content);
+            if answer.tool_calls.is_empty() && (command_failed || announced) && !insisted {
                 insisted = true;
                 on_event(ReplyEvent::Discarded);
                 messages.push(answer);
-                messages.push(ChatMessage::user(FAILED_COMMAND_NOTE.to_string()));
+                let note: &str = if command_failed {
+                    FAILED_COMMAND_NOTE
+                } else {
+                    ANNOUNCED_NOTE
+                };
+                messages.push(ChatMessage::user(note.to_string()));
                 continue;
             }
             if answer.tool_calls.is_empty() && !invented {

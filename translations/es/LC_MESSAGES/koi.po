@@ -1374,12 +1374,12 @@ msgid "Export training examples"
 msgstr "Exportar ejemplos de entrenamiento"
 
 msgctxt "Detection"
-msgid "task|reminder|routine|appointment|calendar|remind me|http://|https://|www."
-msgstr "cita|calendario|tarea|recordatorio|rutina|recuerdame|avisame|agenda"
+msgid "task|reminder|routine|appointment|calendar| events|remind me|http://|https://|www."
+msgstr "cita|calendario|tarea|recordatorio|rutina|recuerdame|avisame|agenda|evento"
 
 msgctxt "Detection"
-msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened"
-msgstr "he creado|voy a crear|tarea creada|recordatorio creado|rutina creada|esta creado|esta creada|se ha creado|he guardado|guardado en|he borrado|he eliminado|he programado|queda programad|he añadido|he apuntado|he abierto|la llamare|se ha llamado|tareas pendientes"
+msgid "i've created|i created|i have created|i'll create|task created|reminder created|i've saved|i saved|i've deleted|i deleted|i've scheduled|i've added|i've opened|i'll check|let me check|i'm going to check"
+msgstr "he creado|voy a crear|tarea creada|recordatorio creado|rutina creada|esta creado|esta creada|se ha creado|he guardado|guardado en|he borrado|he eliminado|he programado|queda programad|he añadido|he apuntado|he abierto|la llamare|se ha llamado|tareas pendientes|voy a ver|voy a mirar|voy a revisar|voy a consultar|voy a comprobar"
 
 msgid "Incognito chat"
 msgstr "Chat de incógnito"
