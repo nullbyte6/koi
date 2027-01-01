@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Update the card of a new release to slide out of the prompt box.
 - Add reading spreadsheets of Excel and OpenDocument, attached or from the working folder.
 - Fix accented letters lost when reading CSV files saved by Excel.
 - Fix the notice of a newer release missing a new build published under the same version.

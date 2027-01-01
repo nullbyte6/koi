@@ -845,11 +845,17 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if Update.version != "" && Preferences.check-updates: HorizontalLayout {
-                    alignment: center;
+                if Update.version != "" && Preferences.check-updates: Emerging {
+                    content-height: news.preferred-height;
+                    edge: notices.box-edge;
+                    downwards: notices.below-box;
 
-                    UpdateCard {
-                        width: root.column-width;
+                    news := HorizontalLayout {
+                        alignment: center;
+
+                        UpdateCard {
+                            width: root.column-width;
+                        }
                     }
                 }
 
