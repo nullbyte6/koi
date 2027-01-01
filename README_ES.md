@@ -30,8 +30,9 @@ más pequeño y en el procesador, en cualquier otro equipo.
 - **Conversar** con dos modelos locales, uno pequeño para hablar y otro más grande que razona y
   usa herramientas, con respuestas con formato, gráficas, adjuntos, historial y memoria.
 - **Trabajar en tu PC:** archivos, PowerShell, git, búsquedas en internet, control multimedia,
-  tareas, recordatorios y rutinas. "¿Por dónde iba?", "¿Qué me está llenando el disco?" o
+  eventos, tareas, recordatorios y rutinas. "¿Por dónde iba?", "¿Qué me está llenando el disco?" o
   "Deshaz eso" funcionan.
+- **Organizar tus días** en un calendario con eventos, tareas, recordatorios y rutinas.
 - **Memoria de pez:** un ajuste opcional con el que Koi recuerda los demás chats de la misma
   carpeta.
 - **Hablar** en el modo en vivo o dictar, e interrumpirlo diciendo "Koi".
@@ -59,6 +60,17 @@ una herramienta queda registrado.
 
 Tus chats, recuerdos y ajustes están en `%USERPROFILE%\.koi`, y la zona de peligro de la barra
 lateral los borra.
+
+## Calendario
+
+La sección Inicio de la barra lateral tiene un calendario: el mes, lo que pasa el día elegido, las
+tareas atrasadas y las que no tienen fecha. Pulsa **Añadir** para crear un evento, una tarea o un
+recordatorio, y pulsa una entrada para editarla o eliminarla.
+
+Los eventos tienen inicio y fin, o duran todo el día, con lugar opcional y un aviso antes de
+empezar. Pueden repetirse cada día, semana, mes o año, hasta una fecha si la indicas, y se puede
+saltar una sola repetición. También puedes pedírselo a Koi en el chat, como en «Dentista el martes
+a las 5». Todo se queda en tu equipo; no se sincroniza con otros calendarios.
 
 ## Kura
 

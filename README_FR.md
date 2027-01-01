@@ -35,8 +35,9 @@ Kokoro, bien plus petit et sur le processeur, sur tout autre ordinateur.
   utilise des outils, avec des réponses mises en forme, des graphiques, des pièces jointes, un
   historique et une mémoire.
 - **Travailler sur votre PC :** fichiers, PowerShell, git, recherche web, contrôle multimédia,
-  tâches, rappels et routines. « Où en étais-je ? », « Qu'est-ce qui remplit mon disque ? » ou
+  événements, tâches, rappels et routines. « Où en étais-je ? », « Qu'est-ce qui remplit mon disque ? » ou
   « Annule ça » fonctionnent.
+- **Organiser vos journées** dans un calendrier avec événements, tâches, rappels et routines.
 - **Mémoire de poisson :** un réglage facultatif avec lequel Koi se souvient des autres
   discussions du même dossier.
 - **Parler** en mode direct ou dicter, et l'interrompre en disant « Koi ».
@@ -65,6 +66,18 @@ avoir lu un contenu externe. Chaque utilisation d'un outil est journalisée.
 
 Vos discussions, souvenirs et réglages se trouvent dans `%USERPROFILE%\.koi`, et la zone de danger
 de la barre latérale les efface.
+
+## Calendrier
+
+La section Accueil de la barre latérale contient un calendrier : le mois, ce qui se passe le jour
+choisi, les tâches en retard et celles sans date. Appuyez sur **Ajouter** pour créer un événement,
+une tâche ou un rappel, et sur une entrée pour la modifier ou la supprimer.
+
+Les événements ont un début et une fin, ou durent toute la journée, avec un lieu facultatif et une
+alerte avant leur début. Ils peuvent se répéter chaque jour, semaine, mois ou année, jusqu'à une
+date si vous en donnez une, et une seule répétition peut être sautée. Vous pouvez aussi le demander
+à Koi dans la discussion, par exemple « Dentiste mardi à 17 h ». Tout reste sur votre ordinateur ;
+rien n'est synchronisé avec d'autres calendriers.
 
 ## Kura
 
