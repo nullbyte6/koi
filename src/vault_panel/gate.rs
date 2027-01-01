@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::thread;
 
+use koi::vault::hello::{self, HelloError};
 use koi::vault::{Vault, VaultError};
 use slint::{ComponentHandle, SharedString, Weak};
 use zeroize::Zeroizing;
@@ -13,6 +14,7 @@ use crate::{AppWindow, Kura, VaultNotice};
 /// Creates or unlocks the vault with the typed password, away from the interface because
 /// deriving the key takes a while.
 pub fn connect(window: &AppWindow, session: &Session) {
+    connect_hello(window, session);
     let handle: Weak<AppWindow> = window.as_weak();
     let session: Session = session.clone();
     window
@@ -30,6 +32,7 @@ pub fn connect(window: &AppWindow, session: &Session) {
             let path: PathBuf = session.path.clone();
             open_away(&window, &session, move || {
                 if creating {
+                    let _ = hello::disable(&path);
                     Vault::create(path, &password)
                 } else {
                     Vault::open(path, &password)
@@ -37,6 +40,31 @@ pub fn connect(window: &AppWindow, session: &Session) {
                 .map_err(|error: VaultError| notice_of(&error))
             });
         });
+}
+
+/// Unlocks with Windows Hello, which asks the user to confirm.
+fn connect_hello(window: &AppWindow, session: &Session) {
+    let handle: Weak<AppWindow> = window.as_weak();
+    let session: Session = session.clone();
+    window.global::<Kura>().on_hello_unlock(move || {
+        let Some(window) = handle.upgrade() else {
+            return;
+        };
+        let path: PathBuf = session.path.clone();
+        open_away(&window, &session, move || {
+            hello::unlock(path).map_err(|error: HelloError| hello_notice_of(&error))
+        });
+    });
+}
+
+/// What the panel says about a failure of Windows Hello.
+pub fn hello_notice_of(error: &HelloError) -> VaultNotice {
+    match error {
+        HelloError::Refused => VaultNotice::HelloRefused,
+        HelloError::Damaged => VaultNotice::HelloStale,
+        HelloError::Windows(_) | HelloError::Disk(_) => VaultNotice::HelloFailed,
+        HelloError::Vault(error) => notice_of(error),
+    }
 }
 
 /// What the panel says about a failure of the vault.

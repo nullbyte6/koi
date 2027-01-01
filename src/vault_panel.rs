@@ -3,8 +3,11 @@
 
 mod auto_lock;
 mod clipboard;
+mod danger;
 mod entries;
 mod gate;
+mod hello_switch;
+mod import;
 mod session;
 
 use slint::{ComponentHandle, Timer, Weak};
@@ -18,6 +21,9 @@ pub fn connect(window: &AppWindow) -> Option<Timer> {
     let session: Session = Session::new(koi::vault::default_path()?);
     gate::connect(window, &session);
     entries::connect(window, &session);
+    import::connect(window, &session);
+    hello_switch::connect(window, &session);
+    danger::connect(window, &session);
     connect_panel(window, &session);
     Some(auto_lock::watch(window, &session))
 }

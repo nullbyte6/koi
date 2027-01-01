@@ -73,4 +73,12 @@ export component VaultGate inherits VerticalLayout {
             root.send();
         }
     }
+
+    if Kura.hello && !Kura.creating: VaultButton {
+        text: @tr("Unlock with Windows Hello");
+        enabled: !Kura.busy;
+        clicked => {
+            Kura.hello-unlock();
+        }
+    }
 }

@@ -1,0 +1,50 @@
+//! The screen of the panel that deletes what the vault keeps.
+
+import { VaultButton, VaultField } from "controls.slint";
+import { Kura } from "state.slint";
+import { Theme } from "../theme.slint";
+
+/// The two deletions, which work once `DELETE` is typed.
+export component VaultData inherits VerticalLayout {
+    property <bool> confirmed: Kura.confirmation == "DELETE";
+
+    padding: 24px;
+    spacing: 14px * Theme.density;
+    alignment: start;
+
+    Text {
+        text: @tr("Delete data");
+        color: Theme.foreground;
+        font-size: 20px * Theme.text-scale;
+        font-weight: 700;
+    }
+
+    Text {
+        text: @tr("Neither deletion can be undone. Type DELETE to enable the buttons.");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+
+    VaultField {
+        placeholder: @tr("Type DELETE");
+        text <=> Kura.confirmation;
+    }
+
+    VaultButton {
+        text: @tr("Delete all passwords");
+        tip: @tr("Keeps the vault and its master password");
+        enabled: root.confirmed;
+        clicked => {
+            Kura.delete-entries();
+        }
+    }
+
+    VaultButton {
+        text: @tr("Delete the vault");
+        tip: @tr("Removes the passwords, the master password and Windows Hello");
+        enabled: root.confirmed;
+        clicked => {
+            Kura.delete-vault();
+        }
+    }
+}

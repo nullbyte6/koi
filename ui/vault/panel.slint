@@ -1,5 +1,6 @@
 //! The panel of Kura, which slides up over the conversation.
 
+import { VaultData } from "data.slint";
 import { VaultList } from "entries.slint";
 import { VaultEditor } from "form.slint";
 import { VaultGate } from "gate.slint";
@@ -13,7 +14,7 @@ import { Theme } from "../theme.slint";
 export component VaultPanel inherits Rectangle {
     property <bool> open: Kura.open;
     property <int> gate: Kura.unlocked ? 1 : 0;
-    property <int> page: VaultForm.open ? 1 : 0;
+    property <int> page: VaultForm.open ? 1 : Kura.deleting ? 2 : 0;
 
     function message(notice: VaultNotice) -> string {
         notice == VaultNotice.mismatch ? @tr("The passwords do not match.")
@@ -33,6 +34,20 @@ export component VaultPanel inherits Rectangle {
             : notice == VaultNotice.copy-failed ? @tr("Nothing was copied.")
             : notice == VaultNotice.need-title ? @tr("Give the entry a title.")
             : notice == VaultNotice.not-generated ? @tr("No password was generated.")
+            : notice == VaultNotice.imported
+                ? @tr("Imported {}. Delete the CSV file: it is not encrypted.", Kura.imported)
+            : notice == VaultNotice.no-password-column
+                ? @tr("The file has no password column.")
+            : notice == VaultNotice.unreadable-file ? @tr("The file is not a readable CSV.")
+            : notice == VaultNotice.hello-on ? @tr("Windows Hello is on.")
+            : notice == VaultNotice.hello-off ? @tr("Windows Hello is off.")
+            : notice == VaultNotice.hello-refused
+                ? @tr("Windows Hello did not confirm it is you.")
+            : notice == VaultNotice.hello-stale
+                ? @tr("Windows Hello no longer opens this vault. Use the master password.")
+            : notice == VaultNotice.hello-failed ? @tr("Windows Hello failed.")
+            : notice == VaultNotice.entries-deleted ? @tr("All passwords were deleted.")
+            : notice == VaultNotice.vault-deleted ? @tr("The vault was deleted.")
             : ""
     }
 
@@ -52,6 +67,8 @@ export component VaultPanel inherits Rectangle {
             if (event.text == Key.Escape) {
                 if (VaultForm.open) {
                     VaultForm.cancel();
+                } else if (Kura.deleting) {
+                    Kura.deleting = false;
                 } else {
                     Kura.close();
                 }
@@ -85,12 +102,57 @@ export component VaultPanel inherits Rectangle {
                         label: @tr("New entry");
                         gesture: Gesture.turn;
                         clicked => {
+                            Kura.deleting = false;
                             Kura.add();
                         }
 
                         Icon {
                             color: Theme.foreground;
                             commands: "M 12 5 L 12 19 M 5 12 L 19 12";
+                        }
+                    }
+
+                    if Kura.unlocked: IconButton {
+                        label: @tr("Import the CSV of a browser");
+                        gesture: Gesture.down;
+                        clicked => {
+                            Kura.import();
+                        }
+
+                        Icon {
+                            color: Theme.foreground;
+                            commands: "M 12 4 L 12 15 M 7 10 L 12 15 L 17 10 M 5 20 L 19 20";
+                        }
+                    }
+
+                    if Kura.unlocked && Kura.hello-supported: IconButton {
+                        label: Kura.hello-enabled ? @tr("Turn off Windows Hello")
+                            : @tr("Turn on Windows Hello");
+                        filled: Kura.hello-enabled;
+                        gesture: Gesture.hop;
+                        clicked => {
+                            if (!Kura.hello-busy) {
+                                Kura.toggle-hello();
+                            }
+                        }
+
+                        Icon {
+                            color: Kura.hello-enabled ? Theme.accent-foreground : Theme.foreground;
+                            commands: "M 12 3 L 20 6 C 20 14 17 19 12 21 C 7 19 4 14 4 6 Z";
+                        }
+                    }
+
+                    if Kura.unlocked: IconButton {
+                        label: @tr("Delete data");
+                        gesture: Gesture.shake;
+                        clicked => {
+                            VaultForm.cancel();
+                            Kura.deleting = !Kura.deleting;
+                        }
+
+                        Icon {
+                            color: Theme.foreground;
+                            commands: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
                         }
                     }
 
@@ -161,6 +223,16 @@ export component VaultPanel inherits Rectangle {
                             span: pages.width;
 
                             VaultEditor {
+                                width: min(parent.width, 680px);
+                            }
+                        }
+
+                        Slide {
+                            order: 2;
+                            current: root.page;
+                            span: pages.width;
+
+                            VaultData {
                                 width: min(parent.width, 680px);
                             }
                         }

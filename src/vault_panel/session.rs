@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use koi::vault::Vault;
 use koi::vault::guard::Claim;
+use koi::vault::hello;
 use slint::ComponentHandle;
 
 use super::{clipboard, entries};
@@ -52,6 +53,9 @@ impl Session {
         *self.vault() = Some(vault);
         entries::clear(window);
         entries::refresh(window, self);
+        window
+            .global::<Kura>()
+            .set_hello_enabled(hello::is_enabled(&self.path));
         window.global::<Kura>().set_unlocked(true);
     }
 
@@ -82,5 +86,6 @@ impl Session {
 pub fn show_gate(window: &AppWindow, path: &Path) {
     let kura: Kura<'_> = window.global::<Kura>();
     kura.set_creating(!path.exists());
+    kura.set_hello(hello::is_enabled(path));
     kura.set_notice(VaultNotice::None);
 }

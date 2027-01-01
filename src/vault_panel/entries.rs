@@ -40,6 +40,8 @@ pub fn refresh(window: &AppWindow, session: &Session) {
 pub fn clear(window: &AppWindow) {
     let list: Kura<'_> = window.global::<Kura>();
     list.set_query(SharedString::default());
+    list.set_deleting(false);
+    list.set_confirmation(SharedString::default());
     list.set_rows(ModelRc::default());
     list.set_total(0);
     close_form(window);
