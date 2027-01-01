@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add events to Koi, with start and end, place, repetition and alert, kept apart from tasks
+  and reminders.
 - Update the chat history to keep its rows clean: holding `Shift` offers organizing, which
   pins, renames or deletes several chats at once, with undo.
 - Add asking which repositories of the computer have changes to commit, push or pull, when

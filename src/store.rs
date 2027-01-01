@@ -1,4 +1,4 @@
-//! Persistent memories, reminders, tasks and the journal of reversible changes, stored in SQLite.
+//! Persistent memories, reminders, tasks, events and the journal of reversible changes, stored in SQLite.
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -6,6 +6,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::{Event, Repeat};
 use crate::routine::{self, Routine};
 use crate::transcript::{Author, Transcript};
 
@@ -116,6 +117,18 @@ impl Store {
                 due_at TEXT,
                 done INTEGER NOT NULL DEFAULT 0,
                 notified INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                place TEXT NOT NULL,
+                starts TEXT NOT NULL,
+                ends TEXT NOT NULL,
+                repeat TEXT NOT NULL,
+                days INTEGER NOT NULL,
+                until TEXT,
+                alert INTEGER,
+                next_alert TEXT
             );
             CREATE TABLE IF NOT EXISTS routines (
                 id INTEGER PRIMARY KEY,
@@ -344,6 +357,149 @@ impl Store {
         Ok(())
     }
 
+    /// Returns every reminder that was not cancelled, with whether it was delivered.
+    pub fn reminders(&self) -> rusqlite::Result<Vec<(Reminder, bool)>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT id, content, due_at, state = ?2 FROM reminders
+             WHERE state != ?1 ORDER BY due_at",
+        )?;
+        statement
+            .query_map(
+                params![
+                    ReminderState::Cancelled.as_str(),
+                    ReminderState::Delivered.as_str()
+                ],
+                |row: &Row<'_>| Ok((read_reminder(row)?, row.get(3)?)),
+            )?
+            .collect()
+    }
+
+    /// Rewrites a reminder, which becomes pending again.
+    pub fn update_reminder(&self, id: i64, content: &str, due_at: &str) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE reminders SET content = ?2, due_at = ?3, state = ?4 WHERE id = ?1",
+            params![id, content, due_at, ReminderState::Pending.as_str()],
+        )?;
+        Ok(())
+    }
+
+    /// Adds an event and returns its identifier.
+    pub fn add_event(&self, event: &Event) -> rusqlite::Result<i64> {
+        let next_alert: Option<String> = event.next_alert(&self.time_after(0)?);
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        connection.execute(
+            "INSERT INTO events
+                 (title, place, starts, ends, repeat, days, until, alert, next_alert)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![
+                event.title,
+                event.place,
+                event.starts,
+                event.ends,
+                event.repeat.as_str(),
+                event.days,
+                event.until,
+                event.alert,
+                next_alert
+            ],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    /// Rewrites the event that has the identifier of `event`.
+    pub fn update_event(&self, event: &Event) -> rusqlite::Result<()> {
+        let next_alert: Option<String> = event.next_alert(&self.time_after(0)?);
+        self.lock().execute(
+            "UPDATE events SET title = ?2, place = ?3, starts = ?4, ends = ?5, repeat = ?6,
+                 days = ?7, until = ?8, alert = ?9, next_alert = ?10
+             WHERE id = ?1",
+            params![
+                event.id,
+                event.title,
+                event.place,
+                event.starts,
+                event.ends,
+                event.repeat.as_str(),
+                event.days,
+                event.until,
+                event.alert,
+                next_alert
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Puts back a deleted event under its previous identifier.
+    pub fn restore_event(&self, event: &Event) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "INSERT INTO events (id, title, place, starts, ends, repeat, days)
+             VALUES (?1, '', '', '', '', '', 0)",
+            params![event.id],
+        )?;
+        self.update_event(event)
+    }
+
+    /// Returns the event with the given identifier.
+    pub fn event(&self, id: i64) -> rusqlite::Result<Option<Event>> {
+        self.lock()
+            .query_row(
+                "SELECT id, title, place, starts, ends, repeat, days, until, alert
+                 FROM events WHERE id = ?1",
+                params![id],
+                read_event,
+            )
+            .optional()
+    }
+
+    /// Returns every event, ordered by its first start.
+    pub fn events(&self) -> rusqlite::Result<Vec<Event>> {
+        let connection: MutexGuard<'_, Connection> = self.lock();
+        let mut statement: rusqlite::Statement<'_> = connection.prepare(
+            "SELECT id, title, place, starts, ends, repeat, days, until, alert
+             FROM events ORDER BY starts, id",
+        )?;
+        statement.query_map((), read_event)?.collect()
+    }
+
+    /// Returns the events whose announcement is due and schedules their next one.
+    pub fn take_due_events(&self) -> rusqlite::Result<Vec<Event>> {
+        let now: String = self.time_after(0)?;
+        let due: Vec<Event> = {
+            let connection: MutexGuard<'_, Connection> = self.lock();
+            let mut statement: rusqlite::Statement<'_> = connection.prepare(
+                "SELECT id, title, place, starts, ends, repeat, days, until, alert
+                 FROM events WHERE next_alert <= ?1",
+            )?;
+            statement
+                .query_map(params![now], read_event)?
+                .collect::<rusqlite::Result<Vec<Event>>>()?
+        };
+        for event in &due {
+            self.lock().execute(
+                "UPDATE events SET next_alert = ?2 WHERE id = ?1",
+                params![event.id, event.next_alert(&now)],
+            )?;
+        }
+        Ok(due)
+    }
+
+    /// Announces an event again at `moment`.
+    pub fn postpone_event(&self, id: i64, moment: &str) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE events SET next_alert = ?2 WHERE id = ?1",
+            params![id, moment],
+        )?;
+        Ok(())
+    }
+
+    /// Removes an event with all its occurrences.
+    pub fn delete_event(&self, id: i64) -> rusqlite::Result<()> {
+        self.lock()
+            .execute("DELETE FROM events WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     /// Adds a task and returns its identifier.
     pub fn add_task(&self, content: &str, due_at: Option<&str>) -> rusqlite::Result<i64> {
         let connection: MutexGuard<'_, Connection> = self.lock();
@@ -396,6 +552,22 @@ impl Store {
         Ok(())
     }
 
+    /// Rewrites a task, which is notified again only if its time is still ahead.
+    pub fn update_task(
+        &self,
+        id: i64,
+        content: &str,
+        due_at: Option<&str>,
+    ) -> rusqlite::Result<()> {
+        self.lock().execute(
+            "UPDATE tasks SET content = ?2, due_at = ?3,
+                 notified = IFNULL(?3 <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime'), 0)
+             WHERE id = ?1",
+            params![id, content, due_at],
+        )?;
+        Ok(())
+    }
+
     /// Moves the due time of an open task, which will be notified again.
     pub fn postpone_task(&self, id: i64, due_at: &str) -> rusqlite::Result<()> {
         self.lock().execute(
@@ -410,7 +582,7 @@ impl Store {
         let connection: MutexGuard<'_, Connection> = self.lock();
         let mut statement: rusqlite::Statement<'_> = connection.prepare(
             "UPDATE tasks SET notified = 1
-             WHERE NOT done AND NOT notified
+             WHERE NOT done AND NOT notified AND length(due_at) > 10
                  AND due_at <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
              RETURNING id, content, due_at, done",
         )?;
@@ -784,12 +956,13 @@ impl Store {
         )
     }
 
-    /// Erases every fact, reminder, task, routine and entry of the undo history.
+    /// Erases every fact, reminder, task, event, routine and entry of the undo history.
     pub fn erase_all(&self) -> rusqlite::Result<()> {
         self.erase_memories()?;
         self.lock().execute_batch(
             "DELETE FROM reminders;
             DELETE FROM tasks;
+            DELETE FROM events;
             DELETE FROM routines;
             DELETE FROM changes;
             VACUUM;",
@@ -871,6 +1044,23 @@ fn read_reminder(row: &Row<'_>) -> rusqlite::Result<Reminder> {
         id: row.get(0)?,
         content: row.get(1)?,
         due_at: row.get(2)?,
+    })
+}
+
+/// Builds an event from an `id, title, place, starts, ends, repeat, days, until, alert`
+/// row.
+fn read_event(row: &Row<'_>) -> rusqlite::Result<Event> {
+    let repeat: String = row.get(5)?;
+    Ok(Event {
+        id: row.get(0)?,
+        title: row.get(1)?,
+        place: row.get(2)?,
+        starts: row.get(3)?,
+        ends: row.get(4)?,
+        repeat: Repeat::parse(&repeat).unwrap_or_default(),
+        days: row.get(6)?,
+        until: row.get(7)?,
+        alert: row.get(8)?,
     })
 }
 

@@ -6,6 +6,7 @@ pub mod attachments;
 pub mod audio;
 pub mod audit;
 pub mod calculation;
+pub mod calendar;
 pub mod capture;
 pub mod catch_up;
 pub mod changes;

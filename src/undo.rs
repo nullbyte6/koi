@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::Event;
 use crate::routine::Routine;
 use crate::store::{Memory, ReminderState, Store, Task};
 
@@ -47,6 +48,12 @@ pub enum Change {
     },
     TaskRemoved {
         task: Task,
+    },
+    EventAdded {
+        id: i64,
+    },
+    EventRemoved {
+        event: Event,
     },
     RoutineAdded {
         id: i64,
@@ -152,6 +159,14 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
         Change::TaskRemoved { task } => {
             store.restore_task(&task).map_err(database)?;
             Ok(format!("Task restored: {}", task.content))
+        }
+        Change::EventAdded { id } => {
+            store.delete_event(id).map_err(database)?;
+            Ok(format!("Event #{id} deleted"))
+        }
+        Change::EventRemoved { event } => {
+            store.restore_event(&event).map_err(database)?;
+            Ok(format!("Event restored: {}", event.title))
         }
         Change::RoutineAdded { id } => {
             store.delete_routine(id).map_err(database)?;
