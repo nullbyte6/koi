@@ -1,5 +1,6 @@
 //! Prompt field that grows with its text and holds the widgets placed inside it.
 
+import { Hint } from "tooltip.slint";
 import { MentionHighlight, MentionList, Mentions } from "mentions.slint";
 import { Theme } from "theme.slint";
 import { IconButton, Icon, Gesture } from "icons.slint";
@@ -65,6 +66,12 @@ component AttachedPicture inherits Rectangle {
             color: cross.has-hover ? Theme.accent-foreground : Theme.foreground;
             stroke-width: 1px;
             commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+        }
+
+        if true: Tooltip {
+            Hint {
+                text: root.label;
+            }
         }
 
         cross := TouchArea {

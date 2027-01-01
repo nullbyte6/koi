@@ -1,5 +1,6 @@
 //! Rail of sections that its menu button expands, and the panel that shows the chosen one.
 
+import { Hint } from "tooltip.slint";
 import { ScrollView } from "std-widgets.slint";
 import { ColorPicker } from "color_picker.slint";
 import { IconButton, Icon, Gesture, Motion } from "icons.slint";
@@ -245,6 +246,7 @@ enum HomeTab {
 
 /// Entry of the rail: an icon that stays visible and a name that shows when it is expanded.
 component SectionRow inherits Rectangle {
+    in property <string> shortcut;
     in property <string> label;
     in property <string> icon;
     in property <bool> selected;
@@ -309,6 +311,13 @@ component SectionRow inherits Rectangle {
         color: root.ink;
         accessible-role: none;
         vertical-alignment: center;
+    }
+
+    if root.shortcut != "" || root.label-opacity < 0.5: Tooltip {
+        Hint {
+            text: root.label;
+            shortcut: root.shortcut;
+        }
     }
 
     touch := TouchArea {
@@ -406,6 +415,12 @@ component Swatch inherits Rectangle {
             height: 20px;
             border-radius: 10px;
             background: root.tint;
+        }
+    }
+
+    if true: Tooltip {
+        Hint {
+            text: root.label;
         }
     }
 
@@ -1948,6 +1963,7 @@ export component Sidebar inherits Rectangle {
             y: root.between(12px, (parent.height - self.height) / 2, root.lying);
             gesture: Gesture.right;
             label: root.expanded ? @tr("Collapse the sidebar") : @tr("Expand the sidebar");
+            shortcut: "Ctrl B";
             clicked => {
                 root.toggle-rail();
             }
@@ -1965,6 +1981,7 @@ export component Sidebar inherits Rectangle {
             width: root.item-width;
             gesture: Gesture.turn;
             label: @tr("New Chat");
+            shortcut: "Ctrl N";
             icon: "M 12 5 L 12 19 M 5 12 L 19 12";
             label-opacity: root.label-opacity;
             emphasized: true;
@@ -1980,6 +1997,7 @@ export component Sidebar inherits Rectangle {
             width: root.item-width;
             gesture: Gesture.turn;
             label: @tr("Settings");
+            shortcut: "Ctrl B 1";
             icon: "M 19.3 10.2 L 21.9 10.6 L 21.9 13.4 L 19.3 13.8 L 18.4 15.9 L 20.0 18.0 L 18.0 20.0 L 15.9 18.4 L 13.8 19.3 L 13.4 21.9 L 10.6 21.9 L 10.2 19.3 L 8.1 18.4 L 6.0 20.0 L 4.0 18.0 L 5.6 15.9 L 4.7 13.8 L 2.1 13.4 L 2.1 10.6 L 4.7 10.2 L 5.6 8.1 L 4.0 6.0 L 6.0 4.0 L 8.1 5.6 L 10.2 4.7 L 10.6 2.1 L 13.4 2.1 L 13.8 4.7 L 15.9 5.6 L 18.0 4.0 L 20.0 6.0 L 18.4 8.1 Z M 15 12 A 3 3 0 1 1 9 12 A 3 3 0 1 1 15 12 Z";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.settings;
@@ -1994,6 +2012,7 @@ export component Sidebar inherits Rectangle {
             width: root.item-width;
             gesture: Gesture.hop;
             label: @tr("Home");
+            shortcut: "Ctrl B 2";
             icon: "M 3 11 L 12 3 L 21 11 M 5 9.5 L 5 21 L 19 21 L 19 9.5 M 10 21 L 10 15 L 14 15 L 14 21";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.home;
@@ -2008,6 +2027,7 @@ export component Sidebar inherits Rectangle {
             width: root.item-width;
             gesture: Gesture.shake;
             label: @tr("Danger zone");
+            shortcut: "Ctrl B 3";
             icon: "M 3 6 L 21 6 M 9 6 L 9 3 L 15 3 L 15 6 M 5 6 L 6 21 L 18 21 L 19 6 M 10 10 L 10 17 M 14 10 L 14 17";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.danger-zone;
@@ -2022,6 +2042,7 @@ export component Sidebar inherits Rectangle {
             width: root.item-width;
             gesture: Gesture.pop;
             label: @tr("About");
+            shortcut: "Ctrl B 4";
             icon: "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12 8";
             label-opacity: root.label-opacity;
             selected: root.panel-open && root.section == Section.about;
@@ -2052,6 +2073,7 @@ export component Sidebar inherits Rectangle {
     }
 
     history-row := SectionRow {
+            shortcut: "Ctrl H";
         property <length> out-x: root.cell-x(root.history-across, self.width)
             + 46px * root.history-aside;
         property <length> in-x: root.between(rail.x + 8px, root.end-x(0), root.lying);

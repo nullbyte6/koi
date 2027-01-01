@@ -95,6 +95,7 @@ export component FindBar inherits Rectangle {
             IconButton {
                 gesture: Gesture.up;
                 label: @tr("Previous match");
+                shortcut: "Enter";
                 clicked => {
                     Find.step(1);
                 }
@@ -114,6 +115,7 @@ export component FindBar inherits Rectangle {
 
             IconButton {
                 label: @tr("Next match");
+                shortcut: "Shift Enter";
                 clicked => {
                     Find.step(-1);
                 }
@@ -134,6 +136,7 @@ export component FindBar inherits Rectangle {
             IconButton {
                 gesture: Gesture.turn;
                 label: @tr("Close search");
+                shortcut: "Esc";
                 clicked => {
                     Find.close();
                 }

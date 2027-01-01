@@ -305,6 +305,7 @@ export component MiniWindow inherits Window {
 
                             IconButton {
                                 label: root.busy ? @tr("Stop") : @tr("Send");
+                                shortcut: root.busy ? "" : root.ctrl-sends ? "Ctrl Enter" : "Enter";
                                 filled: true;
                                 clicked => {
                                     if (root.recording) {

@@ -1,6 +1,7 @@
 //! Widgets that can be arranged while Alt is held: their shared state, the groups that
 //! show them, their drag handles and the grids.
 
+import { Hint } from "tooltip.slint";
 import { ContextRing, Pill } from "context_bar.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
 import { Narrator } from "narrator.slint";
@@ -74,6 +75,7 @@ export struct WidgetState {
     mode: VoiceMode,
     busy: bool,
     has-message: bool,
+    ctrl-sends: bool,
     automatic: bool,
     incognito: bool,
     folder: string,
@@ -269,6 +271,12 @@ component PermissionSwitch inherits Rectangle {
         }
     }
 
+    if true: Tooltip {
+        Hint {
+            text: root.label;
+        }
+    }
+
     touch := TouchArea {
         changed has-hover => {
             if (self.has-hover) {
@@ -447,6 +455,9 @@ export component WidgetView inherits Rectangle {
             label: root.state.busy && !root.recording ? @tr("Stop")
                 : root.state.mode == VoiceMode.dictation ? @tr("Finish dictation")
                 : root.starts-live ? @tr("Start live mode") : @tr("Send");
+            shortcut: root.state.busy || root.starts-live
+                    || root.state.mode == VoiceMode.dictation ? ""
+                : root.state.ctrl-sends ? "Ctrl Enter" : "Enter";
             clicked => {
                 root.activated(root.widget);
             }

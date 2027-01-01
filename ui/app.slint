@@ -235,6 +235,7 @@ export component AppWindow inherits Window {
         mode: root.voice-mode,
         busy: root.busy,
         has-message: prompt-box.text != "" || root.attachments.length > 0,
+        ctrl-sends: Preferences.ctrl-enter-sends,
         automatic: Preferences.automatic,
         incognito: root.incognito,
         folder: root.folder,
