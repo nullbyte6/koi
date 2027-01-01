@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Fix the git suggestions running programs named in the settings of a repository.
 - Update acting without asking to still ask before writing files, saving memories or using the
   network once Koi has read external content.
 - Fix reading a network path contacting another computer, which could receive the Windows

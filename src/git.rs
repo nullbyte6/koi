@@ -108,9 +108,22 @@ pub async fn state(folder: &Path) -> Result<State, String> {
 /// What a commit would hold, shortened for the model.
 pub async fn diff(state: &State) -> Result<String, String> {
     let arguments: &[&str] = if state.staged {
-        &["diff", "--cached", "--stat", "--patch"]
+        &[
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--cached",
+            "--stat",
+            "--patch",
+        ]
     } else {
-        &["diff", "--stat", "--patch"]
+        &[
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--stat",
+            "--patch",
+        ]
     };
     let mut text: String = run(&state.root, arguments).await?;
     text.truncate(text.floor_char_boundary(MAX_DIFF_BYTES));
@@ -140,12 +153,20 @@ pub async fn push(root: &Path) -> Result<(), String> {
     run(root, &["push"]).await.map(|_: String| ())
 }
 
-/// Runs git in the folder and returns what it prints, or what went wrong.
+/// Runs git in the folder and returns what it prints, or what went wrong. The folder may
+/// come from anyone, so reading it does not run the monitor or the signature program that its
+/// settings can name, nor write its index, which would run a hook.
 async fn run(folder: &Path, arguments: &[&str]) -> Result<String, String> {
     let command: std::io::Result<Output> = tokio::time::timeout(
         TIMEOUT,
         tokio::process::Command::new("git")
-            .args(["-c", "core.quotepath=false"])
+            .args(["--no-optional-locks", "-c", "core.quotepath=false"])
+            .args([
+                "-c",
+                "core.fsmonitor=false",
+                "-c",
+                "log.showSignature=false",
+            ])
             .args(arguments)
             .current_dir(folder)
             .env("GIT_TERMINAL_PROMPT", "0")
