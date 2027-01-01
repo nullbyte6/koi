@@ -1,7 +1,8 @@
 //! Brings the text selected in any application, or a part of the screen, to the mini window
-//! to ask about it.
+//! to ask about it, and puts a reply back in place of the selection.
 
 use std::cell::Cell;
+use std::ffi::c_void;
 use std::process::Command;
 use std::rc::Rc;
 use std::sync::MutexGuard;
@@ -53,6 +54,39 @@ const SNIP_TIMEOUT: Duration = Duration::from_secs(60);
 /// Pause between checks of the keys and of the clipboard.
 const POLL_INTERVAL: Duration = Duration::from_millis(30);
 
+/// Time given to an application to take the focus or to read what is pasted in it.
+const SETTLE_TIME: Duration = Duration::from_millis(300);
+
+/// What the clipboard held before Koi used it. Only text and pictures are kept.
+enum Saved {
+    Text(String),
+    Picture(ImageData<'static>),
+    Nothing,
+}
+
+impl Saved {
+    /// Keeps what the clipboard holds now.
+    fn of(clipboard: &mut Clipboard) -> Self {
+        if let Ok(text) = clipboard.get_text() {
+            Self::Text(text)
+        } else if let Ok(picture) = clipboard.get_image() {
+            Self::Picture(picture)
+        } else {
+            Self::Nothing
+        }
+    }
+
+    /// Puts it back in the clipboard.
+    fn restore(self, clipboard: &mut Clipboard) -> Result<(), String> {
+        match self {
+            Self::Text(text) => clipboard.set_text(text),
+            Self::Picture(picture) => clipboard.set_image(picture),
+            Self::Nothing => Ok(()),
+        }
+        .map_err(clipboard_error)
+    }
+}
+
 /// Reacts to the requests to bring the selected text or a part of the screen.
 pub fn connect(window: &AppWindow, conversing: Conversing) {
     let window_handle: Weak<AppWindow> = window.as_weak();
@@ -81,17 +115,20 @@ pub fn connect(window: &AppWindow, conversing: Conversing) {
 /// Copies the selection away from the interface thread and offers it.
 fn grab_selection(window: Weak<AppWindow>, conversing: Conversing) {
     thread::spawn(move || {
-        let copied: Result<String, String> = copy_selection();
+        let copied: Result<(String, i32), String> = copy_selection();
         let _ = window.upgrade_in_event_loop(move |window: AppWindow| match copied {
-            Ok(text) => offer(
-                &window,
-                &conversing,
-                Attachment {
-                    name: SELECTION_NAME.to_string(),
-                    path: SELECTION_NAME.to_string(),
-                    content: Content::Text(text),
-                },
-            ),
+            Ok((text, source)) => {
+                lock(&conversing.session).selection_source = source;
+                offer(
+                    &window,
+                    &conversing,
+                    Attachment {
+                        name: SELECTION_NAME.to_string(),
+                        path: SELECTION_NAME.to_string(),
+                        content: Content::Text(text),
+                    },
+                );
+            }
             Err(message) => {
                 window.set_error_text(message.into());
                 window.invoke_show_mini();
@@ -100,33 +137,72 @@ fn grab_selection(window: Weak<AppWindow>, conversing: Conversing) {
     });
 }
 
-/// Presses Ctrl + C in the application in front and returns what it copies, leaving the
-/// clipboard with the text or picture it had.
-fn copy_selection() -> Result<String, String> {
-    let describe = |error: arboard::Error| format!("Could not use the clipboard: {error}");
+/// Presses Ctrl + C in the application in front and returns what it copies and the handle of
+/// its window, leaving the clipboard with the text or picture it had.
+fn copy_selection() -> Result<(String, i32), String> {
     wait_for_released_keys();
-    let mut clipboard: Clipboard = Clipboard::new().map_err(describe)?;
-    let previous_text: Option<String> = clipboard.get_text().ok();
-    let previous_picture: Option<ImageData<'static>> = if previous_text.is_none() {
-        clipboard.get_image().ok()
-    } else {
-        None
-    };
+    let source: i32 = unsafe { GetForegroundWindow() }.0 as i32;
+    let mut clipboard: Clipboard = Clipboard::new().map_err(clipboard_error)?;
+    let saved: Saved = Saved::of(&mut clipboard);
     let before: u32 = unsafe { GetClipboardSequenceNumber() };
-    press_copy();
+    press_with_control(VK_C);
     if !wait_for_clipboard(before, COPY_TIMEOUT) {
         return Err("Select some text first".to_string());
     }
     let copied: Result<String, arboard::Error> = clipboard.get_text();
-    if let Some(text) = previous_text {
-        clipboard.set_text(text).map_err(describe)?;
-    } else if let Some(picture) = previous_picture {
-        clipboard.set_image(picture).map_err(describe)?;
-    }
+    saved.restore(&mut clipboard)?;
     copied
         .ok()
         .filter(|text: &String| !text.trim().is_empty())
+        .map(|text: String| (text, source))
         .ok_or_else(|| "Select some text first".to_string())
+}
+
+/// Pastes `reply` over the selection of the window with the handle `source`, away from the
+/// interface thread, and reports in the mini window if it cannot.
+pub fn replace_selection(window: Weak<AppWindow>, source: i32, reply: String) {
+    thread::spawn(move || {
+        if let Err(message) = paste_into(source, without_fence(&reply)) {
+            let _ = window.upgrade_in_event_loop(move |window: AppWindow| {
+                window.set_error_text(message.into());
+                window.invoke_show_mini();
+            });
+        }
+    });
+}
+
+/// Brings a window to the front and pastes `text` in it, leaving the clipboard with the text
+/// or picture it had.
+fn paste_into(source: i32, text: &str) -> Result<(), String> {
+    let target: HWND = HWND(source as isize as *mut c_void);
+    let focused: bool = unsafe { SetForegroundWindow(target) }.as_bool();
+    thread::sleep(SETTLE_TIME);
+    if !focused || unsafe { GetForegroundWindow() } != target {
+        return Err("Could not return to the application of the selection".to_string());
+    }
+    wait_for_released_keys();
+    let mut clipboard: Clipboard = Clipboard::new().map_err(clipboard_error)?;
+    let saved: Saved = Saved::of(&mut clipboard);
+    clipboard.set_text(text).map_err(clipboard_error)?;
+    press_with_control(VK_V);
+    thread::sleep(SETTLE_TIME);
+    saved.restore(&mut clipboard)
+}
+
+/// The content of a reply that is a single block of code, or else the whole reply.
+fn without_fence(reply: &str) -> &str {
+    let reply: &str = reply.trim();
+    reply
+        .strip_prefix("```")
+        .and_then(|rest: &str| rest.strip_suffix("```"))
+        .filter(|block: &&str| !block.contains("```"))
+        .and_then(|block: &str| block.split_once('\n'))
+        .map_or(reply, |(_, content): (&str, &str)| content.trim_end())
+}
+
+/// Describes a failure of the clipboard.
+fn clipboard_error(error: arboard::Error) -> String {
+    format!("Could not use the clipboard: {error}")
 }
 
 /// Waits until the modifier keys are up, so that they do not change the copy shortcut.
@@ -142,8 +218,8 @@ fn wait_for_released_keys() {
     }
 }
 
-/// Sends Ctrl + C to the application in front.
-fn press_copy() {
+/// Sends Ctrl and a letter to the application in front.
+fn press_with_control(letter: VIRTUAL_KEY) {
     let key = |code: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
@@ -156,8 +232,8 @@ fn press_copy() {
     };
     let presses: [INPUT; 4] = [
         key(VK_CONTROL, KEYBD_EVENT_FLAGS(0)),
-        key(VK_C, KEYBD_EVENT_FLAGS(0)),
-        key(VK_C, KEYEVENTF_KEYUP),
+        key(letter, KEYBD_EVENT_FLAGS(0)),
+        key(letter, KEYEVENTF_KEYUP),
         key(VK_CONTROL, KEYEVENTF_KEYUP),
     ];
     unsafe {

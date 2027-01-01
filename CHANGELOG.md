@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-01
 
+- Add **Replace selection** to the mini window: after asking about a selected text with
+  `Ctrl+Alt+K`, it pastes the reply over it in its application.
 - Add fixing the spelling and grammar to the questions suggested about a selected text, and
   answer it, like rewriting or translating, with only the resulting text.
 - Add a button that renames a chat in the history and, while `Shift` is held over the chat,

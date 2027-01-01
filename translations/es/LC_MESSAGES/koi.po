@@ -578,6 +578,9 @@ msgstr "D"
 msgid "Thinking…"
 msgstr "Pensando…"
 
+msgid "Replace selection"
+msgstr "Reemplazar selección"
+
 msgid "Move the window"
 msgstr "Mover la ventana"
 

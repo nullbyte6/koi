@@ -26,6 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::fish;
+use crate::grab;
 use crate::key_hook::{self, Combination};
 use crate::{
     AppWindow, Charts, ChatEntry, EntryKind, Form, Forms, Markdown, MiniWindow, Preferences, Theme,
@@ -191,6 +192,9 @@ impl Mini {
         self.window
             .set_reply_formatted(reply.kind == EntryKind::Assistant);
         self.window.set_reply(reply.content);
+        self.window.set_can_replace(
+            reply.kind == EntryKind::Assistant && !main.get_busy() && source_window(main) != 0,
+        );
         self.window.set_error_text(main.get_error_text());
         self.window.set_confirmation(main.get_confirmation());
         self.window.set_can_isolate(main.get_can_isolate());
@@ -276,6 +280,17 @@ impl Mini {
         self.window.set_prompt(SharedString::new());
     }
 
+    /// Puts the latest reply over the selection that was asked about.
+    fn replace(&self) {
+        let Some(main) = self.main.upgrade() else {
+            return;
+        };
+        let source: i32 = source_window(&main);
+        let reply: String = latest_reply(&main).content.into();
+        self.hide();
+        grab::replace_selection(self.main.clone(), source, reply);
+    }
+
     /// Gets both windows out of the way of a picture of the screen, or brings back the
     /// ones that were showing.
     fn step_aside(self: &Rc<Self>, aside: bool) {
@@ -353,6 +368,17 @@ fn latest_reply(main: &AppWindow) -> ChatEntry {
         .unwrap_or_default()
 }
 
+/// The window of the latest selection asked about in the chat, or 0 if there is none.
+fn source_window(main: &AppWindow) -> i32 {
+    let entries: ModelRc<ChatEntry> = main.get_entries();
+    (0..entries.row_count())
+        .rev()
+        .filter_map(|row: usize| entries.row_data(row))
+        .map(|entry: ChatEntry| entry.source_window)
+        .find(|source: &i32| *source != 0)
+        .unwrap_or_default()
+}
+
 /// The latest messages that the user sent in the chat, the newest first.
 fn sent_messages(main: &AppWindow) -> Vec<SharedString> {
     let entries: ModelRc<ChatEntry> = main.get_entries();
@@ -391,6 +417,9 @@ fn connect_history(mini: &Rc<Mini>) {
 fn connect_controls(mini: &Rc<Mini>) {
     let shared: Rc<Mini> = mini.clone();
     mini.window.on_send(move || shared.send());
+
+    let shared: Rc<Mini> = mini.clone();
+    mini.window.on_replace(move || shared.replace());
 
     let shared: Rc<Mini> = mini.clone();
     mini.window.on_expand(move || shared.leave(true));

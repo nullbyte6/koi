@@ -4,7 +4,7 @@
 
 import { ScrollView, Palette } from "std-widgets.slint";
 import { Icon, IconButton, Gesture } from "icons.slint";
-import { PermissionCard } from "permission.slint";
+import { PermissionCard, ChoiceButton } from "permission.slint";
 import { QuestionCard } from "question.slint";
 import { Markdown, ReplyText } from "reply.slint";
 import { Theme } from "theme.slint";
@@ -15,6 +15,7 @@ import { HistoryPreview } from "prompt_box.slint";
 export component MiniWindow inherits Window {
     in property <string> reply;
     in property <bool> reply-formatted;
+    in property <bool> can-replace;
     in property <string> error-text;
     in property <string> confirmation;
     in property <string> confirmation-action;
@@ -31,6 +32,7 @@ export component MiniWindow inherits Window {
     in-out property <string> prompt <=> input.text;
 
     callback send();
+    callback replace();
     callback stop();
     callback answer(bool);
     callback isolate();
@@ -119,6 +121,17 @@ export component MiniWindow inherits Window {
                                 width: scroll.visible-width;
                                 blocks: Markdown.read(root.reply).blocks;
                             }
+                        }
+                    }
+                }
+
+                if root.can-replace: HorizontalLayout {
+                    alignment: end;
+
+                    ChoiceButton {
+                        label: @tr("Replace selection");
+                        clicked => {
+                            root.replace();
                         }
                     }
                 }

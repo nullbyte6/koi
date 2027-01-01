@@ -207,6 +207,7 @@ fn entry(line: &Line) -> ChatEntry {
         Author::Result => EntryKind::Result,
     };
     ChatEntry {
+        source_window: 0,
         kind,
         content: line.text.as_str().into(),
         rating: line.rating,

@@ -303,6 +303,7 @@ struct Session {
     keeper: chats::Keeper,
     mode: Mode,
     attachments: Vec<Attachment>,
+    selection_source: i32,
     context_tokens: u64,
     unshown_reply: String,
     fish_memory: bool,
@@ -380,6 +381,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
         mode: settings.mode,
         attachments: Vec::new(),
+        selection_source: 0,
         context_tokens: 0,
         unshown_reply: String::new(),
         fish_memory: settings.fish_memory,
@@ -751,12 +753,18 @@ fn connect_send(
         }
 
         let pictures: Vec<slint::Image> = attached.iter().filter_map(attach::preview).collect();
+        let holds_selection: bool = attached
+            .iter()
+            .any(|attachment: &Attachment| attachment.name == grab::SELECTION_NAME);
         push_message(
             &window,
             EntryKind::User,
             shown_message(&prompt, &attached),
             pictures,
         );
+        if holds_selection {
+            mark_selection_source(&window, lock(&conversing.session).selection_source);
+        }
         window.set_prompt(SharedString::new());
         attach::show(&window, &[]);
         if !attached.is_empty() {
@@ -1119,6 +1127,18 @@ fn push_message(
             pictures: ModelRc::new(VecModel::from(pictures)),
             ..ChatEntry::default()
         });
+    }
+}
+
+/// Notes on the last message the window whose selection it asks about, so that the replies
+/// from then on can be put back there.
+fn mark_selection_source(window: &AppWindow, source: i32) {
+    let entries: ModelRc<ChatEntry> = window.get_entries();
+    if let Some(row) = entries.row_count().checked_sub(1)
+        && let Some(mut entry) = entries.row_data(row)
+    {
+        entry.source_window = source;
+        entries.set_row_data(row, entry);
     }
 }
 

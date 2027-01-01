@@ -578,6 +578,9 @@ msgstr "日"
 msgid "Thinking…"
 msgstr "考えています…"
 
+msgid "Replace selection"
+msgstr "選択範囲を置き換える"
+
 msgid "Move the window"
 msgstr "ウィンドウを移動"
 
