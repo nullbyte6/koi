@@ -55,6 +55,9 @@ pub enum Change {
     EventRemoved {
         event: Event,
     },
+    EventSkipped {
+        event: Event,
+    },
     RoutineAdded {
         id: i64,
     },
@@ -167,6 +170,10 @@ fn revert(store: &Store, backups: &Path, change: Change) -> Result<String, Strin
         Change::EventRemoved { event } => {
             store.restore_event(&event).map_err(database)?;
             Ok(format!("Event restored: {}", event.title))
+        }
+        Change::EventSkipped { event } => {
+            store.update_event(&event).map_err(database)?;
+            Ok(format!("Repetition restored: {}", event.title))
         }
         Change::RoutineAdded { id } => {
             store.delete_routine(id).map_err(database)?;

@@ -86,6 +86,7 @@ export global Calendar {
     callback save(CalendarDraft);
     callback set-done(int, bool);
     callback remove(AgendaKind, int);
+    callback skip(int, string);
 }
 
 /// Names of the months and days, in the language of the interface.
@@ -289,13 +290,14 @@ component MonthView inherits VerticalLayout {
 }
 
 /// An entry of a list, which opens on click the buttons that edit or delete it. Deleting
-/// asks for confirmation.
+/// asks for confirmation, and for a repeating event whether to skip only that occurrence.
 component AgendaRow inherits Rectangle {
     in property <AgendaItem> item;
     in property <bool> dated;
 
     property <bool> open;
     property <bool> deleting;
+    property <bool> repeating: root.item.repeats && root.item.kind == AgendaKind.event;
     property <string> when: root.dated ? root.item.date
         : root.item.time != "" ? root.item.time
         : root.item.kind == AgendaKind.event ? @tr("All day") : "";
@@ -372,7 +374,7 @@ component AgendaRow inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                if root.item.repeats && root.item.kind == AgendaKind.event: Text {
+                if root.repeating: Text {
                     text: @tr("Repeats");
                     color: Theme.gray;
                     font-size: 12px * Theme.text-scale;
@@ -402,8 +404,8 @@ component AgendaRow inherits Rectangle {
         if root.open && root.deleting: VerticalLayout {
             spacing: 8px;
 
-            if root.item.repeats: Text {
-                text: @tr("This deletes every repetition.");
+            if root.repeating: Text {
+                text: @tr("Skip only this one, or delete every repetition?");
                 color: Theme.gray;
                 font-size: 12px * Theme.text-scale;
                 wrap: word-wrap;
@@ -420,9 +422,17 @@ component AgendaRow inherits Rectangle {
                     }
                 }
 
-                ChoiceButton {
-                    label: @tr("Confirm");
+                if root.repeating: ChoiceButton {
+                    label: @tr("Skip this one");
                     filled: true;
+                    clicked => {
+                        Calendar.skip(root.item.id, root.item.date);
+                    }
+                }
+
+                ChoiceButton {
+                    label: root.repeating ? @tr("Delete all") : @tr("Confirm");
+                    filled: !root.repeating;
                     clicked => {
                         Calendar.remove(root.item.kind, root.item.id);
                     }

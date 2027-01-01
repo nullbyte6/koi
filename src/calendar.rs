@@ -136,7 +136,8 @@ impl Repeat {
 /// Something that takes place at a time. `starts` and `ends` are written as `YYYY-MM-DD`
 /// for an event that lasts all day, or else as `YYYY-MM-DD HH:MM`, and are those of its
 /// first occurrence. A weekly one happens on the `days` given as bits, from Monday.
-/// `alert` is how many minutes before each occurrence it is announced.
+/// `alert` is how many minutes before each occurrence it is announced. No occurrence
+/// starts on the `skipped` days.
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Event {
     pub id: i64,
@@ -148,6 +149,8 @@ pub struct Event {
     pub days: u8,
     pub until: Option<String>,
     pub alert: Option<i64>,
+    #[serde(default)]
+    pub skipped: Vec<String>,
 }
 
 impl Event {
@@ -230,7 +233,11 @@ impl Event {
             .as_deref()
             .and_then(Day::parse)
             .is_some_and(|last: Day| day > last);
-        if day < first || over {
+        let skipped: bool = self
+            .skipped
+            .iter()
+            .any(|date: &String| Day::parse(date) == Some(day));
+        if day < first || over || skipped {
             return false;
         }
         let (_, month, date): (i64, i64, i64) = day.date();
@@ -242,6 +249,18 @@ impl Event {
             Repeat::Monthly => date == first_date,
             Repeat::Yearly => (month, date) == (first_month, first_date),
         }
+    }
+
+    /// Leaves out the occurrence of a repeating event that starts on `day`.
+    pub fn skip(&mut self, day: Day) -> Result<(), String> {
+        if self.repeat == Repeat::Never {
+            return Err("The event does not repeat".to_string());
+        }
+        if !self.starts_on(day) {
+            return Err(format!("No repetition starts on {}", day.text()));
+        }
+        self.skipped.push(day.text());
+        Ok(())
     }
 
     /// Day on which the occurrence that takes place on `day` started, if there is one.

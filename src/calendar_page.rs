@@ -147,6 +147,7 @@ fn event_item(event: &Event, start: Day, day: Day) -> AgendaItem {
     AgendaItem {
         time: time.into(),
         end: end.into(),
+        date: start.text().into(),
         place: event.place.as_str().into(),
         repeats: event.repeat != Repeat::Never,
         ..entry(AgendaKind::Event, event.id, &event.title)
@@ -413,7 +414,13 @@ fn save_event(store: &Store, draft: &CalendarDraft, starts: String) -> Result<()
         .enumerate()
         .filter(|(_, chosen): &(usize, bool)| *chosen)
         .fold(0, |days: u8, (bit, _): (usize, bool)| days | (1 << bit));
+    let skipped: Vec<String> = store
+        .event(draft.id.into())
+        .map_err(database)?
+        .map(|stored: Event| stored.skipped)
+        .unwrap_or_default();
     let event: Event = Event {
+        skipped,
         id: draft.id.into(),
         title: draft.title.to_string(),
         place: draft.place.to_string(),
@@ -448,6 +455,17 @@ fn remove(store: &Store, kind: AgendaKind, id: i64) -> Result<(), String> {
         AgendaKind::Routine => Ok(()),
     }
     .map_err(|error: rusqlite::Error| error.to_string())
+}
+
+/// Leaves out the occurrence of a repeating event that starts on that date.
+fn skip(store: &Store, id: i64, date: &str) -> Result<(), String> {
+    let database = |error: rusqlite::Error| -> String { error.to_string() };
+    let mut event: Event = store
+        .event(id)
+        .map_err(database)?
+        .ok_or("It no longer exists")?;
+    event.skip(Day::parse(date).ok_or("It no longer exists")?)?;
+    store.update_event(&event).map_err(database)
 }
 
 /// What the callbacks of the calendar share.
@@ -553,6 +571,14 @@ fn connect_changes(calendar: &Calendar<'_>, page: &Page) {
                 .set_task_done(id.into(), done)
                 .map_err(|error: rusqlite::Error| error.to_string());
             show_error(window, changed.err().as_deref().unwrap_or_default());
+        });
+    });
+
+    let shared: Page = page.clone();
+    calendar.on_skip(move |id: i32, date: SharedString| {
+        shared.apply(|window: &AppWindow, store: &Store, _| {
+            let skipped: Result<(), String> = skip(store, id.into(), &date);
+            show_error(window, skipped.err().as_deref().unwrap_or_default());
         });
     });
 

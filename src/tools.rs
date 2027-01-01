@@ -15,7 +15,7 @@ use ollama_rs::generation::tools::{ToolFunctionInfo, ToolInfo, ToolType};
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-use crate::calendar::{Event, Repeat};
+use crate::calendar::{Day, Event, Repeat};
 use crate::capture;
 use crate::catch_up;
 use crate::desktop_control;
@@ -165,6 +165,7 @@ pub enum Action {
     },
     DeleteEvent {
         id: i64,
+        date: Option<Day>,
     },
     ListRoutines,
     CreateRoutine {
@@ -325,6 +326,7 @@ impl Action {
             }),
             "delete_event" => Ok(Self::DeleteEvent {
                 id: integer_argument(arguments, "id")?,
+                date: occurrence_argument(arguments)?,
             }),
             "list_routines" => Ok(Self::ListRoutines),
             "create_routine" => Ok(Self::CreateRoutine {
@@ -557,10 +559,16 @@ impl Action {
             },
             Self::ListEvents => "List the events".to_string(),
             Self::CreateEvent { event } => format!("Event {}", describe_event(event)),
-            Self::DeleteEvent { id } => match environment.store.event(*id) {
-                Ok(Some(event)) => format!("Delete the event: {}", describe_event(&event)),
-                _ => format!("Delete event #{id}"),
-            },
+            Self::DeleteEvent { id, date } => {
+                let what: String = match environment.store.event(*id) {
+                    Ok(Some(event)) => describe_event(&event),
+                    _ => format!("#{id}"),
+                };
+                match date {
+                    Some(date) => format!("Skip {} of the event: {what}", date.text()),
+                    None => format!("Delete the event: {what}"),
+                }
+            }
             Self::ListRoutines => "List the routines".to_string(),
             Self::CreateRoutine { prompt, time, days } => format!(
                 "Routine {}\n\n{prompt}",
@@ -686,7 +694,7 @@ impl Action {
             Self::DeleteTask { id } => delete_task(store, *id),
             Self::ListEvents => list_events(store),
             Self::CreateEvent { event } => create_event(store, event),
-            Self::DeleteEvent { id } => delete_event(store, *id),
+            Self::DeleteEvent { id, date } => delete_event(store, *id, *date),
             Self::ListRoutines => list_routines(store),
             Self::CreateRoutine { prompt, time, days } => {
                 create_routine(store, prompt, time, *days)
@@ -951,8 +959,8 @@ pub fn definitions() -> Vec<ToolInfo> {
         ),
         definition(
             "delete_event",
-            "Delete an event and all its repetitions by its id.",
-            &[("id", "integer")],
+            "Delete an event and all its repetitions by its id. To skip only one repetition, also give its date as 'YYYY-MM-DD'.",
+            &[("id", "integer"), ("date", "string")],
             &["id"],
         ),
         definition(
@@ -1178,11 +1186,22 @@ fn event_argument(arguments: &Value) -> Result<Event, String> {
             routine::parse_days(&days)?
         },
         until: Some(optional("until")),
+        skipped: Vec::new(),
         alert: Some(
             integer_argument(arguments, "alert_minutes").map_or(10, |minutes: i64| minutes.max(0)),
         ),
     }
     .checked()
+}
+
+/// The day of the only repetition to delete, if the arguments name one.
+fn occurrence_argument(arguments: &Value) -> Result<Option<Day>, String> {
+    match text_argument(arguments, "date") {
+        Ok(text) if !text.trim().is_empty() => Day::parse(text.trim())
+            .map(Some)
+            .ok_or_else(|| format!("'{text}' is not a date written as YYYY-MM-DD")),
+        _ => Ok(None),
+    }
 }
 
 /// An event in one line: when it is, what it is, where and how often.
@@ -1205,6 +1224,9 @@ fn describe_event(event: &Event) -> String {
     }
     if let Some(until) = &event.until {
         text.push_str(&format!(" until {until}"));
+    }
+    if !event.skipped.is_empty() {
+        text.push_str(&format!(", except {}", event.skipped.join(", ")));
     }
     text
 }
@@ -1829,13 +1851,20 @@ fn list_events(store: &Store) -> Result<String, String> {
     Ok(truncate(lines.join("\n")))
 }
 
-/// Deletes an event, keeping it in the journal.
-fn delete_event(store: &Store, id: i64) -> Result<String, String> {
+/// Deletes an event, or only the repetition of a date, keeping it in the journal.
+fn delete_event(store: &Store, id: i64, date: Option<Day>) -> Result<String, String> {
     let database = |error: rusqlite::Error| -> String { error.to_string() };
     let event: Event = store
         .event(id)
         .map_err(database)?
         .ok_or_else(|| format!("there is no event with id {id}"))?;
+    if let Some(date) = date {
+        let mut skipped: Event = event.clone();
+        skipped.skip(date)?;
+        store.update_event(&skipped).map_err(database)?;
+        let summary: String = format!("skipped {} of event {id}", date.text());
+        return Ok(journaled(store, &Change::EventSkipped { event }, summary));
+    }
     store.delete_event(id).map_err(database)?;
     let change: Change = Change::EventRemoved { event };
     Ok(journaled(store, &change, format!("deleted: {id}")))
