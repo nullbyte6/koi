@@ -16,17 +16,18 @@ const DEFAULT_ACCENT: &str = "#0078d4";
 /// Color whose lightness the interface gives the accent on a dark theme.
 const LIGHTNESS_REFERENCE: [u8; 3] = [0x60, 0xcd, 0xff];
 
-/// Sides of the images stored in the icon, in pixels.
-const ICON_SIDES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 128, 256];
-
 /// Side of the logo that the notifications show, in pixels.
 const LOGO_SIDE: u32 = 256;
 
 /// Generates the Rust bindings for the main window, with the translations bundled in,
 /// the list of files of the voice and the application icon.
 fn main() {
+    let interface: PathBuf = std::env::var_os("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .expect("Cargo sets the source folder")
+        .join("ui");
     let configuration: slint_build::CompilerConfiguration =
-        slint_build::CompilerConfiguration::new()
+        reef_build::configuration_with_host(&interface)
             .with_bundled_translations("translations")
             .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config("ui/app.slint", configuration)
@@ -91,17 +92,9 @@ fn create_icon() {
     let folder: PathBuf = std::env::var_os("OUT_DIR")
         .expect("Cargo sets the output folder")
         .into();
-    let icon: PathBuf = folder.join("icon.ico");
     write(&folder.join("icon.svg"), drawing.as_bytes());
     write(&folder.join("icon.png"), &png(&parse(&drawing), LOGO_SIDE));
-    write(&icon, &icon_file(&drawing));
-    winresource::WindowsResource::new()
-        .set_icon(
-            icon.to_str()
-                .expect("the output folder must be valid UTF-8"),
-        )
-        .compile()
-        .expect("the application icon must be embedded");
+    reef_build::embed_icon(&drawing);
 }
 
 /// Writes a generated file.
@@ -184,30 +177,6 @@ fn from_oklab([lightness, a, b]: [f32; 3]) -> [u8; 3] {
 /// The drawing ready to be rendered.
 fn parse(drawing: &str) -> Tree {
     Tree::from_str(drawing, &Options::default()).expect("the icon template must be valid SVG")
-}
-
-/// Content of an ICO file holding the drawing at every size.
-fn icon_file(drawing: &str) -> Vec<u8> {
-    let tree: Tree = parse(drawing);
-    let images: Vec<Vec<u8>> = ICON_SIDES
-        .iter()
-        .map(|side: &u32| png(&tree, *side))
-        .collect();
-
-    let mut file: Vec<u8> = [0_u16, 1, ICON_SIDES.len() as u16]
-        .into_iter()
-        .flat_map(u16::to_le_bytes)
-        .collect();
-    let mut offset: usize = 6 + 16 * ICON_SIDES.len();
-    for (side, image) in ICON_SIDES.iter().zip(&images) {
-        let side: u8 = u8::try_from(*side).unwrap_or(0);
-        file.extend([side, side, 0, 0, 1, 0, 32, 0]);
-        file.extend((image.len() as u32).to_le_bytes());
-        file.extend((offset as u32).to_le_bytes());
-        offset += image.len();
-    }
-    file.extend(images.into_iter().flatten());
-    file
 }
 
 /// The drawing as a square PNG image.

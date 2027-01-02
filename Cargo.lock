@@ -3347,6 +3347,7 @@ dependencies = [
  "ollama-rs",
  "pangolin",
  "pdf-extract",
+ "reef-build",
  "reef-core",
  "reqwest",
  "resvg",
@@ -3366,7 +3367,6 @@ dependencies = [
  "whisper-rs",
  "windows 0.62.2",
  "winreg",
- "winresource",
  "wry",
  "xcap",
  "zeroize",
@@ -5263,9 +5263,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "reef-build"
+version = "27.1.0"
+source = "git+https://github.com/nullbyte6/reef?rev=67c09c6da9c359837330fd76b447a96ef5d930d0#67c09c6da9c359837330fd76b447a96ef5d930d0"
+dependencies = [
+ "resvg",
+ "slint-build",
+ "winresource",
+]
+
+[[package]]
 name = "reef-core"
 version = "27.1.0"
-source = "git+https://github.com/nullbyte6/reef?rev=1daa98e16a0ff7fb01b3699ea79191014694dfc1#1daa98e16a0ff7fb01b3699ea79191014694dfc1"
+source = "git+https://github.com/nullbyte6/reef?rev=67c09c6da9c359837330fd76b447a96ef5d930d0#67c09c6da9c359837330fd76b447a96ef5d930d0"
 dependencies = [
  "dirs",
  "humantime",

@@ -11,7 +11,8 @@ import { Palette } from "std-widgets.slint";
 /// and deep dark to black. The `shaded` levels replace the background of the system theme,
 /// and `level` is the one in use. While `themed`, the colors of a color theme replace those
 /// of the appearance, unless high contrast is on. `roundness` scales the radius of the corners and
-/// `density` the room between and around the parts.
+/// `density` the room between and around the parts. The components of Reef read this look,
+/// which keeps its motion and lets toggles and sliders keep their own value.
 export global Theme {
     in property <bool> custom-accent;
     in property <color> chosen-accent;
@@ -26,6 +27,10 @@ export global Theme {
 
     in property <float> roundness: 1;
     in property <float> density: 1;
+
+    out property <bool> animations: true;
+    out property <duration> quick: 120ms;
+    out property <bool> controls-keep-value: true;
 
     in property <string> font: "Inter";
     in property <string> code-font: "Consolas";

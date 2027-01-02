@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-02
 
+- Update the toggles, sliders, color picker, icons and tooltips to be those of Reef, and
+  `reef-build` to compile the interface.
 - Update the installation to use `reef-core`, shared with the other apps.
 - Update the updates to use `reef-core`, shared with the other apps.
 - Add installing a downloaded Koi in `%NB6_HOME%\bin`, by default `.nb6` in the user
