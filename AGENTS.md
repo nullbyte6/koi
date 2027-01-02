@@ -68,6 +68,14 @@ Before committing, inspect the working tree and stage only files belonging to th
 
 **Add important commits to `CHANGELOG.md` under the current day's version. Create the file or the section if it does not exist.**
 
+#### Release tags
+Every commit must be contained in the release tag of its month: `vyy.MM`, from the commit date (`v27.01` for January 2027, `v26.12` for December 2026). A tag names a single commit, so each monthly tag points to the last commit of its month on `main`.
+
+- After every push to `main`, move or create, **on the remote**, the tag of each month that received commits. This is part of the push and needs no further permission.
+- Use `gh api` on `repos/nullbyte6/koi/git/refs`: `PATCH refs/tags/vyy.MM` with `force=true` to move a tag, `POST refs` to create it.
+- Then run `git fetch origin --tags --force` and check with `git ls-remote --tags origin` that the remote tags are correct.
+- This rule does not permit pushing without instruction, nor creating, editing, or deleting GitHub releases.
+
 ### 8. Verification and reporting
 - Verify Rust changes with `cargo fmt --check`, `cargo clippy --release`, and `cargo build --release`.
 - ALWAYS pass `--release` to Cargo commands that compile. Do not generate `target/debug`.
