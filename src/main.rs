@@ -26,7 +26,6 @@ mod git_helper;
 mod grab;
 mod grip;
 mod header;
-mod install;
 mod instance;
 mod key_hook;
 mod memories;
@@ -93,6 +92,7 @@ use koi::transcribe::Transcriber;
 use koi::user_command;
 use ollama_rs::generation::chat::{ChatMessage, MessageRole};
 use ollama_rs::generation::images::Image;
+use reef_core::{App, install};
 use ripples::Ripples;
 use sidebar::Folders;
 use slint::winit_030::winit::event::WindowEvent as WinitEvent;
@@ -347,6 +347,13 @@ struct Session {
     turn_started: Option<Instant>,
 }
 
+/// Koi as Reef needs to know it to install and update it.
+const APP: App = App {
+    name: "Koi",
+    executable: "koi.exe",
+    repository: "nullbyte6/koi",
+};
+
 /// Gives the window the icon drawn when the application was compiled.
 fn show_app_icon(window: &AppWindow) {
     let drawing: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/icon.svg"));
@@ -357,7 +364,7 @@ fn show_app_icon(window: &AppWindow) {
 
 /// Runs Koi until the user quits, with its window open unless it starts in the background.
 fn main() -> Result<(), Box<dyn Error>> {
-    install::remove_download();
+    unsafe { install::remove_download(&APP) };
     let (request, background): (cli::Request, bool) = match cli::parse(std::env::args_os().skip(1))
     {
         cli::Command::Open {
@@ -373,10 +380,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             std::process::exit(2);
         }
     };
-    if install::hand_over() {
+    if install::hand_over(&APP) {
         return Ok(());
     }
-    if install::is_installed()
+    if install::is_installed(&APP)
         && autostart::is_enabled()
         && let Err(error) = autostart::set_enabled(true)
     {

@@ -19,6 +19,7 @@ ollama-rs = { version = "0.3.7", features = ["stream"] }
 pangolin = { git = "https://github.com/nullbyte6/pangolin", rev = "04a2c3f44d0d1121ef9665c8923242364c7c4450", default-features = false }
 pdf-extract = "0.12.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["default-tls"] }
+reef-core = { git = "https://github.com/nullbyte6/reef", rev = "1daa98e16a0ff7fb01b3699ea79191014694dfc1" }
 rfd = "0.18.0"
 rusqlite = { version = "0.44.0", features = ["bundled", "limits"] }
 schemars = "1"
