@@ -26,6 +26,7 @@ mod git_helper;
 mod grab;
 mod grip;
 mod header;
+mod install;
 mod instance;
 mod key_hook;
 mod memories;
@@ -356,6 +357,7 @@ fn show_app_icon(window: &AppWindow) {
 
 /// Runs Koi until the user quits, with its window open unless it starts in the background.
 fn main() -> Result<(), Box<dyn Error>> {
+    install::remove_download();
     let (request, background): (cli::Request, bool) = match cli::parse(std::env::args_os().skip(1))
     {
         cli::Command::Open {
@@ -371,6 +373,15 @@ fn main() -> Result<(), Box<dyn Error>> {
             std::process::exit(2);
         }
     };
+    if install::hand_over() {
+        return Ok(());
+    }
+    if install::is_installed()
+        && autostart::is_enabled()
+        && let Err(error) = autostart::set_enabled(true)
+    {
+        eprintln!("Koi could not start with Windows from its new place: {error}");
+    }
     let runtime: Runtime = Runtime::new()?;
     let pipe: Option<NamedPipeServer> = match runtime.block_on(instance::claim(&request)) {
         instance::Claim::Only(server) => Some(server),
