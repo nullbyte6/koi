@@ -1,5 +1,5 @@
-//! Looks for a newer release of Koi, or a newer build of its own version, when it opens and
-//! once a day while it stays open, and shows how its installation goes.
+//! Looks, when the user asks, for a newer release of Koi, or a newer build of its own version,
+//! and shows how its installation goes.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -7,38 +7,44 @@ use std::process::Command;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use reef_core::update::{self, Release};
-use slint::{ComponentHandle, Timer, TimerMode, Weak};
+use slint::{ComponentHandle, Weak};
 
 use crate::cli::UPDATED_ARGUMENT;
-use crate::{APP, AppWindow, Preferences, Update, UpdateStage};
+use crate::{APP, AppWindow, Update, UpdateStage};
 
 /// Page from which the latest release is downloaded.
 const DOWNLOAD_PAGE: &str = "https://github.com/nullbyte6/koi/releases/latest";
 
-/// Time between looks for a release.
-const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
-
-/// Looks for a release at once and then once a day, while the returned timer lives, and
-/// installs it from the card. Koi starts again in `workspace`.
-pub fn connect(window: &AppWindow, workspace: PathBuf) -> Timer {
-    connect_card(window, workspace);
-    look(window);
-    let handle: Weak<AppWindow> = window.as_weak();
-    let timer: Timer = Timer::default();
-    timer.start(TimerMode::Repeated, CHECK_INTERVAL, move || {
-        if let Some(window) = handle.upgrade() {
-            look(&window);
-        }
-    });
-    timer
+/// Looks for a release and installs it from the button of the settings. Koi starts again
+/// in `workspace`.
+pub fn connect(window: &AppWindow, workspace: PathBuf) {
+    connect_check(window);
+    connect_installation(window, workspace);
 }
 
-/// Downloads and installs from the card, stops a download and opens the download page when
+/// Looks for a release on another thread when the settings ask for it.
+fn connect_check(window: &AppWindow) {
+    let handle: Weak<AppWindow> = window.as_weak();
+    window.global::<Update>().on_check(move || {
+        let Some(window) = handle.upgrade() else {
+            return;
+        };
+        let update: Update<'_> = window.global::<Update>();
+        if !matches!(
+            update.get_stage(),
+            UpdateStage::Checking | UpdateStage::Downloading | UpdateStage::Installing
+        ) {
+            update.set_stage(UpdateStage::Checking);
+            check_in_background(window.as_weak());
+        }
+    });
+}
+
+/// Downloads and installs the release found, stops a download and opens the download page when
 /// installing fails.
-fn connect_card(window: &AppWindow, workspace: PathBuf) {
+fn connect_installation(window: &AppWindow, workspace: PathBuf) {
     let cancelled: Rc<RefCell<Arc<AtomicBool>>> = Rc::default();
 
     let handle: Weak<AppWindow> = window.as_weak();
@@ -54,6 +60,7 @@ fn connect_card(window: &AppWindow, workspace: PathBuf) {
         let update: Update<'_> = window.global::<Update>();
         update.set_fraction(0.0);
         update.set_stage(UpdateStage::Downloading);
+        update.set_installing_screen(true);
         let cancel: Arc<AtomicBool> = Arc::default();
         *started.borrow_mut() = cancel.clone();
         update_in_background(window.as_weak(), workspace.clone(), cancel);
@@ -63,7 +70,9 @@ fn connect_card(window: &AppWindow, workspace: PathBuf) {
     window.global::<Update>().on_cancel(move || {
         cancelled.borrow().store(true, Ordering::Relaxed);
         if let Some(window) = handle.upgrade() {
-            window.global::<Update>().set_stage(UpdateStage::Idle);
+            let update: Update<'_> = window.global::<Update>();
+            update.set_installing_screen(false);
+            update.set_stage(UpdateStage::Available);
         }
     });
 
@@ -139,21 +148,25 @@ fn newer_release() -> Result<Option<Release>, String> {
     update::check(&APP, env!("CARGO_PKG_VERSION"))
 }
 
-/// Shows the card if the latest release is newer than this Koi, unless the settings turn
-/// the look off. A look that fails, as it does without a connection, is left for the next one.
-fn look(window: &AppWindow) {
-    if !window.global::<Preferences>().get_check_updates() {
-        return;
-    }
-    let window: Weak<AppWindow> = window.as_weak();
+/// Compares the latest release with this Koi on another thread and tells the settings what
+/// it found.
+fn check_in_background(window: Weak<AppWindow>) {
     std::thread::spawn(move || {
-        let Ok(Some(release)) = newer_release() else {
-            return;
-        };
+        let outcome: Result<Option<Release>, String> = newer_release();
         let _ = window.upgrade_in_event_loop(move |window: AppWindow| {
             let update: Update<'_> = window.global::<Update>();
-            update.set_rebuilt(release.rebuilt);
-            update.set_version(release.tag.into());
+            match outcome {
+                Ok(Some(release)) => {
+                    update.set_rebuilt(release.rebuilt);
+                    update.set_version(release.tag.into());
+                    update.set_stage(UpdateStage::Available);
+                }
+                Ok(None) => update.set_stage(UpdateStage::UpToDate),
+                Err(message) => {
+                    update.set_error(message.into());
+                    update.set_stage(UpdateStage::Failed);
+                }
+            }
         });
     });
 }

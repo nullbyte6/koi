@@ -8,6 +8,7 @@ import { AboutKoi, AboutPage } from "about.slint";
 import { Field, Memories, MemoriesPage } from "memories.slint";
 import { Dropdown } from "dropdown.slint";
 import { ChoiceButton } from "permission.slint";
+import { Update, UpdateStage } from "update.slint";
 import { LabeledSlider, SliderLimits } from "@reef/slider.slint";
 import { Theme } from "theme.slint";
 import { Toggle } from "@reef/toggle.slint";
@@ -42,7 +43,6 @@ export enum Switch {
     welcome-back,
     start-with-windows,
     git-suggestions,
-    check-updates,
     free-for-games,
     fish-memory,
     koi-bubbles,
@@ -163,7 +163,6 @@ export global Preferences {
     in property <bool> ripples;
     in property <bool> welcome-back;
     in property <bool> git-suggestions;
-    in property <bool> check-updates;
     in property <bool> free-for-games;
     in property <SliderLimits> idle-limits;
     in-out property <int> idle-minutes;
@@ -680,14 +679,6 @@ component GeneralSettings inherits VerticalLayout {
         checked: Preferences.git-suggestions;
         toggled(on) => {
             Preferences.flip(Switch.git-suggestions, on);
-        }
-    }
-
-    if Preferences.shows(root.title + "|" + @tr("Check for new versions")): Toggle {
-        label: @tr("Check for new versions");
-        checked: Preferences.check-updates;
-        toggled(on) => {
-            Preferences.flip(Switch.check-updates, on);
         }
     }
 
@@ -1463,11 +1454,48 @@ component AccessibilitySettings inherits VerticalLayout {
     }
 }
 
+/// The button that looks for a newer Koi and installs it, and what it found.
+component UpdateSettings inherits VerticalLayout {
+    spacing: 8px * Theme.density;
+
+    property <string> title: @tr("Updates");
+
+    Caption {
+        text: root.title;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+
+        ChoiceButton {
+            label: Update.stage == UpdateStage.available ? @tr("Install and restart") : @tr("Check for Updates");
+            clicked => {
+                if (Update.stage == UpdateStage.available) {
+                    Update.download();
+                } else {
+                    Update.check();
+                }
+            }
+        }
+    }
+
+    if Update.stage != UpdateStage.idle: Text {
+        text: Update.stage == UpdateStage.checking ? @tr("Checking…")
+            : Update.stage == UpdateStage.up-to-date ? @tr("Koi is up to date.")
+            : Update.stage == UpdateStage.available && Update.rebuilt ? @tr("A newer build of Koi {} is available", Update.version)
+            : Update.stage == UpdateStage.available ? @tr("Koi {} is available", Update.version)
+            : Update.stage == UpdateStage.failed ? @tr("Could not update: {}", Update.error)
+            : @tr("Downloading…");
+        color: Theme.gray;
+        wrap: word-wrap;
+    }
+}
+
 /// The settings, grouped by what they change, the most used first.
 component SettingsPage inherits VerticalLayout {
     spacing: 24px * Theme.density;
 
-    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Unload idle models after") + "|" + @tr("Free video memory for games") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work") + "|" + @tr("Check for new versions");
+    property <string> general-words: @tr("General") + "|" + @tr("Language") + "|" + @tr("Conversation model") + "|" + @tr("Agent model") + "|" + @tr("Context size") + "|" + @tr("Unload idle models after") + "|" + @tr("Free video memory for games") + "|" + @tr("Mini window shortcut") + "|" + @tr("Send with Ctrl + Enter") + "|" + @tr("Text of the empty prompt box") + "|" + @tr("Start with Windows") + "|" + @tr("Tell me where I left off") + "|" + @tr("Offer to commit my work");
     property <string> reply-words: @tr("Replies") + "|" + @tr("Personality") + "|" + @tr("Tone") + "|" + @tr("Response length") + "|" + @tr("Mode") + "|" + @tr("What should I call you?") + "|" + @tr("Your instructions");
     property <string> permission-words: @tr("Permissions") + "|" + @tr("Act without asking");
     property <string> voice-words: @tr("Voice") + "|" + @tr("Volume") + "|" + @tr("Gain") + "|" + @tr("Stop and listen when I say Koi") + "|" + @tr("Hold Shift to talk in live mode");
@@ -1477,6 +1505,7 @@ component SettingsPage inherits VerticalLayout {
     property <string> command-words: @tr("Your commands") + "|" + @tr("Add command") + "|" + @tr("Name of the command") + "|" + @tr("What the command does") + "|" + @tr("Button in the prompt box");
     property <string> profile-words: @tr("Profiles") + "|" + @tr("Load") + "|" + @tr("Save");
     property <string> accessibility-words: @tr("Accessibility") + "|" + @tr("High contrast") + "|" + @tr("Narrator");
+    property <string> update-words: @tr("Updates") + "|" + @tr("Check for Updates");
 
     init => {
         Preferences.refresh-models();
@@ -1488,7 +1517,7 @@ component SettingsPage inherits VerticalLayout {
         text <=> Preferences.query;
     }
 
-    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.spotify-words + "|" + root.profile-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words): Text {
+    if !Preferences.shows(root.general-words + "|" + root.reply-words + "|" + root.permission-words + "|" + root.voice-words + "|" + root.spotify-words + "|" + root.profile-words + "|" + root.appearance-words + "|" + root.koi-words + "|" + root.command-words + "|" + root.accessibility-words + "|" + root.update-words): Text {
         text: @tr("No settings found");
         color: Theme.gray;
     }
@@ -1512,6 +1541,8 @@ component SettingsPage inherits VerticalLayout {
     if Preferences.shows(root.command-words): CommandSettings { }
 
     if Preferences.shows(root.accessibility-words): AccessibilitySettings { }
+
+    if Preferences.shows(root.update-words): UpdateSettings { }
 }
 
 /// One destructive action, which runs only after a second click confirms it.

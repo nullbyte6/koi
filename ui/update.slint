@@ -1,11 +1,14 @@
-//! Card that tells that a newer version of Koi has been released, and screen that installs it, with the logo of Koi.
+//! What the interface knows about updates, the screen that installs one and the logo of Koi.
 
 import { ChoiceButton } from "permission.slint";
 import { Theme } from "theme.slint";
 
-/// How far the update has got.
+/// Where the look for an update, or its installation, is.
 export enum UpdateStage {
     idle,
+    checking,
+    up-to-date,
+    available,
     downloading,
     installing,
     failed,
@@ -14,58 +17,18 @@ export enum UpdateStage {
 /// The newer release, if there is one, and the way to get it. `rebuilt` tells that it has the
 /// version in use and another build.
 export global Update {
-    in-out property <string> version;
+    in property <string> version;
     in property <bool> rebuilt;
+    in-out property <bool> installing-screen;
 
     in-out property <UpdateStage> stage;
     in property <float> fraction;
     in property <string> error;
 
+    callback check();
     callback download();
     callback cancel();
     callback browse();
-}
-
-/// The version that is out, with buttons to get it or to leave it for later.
-export component UpdateCard inherits Rectangle {
-    height: layout.preferred-height;
-    border-radius: 18px * Theme.roundness;
-    border-width: 1px;
-    border-color: Theme.accent;
-    background: Theme.surface;
-
-    layout := VerticalLayout {
-        padding: 12px;
-        spacing: 10px;
-
-        Text {
-            text: Update.rebuilt ? @tr("A newer build of Koi {} is available", Update.version)
-                : @tr("Koi {} is available", Update.version);
-            color: Theme.foreground;
-            font-weight: 600;
-            wrap: word-wrap;
-        }
-
-        HorizontalLayout {
-            alignment: end;
-            spacing: 8px;
-
-            ChoiceButton {
-                label: @tr("Not now");
-                clicked => {
-                    Update.version = "";
-                }
-            }
-
-            ChoiceButton {
-                label: @tr("Update");
-                filled: true;
-                clicked => {
-                    Update.download();
-                }
-            }
-        }
-    }
 }
 
 /// The logo of Koi, which grows into place as `shown` goes from 0 to 1.
@@ -186,6 +149,7 @@ export component UpdateView inherits Rectangle {
             if Update.stage == UpdateStage.failed: ChoiceButton {
                 label: @tr("Close");
                 clicked => {
+                    Update.installing-screen = false;
                     Update.stage = UpdateStage.idle;
                 }
             }

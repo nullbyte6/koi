@@ -644,12 +644,6 @@ msgstr "Trabajando…"
 msgid "Koi {} is available"
 msgstr "Koi {} está disponible"
 
-msgid "Check for new versions"
-msgstr "Buscar versiones nuevas"
-
-msgid "Update"
-msgstr "Actualizar"
-
 msgid "Find in this chat"
 msgstr "Buscar en este chat"
 
@@ -1987,3 +1981,24 @@ msgstr "Siguiente tema de color"
 msgctxt "Command"
 msgid "Previous color theme"
 msgstr "Tema de color anterior"
+
+msgid "Updates"
+msgstr "Actualizaciones"
+
+msgid "Check for Updates"
+msgstr "Buscar actualizaciones"
+
+msgid "Install and restart"
+msgstr "Instalar y reiniciar"
+
+msgid "Checking…"
+msgstr "Comprobando…"
+
+msgid "Koi is up to date."
+msgstr "Koi está al día."
+
+msgid "Could not update: {}"
+msgstr "No se pudo actualizar: {}"
+
+msgid "Downloading…"
+msgstr "Descargando…"

@@ -644,12 +644,6 @@ msgstr "処理中…"
 msgid "Koi {} is available"
 msgstr "Koi {} が利用できます"
 
-msgid "Check for new versions"
-msgstr "新しいバージョンを確認する"
-
-msgid "Update"
-msgstr "更新"
-
 msgid "Find in this chat"
 msgstr "このチャット内を検索"
 
@@ -1983,3 +1977,24 @@ msgstr "次のカラーテーマ"
 msgctxt "Command"
 msgid "Previous color theme"
 msgstr "前のカラーテーマ"
+
+msgid "Updates"
+msgstr "アップデート"
+
+msgid "Check for Updates"
+msgstr "アップデートを確認"
+
+msgid "Install and restart"
+msgstr "インストールして再起動"
+
+msgid "Checking…"
+msgstr "確認中…"
+
+msgid "Koi is up to date."
+msgstr "Koi は最新です。"
+
+msgid "Could not update: {}"
+msgstr "アップデートできませんでした: {}"
+
+msgid "Downloading…"
+msgstr "ダウンロード中…"

@@ -9,7 +9,7 @@ import { Working } from "working.slint";
 import { Find, FindBar } from "find.slint";
 import { DiffLine, FileChange, FileStatus } from "changes.slint";
 import { Git, GitAction, GitCard, GitOffer } from "git.slint";
-import { Update, UpdateCard, UpdateStage, UpdateView } from "update.slint";
+import { Update, UpdateStage, UpdateView } from "update.slint";
 import { LiveState, LiveView } from "live.slint";
 import { PromptBox, AttachedItem } from "prompt_box.slint";
 import { Mentions } from "mentions.slint";
@@ -897,20 +897,6 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if Update.version != "" && Preferences.check-updates: Emerging {
-                    content-height: news.preferred-height;
-                    edge: notices.box-edge;
-                    downwards: notices.below-box;
-
-                    news := HorizontalLayout {
-                        alignment: center;
-
-                        UpdateCard {
-                            width: root.column-width;
-                        }
-                    }
-                }
-
                 if root.context-low && !root.busy: HorizontalLayout {
                     alignment: center;
 
@@ -1310,7 +1296,7 @@ export component AppWindow inherits Window {
             presence: root.koi-surface;
         }
 
-        if Update.stage != UpdateStage.idle: UpdateView {
+        if Update.installing-screen: UpdateView {
             x: 0px;
             y: 0px;
             width: parent.width;

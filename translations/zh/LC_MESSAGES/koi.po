@@ -644,12 +644,6 @@ msgstr "处理中…"
 msgid "Koi {} is available"
 msgstr "Koi {} 已发布"
 
-msgid "Check for new versions"
-msgstr "检查新版本"
-
-msgid "Update"
-msgstr "更新"
-
 msgid "Find in this chat"
 msgstr "在此对话中查找"
 
@@ -1983,3 +1977,24 @@ msgstr "下一个颜色主题"
 msgctxt "Command"
 msgid "Previous color theme"
 msgstr "上一个颜色主题"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "Check for Updates"
+msgstr "检查更新"
+
+msgid "Install and restart"
+msgstr "安装并重启"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Koi is up to date."
+msgstr "Koi 已是最新版本。"
+
+msgid "Could not update: {}"
+msgstr "无法更新：{}"
+
+msgid "Downloading…"
+msgstr "正在下载…"

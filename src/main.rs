@@ -553,7 +553,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         settings.clone(),
     );
     reef_core::update::remove_replaced();
-    let _updates: Timer = update::connect(&window, workspace.clone());
+    update::connect(&window, workspace.clone());
     let _welcome: Timer =
         welcome::connect(&window, conversing.clone(), workspace.clone(), project_file);
     mention_box::connect(&window, &workspace);

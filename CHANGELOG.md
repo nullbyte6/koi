@@ -2,6 +2,8 @@
 
 ## v27.01 - 2027-01-02
 
+- Update looking for new versions, no longer automatic: **Check for Updates**, at the bottom
+  of the settings, looks for one and installs it.
 - Add the logo of Koi above the progress bar while an update is downloaded and installed.
 - Add `reef.toml`, which describes Koi to Reef and can be built with `reef build`.
 - Update the toggles, sliders, color picker, icons and tooltips to be those of Reef, and
