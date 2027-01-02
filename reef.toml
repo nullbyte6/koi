@@ -1,0 +1,4 @@
+name = "Koi"
+executable = "koi.exe"
+repository = "nullbyte6/koi"
+icon = "assets/icon.svg"

@@ -349,9 +349,9 @@ struct Session {
 
 /// Koi as Reef needs to know it to install and update it.
 const APP: App = App {
-    name: "Koi",
-    executable: "koi.exe",
-    repository: "nullbyte6/koi",
+    name: env!("REEF_NAME"),
+    executable: env!("REEF_EXECUTABLE"),
+    repository: env!("REEF_REPOSITORY"),
 };
 
 /// Gives the window the icon drawn when the application was compiled.

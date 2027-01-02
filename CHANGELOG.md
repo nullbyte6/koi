@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-02
 
+- Add `reef.toml`, which describes Koi to Reef and can be built with `reef build`.
 - Update the toggles, sliders, color picker, icons and tooltips to be those of Reef, and
   `reef-build` to compile the interface.
 - Update the installation to use `reef-core`, shared with the other apps.

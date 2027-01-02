@@ -5265,17 +5265,18 @@ dependencies = [
 [[package]]
 name = "reef-build"
 version = "27.1.0"
-source = "git+https://github.com/nullbyte6/reef?rev=67c09c6da9c359837330fd76b447a96ef5d930d0#67c09c6da9c359837330fd76b447a96ef5d930d0"
+source = "git+https://github.com/nullbyte6/reef?rev=0a7ccb1a251176b51b4d6e87501ff31f0f6b740a#0a7ccb1a251176b51b4d6e87501ff31f0f6b740a"
 dependencies = [
  "resvg",
  "slint-build",
+ "toml",
  "winresource",
 ]
 
 [[package]]
 name = "reef-core"
 version = "27.1.0"
-source = "git+https://github.com/nullbyte6/reef?rev=67c09c6da9c359837330fd76b447a96ef5d930d0#67c09c6da9c359837330fd76b447a96ef5d930d0"
+source = "git+https://github.com/nullbyte6/reef?rev=0a7ccb1a251176b51b4d6e87501ff31f0f6b740a#0a7ccb1a251176b51b4d6e87501ff31f0f6b740a"
 dependencies = [
  "dirs",
  "humantime",

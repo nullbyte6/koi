@@ -19,7 +19,7 @@ ollama-rs = { version = "0.3.7", features = ["stream"] }
 pangolin = { git = "https://github.com/nullbyte6/pangolin", rev = "04a2c3f44d0d1121ef9665c8923242364c7c4450", default-features = false }
 pdf-extract = "0.12.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["default-tls"] }
-reef-core = { git = "https://github.com/nullbyte6/reef", rev = "67c09c6da9c359837330fd76b447a96ef5d930d0" }
+reef-core = { git = "https://github.com/nullbyte6/reef", rev = "0a7ccb1a251176b51b4d6e87501ff31f0f6b740a" }
 rfd = "0.18.0"
 rusqlite = { version = "0.44.0", features = ["bundled", "limits"] }
 schemars = "1"
@@ -67,7 +67,7 @@ zeroize = { version = "1.9", features = ["zeroize_derive"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
 [build-dependencies]
-reef-build = { git = "https://github.com/nullbyte6/reef", rev = "67c09c6da9c359837330fd76b447a96ef5d930d0" }
+reef-build = { git = "https://github.com/nullbyte6/reef", rev = "0a7ccb1a251176b51b4d6e87501ff31f0f6b740a" }
 resvg = { version = "0.49.0", default-features = false }
 slint-build = "1.19.1"
 

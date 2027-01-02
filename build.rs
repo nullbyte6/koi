@@ -33,7 +33,23 @@ fn main() {
     slint_build::compile_with_config("ui/app.slint", configuration)
         .expect("the Slint interface must compile");
     pack_voice();
-    create_icon();
+    let manifest: reef_build::Manifest = describe_app();
+    create_icon(&manifest.icon);
+}
+
+/// Reads `reef.toml` and hands the name, the executable and the repository of Koi to its
+/// code, which reads them with `env!`.
+fn describe_app() -> reef_build::Manifest {
+    let folder: PathBuf = std::env::var_os("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .expect("Cargo sets the source folder");
+    let manifest: reef_build::Manifest =
+        reef_build::Manifest::read(&folder).expect("reef.toml must describe Koi");
+    println!("cargo:rerun-if-changed={}", reef_build::FILE_NAME);
+    println!("cargo:rustc-env=REEF_NAME={}", manifest.name);
+    println!("cargo:rustc-env=REEF_EXECUTABLE={}", manifest.executable);
+    println!("cargo:rustc-env=REEF_REPOSITORY={}", manifest.repository);
+    manifest
 }
 
 /// Writes the list of the files of the voice folder with their contents, so that an
@@ -84,10 +100,9 @@ fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) {
 /// Writes the icon for the window and embeds it in the executable.
 ///
 /// The script watches a file that never exists, so that every build reads the accent again.
-fn create_icon() {
+fn create_icon(icon: &Path) {
     println!("cargo:rerun-if-changed=accent-color-of-windows");
-    let template: String =
-        std::fs::read_to_string("assets/icon.svg").expect("the icon template must exist");
+    let template: String = std::fs::read_to_string(icon).expect("the icon template must exist");
     let drawing: String = template.replace(PLACEHOLDER, &shown_accent(&accent_color()));
     let folder: PathBuf = std::env::var_os("OUT_DIR")
         .expect("Cargo sets the output folder")
