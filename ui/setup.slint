@@ -6,6 +6,7 @@ import { Field } from "memories.slint";
 import { Narrator } from "narrator.slint";
 import { Preferences } from "sidebar.slint";
 import { Theme } from "theme.slint";
+import { Logo } from "update.slint";
 import { Toggle } from "@reef/toggle.slint";
 
 /// Step of the first start that is on screen.
@@ -115,24 +116,6 @@ component SkipWarning inherits Rectangle {
                 }
             }
         }
-    }
-}
-
-/// The logo of Koi, which grows into place as `shown` goes from 0 to 1.
-component Logo inherits Rectangle {
-    in property <float> shown;
-
-    height: 160px;
-
-    Image {
-        width: 160px * (0.6 + 0.4 * root.shown);
-        height: self.width;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        source: @image-url("../assets/icon.svg");
-        colorize: Theme.accent;
-        opacity: min(1, root.shown);
-        accessible-role: none;
     }
 }
 

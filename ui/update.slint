@@ -1,4 +1,4 @@
-//! Card that tells that a newer version of Koi has been released, and screen that installs it.
+//! Card that tells that a newer version of Koi has been released, and screen that installs it, with the logo of Koi.
 
 import { ChoiceButton } from "permission.slint";
 import { Theme } from "theme.slint";
@@ -68,11 +68,36 @@ export component UpdateCard inherits Rectangle {
     }
 }
 
+/// The logo of Koi, which grows into place as `shown` goes from 0 to 1.
+export component Logo inherits Rectangle {
+    in property <float> shown;
+
+    height: 160px;
+
+    Image {
+        width: 160px * (0.6 + 0.4 * root.shown);
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: @image-url("../assets/icon.svg");
+        colorize: Theme.accent;
+        opacity: min(1, root.shown);
+        accessible-role: none;
+    }
+}
+
 /// Covers the window while the release is downloaded and installed, holding the keyboard so
 /// that nothing is typed behind it.
 export component UpdateView inherits Rectangle {
+    property <float> logo;
+
     background: Theme.background;
     forward-focus: keys;
+
+    animate logo {
+        duration: Theme.animations ? 450ms : 0ms;
+        easing: ease-out-back;
+    }
 
     TouchArea { }
 
@@ -85,10 +110,22 @@ export component UpdateView inherits Rectangle {
         }
     }
 
+    Timer {
+        interval: 16ms;
+        running: root.logo == 0;
+        triggered => {
+            root.logo = 1;
+        }
+    }
+
     VerticalLayout {
         alignment: center;
         padding: 24px;
         spacing: 14px;
+
+        Logo {
+            shown: root.logo;
+        }
 
         Text {
             text: Update.stage == UpdateStage.failed ? @tr("Koi could not be updated")
