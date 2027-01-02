@@ -26,13 +26,17 @@ struct Scheme {
 }
 
 /// The themes that come with Koi: name, background, surface and foreground.
-const INCLUDED: [(&str, u32, u32, u32); 18] = [
+const INCLUDED: [(&str, u32, u32, u32); 22] = [
     ("Catppuccin Latte", 0xeff1f5, 0xe6e9ef, 0x4c4f69),
     ("Catppuccin Frappé", 0x303446, 0x292c3c, 0xc6d0f5),
     ("Catppuccin Macchiato", 0x24273a, 0x1e2030, 0xcad3f5),
     ("Catppuccin Mocha", 0x1e1e2e, 0x313244, 0xcdd6f4),
     ("Dracula", 0x282a36, 0x343746, 0xf8f8f2),
     ("Everforest Dark", 0x2d353b, 0x343f44, 0xd3c6aa),
+    ("GitHub Dark", 0x0d1117, 0x151b23, 0xf0f6fc),
+    ("GitHub Dark Dimmed", 0x212830, 0x262c36, 0xd1d7e0),
+    ("GitHub Light", 0xffffff, 0xf6f8fa, 0x1f2328),
+    ("GitHub Light Dimmed", 0xeff2f5, 0xe6eaef, 0x1f2328),
     ("Gruvbox Dark", 0x282828, 0x3c3836, 0xebdbb2),
     ("Gruvbox Light", 0xfbf1c7, 0xebdbb2, 0x3c3836),
     ("Kanagawa", 0x1f1f28, 0x2a2a37, 0xdcd7ba),

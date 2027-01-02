@@ -2,6 +2,7 @@
 
 ## v27.01 - 2027-01-01
 
+- Add the GitHub Dark, GitHub Dark Dimmed, GitHub Light Dimmed and GitHub Light color themes.
 - Add color themes, such as Catppuccin, Nord or Tokyo Night, and your own from the
   `themes` folder, chosen in Appearance or stepped through in the command palette.
 - Fix the title bar losing the color of the theme when the window is shown again.
